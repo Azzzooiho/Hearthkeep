@@ -139,6 +139,19 @@ func (a *Agent) KillInstance(ctx context.Context, req *connect.Request[agentv1.K
 
 // RemoveInstance implements AgentService.RemoveInstance.
 func (a *Agent) RemoveInstance(ctx context.Context, req *connect.Request[agentv1.RemoveInstanceRequest]) (*connect.Response[agentv1.RemoveInstanceResponse], error) {
+	if a.rt == nil && a.opts.Docker == nil {
+		// No Docker configured at all (tests): there are no containers.
+		dir, err := a.prepare(req.Msg.GetInstanceId())
+		if err != nil {
+			return nil, rpcErr(err)
+		}
+		if req.Msg.GetDeleteData() {
+			if err := os.RemoveAll(dir); err != nil {
+				return nil, rpcErr(err)
+			}
+		}
+		return connect.NewResponse(&agentv1.RemoveInstanceResponse{}), nil
+	}
 	rt, err := a.runtime()
 	if err != nil {
 		return nil, err

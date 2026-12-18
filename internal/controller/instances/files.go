@@ -56,7 +56,9 @@ func fileErr(err error) error {
 		return ErrFileMissing
 	case connect.CodeInvalidArgument:
 		return fmt.Errorf("%w: %s", ErrInvalid, connectMessage(err))
-	case connect.CodeFailedPrecondition, connect.CodeResourceExhausted:
+	case connect.CodeResourceExhausted:
+		return fmt.Errorf("%w: %s", ErrInvalid, connectMessage(err))
+	case connect.CodeFailedPrecondition:
 		return fmt.Errorf("%w: %s", ErrState, connectMessage(err))
 	}
 	return fmt.Errorf("%w: %w", ErrAgent, err)

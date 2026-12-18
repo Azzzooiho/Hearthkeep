@@ -17,6 +17,7 @@ import (
 	"net/url"
 	"os"
 	"strings"
+	"sync"
 	"time"
 
 	"connectrpc.com/connect"
@@ -30,17 +31,17 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/api"
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
+	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/free-amp/internal/controller/instances"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	"github.com/azzzooiho/free-amp/internal/db"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/free-amp/internal/secrets"
 	"github.com/azzzooiho/free-amp/internal/version"
+	builtintemplates "github.com/azzzooiho/free-amp/templates"
 	"github.com/azzzooiho/free-amp/web"
 )
-
-// maxAPIBody bounds JSON request bodies. File uploads use their own
-// streaming endpoints (milestone 2).
-const maxAPIBody = 1 << 20
 
 // App is a running panel.
 type App struct {
@@ -50,12 +51,16 @@ type App struct {
 	Store *store.Store
 	Box   *secrets.Box
 	Link  *agentlink.Link
+	// Instances manages game servers.
+	Instances *instances.Manager
 
+	agent      *agent.Agent
 	sessions   *auth.Sessions
 	limiter    *auth.LoginLimiter
 	setupToken auth.SetupToken
 	docker     *dockerx.Client
 	handler    http.Handler
+	bgOnce     sync.Once
 }
 
 // Options tweak New for tests.
@@ -66,6 +71,8 @@ type Options struct {
 	Hasher *auth.Hasher
 	// NoDocker skips connecting to Docker.
 	NoDocker bool
+	// Minecraft overrides the Minecraft version resolver.
+	Minecraft *minecraft.Resolver
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -100,10 +107,25 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 			return nil, fmt.Errorf("docker client: %w", err)
 		}
 	}
-	a.Link = agentlink.InProcess(agent.New(agent.Options{
+	a.agent = agent.New(agent.Options{
 		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), Docker: a.docker,
 		Log: log.With("component", "agent"),
-	}))
+	})
+	a.Link = agentlink.InProcess(a.agent)
+
+	reg, err := templates.Load(builtintemplates.FS(), cfg.Templates.UserDir, log.With("component", "templates"))
+	if err != nil {
+		a.Close()
+		return nil, fmt.Errorf("load templates: %w", err)
+	}
+	resolver := opts.Minecraft
+	if resolver == nil {
+		resolver = minecraft.NewResolver()
+	}
+	a.Instances = instances.New(instances.Deps{
+		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
+		Log: log.With("component", "instances"),
+	})
 
 	hasher := opts.Hasher
 	if hasher == nil {
@@ -111,7 +133,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -130,7 +152,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	r.Route(api.Prefix, func(sr chi.Router) {
 		sr.Use(func(next http.Handler) http.Handler {
 			return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				r.Body = http.MaxBytesReader(w, r.Body, maxAPIBody)
+				r.Body = http.MaxBytesReader(w, r.Body, api.MaxBodyBytes(r.URL.Path))
 				w.Header().Set("Cache-Control", "no-store")
 				next.ServeHTTP(w, r)
 			})
@@ -248,6 +270,7 @@ func (a *App) Serve(ctx context.Context) error {
 	a.Log.Info("panel listening", "url", displayURL(scheme, addr), "version", version.Version)
 
 	go a.housekeeping(ctx)
+	a.StartBackground(ctx)
 
 	errc := make(chan error, 1)
 	go func() {
@@ -276,6 +299,16 @@ func displayURL(scheme, addr string) string {
 		}
 	}
 	return (&url.URL{Scheme: scheme, Host: net.JoinHostPort(host, port)}).String()
+}
+
+// StartBackground starts the agent's Docker event loop and the instance
+// manager. Serve calls it; tests that use only the handler call it
+// themselves. It returns at once.
+func (a *App) StartBackground(ctx context.Context) {
+	a.bgOnce.Do(func() {
+		go a.agent.Run(ctx)
+		go a.Instances.Run(ctx)
+	})
 }
 
 // housekeeping periodically prunes sessions and limiter state.
