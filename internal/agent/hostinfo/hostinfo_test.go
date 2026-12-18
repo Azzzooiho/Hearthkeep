@@ -1,0 +1,59 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package hostinfo
+
+import (
+	"context"
+	"io/fs"
+	"os"
+	"testing"
+	"testing/fstest"
+)
+
+type mapFS struct{ fstest.MapFS }
+
+func (m mapFS) ReadFile(n string) ([]byte, error)  { return m.MapFS.ReadFile(trim(n)) }
+func (m mapFS) Stat(n string) (os.FileInfo, error) { return fs.Stat(m.MapFS, trim(n)) }
+func trim(n string) string                         { return n[1:] }
+
+func TestCollectDebianLXC(t *testing.T) {
+	f := mapFS{fstest.MapFS{
+		"etc/os-release":                   {Data: []byte("PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nID=debian\nVERSION_ID=\"12\"\n")},
+		"proc/meminfo":                     {Data: []byte("MemTotal:        8000000 kB\nMemFree: 1 kB\nMemAvailable:    6000000 kB\n")},
+		"run/systemd/container":            {Data: []byte("lxc\n")},
+		"sys/fs/cgroup/cgroup.controllers": {Data: []byte("cpu memory")},
+	}}
+	in := collect(context.Background(), f, "", nil)
+	if in.OSID != "debian" || in.OSVersionID != "12" || in.OSName != "Debian GNU/Linux 12 (bookworm)" {
+		t.Fatalf("os: %+v", in)
+	}
+	if in.MemoryTotalBytes != 8000000*1024 || in.MemoryAvailableBytes != 6000000*1024 {
+		t.Fatalf("mem: %d %d", in.MemoryTotalBytes, in.MemoryAvailableBytes)
+	}
+	if in.Virtualization != "lxc" || !in.IsContainer {
+		t.Fatalf("virt: %q %v", in.Virtualization, in.IsContainer)
+	}
+	if in.CgroupVersion != "v2" {
+		t.Fatalf("cgroup: %q", in.CgroupVersion)
+	}
+}
+
+func TestDetectVirtPrefersCommand(t *testing.T) {
+	f := mapFS{fstest.MapFS{"proc/cpuinfo": {Data: []byte("flags : fpu hypervisor")}}}
+	v, c := detectVirt(context.Background(), f, func(context.Context) (string, bool) { return "kvm", true })
+	if v != "kvm" || c {
+		t.Fatalf("got %q %v", v, c)
+	}
+	v, c = detectVirt(context.Background(), f, func(context.Context) (string, bool) { return "", false })
+	if v != "vm-other" || c {
+		t.Fatalf("fallback got %q %v", v, c)
+	}
+}
+
+func TestProcEnvironContainer(t *testing.T) {
+	f := mapFS{fstest.MapFS{"proc/1/environ": {Data: []byte("PATH=/bin\x00container=lxc\x00")}}}
+	v, c := detectVirt(context.Background(), f, nil)
+	if v != "lxc" || !c {
+		t.Fatalf("got %q %v", v, c)
+	}
+}
