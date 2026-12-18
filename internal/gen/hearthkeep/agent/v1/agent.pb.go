@@ -75,6 +75,168 @@ func (WarningSeverity) EnumDescriptor() ([]byte, []int) {
 	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{0}
 }
 
+type Protocol int32
+
+const (
+	Protocol_PROTOCOL_UNSPECIFIED Protocol = 0
+	Protocol_PROTOCOL_TCP         Protocol = 1
+	Protocol_PROTOCOL_UDP         Protocol = 2
+)
+
+// Enum value maps for Protocol.
+var (
+	Protocol_name = map[int32]string{
+		0: "PROTOCOL_UNSPECIFIED",
+		1: "PROTOCOL_TCP",
+		2: "PROTOCOL_UDP",
+	}
+	Protocol_value = map[string]int32{
+		"PROTOCOL_UNSPECIFIED": 0,
+		"PROTOCOL_TCP":         1,
+		"PROTOCOL_UDP":         2,
+	}
+)
+
+func (x Protocol) Enum() *Protocol {
+	p := new(Protocol)
+	*p = x
+	return p
+}
+
+func (x Protocol) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (Protocol) Descriptor() protoreflect.EnumDescriptor {
+	return file_hearthkeep_agent_v1_agent_proto_enumTypes[1].Descriptor()
+}
+
+func (Protocol) Type() protoreflect.EnumType {
+	return &file_hearthkeep_agent_v1_agent_proto_enumTypes[1]
+}
+
+func (x Protocol) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use Protocol.Descriptor instead.
+func (Protocol) EnumDescriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{1}
+}
+
+type ContainerState int32
+
+const (
+	ContainerState_CONTAINER_STATE_UNSPECIFIED ContainerState = 0
+	// No container exists.
+	ContainerState_CONTAINER_STATE_ABSENT  ContainerState = 1
+	ContainerState_CONTAINER_STATE_CREATED ContainerState = 2
+	ContainerState_CONTAINER_STATE_RUNNING ContainerState = 3
+	ContainerState_CONTAINER_STATE_EXITED  ContainerState = 4
+	// Docker is restarting, pausing or removing the container.
+	ContainerState_CONTAINER_STATE_OTHER ContainerState = 5
+)
+
+// Enum value maps for ContainerState.
+var (
+	ContainerState_name = map[int32]string{
+		0: "CONTAINER_STATE_UNSPECIFIED",
+		1: "CONTAINER_STATE_ABSENT",
+		2: "CONTAINER_STATE_CREATED",
+		3: "CONTAINER_STATE_RUNNING",
+		4: "CONTAINER_STATE_EXITED",
+		5: "CONTAINER_STATE_OTHER",
+	}
+	ContainerState_value = map[string]int32{
+		"CONTAINER_STATE_UNSPECIFIED": 0,
+		"CONTAINER_STATE_ABSENT":      1,
+		"CONTAINER_STATE_CREATED":     2,
+		"CONTAINER_STATE_RUNNING":     3,
+		"CONTAINER_STATE_EXITED":      4,
+		"CONTAINER_STATE_OTHER":       5,
+	}
+)
+
+func (x ContainerState) Enum() *ContainerState {
+	p := new(ContainerState)
+	*p = x
+	return p
+}
+
+func (x ContainerState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ContainerState) Descriptor() protoreflect.EnumDescriptor {
+	return file_hearthkeep_agent_v1_agent_proto_enumTypes[2].Descriptor()
+}
+
+func (ContainerState) Type() protoreflect.EnumType {
+	return &file_hearthkeep_agent_v1_agent_proto_enumTypes[2]
+}
+
+func (x ContainerState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ContainerState.Descriptor instead.
+func (ContainerState) EnumDescriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{2}
+}
+
+type ConsoleStream int32
+
+const (
+	ConsoleStream_CONSOLE_STREAM_UNSPECIFIED ConsoleStream = 0
+	ConsoleStream_CONSOLE_STREAM_STDOUT      ConsoleStream = 1
+	ConsoleStream_CONSOLE_STREAM_STDERR      ConsoleStream = 2
+	// Input that was sent to the game.
+	ConsoleStream_CONSOLE_STREAM_STDIN ConsoleStream = 3
+)
+
+// Enum value maps for ConsoleStream.
+var (
+	ConsoleStream_name = map[int32]string{
+		0: "CONSOLE_STREAM_UNSPECIFIED",
+		1: "CONSOLE_STREAM_STDOUT",
+		2: "CONSOLE_STREAM_STDERR",
+		3: "CONSOLE_STREAM_STDIN",
+	}
+	ConsoleStream_value = map[string]int32{
+		"CONSOLE_STREAM_UNSPECIFIED": 0,
+		"CONSOLE_STREAM_STDOUT":      1,
+		"CONSOLE_STREAM_STDERR":      2,
+		"CONSOLE_STREAM_STDIN":       3,
+	}
+)
+
+func (x ConsoleStream) Enum() *ConsoleStream {
+	p := new(ConsoleStream)
+	*p = x
+	return p
+}
+
+func (x ConsoleStream) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ConsoleStream) Descriptor() protoreflect.EnumDescriptor {
+	return file_hearthkeep_agent_v1_agent_proto_enumTypes[3].Descriptor()
+}
+
+func (ConsoleStream) Type() protoreflect.EnumType {
+	return &file_hearthkeep_agent_v1_agent_proto_enumTypes[3]
+}
+
+func (x ConsoleStream) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ConsoleStream.Descriptor instead.
+func (ConsoleStream) EnumDescriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{3}
+}
+
 type PingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -580,6 +742,3070 @@ func (x *HostWarning) GetMessage() string {
 	return ""
 }
 
+type PortBinding struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Template port name, e.g. "game".
+	Name     string   `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Protocol Protocol `protobuf:"varint,2,opt,name=protocol,proto3,enum=hearthkeep.agent.v1.Protocol" json:"protocol,omitempty"`
+	// Port on the node. Zero means not published (reachable only on the
+	// instance's private network, e.g. RCON).
+	HostPort      uint32 `protobuf:"varint,3,opt,name=host_port,json=hostPort,proto3" json:"host_port,omitempty"`
+	ContainerPort uint32 `protobuf:"varint,4,opt,name=container_port,json=containerPort,proto3" json:"container_port,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PortBinding) Reset() {
+	*x = PortBinding{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PortBinding) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PortBinding) ProtoMessage() {}
+
+func (x *PortBinding) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PortBinding.ProtoReflect.Descriptor instead.
+func (*PortBinding) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *PortBinding) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *PortBinding) GetProtocol() Protocol {
+	if x != nil {
+		return x.Protocol
+	}
+	return Protocol_PROTOCOL_UNSPECIFIED
+}
+
+func (x *PortBinding) GetHostPort() uint32 {
+	if x != nil {
+		return x.HostPort
+	}
+	return 0
+}
+
+func (x *PortBinding) GetContainerPort() uint32 {
+	if x != nil {
+		return x.ContainerPort
+	}
+	return 0
+}
+
+type InstanceSpec struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Image      string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	// argv of the game process. Empty uses the image's default command.
+	Command []string `protobuf:"bytes,3,rep,name=command,proto3" json:"command,omitempty"`
+	// KEY=value pairs.
+	Env []string `protobuf:"bytes,4,rep,name=env,proto3" json:"env,omitempty"`
+	// Working directory inside the container; the data is mounted at /data.
+	Workdir string         `protobuf:"bytes,5,opt,name=workdir,proto3" json:"workdir,omitempty"`
+	Ports   []*PortBinding `protobuf:"bytes,6,rep,name=ports,proto3" json:"ports,omitempty"`
+	// Hard memory limit. Zero means no limit.
+	MemoryBytes int64 `protobuf:"varint,7,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
+	// CPU limit in billionths of a CPU. Zero means no limit.
+	NanoCpus int64 `protobuf:"varint,8,opt,name=nano_cpus,json=nanoCpus,proto3" json:"nano_cpus,omitempty"`
+	// Maximum number of processes and threads. Zero uses the agent default.
+	PidsLimit     int64 `protobuf:"varint,9,opt,name=pids_limit,json=pidsLimit,proto3" json:"pids_limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceSpec) Reset() {
+	*x = InstanceSpec{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceSpec) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceSpec) ProtoMessage() {}
+
+func (x *InstanceSpec) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceSpec.ProtoReflect.Descriptor instead.
+func (*InstanceSpec) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *InstanceSpec) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *InstanceSpec) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *InstanceSpec) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *InstanceSpec) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *InstanceSpec) GetWorkdir() string {
+	if x != nil {
+		return x.Workdir
+	}
+	return ""
+}
+
+func (x *InstanceSpec) GetPorts() []*PortBinding {
+	if x != nil {
+		return x.Ports
+	}
+	return nil
+}
+
+func (x *InstanceSpec) GetMemoryBytes() int64 {
+	if x != nil {
+		return x.MemoryBytes
+	}
+	return 0
+}
+
+func (x *InstanceSpec) GetNanoCpus() int64 {
+	if x != nil {
+		return x.NanoCpus
+	}
+	return 0
+}
+
+func (x *InstanceSpec) GetPidsLimit() int64 {
+	if x != nil {
+		return x.PidsLimit
+	}
+	return 0
+}
+
+type PrepareInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrepareInstanceRequest) Reset() {
+	*x = PrepareInstanceRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrepareInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrepareInstanceRequest) ProtoMessage() {}
+
+func (x *PrepareInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrepareInstanceRequest.ProtoReflect.Descriptor instead.
+func (*PrepareInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *PrepareInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type PrepareInstanceResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Absolute path of the data directory on the node.
+	DataDir       string `protobuf:"bytes,1,opt,name=data_dir,json=dataDir,proto3" json:"data_dir,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PrepareInstanceResponse) Reset() {
+	*x = PrepareInstanceResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PrepareInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PrepareInstanceResponse) ProtoMessage() {}
+
+func (x *PrepareInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PrepareInstanceResponse.ProtoReflect.Descriptor instead.
+func (*PrepareInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *PrepareInstanceResponse) GetDataDir() string {
+	if x != nil {
+		return x.DataDir
+	}
+	return ""
+}
+
+type StartInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Spec          *InstanceSpec          `protobuf:"bytes,1,opt,name=spec,proto3" json:"spec,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartInstanceRequest) Reset() {
+	*x = StartInstanceRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartInstanceRequest) ProtoMessage() {}
+
+func (x *StartInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartInstanceRequest.ProtoReflect.Descriptor instead.
+func (*StartInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *StartInstanceRequest) GetSpec() *InstanceSpec {
+	if x != nil {
+		return x.Spec
+	}
+	return nil
+}
+
+type StartInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Runtime       *InstanceRuntime       `protobuf:"bytes,1,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartInstanceResponse) Reset() {
+	*x = StartInstanceResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartInstanceResponse) ProtoMessage() {}
+
+func (x *StartInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartInstanceResponse.ProtoReflect.Descriptor instead.
+func (*StartInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *StartInstanceResponse) GetRuntime() *InstanceRuntime {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+type StopInstanceRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	// Line written to the console to ask the game to stop, e.g. "stop".
+	// Empty sends SIGTERM instead.
+	StopCommand string `protobuf:"bytes,2,opt,name=stop_command,json=stopCommand,proto3" json:"stop_command,omitempty"`
+	// How long to wait for a clean exit before killing, in seconds.
+	TimeoutSeconds uint32 `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *StopInstanceRequest) Reset() {
+	*x = StopInstanceRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopInstanceRequest) ProtoMessage() {}
+
+func (x *StopInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopInstanceRequest.ProtoReflect.Descriptor instead.
+func (*StopInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StopInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *StopInstanceRequest) GetStopCommand() string {
+	if x != nil {
+		return x.StopCommand
+	}
+	return ""
+}
+
+func (x *StopInstanceRequest) GetTimeoutSeconds() uint32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+type StopInstanceResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Runtime *InstanceRuntime       `protobuf:"bytes,1,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	// True if the game had to be killed.
+	Killed        bool `protobuf:"varint,2,opt,name=killed,proto3" json:"killed,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopInstanceResponse) Reset() {
+	*x = StopInstanceResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopInstanceResponse) ProtoMessage() {}
+
+func (x *StopInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopInstanceResponse.ProtoReflect.Descriptor instead.
+func (*StopInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *StopInstanceResponse) GetRuntime() *InstanceRuntime {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+func (x *StopInstanceResponse) GetKilled() bool {
+	if x != nil {
+		return x.Killed
+	}
+	return false
+}
+
+type KillInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KillInstanceRequest) Reset() {
+	*x = KillInstanceRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KillInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KillInstanceRequest) ProtoMessage() {}
+
+func (x *KillInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KillInstanceRequest.ProtoReflect.Descriptor instead.
+func (*KillInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *KillInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type KillInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KillInstanceResponse) Reset() {
+	*x = KillInstanceResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KillInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KillInstanceResponse) ProtoMessage() {}
+
+func (x *KillInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KillInstanceResponse.ProtoReflect.Descriptor instead.
+func (*KillInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{16}
+}
+
+type RemoveInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	DeleteData    bool                   `protobuf:"varint,2,opt,name=delete_data,json=deleteData,proto3" json:"delete_data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveInstanceRequest) Reset() {
+	*x = RemoveInstanceRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveInstanceRequest) ProtoMessage() {}
+
+func (x *RemoveInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveInstanceRequest.ProtoReflect.Descriptor instead.
+func (*RemoveInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *RemoveInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *RemoveInstanceRequest) GetDeleteData() bool {
+	if x != nil {
+		return x.DeleteData
+	}
+	return false
+}
+
+type RemoveInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveInstanceResponse) Reset() {
+	*x = RemoveInstanceResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveInstanceResponse) ProtoMessage() {}
+
+func (x *RemoveInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveInstanceResponse.ProtoReflect.Descriptor instead.
+func (*RemoveInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{18}
+}
+
+type CopyInstanceDataRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	SourceInstanceId string                 `protobuf:"bytes,1,opt,name=source_instance_id,json=sourceInstanceId,proto3" json:"source_instance_id,omitempty"`
+	TargetInstanceId string                 `protobuf:"bytes,2,opt,name=target_instance_id,json=targetInstanceId,proto3" json:"target_instance_id,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *CopyInstanceDataRequest) Reset() {
+	*x = CopyInstanceDataRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopyInstanceDataRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopyInstanceDataRequest) ProtoMessage() {}
+
+func (x *CopyInstanceDataRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopyInstanceDataRequest.ProtoReflect.Descriptor instead.
+func (*CopyInstanceDataRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *CopyInstanceDataRequest) GetSourceInstanceId() string {
+	if x != nil {
+		return x.SourceInstanceId
+	}
+	return ""
+}
+
+func (x *CopyInstanceDataRequest) GetTargetInstanceId() string {
+	if x != nil {
+		return x.TargetInstanceId
+	}
+	return ""
+}
+
+type CopyInstanceDataResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	BytesCopied   uint64                 `protobuf:"varint,1,opt,name=bytes_copied,json=bytesCopied,proto3" json:"bytes_copied,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopyInstanceDataResponse) Reset() {
+	*x = CopyInstanceDataResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[20]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopyInstanceDataResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopyInstanceDataResponse) ProtoMessage() {}
+
+func (x *CopyInstanceDataResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[20]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopyInstanceDataResponse.ProtoReflect.Descriptor instead.
+func (*CopyInstanceDataResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{20}
+}
+
+func (x *CopyInstanceDataResponse) GetBytesCopied() uint64 {
+	if x != nil {
+		return x.BytesCopied
+	}
+	return 0
+}
+
+type InstanceRuntime struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	State          ContainerState         `protobuf:"varint,2,opt,name=state,proto3,enum=hearthkeep.agent.v1.ContainerState" json:"state,omitempty"`
+	ContainerId    string                 `protobuf:"bytes,3,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	StartedAtUnix  int64                  `protobuf:"varint,4,opt,name=started_at_unix,json=startedAtUnix,proto3" json:"started_at_unix,omitempty"`
+	FinishedAtUnix int64                  `protobuf:"varint,5,opt,name=finished_at_unix,json=finishedAtUnix,proto3" json:"finished_at_unix,omitempty"`
+	ExitCode       int32                  `protobuf:"varint,6,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	OomKilled      bool                   `protobuf:"varint,7,opt,name=oom_killed,json=oomKilled,proto3" json:"oom_killed,omitempty"`
+	// The container's address on its private network.
+	IpAddress     string `protobuf:"bytes,8,opt,name=ip_address,json=ipAddress,proto3" json:"ip_address,omitempty"`
+	Image         string `protobuf:"bytes,9,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceRuntime) Reset() {
+	*x = InstanceRuntime{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[21]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceRuntime) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceRuntime) ProtoMessage() {}
+
+func (x *InstanceRuntime) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[21]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceRuntime.ProtoReflect.Descriptor instead.
+func (*InstanceRuntime) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{21}
+}
+
+func (x *InstanceRuntime) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *InstanceRuntime) GetState() ContainerState {
+	if x != nil {
+		return x.State
+	}
+	return ContainerState_CONTAINER_STATE_UNSPECIFIED
+}
+
+func (x *InstanceRuntime) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+func (x *InstanceRuntime) GetStartedAtUnix() int64 {
+	if x != nil {
+		return x.StartedAtUnix
+	}
+	return 0
+}
+
+func (x *InstanceRuntime) GetFinishedAtUnix() int64 {
+	if x != nil {
+		return x.FinishedAtUnix
+	}
+	return 0
+}
+
+func (x *InstanceRuntime) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+func (x *InstanceRuntime) GetOomKilled() bool {
+	if x != nil {
+		return x.OomKilled
+	}
+	return false
+}
+
+func (x *InstanceRuntime) GetIpAddress() string {
+	if x != nil {
+		return x.IpAddress
+	}
+	return ""
+}
+
+func (x *InstanceRuntime) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+type ListInstancesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstancesRequest) Reset() {
+	*x = ListInstancesRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[22]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstancesRequest) ProtoMessage() {}
+
+func (x *ListInstancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[22]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstancesRequest.ProtoReflect.Descriptor instead.
+func (*ListInstancesRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{22}
+}
+
+type ListInstancesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Instances     []*InstanceRuntime     `protobuf:"bytes,1,rep,name=instances,proto3" json:"instances,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstancesResponse) Reset() {
+	*x = ListInstancesResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstancesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstancesResponse) ProtoMessage() {}
+
+func (x *ListInstancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstancesResponse.ProtoReflect.Descriptor instead.
+func (*ListInstancesResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *ListInstancesResponse) GetInstances() []*InstanceRuntime {
+	if x != nil {
+		return x.Instances
+	}
+	return nil
+}
+
+type WatchInstancesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchInstancesRequest) Reset() {
+	*x = WatchInstancesRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchInstancesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchInstancesRequest) ProtoMessage() {}
+
+func (x *WatchInstancesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchInstancesRequest.ProtoReflect.Descriptor instead.
+func (*WatchInstancesRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{24}
+}
+
+type WatchInstancesResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Runtime *InstanceRuntime       `protobuf:"bytes,1,opt,name=runtime,proto3" json:"runtime,omitempty"`
+	// Docker event that caused the change, e.g. "start", "die", "oom".
+	Event         string `protobuf:"bytes,2,opt,name=event,proto3" json:"event,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WatchInstancesResponse) Reset() {
+	*x = WatchInstancesResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WatchInstancesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WatchInstancesResponse) ProtoMessage() {}
+
+func (x *WatchInstancesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WatchInstancesResponse.ProtoReflect.Descriptor instead.
+func (*WatchInstancesResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *WatchInstancesResponse) GetRuntime() *InstanceRuntime {
+	if x != nil {
+		return x.Runtime
+	}
+	return nil
+}
+
+func (x *WatchInstancesResponse) GetEvent() string {
+	if x != nil {
+		return x.Event
+	}
+	return ""
+}
+
+type CheckPortsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ports         []*PortBinding         `protobuf:"bytes,1,rep,name=ports,proto3" json:"ports,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckPortsRequest) Reset() {
+	*x = CheckPortsRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckPortsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckPortsRequest) ProtoMessage() {}
+
+func (x *CheckPortsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckPortsRequest.ProtoReflect.Descriptor instead.
+func (*CheckPortsRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *CheckPortsRequest) GetPorts() []*PortBinding {
+	if x != nil {
+		return x.Ports
+	}
+	return nil
+}
+
+type CheckPortsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The ports from the request that are in use on the node.
+	InUse         []*PortBinding `protobuf:"bytes,1,rep,name=in_use,json=inUse,proto3" json:"in_use,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CheckPortsResponse) Reset() {
+	*x = CheckPortsResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CheckPortsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CheckPortsResponse) ProtoMessage() {}
+
+func (x *CheckPortsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CheckPortsResponse.ProtoReflect.Descriptor instead.
+func (*CheckPortsResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *CheckPortsResponse) GetInUse() []*PortBinding {
+	if x != nil {
+		return x.InUse
+	}
+	return nil
+}
+
+type ConsoleLine struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TimeUnixMs    int64                  `protobuf:"varint,1,opt,name=time_unix_ms,json=timeUnixMs,proto3" json:"time_unix_ms,omitempty"`
+	Stream        ConsoleStream          `protobuf:"varint,2,opt,name=stream,proto3,enum=hearthkeep.agent.v1.ConsoleStream" json:"stream,omitempty"`
+	Text          string                 `protobuf:"bytes,3,opt,name=text,proto3" json:"text,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConsoleLine) Reset() {
+	*x = ConsoleLine{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConsoleLine) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConsoleLine) ProtoMessage() {}
+
+func (x *ConsoleLine) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConsoleLine.ProtoReflect.Descriptor instead.
+func (*ConsoleLine) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *ConsoleLine) GetTimeUnixMs() int64 {
+	if x != nil {
+		return x.TimeUnixMs
+	}
+	return 0
+}
+
+func (x *ConsoleLine) GetStream() ConsoleStream {
+	if x != nil {
+		return x.Stream
+	}
+	return ConsoleStream_CONSOLE_STREAM_UNSPECIFIED
+}
+
+func (x *ConsoleLine) GetText() string {
+	if x != nil {
+		return x.Text
+	}
+	return ""
+}
+
+type AttachConsoleRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	// How many recent lines to send first.
+	History       uint32 `protobuf:"varint,2,opt,name=history,proto3" json:"history,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachConsoleRequest) Reset() {
+	*x = AttachConsoleRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachConsoleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachConsoleRequest) ProtoMessage() {}
+
+func (x *AttachConsoleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachConsoleRequest.ProtoReflect.Descriptor instead.
+func (*AttachConsoleRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *AttachConsoleRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *AttachConsoleRequest) GetHistory() uint32 {
+	if x != nil {
+		return x.History
+	}
+	return 0
+}
+
+type AttachConsoleResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Lines         []*ConsoleLine         `protobuf:"bytes,1,rep,name=lines,proto3" json:"lines,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachConsoleResponse) Reset() {
+	*x = AttachConsoleResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachConsoleResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachConsoleResponse) ProtoMessage() {}
+
+func (x *AttachConsoleResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachConsoleResponse.ProtoReflect.Descriptor instead.
+func (*AttachConsoleResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *AttachConsoleResponse) GetLines() []*ConsoleLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+type SendInputRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Line          string                 `protobuf:"bytes,2,opt,name=line,proto3" json:"line,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendInputRequest) Reset() {
+	*x = SendInputRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendInputRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendInputRequest) ProtoMessage() {}
+
+func (x *SendInputRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendInputRequest.ProtoReflect.Descriptor instead.
+func (*SendInputRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *SendInputRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *SendInputRequest) GetLine() string {
+	if x != nil {
+		return x.Line
+	}
+	return ""
+}
+
+type SendInputResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SendInputResponse) Reset() {
+	*x = SendInputResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SendInputResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SendInputResponse) ProtoMessage() {}
+
+func (x *SendInputResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SendInputResponse.ProtoReflect.Descriptor instead.
+func (*SendInputResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{32}
+}
+
+type GetStatsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsRequest) Reset() {
+	*x = GetStatsRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsRequest) ProtoMessage() {}
+
+func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsRequest.ProtoReflect.Descriptor instead.
+func (*GetStatsRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{33}
+}
+
+type InstanceStats struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	TimeUnixMs int64                  `protobuf:"varint,2,opt,name=time_unix_ms,json=timeUnixMs,proto3" json:"time_unix_ms,omitempty"`
+	// Percent of one CPU, so 250 means two and a half cores.
+	CpuPercent       float64 `protobuf:"fixed64,3,opt,name=cpu_percent,json=cpuPercent,proto3" json:"cpu_percent,omitempty"`
+	MemoryBytes      uint64  `protobuf:"varint,4,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
+	MemoryLimitBytes uint64  `protobuf:"varint,5,opt,name=memory_limit_bytes,json=memoryLimitBytes,proto3" json:"memory_limit_bytes,omitempty"`
+	NetworkRxBytes   uint64  `protobuf:"varint,6,opt,name=network_rx_bytes,json=networkRxBytes,proto3" json:"network_rx_bytes,omitempty"`
+	NetworkTxBytes   uint64  `protobuf:"varint,7,opt,name=network_tx_bytes,json=networkTxBytes,proto3" json:"network_tx_bytes,omitempty"`
+	Pids             uint64  `protobuf:"varint,8,opt,name=pids,proto3" json:"pids,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *InstanceStats) Reset() {
+	*x = InstanceStats{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceStats) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceStats) ProtoMessage() {}
+
+func (x *InstanceStats) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceStats.ProtoReflect.Descriptor instead.
+func (*InstanceStats) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *InstanceStats) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *InstanceStats) GetTimeUnixMs() int64 {
+	if x != nil {
+		return x.TimeUnixMs
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetCpuPercent() float64 {
+	if x != nil {
+		return x.CpuPercent
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetMemoryBytes() uint64 {
+	if x != nil {
+		return x.MemoryBytes
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetMemoryLimitBytes() uint64 {
+	if x != nil {
+		return x.MemoryLimitBytes
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetNetworkRxBytes() uint64 {
+	if x != nil {
+		return x.NetworkRxBytes
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetNetworkTxBytes() uint64 {
+	if x != nil {
+		return x.NetworkTxBytes
+	}
+	return 0
+}
+
+func (x *InstanceStats) GetPids() uint64 {
+	if x != nil {
+		return x.Pids
+	}
+	return 0
+}
+
+type GetStatsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Stats         []*InstanceStats       `protobuf:"bytes,1,rep,name=stats,proto3" json:"stats,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetStatsResponse) Reset() {
+	*x = GetStatsResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetStatsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetStatsResponse) ProtoMessage() {}
+
+func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetStatsResponse.ProtoReflect.Descriptor instead.
+func (*GetStatsResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *GetStatsResponse) GetStats() []*InstanceStats {
+	if x != nil {
+		return x.Stats
+	}
+	return nil
+}
+
+type RconCommandRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Port           uint32                 `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
+	Password       string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	Command        string                 `protobuf:"bytes,4,opt,name=command,proto3" json:"command,omitempty"`
+	TimeoutSeconds uint32                 `protobuf:"varint,5,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RconCommandRequest) Reset() {
+	*x = RconCommandRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RconCommandRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RconCommandRequest) ProtoMessage() {}
+
+func (x *RconCommandRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RconCommandRequest.ProtoReflect.Descriptor instead.
+func (*RconCommandRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *RconCommandRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *RconCommandRequest) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *RconCommandRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *RconCommandRequest) GetCommand() string {
+	if x != nil {
+		return x.Command
+	}
+	return ""
+}
+
+func (x *RconCommandRequest) GetTimeoutSeconds() uint32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+type RconCommandResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Output        string                 `protobuf:"bytes,1,opt,name=output,proto3" json:"output,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RconCommandResponse) Reset() {
+	*x = RconCommandResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RconCommandResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RconCommandResponse) ProtoMessage() {}
+
+func (x *RconCommandResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RconCommandResponse.ProtoReflect.Descriptor instead.
+func (*RconCommandResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *RconCommandResponse) GetOutput() string {
+	if x != nil {
+		return x.Output
+	}
+	return ""
+}
+
+type PullImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Image         string                 `protobuf:"bytes,1,opt,name=image,proto3" json:"image,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullImageRequest) Reset() {
+	*x = PullImageRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullImageRequest) ProtoMessage() {}
+
+func (x *PullImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullImageRequest.ProtoReflect.Descriptor instead.
+func (*PullImageRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *PullImageRequest) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+type PullImageResponse struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Status string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
+	// Bytes done and total across layers, when Docker reports them.
+	Current       uint64 `protobuf:"varint,2,opt,name=current,proto3" json:"current,omitempty"`
+	Total         uint64 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PullImageResponse) Reset() {
+	*x = PullImageResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PullImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PullImageResponse) ProtoMessage() {}
+
+func (x *PullImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PullImageResponse.ProtoReflect.Descriptor instead.
+func (*PullImageResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{39}
+}
+
+func (x *PullImageResponse) GetStatus() string {
+	if x != nil {
+		return x.Status
+	}
+	return ""
+}
+
+func (x *PullImageResponse) GetCurrent() uint64 {
+	if x != nil {
+		return x.Current
+	}
+	return 0
+}
+
+func (x *PullImageResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type DownloadFileRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Url        string                 `protobuf:"bytes,2,opt,name=url,proto3" json:"url,omitempty"`
+	// Destination relative to the data directory.
+	Path string `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
+	// Expected checksum, hex. Empty skips the check.
+	Sha1          string `protobuf:"bytes,4,opt,name=sha1,proto3" json:"sha1,omitempty"`
+	Sha256        string `protobuf:"bytes,5,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadFileRequest) Reset() {
+	*x = DownloadFileRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadFileRequest) ProtoMessage() {}
+
+func (x *DownloadFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadFileRequest.ProtoReflect.Descriptor instead.
+func (*DownloadFileRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{40}
+}
+
+func (x *DownloadFileRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *DownloadFileRequest) GetUrl() string {
+	if x != nil {
+		return x.Url
+	}
+	return ""
+}
+
+func (x *DownloadFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *DownloadFileRequest) GetSha1() string {
+	if x != nil {
+		return x.Sha1
+	}
+	return ""
+}
+
+func (x *DownloadFileRequest) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+type DownloadFileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Done  uint64                 `protobuf:"varint,1,opt,name=done,proto3" json:"done,omitempty"`
+	// Zero when the server did not send a length.
+	Total         uint64 `protobuf:"varint,2,opt,name=total,proto3" json:"total,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadFileResponse) Reset() {
+	*x = DownloadFileResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadFileResponse) ProtoMessage() {}
+
+func (x *DownloadFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadFileResponse.ProtoReflect.Descriptor instead.
+func (*DownloadFileResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{41}
+}
+
+func (x *DownloadFileResponse) GetDone() uint64 {
+	if x != nil {
+		return x.Done
+	}
+	return 0
+}
+
+func (x *DownloadFileResponse) GetTotal() uint64 {
+	if x != nil {
+		return x.Total
+	}
+	return 0
+}
+
+type RunTaskRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Image          string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	Command        []string               `protobuf:"bytes,3,rep,name=command,proto3" json:"command,omitempty"`
+	Env            []string               `protobuf:"bytes,4,rep,name=env,proto3" json:"env,omitempty"`
+	Workdir        string                 `protobuf:"bytes,5,opt,name=workdir,proto3" json:"workdir,omitempty"`
+	MemoryBytes    int64                  `protobuf:"varint,6,opt,name=memory_bytes,json=memoryBytes,proto3" json:"memory_bytes,omitempty"`
+	TimeoutSeconds uint32                 `protobuf:"varint,7,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *RunTaskRequest) Reset() {
+	*x = RunTaskRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunTaskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunTaskRequest) ProtoMessage() {}
+
+func (x *RunTaskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunTaskRequest.ProtoReflect.Descriptor instead.
+func (*RunTaskRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{42}
+}
+
+func (x *RunTaskRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *RunTaskRequest) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
+}
+
+func (x *RunTaskRequest) GetCommand() []string {
+	if x != nil {
+		return x.Command
+	}
+	return nil
+}
+
+func (x *RunTaskRequest) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+func (x *RunTaskRequest) GetWorkdir() string {
+	if x != nil {
+		return x.Workdir
+	}
+	return ""
+}
+
+func (x *RunTaskRequest) GetMemoryBytes() int64 {
+	if x != nil {
+		return x.MemoryBytes
+	}
+	return 0
+}
+
+func (x *RunTaskRequest) GetTimeoutSeconds() uint32 {
+	if x != nil {
+		return x.TimeoutSeconds
+	}
+	return 0
+}
+
+type RunTaskResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Output lines; the last message has done set.
+	Lines         []*ConsoleLine `protobuf:"bytes,1,rep,name=lines,proto3" json:"lines,omitempty"`
+	Done          bool           `protobuf:"varint,2,opt,name=done,proto3" json:"done,omitempty"`
+	ExitCode      int32          `protobuf:"varint,3,opt,name=exit_code,json=exitCode,proto3" json:"exit_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RunTaskResponse) Reset() {
+	*x = RunTaskResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RunTaskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RunTaskResponse) ProtoMessage() {}
+
+func (x *RunTaskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RunTaskResponse.ProtoReflect.Descriptor instead.
+func (*RunTaskResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{43}
+}
+
+func (x *RunTaskResponse) GetLines() []*ConsoleLine {
+	if x != nil {
+		return x.Lines
+	}
+	return nil
+}
+
+func (x *RunTaskResponse) GetDone() bool {
+	if x != nil {
+		return x.Done
+	}
+	return false
+}
+
+func (x *RunTaskResponse) GetExitCode() int32 {
+	if x != nil {
+		return x.ExitCode
+	}
+	return 0
+}
+
+type FileInfo struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Path relative to the data directory, with "/" separators.
+	Path          string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	IsDir         bool   `protobuf:"varint,3,opt,name=is_dir,json=isDir,proto3" json:"is_dir,omitempty"`
+	IsSymlink     bool   `protobuf:"varint,4,opt,name=is_symlink,json=isSymlink,proto3" json:"is_symlink,omitempty"`
+	Size          uint64 `protobuf:"varint,5,opt,name=size,proto3" json:"size,omitempty"`
+	ModTimeUnix   int64  `protobuf:"varint,6,opt,name=mod_time_unix,json=modTimeUnix,proto3" json:"mod_time_unix,omitempty"`
+	Mode          uint32 `protobuf:"varint,7,opt,name=mode,proto3" json:"mode,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FileInfo) Reset() {
+	*x = FileInfo{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FileInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FileInfo) ProtoMessage() {}
+
+func (x *FileInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FileInfo.ProtoReflect.Descriptor instead.
+func (*FileInfo) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{44}
+}
+
+func (x *FileInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *FileInfo) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *FileInfo) GetIsDir() bool {
+	if x != nil {
+		return x.IsDir
+	}
+	return false
+}
+
+func (x *FileInfo) GetIsSymlink() bool {
+	if x != nil {
+		return x.IsSymlink
+	}
+	return false
+}
+
+func (x *FileInfo) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *FileInfo) GetModTimeUnix() int64 {
+	if x != nil {
+		return x.ModTimeUnix
+	}
+	return 0
+}
+
+func (x *FileInfo) GetMode() uint32 {
+	if x != nil {
+		return x.Mode
+	}
+	return 0
+}
+
+type ListFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFilesRequest) Reset() {
+	*x = ListFilesRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFilesRequest) ProtoMessage() {}
+
+func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFilesRequest.ProtoReflect.Descriptor instead.
+func (*ListFilesRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{45}
+}
+
+func (x *ListFilesRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ListFilesRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type ListFilesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Entries       []*FileInfo            `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListFilesResponse) Reset() {
+	*x = ListFilesResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListFilesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListFilesResponse) ProtoMessage() {}
+
+func (x *ListFilesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListFilesResponse.ProtoReflect.Descriptor instead.
+func (*ListFilesResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{46}
+}
+
+func (x *ListFilesResponse) GetEntries() []*FileInfo {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+type StatFileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatFileRequest) Reset() {
+	*x = StatFileRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatFileRequest) ProtoMessage() {}
+
+func (x *StatFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatFileRequest.ProtoReflect.Descriptor instead.
+func (*StatFileRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{47}
+}
+
+func (x *StatFileRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *StatFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type StatFileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Info          *FileInfo              `protobuf:"bytes,1,opt,name=info,proto3" json:"info,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StatFileResponse) Reset() {
+	*x = StatFileResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StatFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StatFileResponse) ProtoMessage() {}
+
+func (x *StatFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StatFileResponse.ProtoReflect.Descriptor instead.
+func (*StatFileResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{48}
+}
+
+func (x *StatFileResponse) GetInfo() *FileInfo {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+type ReadFileRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path       string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	// Refuse files larger than this. Zero means no limit.
+	MaxSize       uint64 `protobuf:"varint,3,opt,name=max_size,json=maxSize,proto3" json:"max_size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadFileRequest) Reset() {
+	*x = ReadFileRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadFileRequest) ProtoMessage() {}
+
+func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadFileRequest.ProtoReflect.Descriptor instead.
+func (*ReadFileRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{49}
+}
+
+func (x *ReadFileRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ReadFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *ReadFileRequest) GetMaxSize() uint64 {
+	if x != nil {
+		return x.MaxSize
+	}
+	return 0
+}
+
+type ReadFileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Set on the first message.
+	Info          *FileInfo `protobuf:"bytes,1,opt,name=info,proto3" json:"info,omitempty"`
+	Data          []byte    `protobuf:"bytes,2,opt,name=data,proto3" json:"data,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReadFileResponse) Reset() {
+	*x = ReadFileResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReadFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReadFileResponse) ProtoMessage() {}
+
+func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReadFileResponse.ProtoReflect.Descriptor instead.
+func (*ReadFileResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{50}
+}
+
+func (x *ReadFileResponse) GetInfo() *FileInfo {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+func (x *ReadFileResponse) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+type WriteFileRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path       string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	// Offset of this chunk. Offset zero starts a new upload.
+	Offset uint64 `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
+	Data   []byte `protobuf:"bytes,4,opt,name=data,proto3" json:"data,omitempty"`
+	// The last chunk: the upload replaces the target.
+	Final         bool `protobuf:"varint,5,opt,name=final,proto3" json:"final,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteFileRequest) Reset() {
+	*x = WriteFileRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteFileRequest) ProtoMessage() {}
+
+func (x *WriteFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteFileRequest.ProtoReflect.Descriptor instead.
+func (*WriteFileRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{51}
+}
+
+func (x *WriteFileRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *WriteFileRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *WriteFileRequest) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *WriteFileRequest) GetData() []byte {
+	if x != nil {
+		return x.Data
+	}
+	return nil
+}
+
+func (x *WriteFileRequest) GetFinal() bool {
+	if x != nil {
+		return x.Final
+	}
+	return false
+}
+
+type WriteFileResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Bytes received so far.
+	Size          uint64 `protobuf:"varint,1,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WriteFileResponse) Reset() {
+	*x = WriteFileResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WriteFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WriteFileResponse) ProtoMessage() {}
+
+func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WriteFileResponse.ProtoReflect.Descriptor instead.
+func (*WriteFileResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{52}
+}
+
+func (x *WriteFileResponse) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type MakeDirRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MakeDirRequest) Reset() {
+	*x = MakeDirRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MakeDirRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MakeDirRequest) ProtoMessage() {}
+
+func (x *MakeDirRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MakeDirRequest.ProtoReflect.Descriptor instead.
+func (*MakeDirRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{53}
+}
+
+func (x *MakeDirRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *MakeDirRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type MakeDirResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MakeDirResponse) Reset() {
+	*x = MakeDirResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MakeDirResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MakeDirResponse) ProtoMessage() {}
+
+func (x *MakeDirResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MakeDirResponse.ProtoReflect.Descriptor instead.
+func (*MakeDirResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{54}
+}
+
+type MoveFileRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	From          string                 `protobuf:"bytes,2,opt,name=from,proto3" json:"from,omitempty"`
+	To            string                 `protobuf:"bytes,3,opt,name=to,proto3" json:"to,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveFileRequest) Reset() {
+	*x = MoveFileRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveFileRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveFileRequest) ProtoMessage() {}
+
+func (x *MoveFileRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveFileRequest.ProtoReflect.Descriptor instead.
+func (*MoveFileRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{55}
+}
+
+func (x *MoveFileRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *MoveFileRequest) GetFrom() string {
+	if x != nil {
+		return x.From
+	}
+	return ""
+}
+
+func (x *MoveFileRequest) GetTo() string {
+	if x != nil {
+		return x.To
+	}
+	return ""
+}
+
+type MoveFileResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *MoveFileResponse) Reset() {
+	*x = MoveFileResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *MoveFileResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*MoveFileResponse) ProtoMessage() {}
+
+func (x *MoveFileResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use MoveFileResponse.ProtoReflect.Descriptor instead.
+func (*MoveFileResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{56}
+}
+
+type DeleteFilesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Paths         []string               `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFilesRequest) Reset() {
+	*x = DeleteFilesRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFilesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFilesRequest) ProtoMessage() {}
+
+func (x *DeleteFilesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFilesRequest.ProtoReflect.Descriptor instead.
+func (*DeleteFilesRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{57}
+}
+
+func (x *DeleteFilesRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *DeleteFilesRequest) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
+type DeleteFilesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteFilesResponse) Reset() {
+	*x = DeleteFilesResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteFilesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteFilesResponse) ProtoMessage() {}
+
+func (x *DeleteFilesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteFilesResponse.ProtoReflect.Descriptor instead.
+func (*DeleteFilesResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{58}
+}
+
+type ExtractArchiveRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Path       string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
+	// Directory to extract into.
+	Destination   string `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExtractArchiveRequest) Reset() {
+	*x = ExtractArchiveRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExtractArchiveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExtractArchiveRequest) ProtoMessage() {}
+
+func (x *ExtractArchiveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExtractArchiveRequest.ProtoReflect.Descriptor instead.
+func (*ExtractArchiveRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{59}
+}
+
+func (x *ExtractArchiveRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ExtractArchiveRequest) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+func (x *ExtractArchiveRequest) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
+type ExtractArchiveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Files         uint64                 `protobuf:"varint,1,opt,name=files,proto3" json:"files,omitempty"`
+	Bytes         uint64                 `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExtractArchiveResponse) Reset() {
+	*x = ExtractArchiveResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExtractArchiveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExtractArchiveResponse) ProtoMessage() {}
+
+func (x *ExtractArchiveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExtractArchiveResponse.ProtoReflect.Descriptor instead.
+func (*ExtractArchiveResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{60}
+}
+
+func (x *ExtractArchiveResponse) GetFiles() uint64 {
+	if x != nil {
+		return x.Files
+	}
+	return 0
+}
+
+func (x *ExtractArchiveResponse) GetBytes() uint64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
+type CreateArchiveRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Paths      []string               `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
+	// Path of the .zip file to create.
+	Destination   string `protobuf:"bytes,3,opt,name=destination,proto3" json:"destination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateArchiveRequest) Reset() {
+	*x = CreateArchiveRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateArchiveRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateArchiveRequest) ProtoMessage() {}
+
+func (x *CreateArchiveRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateArchiveRequest.ProtoReflect.Descriptor instead.
+func (*CreateArchiveRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{61}
+}
+
+func (x *CreateArchiveRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *CreateArchiveRequest) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
+func (x *CreateArchiveRequest) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
+type CreateArchiveResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Files         uint64                 `protobuf:"varint,1,opt,name=files,proto3" json:"files,omitempty"`
+	Bytes         uint64                 `protobuf:"varint,2,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateArchiveResponse) Reset() {
+	*x = CreateArchiveResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateArchiveResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateArchiveResponse) ProtoMessage() {}
+
+func (x *CreateArchiveResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateArchiveResponse.ProtoReflect.Descriptor instead.
+func (*CreateArchiveResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{62}
+}
+
+func (x *CreateArchiveResponse) GetFiles() uint64 {
+	if x != nil {
+		return x.Files
+	}
+	return 0
+}
+
+func (x *CreateArchiveResponse) GetBytes() uint64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
 var File_hearthkeep_agent_v1_agent_proto protoreflect.FileDescriptor
 
 const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
@@ -625,15 +3851,269 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\vHostWarning\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12@\n" +
 	"\bseverity\x18\x02 \x01(\x0e2$.hearthkeep.agent.v1.WarningSeverityR\bseverity\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage*\x8b\x01\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"\xa0\x01\n" +
+	"\vPortBinding\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x129\n" +
+	"\bprotocol\x18\x02 \x01(\x0e2\x1d.hearthkeep.agent.v1.ProtocolR\bprotocol\x12\x1b\n" +
+	"\thost_port\x18\x03 \x01(\rR\bhostPort\x12%\n" +
+	"\x0econtainer_port\x18\x04 \x01(\rR\rcontainerPort\"\xa2\x02\n" +
+	"\fInstanceSpec\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12\x18\n" +
+	"\acommand\x18\x03 \x03(\tR\acommand\x12\x10\n" +
+	"\x03env\x18\x04 \x03(\tR\x03env\x12\x18\n" +
+	"\aworkdir\x18\x05 \x01(\tR\aworkdir\x126\n" +
+	"\x05ports\x18\x06 \x03(\v2 .hearthkeep.agent.v1.PortBindingR\x05ports\x12!\n" +
+	"\fmemory_bytes\x18\a \x01(\x03R\vmemoryBytes\x12\x1b\n" +
+	"\tnano_cpus\x18\b \x01(\x03R\bnanoCpus\x12\x1d\n" +
+	"\n" +
+	"pids_limit\x18\t \x01(\x03R\tpidsLimit\"9\n" +
+	"\x16PrepareInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"4\n" +
+	"\x17PrepareInstanceResponse\x12\x19\n" +
+	"\bdata_dir\x18\x01 \x01(\tR\adataDir\"M\n" +
+	"\x14StartInstanceRequest\x125\n" +
+	"\x04spec\x18\x01 \x01(\v2!.hearthkeep.agent.v1.InstanceSpecR\x04spec\"W\n" +
+	"\x15StartInstanceResponse\x12>\n" +
+	"\aruntime\x18\x01 \x01(\v2$.hearthkeep.agent.v1.InstanceRuntimeR\aruntime\"\x82\x01\n" +
+	"\x13StopInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12!\n" +
+	"\fstop_command\x18\x02 \x01(\tR\vstopCommand\x12'\n" +
+	"\x0ftimeout_seconds\x18\x03 \x01(\rR\x0etimeoutSeconds\"n\n" +
+	"\x14StopInstanceResponse\x12>\n" +
+	"\aruntime\x18\x01 \x01(\v2$.hearthkeep.agent.v1.InstanceRuntimeR\aruntime\x12\x16\n" +
+	"\x06killed\x18\x02 \x01(\bR\x06killed\"6\n" +
+	"\x13KillInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"\x16\n" +
+	"\x14KillInstanceResponse\"Y\n" +
+	"\x15RemoveInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x1f\n" +
+	"\vdelete_data\x18\x02 \x01(\bR\n" +
+	"deleteData\"\x18\n" +
+	"\x16RemoveInstanceResponse\"u\n" +
+	"\x17CopyInstanceDataRequest\x12,\n" +
+	"\x12source_instance_id\x18\x01 \x01(\tR\x10sourceInstanceId\x12,\n" +
+	"\x12target_instance_id\x18\x02 \x01(\tR\x10targetInstanceId\"=\n" +
+	"\x18CopyInstanceDataResponse\x12!\n" +
+	"\fbytes_copied\x18\x01 \x01(\x04R\vbytesCopied\"\xd3\x02\n" +
+	"\x0fInstanceRuntime\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x129\n" +
+	"\x05state\x18\x02 \x01(\x0e2#.hearthkeep.agent.v1.ContainerStateR\x05state\x12!\n" +
+	"\fcontainer_id\x18\x03 \x01(\tR\vcontainerId\x12&\n" +
+	"\x0fstarted_at_unix\x18\x04 \x01(\x03R\rstartedAtUnix\x12(\n" +
+	"\x10finished_at_unix\x18\x05 \x01(\x03R\x0efinishedAtUnix\x12\x1b\n" +
+	"\texit_code\x18\x06 \x01(\x05R\bexitCode\x12\x1d\n" +
+	"\n" +
+	"oom_killed\x18\a \x01(\bR\toomKilled\x12\x1d\n" +
+	"\n" +
+	"ip_address\x18\b \x01(\tR\tipAddress\x12\x14\n" +
+	"\x05image\x18\t \x01(\tR\x05image\"\x16\n" +
+	"\x14ListInstancesRequest\"[\n" +
+	"\x15ListInstancesResponse\x12B\n" +
+	"\tinstances\x18\x01 \x03(\v2$.hearthkeep.agent.v1.InstanceRuntimeR\tinstances\"\x17\n" +
+	"\x15WatchInstancesRequest\"n\n" +
+	"\x16WatchInstancesResponse\x12>\n" +
+	"\aruntime\x18\x01 \x01(\v2$.hearthkeep.agent.v1.InstanceRuntimeR\aruntime\x12\x14\n" +
+	"\x05event\x18\x02 \x01(\tR\x05event\"K\n" +
+	"\x11CheckPortsRequest\x126\n" +
+	"\x05ports\x18\x01 \x03(\v2 .hearthkeep.agent.v1.PortBindingR\x05ports\"M\n" +
+	"\x12CheckPortsResponse\x127\n" +
+	"\x06in_use\x18\x01 \x03(\v2 .hearthkeep.agent.v1.PortBindingR\x05inUse\"\x7f\n" +
+	"\vConsoleLine\x12 \n" +
+	"\ftime_unix_ms\x18\x01 \x01(\x03R\n" +
+	"timeUnixMs\x12:\n" +
+	"\x06stream\x18\x02 \x01(\x0e2\".hearthkeep.agent.v1.ConsoleStreamR\x06stream\x12\x12\n" +
+	"\x04text\x18\x03 \x01(\tR\x04text\"Q\n" +
+	"\x14AttachConsoleRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x18\n" +
+	"\ahistory\x18\x02 \x01(\rR\ahistory\"O\n" +
+	"\x15AttachConsoleResponse\x126\n" +
+	"\x05lines\x18\x01 \x03(\v2 .hearthkeep.agent.v1.ConsoleLineR\x05lines\"G\n" +
+	"\x10SendInputRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04line\x18\x02 \x01(\tR\x04line\"\x13\n" +
+	"\x11SendInputResponse\"\x11\n" +
+	"\x0fGetStatsRequest\"\xac\x02\n" +
+	"\rInstanceStats\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12 \n" +
+	"\ftime_unix_ms\x18\x02 \x01(\x03R\n" +
+	"timeUnixMs\x12\x1f\n" +
+	"\vcpu_percent\x18\x03 \x01(\x01R\n" +
+	"cpuPercent\x12!\n" +
+	"\fmemory_bytes\x18\x04 \x01(\x04R\vmemoryBytes\x12,\n" +
+	"\x12memory_limit_bytes\x18\x05 \x01(\x04R\x10memoryLimitBytes\x12(\n" +
+	"\x10network_rx_bytes\x18\x06 \x01(\x04R\x0enetworkRxBytes\x12(\n" +
+	"\x10network_tx_bytes\x18\a \x01(\x04R\x0enetworkTxBytes\x12\x12\n" +
+	"\x04pids\x18\b \x01(\x04R\x04pids\"L\n" +
+	"\x10GetStatsResponse\x128\n" +
+	"\x05stats\x18\x01 \x03(\v2\".hearthkeep.agent.v1.InstanceStatsR\x05stats\"\xa8\x01\n" +
+	"\x12RconCommandRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04port\x18\x02 \x01(\rR\x04port\x12\x1a\n" +
+	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x18\n" +
+	"\acommand\x18\x04 \x01(\tR\acommand\x12'\n" +
+	"\x0ftimeout_seconds\x18\x05 \x01(\rR\x0etimeoutSeconds\"-\n" +
+	"\x13RconCommandResponse\x12\x16\n" +
+	"\x06output\x18\x01 \x01(\tR\x06output\"(\n" +
+	"\x10PullImageRequest\x12\x14\n" +
+	"\x05image\x18\x01 \x01(\tR\x05image\"[\n" +
+	"\x11PullImageResponse\x12\x16\n" +
+	"\x06status\x18\x01 \x01(\tR\x06status\x12\x18\n" +
+	"\acurrent\x18\x02 \x01(\x04R\acurrent\x12\x14\n" +
+	"\x05total\x18\x03 \x01(\x04R\x05total\"\x88\x01\n" +
+	"\x13DownloadFileRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x10\n" +
+	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
+	"\x04path\x18\x03 \x01(\tR\x04path\x12\x12\n" +
+	"\x04sha1\x18\x04 \x01(\tR\x04sha1\x12\x16\n" +
+	"\x06sha256\x18\x05 \x01(\tR\x06sha256\"@\n" +
+	"\x14DownloadFileResponse\x12\x12\n" +
+	"\x04done\x18\x01 \x01(\x04R\x04done\x12\x14\n" +
+	"\x05total\x18\x02 \x01(\x04R\x05total\"\xd9\x01\n" +
+	"\x0eRunTaskRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12\x18\n" +
+	"\acommand\x18\x03 \x03(\tR\acommand\x12\x10\n" +
+	"\x03env\x18\x04 \x03(\tR\x03env\x12\x18\n" +
+	"\aworkdir\x18\x05 \x01(\tR\aworkdir\x12!\n" +
+	"\fmemory_bytes\x18\x06 \x01(\x03R\vmemoryBytes\x12'\n" +
+	"\x0ftimeout_seconds\x18\a \x01(\rR\x0etimeoutSeconds\"z\n" +
+	"\x0fRunTaskResponse\x126\n" +
+	"\x05lines\x18\x01 \x03(\v2 .hearthkeep.agent.v1.ConsoleLineR\x05lines\x12\x12\n" +
+	"\x04done\x18\x02 \x01(\bR\x04done\x12\x1b\n" +
+	"\texit_code\x18\x03 \x01(\x05R\bexitCode\"\xb4\x01\n" +
+	"\bFileInfo\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x15\n" +
+	"\x06is_dir\x18\x03 \x01(\bR\x05isDir\x12\x1d\n" +
+	"\n" +
+	"is_symlink\x18\x04 \x01(\bR\tisSymlink\x12\x12\n" +
+	"\x04size\x18\x05 \x01(\x04R\x04size\x12\"\n" +
+	"\rmod_time_unix\x18\x06 \x01(\x03R\vmodTimeUnix\x12\x12\n" +
+	"\x04mode\x18\a \x01(\rR\x04mode\"G\n" +
+	"\x10ListFilesRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"L\n" +
+	"\x11ListFilesResponse\x127\n" +
+	"\aentries\x18\x01 \x03(\v2\x1d.hearthkeep.agent.v1.FileInfoR\aentries\"F\n" +
+	"\x0fStatFileRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"E\n" +
+	"\x10StatFileResponse\x121\n" +
+	"\x04info\x18\x01 \x01(\v2\x1d.hearthkeep.agent.v1.FileInfoR\x04info\"a\n" +
+	"\x0fReadFileRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x19\n" +
+	"\bmax_size\x18\x03 \x01(\x04R\amaxSize\"Y\n" +
+	"\x10ReadFileResponse\x121\n" +
+	"\x04info\x18\x01 \x01(\v2\x1d.hearthkeep.agent.v1.FileInfoR\x04info\x12\x12\n" +
+	"\x04data\x18\x02 \x01(\fR\x04data\"\x89\x01\n" +
+	"\x10WriteFileRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12\x16\n" +
+	"\x06offset\x18\x03 \x01(\x04R\x06offset\x12\x12\n" +
+	"\x04data\x18\x04 \x01(\fR\x04data\x12\x14\n" +
+	"\x05final\x18\x05 \x01(\bR\x05final\"'\n" +
+	"\x11WriteFileResponse\x12\x12\n" +
+	"\x04size\x18\x01 \x01(\x04R\x04size\"E\n" +
+	"\x0eMakeDirRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\x11\n" +
+	"\x0fMakeDirResponse\"V\n" +
+	"\x0fMoveFileRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04from\x18\x02 \x01(\tR\x04from\x12\x0e\n" +
+	"\x02to\x18\x03 \x01(\tR\x02to\"\x12\n" +
+	"\x10MoveFileResponse\"K\n" +
+	"\x12DeleteFilesRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x14\n" +
+	"\x05paths\x18\x02 \x03(\tR\x05paths\"\x15\n" +
+	"\x13DeleteFilesResponse\"n\n" +
+	"\x15ExtractArchiveRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\x12 \n" +
+	"\vdestination\x18\x03 \x01(\tR\vdestination\"D\n" +
+	"\x16ExtractArchiveResponse\x12\x14\n" +
+	"\x05files\x18\x01 \x01(\x04R\x05files\x12\x14\n" +
+	"\x05bytes\x18\x02 \x01(\x04R\x05bytes\"o\n" +
+	"\x14CreateArchiveRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x14\n" +
+	"\x05paths\x18\x02 \x03(\tR\x05paths\x12 \n" +
+	"\vdestination\x18\x03 \x01(\tR\vdestination\"C\n" +
+	"\x15CreateArchiveResponse\x12\x14\n" +
+	"\x05files\x18\x01 \x01(\x04R\x05files\x12\x14\n" +
+	"\x05bytes\x18\x02 \x01(\x04R\x05bytes*\x8b\x01\n" +
 	"\x0fWarningSeverity\x12 \n" +
 	"\x1cWARNING_SEVERITY_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15WARNING_SEVERITY_INFO\x10\x01\x12\x1c\n" +
 	"\x18WARNING_SEVERITY_WARNING\x10\x02\x12\x1d\n" +
-	"\x19WARNING_SEVERITY_CRITICAL\x10\x032\xc1\x01\n" +
+	"\x19WARNING_SEVERITY_CRITICAL\x10\x03*H\n" +
+	"\bProtocol\x12\x18\n" +
+	"\x14PROTOCOL_UNSPECIFIED\x10\x00\x12\x10\n" +
+	"\fPROTOCOL_TCP\x10\x01\x12\x10\n" +
+	"\fPROTOCOL_UDP\x10\x02*\xbe\x01\n" +
+	"\x0eContainerState\x12\x1f\n" +
+	"\x1bCONTAINER_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16CONTAINER_STATE_ABSENT\x10\x01\x12\x1b\n" +
+	"\x17CONTAINER_STATE_CREATED\x10\x02\x12\x1b\n" +
+	"\x17CONTAINER_STATE_RUNNING\x10\x03\x12\x1a\n" +
+	"\x16CONTAINER_STATE_EXITED\x10\x04\x12\x19\n" +
+	"\x15CONTAINER_STATE_OTHER\x10\x05*\x7f\n" +
+	"\rConsoleStream\x12\x1e\n" +
+	"\x1aCONSOLE_STREAM_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15CONSOLE_STREAM_STDOUT\x10\x01\x12\x19\n" +
+	"\x15CONSOLE_STREAM_STDERR\x10\x02\x12\x18\n" +
+	"\x14CONSOLE_STREAM_STDIN\x10\x032\x91\x15\n" +
 	"\fAgentService\x12M\n" +
 	"\x04Ping\x12 .hearthkeep.agent.v1.PingRequest\x1a!.hearthkeep.agent.v1.PingResponse\"\x00\x12b\n" +
-	"\vGetHostInfo\x12'.hearthkeep.agent.v1.GetHostInfoRequest\x1a(.hearthkeep.agent.v1.GetHostInfoResponse\"\x00B\xdb\x01\n" +
+	"\vGetHostInfo\x12'.hearthkeep.agent.v1.GetHostInfoRequest\x1a(.hearthkeep.agent.v1.GetHostInfoResponse\"\x00\x12n\n" +
+	"\x0fPrepareInstance\x12+.hearthkeep.agent.v1.PrepareInstanceRequest\x1a,.hearthkeep.agent.v1.PrepareInstanceResponse\"\x00\x12h\n" +
+	"\rStartInstance\x12).hearthkeep.agent.v1.StartInstanceRequest\x1a*.hearthkeep.agent.v1.StartInstanceResponse\"\x00\x12e\n" +
+	"\fStopInstance\x12(.hearthkeep.agent.v1.StopInstanceRequest\x1a).hearthkeep.agent.v1.StopInstanceResponse\"\x00\x12e\n" +
+	"\fKillInstance\x12(.hearthkeep.agent.v1.KillInstanceRequest\x1a).hearthkeep.agent.v1.KillInstanceResponse\"\x00\x12k\n" +
+	"\x0eRemoveInstance\x12*.hearthkeep.agent.v1.RemoveInstanceRequest\x1a+.hearthkeep.agent.v1.RemoveInstanceResponse\"\x00\x12q\n" +
+	"\x10CopyInstanceData\x12,.hearthkeep.agent.v1.CopyInstanceDataRequest\x1a-.hearthkeep.agent.v1.CopyInstanceDataResponse\"\x00\x12h\n" +
+	"\rListInstances\x12).hearthkeep.agent.v1.ListInstancesRequest\x1a*.hearthkeep.agent.v1.ListInstancesResponse\"\x00\x12m\n" +
+	"\x0eWatchInstances\x12*.hearthkeep.agent.v1.WatchInstancesRequest\x1a+.hearthkeep.agent.v1.WatchInstancesResponse\"\x000\x01\x12_\n" +
+	"\n" +
+	"CheckPorts\x12&.hearthkeep.agent.v1.CheckPortsRequest\x1a'.hearthkeep.agent.v1.CheckPortsResponse\"\x00\x12j\n" +
+	"\rAttachConsole\x12).hearthkeep.agent.v1.AttachConsoleRequest\x1a*.hearthkeep.agent.v1.AttachConsoleResponse\"\x000\x01\x12\\\n" +
+	"\tSendInput\x12%.hearthkeep.agent.v1.SendInputRequest\x1a&.hearthkeep.agent.v1.SendInputResponse\"\x00\x12Y\n" +
+	"\bGetStats\x12$.hearthkeep.agent.v1.GetStatsRequest\x1a%.hearthkeep.agent.v1.GetStatsResponse\"\x00\x12b\n" +
+	"\vRconCommand\x12'.hearthkeep.agent.v1.RconCommandRequest\x1a(.hearthkeep.agent.v1.RconCommandResponse\"\x00\x12^\n" +
+	"\tPullImage\x12%.hearthkeep.agent.v1.PullImageRequest\x1a&.hearthkeep.agent.v1.PullImageResponse\"\x000\x01\x12g\n" +
+	"\fDownloadFile\x12(.hearthkeep.agent.v1.DownloadFileRequest\x1a).hearthkeep.agent.v1.DownloadFileResponse\"\x000\x01\x12X\n" +
+	"\aRunTask\x12#.hearthkeep.agent.v1.RunTaskRequest\x1a$.hearthkeep.agent.v1.RunTaskResponse\"\x000\x01\x12\\\n" +
+	"\tListFiles\x12%.hearthkeep.agent.v1.ListFilesRequest\x1a&.hearthkeep.agent.v1.ListFilesResponse\"\x00\x12Y\n" +
+	"\bStatFile\x12$.hearthkeep.agent.v1.StatFileRequest\x1a%.hearthkeep.agent.v1.StatFileResponse\"\x00\x12[\n" +
+	"\bReadFile\x12$.hearthkeep.agent.v1.ReadFileRequest\x1a%.hearthkeep.agent.v1.ReadFileResponse\"\x000\x01\x12\\\n" +
+	"\tWriteFile\x12%.hearthkeep.agent.v1.WriteFileRequest\x1a&.hearthkeep.agent.v1.WriteFileResponse\"\x00\x12V\n" +
+	"\aMakeDir\x12#.hearthkeep.agent.v1.MakeDirRequest\x1a$.hearthkeep.agent.v1.MakeDirResponse\"\x00\x12Y\n" +
+	"\bMoveFile\x12$.hearthkeep.agent.v1.MoveFileRequest\x1a%.hearthkeep.agent.v1.MoveFileResponse\"\x00\x12b\n" +
+	"\vDeleteFiles\x12'.hearthkeep.agent.v1.DeleteFilesRequest\x1a(.hearthkeep.agent.v1.DeleteFilesResponse\"\x00\x12k\n" +
+	"\x0eExtractArchive\x12*.hearthkeep.agent.v1.ExtractArchiveRequest\x1a+.hearthkeep.agent.v1.ExtractArchiveResponse\"\x00\x12h\n" +
+	"\rCreateArchive\x12).hearthkeep.agent.v1.CreateArchiveRequest\x1a*.hearthkeep.agent.v1.CreateArchiveResponse\"\x00B\xdb\x01\n" +
 	"\x17com.hearthkeep.agent.v1B\n" +
 	"AgentProtoP\x01ZFgithub.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1;agentv1\xa2\x02\x03HAX\xaa\x02\x13Hearthkeep.Agent.V1\xca\x02\x13Hearthkeep\\Agent\\V1\xe2\x02\x1fHearthkeep\\Agent\\V1\\GPBMetadata\xea\x02\x15Hearthkeep::Agent::V1b\x06proto3"
 
@@ -649,32 +4129,158 @@ func file_hearthkeep_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_hearthkeep_agent_v1_agent_proto_rawDescData
 }
 
-var file_hearthkeep_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_hearthkeep_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
+var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
 var file_hearthkeep_agent_v1_agent_proto_goTypes = []any{
-	(WarningSeverity)(0),        // 0: hearthkeep.agent.v1.WarningSeverity
-	(*PingRequest)(nil),         // 1: hearthkeep.agent.v1.PingRequest
-	(*PingResponse)(nil),        // 2: hearthkeep.agent.v1.PingResponse
-	(*GetHostInfoRequest)(nil),  // 3: hearthkeep.agent.v1.GetHostInfoRequest
-	(*GetHostInfoResponse)(nil), // 4: hearthkeep.agent.v1.GetHostInfoResponse
-	(*HostInfo)(nil),            // 5: hearthkeep.agent.v1.HostInfo
-	(*DockerInfo)(nil),          // 6: hearthkeep.agent.v1.DockerInfo
-	(*HostWarning)(nil),         // 7: hearthkeep.agent.v1.HostWarning
+	(WarningSeverity)(0),             // 0: hearthkeep.agent.v1.WarningSeverity
+	(Protocol)(0),                    // 1: hearthkeep.agent.v1.Protocol
+	(ContainerState)(0),              // 2: hearthkeep.agent.v1.ContainerState
+	(ConsoleStream)(0),               // 3: hearthkeep.agent.v1.ConsoleStream
+	(*PingRequest)(nil),              // 4: hearthkeep.agent.v1.PingRequest
+	(*PingResponse)(nil),             // 5: hearthkeep.agent.v1.PingResponse
+	(*GetHostInfoRequest)(nil),       // 6: hearthkeep.agent.v1.GetHostInfoRequest
+	(*GetHostInfoResponse)(nil),      // 7: hearthkeep.agent.v1.GetHostInfoResponse
+	(*HostInfo)(nil),                 // 8: hearthkeep.agent.v1.HostInfo
+	(*DockerInfo)(nil),               // 9: hearthkeep.agent.v1.DockerInfo
+	(*HostWarning)(nil),              // 10: hearthkeep.agent.v1.HostWarning
+	(*PortBinding)(nil),              // 11: hearthkeep.agent.v1.PortBinding
+	(*InstanceSpec)(nil),             // 12: hearthkeep.agent.v1.InstanceSpec
+	(*PrepareInstanceRequest)(nil),   // 13: hearthkeep.agent.v1.PrepareInstanceRequest
+	(*PrepareInstanceResponse)(nil),  // 14: hearthkeep.agent.v1.PrepareInstanceResponse
+	(*StartInstanceRequest)(nil),     // 15: hearthkeep.agent.v1.StartInstanceRequest
+	(*StartInstanceResponse)(nil),    // 16: hearthkeep.agent.v1.StartInstanceResponse
+	(*StopInstanceRequest)(nil),      // 17: hearthkeep.agent.v1.StopInstanceRequest
+	(*StopInstanceResponse)(nil),     // 18: hearthkeep.agent.v1.StopInstanceResponse
+	(*KillInstanceRequest)(nil),      // 19: hearthkeep.agent.v1.KillInstanceRequest
+	(*KillInstanceResponse)(nil),     // 20: hearthkeep.agent.v1.KillInstanceResponse
+	(*RemoveInstanceRequest)(nil),    // 21: hearthkeep.agent.v1.RemoveInstanceRequest
+	(*RemoveInstanceResponse)(nil),   // 22: hearthkeep.agent.v1.RemoveInstanceResponse
+	(*CopyInstanceDataRequest)(nil),  // 23: hearthkeep.agent.v1.CopyInstanceDataRequest
+	(*CopyInstanceDataResponse)(nil), // 24: hearthkeep.agent.v1.CopyInstanceDataResponse
+	(*InstanceRuntime)(nil),          // 25: hearthkeep.agent.v1.InstanceRuntime
+	(*ListInstancesRequest)(nil),     // 26: hearthkeep.agent.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil),    // 27: hearthkeep.agent.v1.ListInstancesResponse
+	(*WatchInstancesRequest)(nil),    // 28: hearthkeep.agent.v1.WatchInstancesRequest
+	(*WatchInstancesResponse)(nil),   // 29: hearthkeep.agent.v1.WatchInstancesResponse
+	(*CheckPortsRequest)(nil),        // 30: hearthkeep.agent.v1.CheckPortsRequest
+	(*CheckPortsResponse)(nil),       // 31: hearthkeep.agent.v1.CheckPortsResponse
+	(*ConsoleLine)(nil),              // 32: hearthkeep.agent.v1.ConsoleLine
+	(*AttachConsoleRequest)(nil),     // 33: hearthkeep.agent.v1.AttachConsoleRequest
+	(*AttachConsoleResponse)(nil),    // 34: hearthkeep.agent.v1.AttachConsoleResponse
+	(*SendInputRequest)(nil),         // 35: hearthkeep.agent.v1.SendInputRequest
+	(*SendInputResponse)(nil),        // 36: hearthkeep.agent.v1.SendInputResponse
+	(*GetStatsRequest)(nil),          // 37: hearthkeep.agent.v1.GetStatsRequest
+	(*InstanceStats)(nil),            // 38: hearthkeep.agent.v1.InstanceStats
+	(*GetStatsResponse)(nil),         // 39: hearthkeep.agent.v1.GetStatsResponse
+	(*RconCommandRequest)(nil),       // 40: hearthkeep.agent.v1.RconCommandRequest
+	(*RconCommandResponse)(nil),      // 41: hearthkeep.agent.v1.RconCommandResponse
+	(*PullImageRequest)(nil),         // 42: hearthkeep.agent.v1.PullImageRequest
+	(*PullImageResponse)(nil),        // 43: hearthkeep.agent.v1.PullImageResponse
+	(*DownloadFileRequest)(nil),      // 44: hearthkeep.agent.v1.DownloadFileRequest
+	(*DownloadFileResponse)(nil),     // 45: hearthkeep.agent.v1.DownloadFileResponse
+	(*RunTaskRequest)(nil),           // 46: hearthkeep.agent.v1.RunTaskRequest
+	(*RunTaskResponse)(nil),          // 47: hearthkeep.agent.v1.RunTaskResponse
+	(*FileInfo)(nil),                 // 48: hearthkeep.agent.v1.FileInfo
+	(*ListFilesRequest)(nil),         // 49: hearthkeep.agent.v1.ListFilesRequest
+	(*ListFilesResponse)(nil),        // 50: hearthkeep.agent.v1.ListFilesResponse
+	(*StatFileRequest)(nil),          // 51: hearthkeep.agent.v1.StatFileRequest
+	(*StatFileResponse)(nil),         // 52: hearthkeep.agent.v1.StatFileResponse
+	(*ReadFileRequest)(nil),          // 53: hearthkeep.agent.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),         // 54: hearthkeep.agent.v1.ReadFileResponse
+	(*WriteFileRequest)(nil),         // 55: hearthkeep.agent.v1.WriteFileRequest
+	(*WriteFileResponse)(nil),        // 56: hearthkeep.agent.v1.WriteFileResponse
+	(*MakeDirRequest)(nil),           // 57: hearthkeep.agent.v1.MakeDirRequest
+	(*MakeDirResponse)(nil),          // 58: hearthkeep.agent.v1.MakeDirResponse
+	(*MoveFileRequest)(nil),          // 59: hearthkeep.agent.v1.MoveFileRequest
+	(*MoveFileResponse)(nil),         // 60: hearthkeep.agent.v1.MoveFileResponse
+	(*DeleteFilesRequest)(nil),       // 61: hearthkeep.agent.v1.DeleteFilesRequest
+	(*DeleteFilesResponse)(nil),      // 62: hearthkeep.agent.v1.DeleteFilesResponse
+	(*ExtractArchiveRequest)(nil),    // 63: hearthkeep.agent.v1.ExtractArchiveRequest
+	(*ExtractArchiveResponse)(nil),   // 64: hearthkeep.agent.v1.ExtractArchiveResponse
+	(*CreateArchiveRequest)(nil),     // 65: hearthkeep.agent.v1.CreateArchiveRequest
+	(*CreateArchiveResponse)(nil),    // 66: hearthkeep.agent.v1.CreateArchiveResponse
 }
 var file_hearthkeep_agent_v1_agent_proto_depIdxs = []int32{
-	5, // 0: hearthkeep.agent.v1.GetHostInfoResponse.host:type_name -> hearthkeep.agent.v1.HostInfo
-	6, // 1: hearthkeep.agent.v1.GetHostInfoResponse.docker:type_name -> hearthkeep.agent.v1.DockerInfo
-	7, // 2: hearthkeep.agent.v1.GetHostInfoResponse.warnings:type_name -> hearthkeep.agent.v1.HostWarning
-	0, // 3: hearthkeep.agent.v1.HostWarning.severity:type_name -> hearthkeep.agent.v1.WarningSeverity
-	1, // 4: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
-	3, // 5: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
-	2, // 6: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
-	4, // 7: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
-	6, // [6:8] is the sub-list for method output_type
-	4, // [4:6] is the sub-list for method input_type
-	4, // [4:4] is the sub-list for extension type_name
-	4, // [4:4] is the sub-list for extension extendee
-	0, // [0:4] is the sub-list for field type_name
+	8,  // 0: hearthkeep.agent.v1.GetHostInfoResponse.host:type_name -> hearthkeep.agent.v1.HostInfo
+	9,  // 1: hearthkeep.agent.v1.GetHostInfoResponse.docker:type_name -> hearthkeep.agent.v1.DockerInfo
+	10, // 2: hearthkeep.agent.v1.GetHostInfoResponse.warnings:type_name -> hearthkeep.agent.v1.HostWarning
+	0,  // 3: hearthkeep.agent.v1.HostWarning.severity:type_name -> hearthkeep.agent.v1.WarningSeverity
+	1,  // 4: hearthkeep.agent.v1.PortBinding.protocol:type_name -> hearthkeep.agent.v1.Protocol
+	11, // 5: hearthkeep.agent.v1.InstanceSpec.ports:type_name -> hearthkeep.agent.v1.PortBinding
+	12, // 6: hearthkeep.agent.v1.StartInstanceRequest.spec:type_name -> hearthkeep.agent.v1.InstanceSpec
+	25, // 7: hearthkeep.agent.v1.StartInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	25, // 8: hearthkeep.agent.v1.StopInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	2,  // 9: hearthkeep.agent.v1.InstanceRuntime.state:type_name -> hearthkeep.agent.v1.ContainerState
+	25, // 10: hearthkeep.agent.v1.ListInstancesResponse.instances:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	25, // 11: hearthkeep.agent.v1.WatchInstancesResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	11, // 12: hearthkeep.agent.v1.CheckPortsRequest.ports:type_name -> hearthkeep.agent.v1.PortBinding
+	11, // 13: hearthkeep.agent.v1.CheckPortsResponse.in_use:type_name -> hearthkeep.agent.v1.PortBinding
+	3,  // 14: hearthkeep.agent.v1.ConsoleLine.stream:type_name -> hearthkeep.agent.v1.ConsoleStream
+	32, // 15: hearthkeep.agent.v1.AttachConsoleResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	38, // 16: hearthkeep.agent.v1.GetStatsResponse.stats:type_name -> hearthkeep.agent.v1.InstanceStats
+	32, // 17: hearthkeep.agent.v1.RunTaskResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	48, // 18: hearthkeep.agent.v1.ListFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
+	48, // 19: hearthkeep.agent.v1.StatFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	48, // 20: hearthkeep.agent.v1.ReadFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	4,  // 21: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
+	6,  // 22: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
+	13, // 23: hearthkeep.agent.v1.AgentService.PrepareInstance:input_type -> hearthkeep.agent.v1.PrepareInstanceRequest
+	15, // 24: hearthkeep.agent.v1.AgentService.StartInstance:input_type -> hearthkeep.agent.v1.StartInstanceRequest
+	17, // 25: hearthkeep.agent.v1.AgentService.StopInstance:input_type -> hearthkeep.agent.v1.StopInstanceRequest
+	19, // 26: hearthkeep.agent.v1.AgentService.KillInstance:input_type -> hearthkeep.agent.v1.KillInstanceRequest
+	21, // 27: hearthkeep.agent.v1.AgentService.RemoveInstance:input_type -> hearthkeep.agent.v1.RemoveInstanceRequest
+	23, // 28: hearthkeep.agent.v1.AgentService.CopyInstanceData:input_type -> hearthkeep.agent.v1.CopyInstanceDataRequest
+	26, // 29: hearthkeep.agent.v1.AgentService.ListInstances:input_type -> hearthkeep.agent.v1.ListInstancesRequest
+	28, // 30: hearthkeep.agent.v1.AgentService.WatchInstances:input_type -> hearthkeep.agent.v1.WatchInstancesRequest
+	30, // 31: hearthkeep.agent.v1.AgentService.CheckPorts:input_type -> hearthkeep.agent.v1.CheckPortsRequest
+	33, // 32: hearthkeep.agent.v1.AgentService.AttachConsole:input_type -> hearthkeep.agent.v1.AttachConsoleRequest
+	35, // 33: hearthkeep.agent.v1.AgentService.SendInput:input_type -> hearthkeep.agent.v1.SendInputRequest
+	37, // 34: hearthkeep.agent.v1.AgentService.GetStats:input_type -> hearthkeep.agent.v1.GetStatsRequest
+	40, // 35: hearthkeep.agent.v1.AgentService.RconCommand:input_type -> hearthkeep.agent.v1.RconCommandRequest
+	42, // 36: hearthkeep.agent.v1.AgentService.PullImage:input_type -> hearthkeep.agent.v1.PullImageRequest
+	44, // 37: hearthkeep.agent.v1.AgentService.DownloadFile:input_type -> hearthkeep.agent.v1.DownloadFileRequest
+	46, // 38: hearthkeep.agent.v1.AgentService.RunTask:input_type -> hearthkeep.agent.v1.RunTaskRequest
+	49, // 39: hearthkeep.agent.v1.AgentService.ListFiles:input_type -> hearthkeep.agent.v1.ListFilesRequest
+	51, // 40: hearthkeep.agent.v1.AgentService.StatFile:input_type -> hearthkeep.agent.v1.StatFileRequest
+	53, // 41: hearthkeep.agent.v1.AgentService.ReadFile:input_type -> hearthkeep.agent.v1.ReadFileRequest
+	55, // 42: hearthkeep.agent.v1.AgentService.WriteFile:input_type -> hearthkeep.agent.v1.WriteFileRequest
+	57, // 43: hearthkeep.agent.v1.AgentService.MakeDir:input_type -> hearthkeep.agent.v1.MakeDirRequest
+	59, // 44: hearthkeep.agent.v1.AgentService.MoveFile:input_type -> hearthkeep.agent.v1.MoveFileRequest
+	61, // 45: hearthkeep.agent.v1.AgentService.DeleteFiles:input_type -> hearthkeep.agent.v1.DeleteFilesRequest
+	63, // 46: hearthkeep.agent.v1.AgentService.ExtractArchive:input_type -> hearthkeep.agent.v1.ExtractArchiveRequest
+	65, // 47: hearthkeep.agent.v1.AgentService.CreateArchive:input_type -> hearthkeep.agent.v1.CreateArchiveRequest
+	5,  // 48: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
+	7,  // 49: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
+	14, // 50: hearthkeep.agent.v1.AgentService.PrepareInstance:output_type -> hearthkeep.agent.v1.PrepareInstanceResponse
+	16, // 51: hearthkeep.agent.v1.AgentService.StartInstance:output_type -> hearthkeep.agent.v1.StartInstanceResponse
+	18, // 52: hearthkeep.agent.v1.AgentService.StopInstance:output_type -> hearthkeep.agent.v1.StopInstanceResponse
+	20, // 53: hearthkeep.agent.v1.AgentService.KillInstance:output_type -> hearthkeep.agent.v1.KillInstanceResponse
+	22, // 54: hearthkeep.agent.v1.AgentService.RemoveInstance:output_type -> hearthkeep.agent.v1.RemoveInstanceResponse
+	24, // 55: hearthkeep.agent.v1.AgentService.CopyInstanceData:output_type -> hearthkeep.agent.v1.CopyInstanceDataResponse
+	27, // 56: hearthkeep.agent.v1.AgentService.ListInstances:output_type -> hearthkeep.agent.v1.ListInstancesResponse
+	29, // 57: hearthkeep.agent.v1.AgentService.WatchInstances:output_type -> hearthkeep.agent.v1.WatchInstancesResponse
+	31, // 58: hearthkeep.agent.v1.AgentService.CheckPorts:output_type -> hearthkeep.agent.v1.CheckPortsResponse
+	34, // 59: hearthkeep.agent.v1.AgentService.AttachConsole:output_type -> hearthkeep.agent.v1.AttachConsoleResponse
+	36, // 60: hearthkeep.agent.v1.AgentService.SendInput:output_type -> hearthkeep.agent.v1.SendInputResponse
+	39, // 61: hearthkeep.agent.v1.AgentService.GetStats:output_type -> hearthkeep.agent.v1.GetStatsResponse
+	41, // 62: hearthkeep.agent.v1.AgentService.RconCommand:output_type -> hearthkeep.agent.v1.RconCommandResponse
+	43, // 63: hearthkeep.agent.v1.AgentService.PullImage:output_type -> hearthkeep.agent.v1.PullImageResponse
+	45, // 64: hearthkeep.agent.v1.AgentService.DownloadFile:output_type -> hearthkeep.agent.v1.DownloadFileResponse
+	47, // 65: hearthkeep.agent.v1.AgentService.RunTask:output_type -> hearthkeep.agent.v1.RunTaskResponse
+	50, // 66: hearthkeep.agent.v1.AgentService.ListFiles:output_type -> hearthkeep.agent.v1.ListFilesResponse
+	52, // 67: hearthkeep.agent.v1.AgentService.StatFile:output_type -> hearthkeep.agent.v1.StatFileResponse
+	54, // 68: hearthkeep.agent.v1.AgentService.ReadFile:output_type -> hearthkeep.agent.v1.ReadFileResponse
+	56, // 69: hearthkeep.agent.v1.AgentService.WriteFile:output_type -> hearthkeep.agent.v1.WriteFileResponse
+	58, // 70: hearthkeep.agent.v1.AgentService.MakeDir:output_type -> hearthkeep.agent.v1.MakeDirResponse
+	60, // 71: hearthkeep.agent.v1.AgentService.MoveFile:output_type -> hearthkeep.agent.v1.MoveFileResponse
+	62, // 72: hearthkeep.agent.v1.AgentService.DeleteFiles:output_type -> hearthkeep.agent.v1.DeleteFilesResponse
+	64, // 73: hearthkeep.agent.v1.AgentService.ExtractArchive:output_type -> hearthkeep.agent.v1.ExtractArchiveResponse
+	66, // 74: hearthkeep.agent.v1.AgentService.CreateArchive:output_type -> hearthkeep.agent.v1.CreateArchiveResponse
+	48, // [48:75] is the sub-list for method output_type
+	21, // [21:48] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_hearthkeep_agent_v1_agent_proto_init() }
@@ -687,8 +4293,8 @@ func file_hearthkeep_agent_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hearthkeep_agent_v1_agent_proto_rawDesc), len(file_hearthkeep_agent_v1_agent_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   7,
+			NumEnums:      4,
+			NumMessages:   63,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

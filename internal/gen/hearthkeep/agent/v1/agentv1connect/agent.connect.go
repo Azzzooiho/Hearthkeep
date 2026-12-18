@@ -40,6 +40,70 @@ const (
 	// AgentServiceGetHostInfoProcedure is the fully-qualified name of the AgentService's GetHostInfo
 	// RPC.
 	AgentServiceGetHostInfoProcedure = "/hearthkeep.agent.v1.AgentService/GetHostInfo"
+	// AgentServicePrepareInstanceProcedure is the fully-qualified name of the AgentService's
+	// PrepareInstance RPC.
+	AgentServicePrepareInstanceProcedure = "/hearthkeep.agent.v1.AgentService/PrepareInstance"
+	// AgentServiceStartInstanceProcedure is the fully-qualified name of the AgentService's
+	// StartInstance RPC.
+	AgentServiceStartInstanceProcedure = "/hearthkeep.agent.v1.AgentService/StartInstance"
+	// AgentServiceStopInstanceProcedure is the fully-qualified name of the AgentService's StopInstance
+	// RPC.
+	AgentServiceStopInstanceProcedure = "/hearthkeep.agent.v1.AgentService/StopInstance"
+	// AgentServiceKillInstanceProcedure is the fully-qualified name of the AgentService's KillInstance
+	// RPC.
+	AgentServiceKillInstanceProcedure = "/hearthkeep.agent.v1.AgentService/KillInstance"
+	// AgentServiceRemoveInstanceProcedure is the fully-qualified name of the AgentService's
+	// RemoveInstance RPC.
+	AgentServiceRemoveInstanceProcedure = "/hearthkeep.agent.v1.AgentService/RemoveInstance"
+	// AgentServiceCopyInstanceDataProcedure is the fully-qualified name of the AgentService's
+	// CopyInstanceData RPC.
+	AgentServiceCopyInstanceDataProcedure = "/hearthkeep.agent.v1.AgentService/CopyInstanceData"
+	// AgentServiceListInstancesProcedure is the fully-qualified name of the AgentService's
+	// ListInstances RPC.
+	AgentServiceListInstancesProcedure = "/hearthkeep.agent.v1.AgentService/ListInstances"
+	// AgentServiceWatchInstancesProcedure is the fully-qualified name of the AgentService's
+	// WatchInstances RPC.
+	AgentServiceWatchInstancesProcedure = "/hearthkeep.agent.v1.AgentService/WatchInstances"
+	// AgentServiceCheckPortsProcedure is the fully-qualified name of the AgentService's CheckPorts RPC.
+	AgentServiceCheckPortsProcedure = "/hearthkeep.agent.v1.AgentService/CheckPorts"
+	// AgentServiceAttachConsoleProcedure is the fully-qualified name of the AgentService's
+	// AttachConsole RPC.
+	AgentServiceAttachConsoleProcedure = "/hearthkeep.agent.v1.AgentService/AttachConsole"
+	// AgentServiceSendInputProcedure is the fully-qualified name of the AgentService's SendInput RPC.
+	AgentServiceSendInputProcedure = "/hearthkeep.agent.v1.AgentService/SendInput"
+	// AgentServiceGetStatsProcedure is the fully-qualified name of the AgentService's GetStats RPC.
+	AgentServiceGetStatsProcedure = "/hearthkeep.agent.v1.AgentService/GetStats"
+	// AgentServiceRconCommandProcedure is the fully-qualified name of the AgentService's RconCommand
+	// RPC.
+	AgentServiceRconCommandProcedure = "/hearthkeep.agent.v1.AgentService/RconCommand"
+	// AgentServicePullImageProcedure is the fully-qualified name of the AgentService's PullImage RPC.
+	AgentServicePullImageProcedure = "/hearthkeep.agent.v1.AgentService/PullImage"
+	// AgentServiceDownloadFileProcedure is the fully-qualified name of the AgentService's DownloadFile
+	// RPC.
+	AgentServiceDownloadFileProcedure = "/hearthkeep.agent.v1.AgentService/DownloadFile"
+	// AgentServiceRunTaskProcedure is the fully-qualified name of the AgentService's RunTask RPC.
+	AgentServiceRunTaskProcedure = "/hearthkeep.agent.v1.AgentService/RunTask"
+	// AgentServiceListFilesProcedure is the fully-qualified name of the AgentService's ListFiles RPC.
+	AgentServiceListFilesProcedure = "/hearthkeep.agent.v1.AgentService/ListFiles"
+	// AgentServiceStatFileProcedure is the fully-qualified name of the AgentService's StatFile RPC.
+	AgentServiceStatFileProcedure = "/hearthkeep.agent.v1.AgentService/StatFile"
+	// AgentServiceReadFileProcedure is the fully-qualified name of the AgentService's ReadFile RPC.
+	AgentServiceReadFileProcedure = "/hearthkeep.agent.v1.AgentService/ReadFile"
+	// AgentServiceWriteFileProcedure is the fully-qualified name of the AgentService's WriteFile RPC.
+	AgentServiceWriteFileProcedure = "/hearthkeep.agent.v1.AgentService/WriteFile"
+	// AgentServiceMakeDirProcedure is the fully-qualified name of the AgentService's MakeDir RPC.
+	AgentServiceMakeDirProcedure = "/hearthkeep.agent.v1.AgentService/MakeDir"
+	// AgentServiceMoveFileProcedure is the fully-qualified name of the AgentService's MoveFile RPC.
+	AgentServiceMoveFileProcedure = "/hearthkeep.agent.v1.AgentService/MoveFile"
+	// AgentServiceDeleteFilesProcedure is the fully-qualified name of the AgentService's DeleteFiles
+	// RPC.
+	AgentServiceDeleteFilesProcedure = "/hearthkeep.agent.v1.AgentService/DeleteFiles"
+	// AgentServiceExtractArchiveProcedure is the fully-qualified name of the AgentService's
+	// ExtractArchive RPC.
+	AgentServiceExtractArchiveProcedure = "/hearthkeep.agent.v1.AgentService/ExtractArchive"
+	// AgentServiceCreateArchiveProcedure is the fully-qualified name of the AgentService's
+	// CreateArchive RPC.
+	AgentServiceCreateArchiveProcedure = "/hearthkeep.agent.v1.AgentService/CreateArchive"
 )
 
 // AgentServiceClient is a client for the hearthkeep.agent.v1.AgentService service.
@@ -49,6 +113,59 @@ type AgentServiceClient interface {
 	// GetHostInfo describes the machine the agent runs on: OS, CPU, memory,
 	// virtualisation and the Docker engine, plus warnings for the admin.
 	GetHostInfo(context.Context, *connect.Request[v1.GetHostInfoRequest]) (*connect.Response[v1.GetHostInfoResponse], error)
+	// PrepareInstance creates the instance's data directory.
+	PrepareInstance(context.Context, *connect.Request[v1.PrepareInstanceRequest]) (*connect.Response[v1.PrepareInstanceResponse], error)
+	// StartInstance (re)creates the instance's container from the spec and
+	// starts it. An existing stopped container is replaced.
+	StartInstance(context.Context, *connect.Request[v1.StartInstanceRequest]) (*connect.Response[v1.StartInstanceResponse], error)
+	// StopInstance asks the game to stop (by writing a command to its console,
+	// or with SIGTERM) and kills it if it has not exited by the timeout.
+	StopInstance(context.Context, *connect.Request[v1.StopInstanceRequest]) (*connect.Response[v1.StopInstanceResponse], error)
+	// KillInstance stops the container at once with SIGKILL.
+	KillInstance(context.Context, *connect.Request[v1.KillInstanceRequest]) (*connect.Response[v1.KillInstanceResponse], error)
+	// RemoveInstance removes the container and network and, if asked, the data.
+	RemoveInstance(context.Context, *connect.Request[v1.RemoveInstanceRequest]) (*connect.Response[v1.RemoveInstanceResponse], error)
+	// CopyInstanceData copies one instance's data directory to a new instance.
+	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
+	// ListInstances reports the container state of every managed instance.
+	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// WatchInstances streams container state changes (start, exit, OOM kill).
+	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error)
+	// CheckPorts reports which host ports are already in use on the node.
+	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// AttachConsole streams recent console output, then new output until the
+	// client cancels or the container exits.
+	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest]) (*connect.ServerStreamForClient[v1.AttachConsoleResponse], error)
+	// SendInput writes a line to the instance's standard input.
+	SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error)
+	// GetStats returns the latest resource usage of running instances.
+	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
+	// RconCommand runs a command over the Source RCON protocol on the
+	// instance's private network. RCON ports are never published.
+	RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error)
+	// PullImage pulls a container image, streaming progress.
+	PullImage(context.Context, *connect.Request[v1.PullImageRequest]) (*connect.ServerStreamForClient[v1.PullImageResponse], error)
+	// DownloadFile downloads a URL into the instance directory and checks its
+	// checksum, streaming progress.
+	DownloadFile(context.Context, *connect.Request[v1.DownloadFileRequest]) (*connect.ServerStreamForClient[v1.DownloadFileResponse], error)
+	// RunTask runs a one-off command in a hardened container with the
+	// instance's data mounted (for example a mod loader's installer).
+	RunTask(context.Context, *connect.Request[v1.RunTaskRequest]) (*connect.ServerStreamForClient[v1.RunTaskResponse], error)
+	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
+	// ReadFile streams a file in chunks.
+	ReadFile(context.Context, *connect.Request[v1.ReadFileRequest]) (*connect.ServerStreamForClient[v1.ReadFileResponse], error)
+	// WriteFile writes one chunk. Chunks go to a temporary file that replaces
+	// the target when the final chunk is written, so readers never see a
+	// half-written file.
+	WriteFile(context.Context, *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error)
+	MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error)
+	MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error)
+	DeleteFiles(context.Context, *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error)
+	// ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
+	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
+	// CreateArchive packs files and directories into a .zip file.
+	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
 }
 
 // NewAgentServiceClient constructs a client for the hearthkeep.agent.v1.AgentService service. By
@@ -74,13 +191,188 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("GetHostInfo")),
 			connect.WithClientOptions(opts...),
 		),
+		prepareInstance: connect.NewClient[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse](
+			httpClient,
+			baseURL+AgentServicePrepareInstanceProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("PrepareInstance")),
+			connect.WithClientOptions(opts...),
+		),
+		startInstance: connect.NewClient[v1.StartInstanceRequest, v1.StartInstanceResponse](
+			httpClient,
+			baseURL+AgentServiceStartInstanceProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("StartInstance")),
+			connect.WithClientOptions(opts...),
+		),
+		stopInstance: connect.NewClient[v1.StopInstanceRequest, v1.StopInstanceResponse](
+			httpClient,
+			baseURL+AgentServiceStopInstanceProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("StopInstance")),
+			connect.WithClientOptions(opts...),
+		),
+		killInstance: connect.NewClient[v1.KillInstanceRequest, v1.KillInstanceResponse](
+			httpClient,
+			baseURL+AgentServiceKillInstanceProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("KillInstance")),
+			connect.WithClientOptions(opts...),
+		),
+		removeInstance: connect.NewClient[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse](
+			httpClient,
+			baseURL+AgentServiceRemoveInstanceProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("RemoveInstance")),
+			connect.WithClientOptions(opts...),
+		),
+		copyInstanceData: connect.NewClient[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse](
+			httpClient,
+			baseURL+AgentServiceCopyInstanceDataProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CopyInstanceData")),
+			connect.WithClientOptions(opts...),
+		),
+		listInstances: connect.NewClient[v1.ListInstancesRequest, v1.ListInstancesResponse](
+			httpClient,
+			baseURL+AgentServiceListInstancesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+			connect.WithClientOptions(opts...),
+		),
+		watchInstances: connect.NewClient[v1.WatchInstancesRequest, v1.WatchInstancesResponse](
+			httpClient,
+			baseURL+AgentServiceWatchInstancesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("WatchInstances")),
+			connect.WithClientOptions(opts...),
+		),
+		checkPorts: connect.NewClient[v1.CheckPortsRequest, v1.CheckPortsResponse](
+			httpClient,
+			baseURL+AgentServiceCheckPortsProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+			connect.WithClientOptions(opts...),
+		),
+		attachConsole: connect.NewClient[v1.AttachConsoleRequest, v1.AttachConsoleResponse](
+			httpClient,
+			baseURL+AgentServiceAttachConsoleProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("AttachConsole")),
+			connect.WithClientOptions(opts...),
+		),
+		sendInput: connect.NewClient[v1.SendInputRequest, v1.SendInputResponse](
+			httpClient,
+			baseURL+AgentServiceSendInputProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("SendInput")),
+			connect.WithClientOptions(opts...),
+		),
+		getStats: connect.NewClient[v1.GetStatsRequest, v1.GetStatsResponse](
+			httpClient,
+			baseURL+AgentServiceGetStatsProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetStats")),
+			connect.WithClientOptions(opts...),
+		),
+		rconCommand: connect.NewClient[v1.RconCommandRequest, v1.RconCommandResponse](
+			httpClient,
+			baseURL+AgentServiceRconCommandProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("RconCommand")),
+			connect.WithClientOptions(opts...),
+		),
+		pullImage: connect.NewClient[v1.PullImageRequest, v1.PullImageResponse](
+			httpClient,
+			baseURL+AgentServicePullImageProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("PullImage")),
+			connect.WithClientOptions(opts...),
+		),
+		downloadFile: connect.NewClient[v1.DownloadFileRequest, v1.DownloadFileResponse](
+			httpClient,
+			baseURL+AgentServiceDownloadFileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DownloadFile")),
+			connect.WithClientOptions(opts...),
+		),
+		runTask: connect.NewClient[v1.RunTaskRequest, v1.RunTaskResponse](
+			httpClient,
+			baseURL+AgentServiceRunTaskProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("RunTask")),
+			connect.WithClientOptions(opts...),
+		),
+		listFiles: connect.NewClient[v1.ListFilesRequest, v1.ListFilesResponse](
+			httpClient,
+			baseURL+AgentServiceListFilesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
+			connect.WithClientOptions(opts...),
+		),
+		statFile: connect.NewClient[v1.StatFileRequest, v1.StatFileResponse](
+			httpClient,
+			baseURL+AgentServiceStatFileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("StatFile")),
+			connect.WithClientOptions(opts...),
+		),
+		readFile: connect.NewClient[v1.ReadFileRequest, v1.ReadFileResponse](
+			httpClient,
+			baseURL+AgentServiceReadFileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ReadFile")),
+			connect.WithClientOptions(opts...),
+		),
+		writeFile: connect.NewClient[v1.WriteFileRequest, v1.WriteFileResponse](
+			httpClient,
+			baseURL+AgentServiceWriteFileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("WriteFile")),
+			connect.WithClientOptions(opts...),
+		),
+		makeDir: connect.NewClient[v1.MakeDirRequest, v1.MakeDirResponse](
+			httpClient,
+			baseURL+AgentServiceMakeDirProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("MakeDir")),
+			connect.WithClientOptions(opts...),
+		),
+		moveFile: connect.NewClient[v1.MoveFileRequest, v1.MoveFileResponse](
+			httpClient,
+			baseURL+AgentServiceMoveFileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("MoveFile")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteFiles: connect.NewClient[v1.DeleteFilesRequest, v1.DeleteFilesResponse](
+			httpClient,
+			baseURL+AgentServiceDeleteFilesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DeleteFiles")),
+			connect.WithClientOptions(opts...),
+		),
+		extractArchive: connect.NewClient[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse](
+			httpClient,
+			baseURL+AgentServiceExtractArchiveProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ExtractArchive")),
+			connect.WithClientOptions(opts...),
+		),
+		createArchive: connect.NewClient[v1.CreateArchiveRequest, v1.CreateArchiveResponse](
+			httpClient,
+			baseURL+AgentServiceCreateArchiveProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
-	ping        *connect.Client[v1.PingRequest, v1.PingResponse]
-	getHostInfo *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
+	ping             *connect.Client[v1.PingRequest, v1.PingResponse]
+	getHostInfo      *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
+	prepareInstance  *connect.Client[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse]
+	startInstance    *connect.Client[v1.StartInstanceRequest, v1.StartInstanceResponse]
+	stopInstance     *connect.Client[v1.StopInstanceRequest, v1.StopInstanceResponse]
+	killInstance     *connect.Client[v1.KillInstanceRequest, v1.KillInstanceResponse]
+	removeInstance   *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
+	copyInstanceData *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
+	listInstances    *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
+	watchInstances   *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
+	checkPorts       *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
+	attachConsole    *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
+	sendInput        *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
+	getStats         *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
+	rconCommand      *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
+	pullImage        *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
+	downloadFile     *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
+	runTask          *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
+	listFiles        *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
+	statFile         *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
+	readFile         *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
+	writeFile        *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
+	makeDir          *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
+	moveFile         *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
+	deleteFiles      *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
+	extractArchive   *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
+	createArchive    *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
 }
 
 // Ping calls hearthkeep.agent.v1.AgentService.Ping.
@@ -93,6 +385,131 @@ func (c *agentServiceClient) GetHostInfo(ctx context.Context, req *connect.Reque
 	return c.getHostInfo.CallUnary(ctx, req)
 }
 
+// PrepareInstance calls hearthkeep.agent.v1.AgentService.PrepareInstance.
+func (c *agentServiceClient) PrepareInstance(ctx context.Context, req *connect.Request[v1.PrepareInstanceRequest]) (*connect.Response[v1.PrepareInstanceResponse], error) {
+	return c.prepareInstance.CallUnary(ctx, req)
+}
+
+// StartInstance calls hearthkeep.agent.v1.AgentService.StartInstance.
+func (c *agentServiceClient) StartInstance(ctx context.Context, req *connect.Request[v1.StartInstanceRequest]) (*connect.Response[v1.StartInstanceResponse], error) {
+	return c.startInstance.CallUnary(ctx, req)
+}
+
+// StopInstance calls hearthkeep.agent.v1.AgentService.StopInstance.
+func (c *agentServiceClient) StopInstance(ctx context.Context, req *connect.Request[v1.StopInstanceRequest]) (*connect.Response[v1.StopInstanceResponse], error) {
+	return c.stopInstance.CallUnary(ctx, req)
+}
+
+// KillInstance calls hearthkeep.agent.v1.AgentService.KillInstance.
+func (c *agentServiceClient) KillInstance(ctx context.Context, req *connect.Request[v1.KillInstanceRequest]) (*connect.Response[v1.KillInstanceResponse], error) {
+	return c.killInstance.CallUnary(ctx, req)
+}
+
+// RemoveInstance calls hearthkeep.agent.v1.AgentService.RemoveInstance.
+func (c *agentServiceClient) RemoveInstance(ctx context.Context, req *connect.Request[v1.RemoveInstanceRequest]) (*connect.Response[v1.RemoveInstanceResponse], error) {
+	return c.removeInstance.CallUnary(ctx, req)
+}
+
+// CopyInstanceData calls hearthkeep.agent.v1.AgentService.CopyInstanceData.
+func (c *agentServiceClient) CopyInstanceData(ctx context.Context, req *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error) {
+	return c.copyInstanceData.CallUnary(ctx, req)
+}
+
+// ListInstances calls hearthkeep.agent.v1.AgentService.ListInstances.
+func (c *agentServiceClient) ListInstances(ctx context.Context, req *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
+	return c.listInstances.CallUnary(ctx, req)
+}
+
+// WatchInstances calls hearthkeep.agent.v1.AgentService.WatchInstances.
+func (c *agentServiceClient) WatchInstances(ctx context.Context, req *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error) {
+	return c.watchInstances.CallServerStream(ctx, req)
+}
+
+// CheckPorts calls hearthkeep.agent.v1.AgentService.CheckPorts.
+func (c *agentServiceClient) CheckPorts(ctx context.Context, req *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
+	return c.checkPorts.CallUnary(ctx, req)
+}
+
+// AttachConsole calls hearthkeep.agent.v1.AgentService.AttachConsole.
+func (c *agentServiceClient) AttachConsole(ctx context.Context, req *connect.Request[v1.AttachConsoleRequest]) (*connect.ServerStreamForClient[v1.AttachConsoleResponse], error) {
+	return c.attachConsole.CallServerStream(ctx, req)
+}
+
+// SendInput calls hearthkeep.agent.v1.AgentService.SendInput.
+func (c *agentServiceClient) SendInput(ctx context.Context, req *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error) {
+	return c.sendInput.CallUnary(ctx, req)
+}
+
+// GetStats calls hearthkeep.agent.v1.AgentService.GetStats.
+func (c *agentServiceClient) GetStats(ctx context.Context, req *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error) {
+	return c.getStats.CallUnary(ctx, req)
+}
+
+// RconCommand calls hearthkeep.agent.v1.AgentService.RconCommand.
+func (c *agentServiceClient) RconCommand(ctx context.Context, req *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error) {
+	return c.rconCommand.CallUnary(ctx, req)
+}
+
+// PullImage calls hearthkeep.agent.v1.AgentService.PullImage.
+func (c *agentServiceClient) PullImage(ctx context.Context, req *connect.Request[v1.PullImageRequest]) (*connect.ServerStreamForClient[v1.PullImageResponse], error) {
+	return c.pullImage.CallServerStream(ctx, req)
+}
+
+// DownloadFile calls hearthkeep.agent.v1.AgentService.DownloadFile.
+func (c *agentServiceClient) DownloadFile(ctx context.Context, req *connect.Request[v1.DownloadFileRequest]) (*connect.ServerStreamForClient[v1.DownloadFileResponse], error) {
+	return c.downloadFile.CallServerStream(ctx, req)
+}
+
+// RunTask calls hearthkeep.agent.v1.AgentService.RunTask.
+func (c *agentServiceClient) RunTask(ctx context.Context, req *connect.Request[v1.RunTaskRequest]) (*connect.ServerStreamForClient[v1.RunTaskResponse], error) {
+	return c.runTask.CallServerStream(ctx, req)
+}
+
+// ListFiles calls hearthkeep.agent.v1.AgentService.ListFiles.
+func (c *agentServiceClient) ListFiles(ctx context.Context, req *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {
+	return c.listFiles.CallUnary(ctx, req)
+}
+
+// StatFile calls hearthkeep.agent.v1.AgentService.StatFile.
+func (c *agentServiceClient) StatFile(ctx context.Context, req *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error) {
+	return c.statFile.CallUnary(ctx, req)
+}
+
+// ReadFile calls hearthkeep.agent.v1.AgentService.ReadFile.
+func (c *agentServiceClient) ReadFile(ctx context.Context, req *connect.Request[v1.ReadFileRequest]) (*connect.ServerStreamForClient[v1.ReadFileResponse], error) {
+	return c.readFile.CallServerStream(ctx, req)
+}
+
+// WriteFile calls hearthkeep.agent.v1.AgentService.WriteFile.
+func (c *agentServiceClient) WriteFile(ctx context.Context, req *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error) {
+	return c.writeFile.CallUnary(ctx, req)
+}
+
+// MakeDir calls hearthkeep.agent.v1.AgentService.MakeDir.
+func (c *agentServiceClient) MakeDir(ctx context.Context, req *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error) {
+	return c.makeDir.CallUnary(ctx, req)
+}
+
+// MoveFile calls hearthkeep.agent.v1.AgentService.MoveFile.
+func (c *agentServiceClient) MoveFile(ctx context.Context, req *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error) {
+	return c.moveFile.CallUnary(ctx, req)
+}
+
+// DeleteFiles calls hearthkeep.agent.v1.AgentService.DeleteFiles.
+func (c *agentServiceClient) DeleteFiles(ctx context.Context, req *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error) {
+	return c.deleteFiles.CallUnary(ctx, req)
+}
+
+// ExtractArchive calls hearthkeep.agent.v1.AgentService.ExtractArchive.
+func (c *agentServiceClient) ExtractArchive(ctx context.Context, req *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error) {
+	return c.extractArchive.CallUnary(ctx, req)
+}
+
+// CreateArchive calls hearthkeep.agent.v1.AgentService.CreateArchive.
+func (c *agentServiceClient) CreateArchive(ctx context.Context, req *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error) {
+	return c.createArchive.CallUnary(ctx, req)
+}
+
 // AgentServiceHandler is an implementation of the hearthkeep.agent.v1.AgentService service.
 type AgentServiceHandler interface {
 	// Ping checks that the agent is alive and returns its identity.
@@ -100,6 +517,59 @@ type AgentServiceHandler interface {
 	// GetHostInfo describes the machine the agent runs on: OS, CPU, memory,
 	// virtualisation and the Docker engine, plus warnings for the admin.
 	GetHostInfo(context.Context, *connect.Request[v1.GetHostInfoRequest]) (*connect.Response[v1.GetHostInfoResponse], error)
+	// PrepareInstance creates the instance's data directory.
+	PrepareInstance(context.Context, *connect.Request[v1.PrepareInstanceRequest]) (*connect.Response[v1.PrepareInstanceResponse], error)
+	// StartInstance (re)creates the instance's container from the spec and
+	// starts it. An existing stopped container is replaced.
+	StartInstance(context.Context, *connect.Request[v1.StartInstanceRequest]) (*connect.Response[v1.StartInstanceResponse], error)
+	// StopInstance asks the game to stop (by writing a command to its console,
+	// or with SIGTERM) and kills it if it has not exited by the timeout.
+	StopInstance(context.Context, *connect.Request[v1.StopInstanceRequest]) (*connect.Response[v1.StopInstanceResponse], error)
+	// KillInstance stops the container at once with SIGKILL.
+	KillInstance(context.Context, *connect.Request[v1.KillInstanceRequest]) (*connect.Response[v1.KillInstanceResponse], error)
+	// RemoveInstance removes the container and network and, if asked, the data.
+	RemoveInstance(context.Context, *connect.Request[v1.RemoveInstanceRequest]) (*connect.Response[v1.RemoveInstanceResponse], error)
+	// CopyInstanceData copies one instance's data directory to a new instance.
+	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
+	// ListInstances reports the container state of every managed instance.
+	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// WatchInstances streams container state changes (start, exit, OOM kill).
+	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error
+	// CheckPorts reports which host ports are already in use on the node.
+	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// AttachConsole streams recent console output, then new output until the
+	// client cancels or the container exits.
+	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest], *connect.ServerStream[v1.AttachConsoleResponse]) error
+	// SendInput writes a line to the instance's standard input.
+	SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error)
+	// GetStats returns the latest resource usage of running instances.
+	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
+	// RconCommand runs a command over the Source RCON protocol on the
+	// instance's private network. RCON ports are never published.
+	RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error)
+	// PullImage pulls a container image, streaming progress.
+	PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error
+	// DownloadFile downloads a URL into the instance directory and checks its
+	// checksum, streaming progress.
+	DownloadFile(context.Context, *connect.Request[v1.DownloadFileRequest], *connect.ServerStream[v1.DownloadFileResponse]) error
+	// RunTask runs a one-off command in a hardened container with the
+	// instance's data mounted (for example a mod loader's installer).
+	RunTask(context.Context, *connect.Request[v1.RunTaskRequest], *connect.ServerStream[v1.RunTaskResponse]) error
+	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
+	// ReadFile streams a file in chunks.
+	ReadFile(context.Context, *connect.Request[v1.ReadFileRequest], *connect.ServerStream[v1.ReadFileResponse]) error
+	// WriteFile writes one chunk. Chunks go to a temporary file that replaces
+	// the target when the final chunk is written, so readers never see a
+	// half-written file.
+	WriteFile(context.Context, *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error)
+	MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error)
+	MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error)
+	DeleteFiles(context.Context, *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error)
+	// ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
+	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
+	// CreateArchive packs files and directories into a .zip file.
+	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
 }
 
 // NewAgentServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -121,12 +591,212 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("GetHostInfo")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServicePrepareInstanceHandler := connect.NewUnaryHandler(
+		AgentServicePrepareInstanceProcedure,
+		svc.PrepareInstance,
+		connect.WithSchema(agentServiceMethods.ByName("PrepareInstance")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceStartInstanceHandler := connect.NewUnaryHandler(
+		AgentServiceStartInstanceProcedure,
+		svc.StartInstance,
+		connect.WithSchema(agentServiceMethods.ByName("StartInstance")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceStopInstanceHandler := connect.NewUnaryHandler(
+		AgentServiceStopInstanceProcedure,
+		svc.StopInstance,
+		connect.WithSchema(agentServiceMethods.ByName("StopInstance")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceKillInstanceHandler := connect.NewUnaryHandler(
+		AgentServiceKillInstanceProcedure,
+		svc.KillInstance,
+		connect.WithSchema(agentServiceMethods.ByName("KillInstance")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceRemoveInstanceHandler := connect.NewUnaryHandler(
+		AgentServiceRemoveInstanceProcedure,
+		svc.RemoveInstance,
+		connect.WithSchema(agentServiceMethods.ByName("RemoveInstance")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCopyInstanceDataHandler := connect.NewUnaryHandler(
+		AgentServiceCopyInstanceDataProcedure,
+		svc.CopyInstanceData,
+		connect.WithSchema(agentServiceMethods.ByName("CopyInstanceData")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListInstancesHandler := connect.NewUnaryHandler(
+		AgentServiceListInstancesProcedure,
+		svc.ListInstances,
+		connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceWatchInstancesHandler := connect.NewServerStreamHandler(
+		AgentServiceWatchInstancesProcedure,
+		svc.WatchInstances,
+		connect.WithSchema(agentServiceMethods.ByName("WatchInstances")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCheckPortsHandler := connect.NewUnaryHandler(
+		AgentServiceCheckPortsProcedure,
+		svc.CheckPorts,
+		connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceAttachConsoleHandler := connect.NewServerStreamHandler(
+		AgentServiceAttachConsoleProcedure,
+		svc.AttachConsole,
+		connect.WithSchema(agentServiceMethods.ByName("AttachConsole")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceSendInputHandler := connect.NewUnaryHandler(
+		AgentServiceSendInputProcedure,
+		svc.SendInput,
+		connect.WithSchema(agentServiceMethods.ByName("SendInput")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetStatsHandler := connect.NewUnaryHandler(
+		AgentServiceGetStatsProcedure,
+		svc.GetStats,
+		connect.WithSchema(agentServiceMethods.ByName("GetStats")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceRconCommandHandler := connect.NewUnaryHandler(
+		AgentServiceRconCommandProcedure,
+		svc.RconCommand,
+		connect.WithSchema(agentServiceMethods.ByName("RconCommand")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServicePullImageHandler := connect.NewServerStreamHandler(
+		AgentServicePullImageProcedure,
+		svc.PullImage,
+		connect.WithSchema(agentServiceMethods.ByName("PullImage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDownloadFileHandler := connect.NewServerStreamHandler(
+		AgentServiceDownloadFileProcedure,
+		svc.DownloadFile,
+		connect.WithSchema(agentServiceMethods.ByName("DownloadFile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceRunTaskHandler := connect.NewServerStreamHandler(
+		AgentServiceRunTaskProcedure,
+		svc.RunTask,
+		connect.WithSchema(agentServiceMethods.ByName("RunTask")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListFilesHandler := connect.NewUnaryHandler(
+		AgentServiceListFilesProcedure,
+		svc.ListFiles,
+		connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceStatFileHandler := connect.NewUnaryHandler(
+		AgentServiceStatFileProcedure,
+		svc.StatFile,
+		connect.WithSchema(agentServiceMethods.ByName("StatFile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceReadFileHandler := connect.NewServerStreamHandler(
+		AgentServiceReadFileProcedure,
+		svc.ReadFile,
+		connect.WithSchema(agentServiceMethods.ByName("ReadFile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceWriteFileHandler := connect.NewUnaryHandler(
+		AgentServiceWriteFileProcedure,
+		svc.WriteFile,
+		connect.WithSchema(agentServiceMethods.ByName("WriteFile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceMakeDirHandler := connect.NewUnaryHandler(
+		AgentServiceMakeDirProcedure,
+		svc.MakeDir,
+		connect.WithSchema(agentServiceMethods.ByName("MakeDir")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceMoveFileHandler := connect.NewUnaryHandler(
+		AgentServiceMoveFileProcedure,
+		svc.MoveFile,
+		connect.WithSchema(agentServiceMethods.ByName("MoveFile")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDeleteFilesHandler := connect.NewUnaryHandler(
+		AgentServiceDeleteFilesProcedure,
+		svc.DeleteFiles,
+		connect.WithSchema(agentServiceMethods.ByName("DeleteFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceExtractArchiveHandler := connect.NewUnaryHandler(
+		AgentServiceExtractArchiveProcedure,
+		svc.ExtractArchive,
+		connect.WithSchema(agentServiceMethods.ByName("ExtractArchive")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCreateArchiveHandler := connect.NewUnaryHandler(
+		AgentServiceCreateArchiveProcedure,
+		svc.CreateArchive,
+		connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/hearthkeep.agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AgentServicePingProcedure:
 			agentServicePingHandler.ServeHTTP(w, r)
 		case AgentServiceGetHostInfoProcedure:
 			agentServiceGetHostInfoHandler.ServeHTTP(w, r)
+		case AgentServicePrepareInstanceProcedure:
+			agentServicePrepareInstanceHandler.ServeHTTP(w, r)
+		case AgentServiceStartInstanceProcedure:
+			agentServiceStartInstanceHandler.ServeHTTP(w, r)
+		case AgentServiceStopInstanceProcedure:
+			agentServiceStopInstanceHandler.ServeHTTP(w, r)
+		case AgentServiceKillInstanceProcedure:
+			agentServiceKillInstanceHandler.ServeHTTP(w, r)
+		case AgentServiceRemoveInstanceProcedure:
+			agentServiceRemoveInstanceHandler.ServeHTTP(w, r)
+		case AgentServiceCopyInstanceDataProcedure:
+			agentServiceCopyInstanceDataHandler.ServeHTTP(w, r)
+		case AgentServiceListInstancesProcedure:
+			agentServiceListInstancesHandler.ServeHTTP(w, r)
+		case AgentServiceWatchInstancesProcedure:
+			agentServiceWatchInstancesHandler.ServeHTTP(w, r)
+		case AgentServiceCheckPortsProcedure:
+			agentServiceCheckPortsHandler.ServeHTTP(w, r)
+		case AgentServiceAttachConsoleProcedure:
+			agentServiceAttachConsoleHandler.ServeHTTP(w, r)
+		case AgentServiceSendInputProcedure:
+			agentServiceSendInputHandler.ServeHTTP(w, r)
+		case AgentServiceGetStatsProcedure:
+			agentServiceGetStatsHandler.ServeHTTP(w, r)
+		case AgentServiceRconCommandProcedure:
+			agentServiceRconCommandHandler.ServeHTTP(w, r)
+		case AgentServicePullImageProcedure:
+			agentServicePullImageHandler.ServeHTTP(w, r)
+		case AgentServiceDownloadFileProcedure:
+			agentServiceDownloadFileHandler.ServeHTTP(w, r)
+		case AgentServiceRunTaskProcedure:
+			agentServiceRunTaskHandler.ServeHTTP(w, r)
+		case AgentServiceListFilesProcedure:
+			agentServiceListFilesHandler.ServeHTTP(w, r)
+		case AgentServiceStatFileProcedure:
+			agentServiceStatFileHandler.ServeHTTP(w, r)
+		case AgentServiceReadFileProcedure:
+			agentServiceReadFileHandler.ServeHTTP(w, r)
+		case AgentServiceWriteFileProcedure:
+			agentServiceWriteFileHandler.ServeHTTP(w, r)
+		case AgentServiceMakeDirProcedure:
+			agentServiceMakeDirHandler.ServeHTTP(w, r)
+		case AgentServiceMoveFileProcedure:
+			agentServiceMoveFileHandler.ServeHTTP(w, r)
+		case AgentServiceDeleteFilesProcedure:
+			agentServiceDeleteFilesHandler.ServeHTTP(w, r)
+		case AgentServiceExtractArchiveProcedure:
+			agentServiceExtractArchiveHandler.ServeHTTP(w, r)
+		case AgentServiceCreateArchiveProcedure:
+			agentServiceCreateArchiveHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -142,4 +812,104 @@ func (UnimplementedAgentServiceHandler) Ping(context.Context, *connect.Request[v
 
 func (UnimplementedAgentServiceHandler) GetHostInfo(context.Context, *connect.Request[v1.GetHostInfoRequest]) (*connect.Response[v1.GetHostInfoResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetHostInfo is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) PrepareInstance(context.Context, *connect.Request[v1.PrepareInstanceRequest]) (*connect.Response[v1.PrepareInstanceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.PrepareInstance is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) StartInstance(context.Context, *connect.Request[v1.StartInstanceRequest]) (*connect.Response[v1.StartInstanceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.StartInstance is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) StopInstance(context.Context, *connect.Request[v1.StopInstanceRequest]) (*connect.Response[v1.StopInstanceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.StopInstance is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) KillInstance(context.Context, *connect.Request[v1.KillInstanceRequest]) (*connect.Response[v1.KillInstanceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.KillInstance is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) RemoveInstance(context.Context, *connect.Request[v1.RemoveInstanceRequest]) (*connect.Response[v1.RemoveInstanceResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RemoveInstance is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CopyInstanceData is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListInstances is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.WatchInstances is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CheckPorts is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest], *connect.ServerStream[v1.AttachConsoleResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.AttachConsole is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.SendInput is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetStats is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RconCommand is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.PullImage is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DownloadFile(context.Context, *connect.Request[v1.DownloadFileRequest], *connect.ServerStream[v1.DownloadFileResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.DownloadFile is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) RunTask(context.Context, *connect.Request[v1.RunTaskRequest], *connect.ServerStream[v1.RunTaskResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RunTask is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListFiles is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.StatFile is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ReadFile(context.Context, *connect.Request[v1.ReadFileRequest], *connect.ServerStream[v1.ReadFileResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ReadFile is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) WriteFile(context.Context, *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.WriteFile is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.MakeDir is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.MoveFile is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DeleteFiles(context.Context, *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.DeleteFiles is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ExtractArchive is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CreateArchive is not implemented"))
 }

@@ -1,0 +1,336 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package files
+
+import (
+	"archive/tar"
+	"archive/zip"
+	"compress/gzip"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path"
+	"strings"
+)
+
+// Limits protect the node from archive bombs.
+type Limits struct {
+	MaxFiles int64
+	MaxBytes int64
+}
+
+// DefaultLimits allow large modpacks and worlds but stop runaway archives.
+var DefaultLimits = Limits{MaxFiles: 500_000, MaxBytes: 64 << 30}
+
+// ErrArchiveLimit is returned when an archive is bigger than the limits.
+var ErrArchiveLimit = errors.New("archive is larger than allowed")
+
+// Stats counts what an archive operation wrote.
+type Stats struct {
+	Files int64
+	Bytes int64
+}
+
+// Extract unpacks a .zip, .jar, .mrpack, .tar, .tar.gz or .tgz file into
+// dest. Entries that would land outside dest, symbolic links and device
+// files are skipped.
+func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
+	a, err := Clean(archive)
+	if err != nil {
+		return Stats{}, err
+	}
+	dst, err := Clean(dest)
+	if err != nil {
+		return Stats{}, err
+	}
+	if err := d.root.MkdirAll(dst, 0o755); err != nil {
+		return Stats{}, err
+	}
+	f, err := d.root.Open(a)
+	if err != nil {
+		return Stats{}, err
+	}
+	defer func() { _ = f.Close() }()
+	fi, err := f.Stat()
+	if err != nil {
+		return Stats{}, err
+	}
+	lower := strings.ToLower(a)
+	switch {
+	case strings.HasSuffix(lower, ".zip"), strings.HasSuffix(lower, ".jar"), strings.HasSuffix(lower, ".mrpack"):
+		return d.extractZip(f, fi.Size(), dst, lim)
+	case strings.HasSuffix(lower, ".tar"):
+		return d.extractTar(f, dst, lim)
+	case strings.HasSuffix(lower, ".tar.gz"), strings.HasSuffix(lower, ".tgz"):
+		gz, err := gzip.NewReader(f)
+		if err != nil {
+			return Stats{}, err
+		}
+		defer func() { _ = gz.Close() }()
+		return d.extractTar(gz, dst, lim)
+	default:
+		return Stats{}, fmt.Errorf("unsupported archive type: %s (use .zip, .tar or .tar.gz)", path.Base(a))
+	}
+}
+
+// entryPath maps an archive entry name to a path under dest, or "" to skip.
+func entryPath(dest, name string) string {
+	name = strings.ReplaceAll(name, `\`, "/")
+	c, err := Clean(name)
+	if err != nil || c == "." {
+		return ""
+	}
+	return path.Join(dest, c)
+}
+
+type counter struct {
+	lim   Limits
+	stats Stats
+}
+
+func (c *counter) file() error {
+	c.stats.Files++
+	if c.lim.MaxFiles > 0 && c.stats.Files > c.lim.MaxFiles {
+		return fmt.Errorf("%w: more than %d files", ErrArchiveLimit, c.lim.MaxFiles)
+	}
+	return nil
+}
+
+func (d *Dir) writeEntry(p string, r io.Reader, mode fs.FileMode, c *counter) error {
+	if err := c.file(); err != nil {
+		return err
+	}
+	if err := d.root.MkdirAll(path.Dir(p), 0o755); err != nil {
+		return err
+	}
+	perm := fs.FileMode(0o644)
+	if mode&0o111 != 0 {
+		perm = 0o755
+	}
+	out, err := d.root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	if err != nil {
+		return err
+	}
+	remaining := int64(-1)
+	if c.lim.MaxBytes > 0 {
+		remaining = c.lim.MaxBytes - c.stats.Bytes
+	}
+	var n int64
+	if remaining >= 0 {
+		n, err = io.Copy(out, io.LimitReader(r, remaining+1))
+		if err == nil && n > remaining {
+			err = fmt.Errorf("%w: more than %d bytes", ErrArchiveLimit, c.lim.MaxBytes)
+		}
+	} else {
+		n, err = io.Copy(out, r)
+	}
+	c.stats.Bytes += n
+	if cerr := out.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
+func (d *Dir) extractZip(f io.ReaderAt, size int64, dest string, lim Limits) (Stats, error) {
+	zr, err := zip.NewReader(f, size)
+	if err != nil {
+		return Stats{}, err
+	}
+	c := &counter{lim: lim}
+	for _, zf := range zr.File {
+		p := entryPath(dest, zf.Name)
+		if p == "" {
+			continue
+		}
+		mode := zf.Mode()
+		switch {
+		case mode.IsDir():
+			if err := d.root.MkdirAll(p, 0o755); err != nil {
+				return c.stats, err
+			}
+		case mode.IsRegular():
+			rc, err := zf.Open()
+			if err != nil {
+				return c.stats, err
+			}
+			err = d.writeEntry(p, rc, mode, c)
+			_ = rc.Close()
+			if err != nil {
+				return c.stats, err
+			}
+		default:
+			// Symbolic links and special files are skipped on purpose.
+		}
+	}
+	return c.stats, nil
+}
+
+func (d *Dir) extractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
+	tr := tar.NewReader(r)
+	c := &counter{lim: lim}
+	for {
+		h, err := tr.Next()
+		if errors.Is(err, io.EOF) {
+			return c.stats, nil
+		}
+		if err != nil {
+			return c.stats, err
+		}
+		p := entryPath(dest, h.Name)
+		if p == "" {
+			continue
+		}
+		switch h.Typeflag {
+		case tar.TypeDir:
+			if err := d.root.MkdirAll(p, 0o755); err != nil {
+				return c.stats, err
+			}
+		case tar.TypeReg:
+			if err := d.writeEntry(p, tr, fs.FileMode(h.Mode), c); err != nil { //nolint:gosec // mode bits only
+				return c.stats, err
+			}
+		default:
+			// Links and special files are skipped on purpose.
+		}
+	}
+}
+
+// CreateZip packs files and directories into a new .zip file. Symbolic
+// links are skipped. The archive is written to a temporary name and
+// renamed when complete.
+func (d *Dir) CreateZip(paths []string, dest string) (Stats, error) {
+	dst, err := Clean(dest)
+	if err != nil {
+		return Stats{}, err
+	}
+	if dst == "." {
+		return Stats{}, ErrIsRoot
+	}
+	var srcs []string
+	for _, p := range paths {
+		c, err := Clean(p)
+		if err != nil {
+			return Stats{}, err
+		}
+		srcs = append(srcs, c)
+	}
+	if len(srcs) == 0 {
+		return Stats{}, errors.New("nothing to archive")
+	}
+	part := partName(dst)
+	out, err := d.root.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return Stats{}, err
+	}
+	var st Stats
+	zw := zip.NewWriter(out)
+	fsys := d.root.FS()
+	for _, src := range srcs {
+		base := path.Dir(src)
+		err := fs.WalkDir(fsys, src, func(p string, e fs.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if p == dst || p == part {
+				return nil
+			}
+			rel := strings.TrimPrefix(p, base+"/")
+			if base == "." {
+				rel = p
+			}
+			if rel == "." {
+				return nil // archiving the top folder: entries below only
+			}
+			switch {
+			case e.IsDir():
+				_, err := zw.Create(rel + "/")
+				return err
+			case e.Type().IsRegular():
+				fi, err := e.Info()
+				if err != nil {
+					return err
+				}
+				h, err := zip.FileInfoHeader(fi)
+				if err != nil {
+					return err
+				}
+				h.Name, h.Method = rel, zip.Deflate
+				w, err := zw.CreateHeader(h)
+				if err != nil {
+					return err
+				}
+				in, err := fsys.Open(p)
+				if err != nil {
+					return err
+				}
+				n, err := io.Copy(w, in)
+				_ = in.Close()
+				st.Files++
+				st.Bytes += n
+				return err
+			default:
+				return nil
+			}
+		})
+		if err != nil {
+			_ = zw.Close()
+			_ = out.Close()
+			_ = d.root.Remove(part)
+			return st, err
+		}
+	}
+	if err := zw.Close(); err != nil {
+		_ = out.Close()
+		_ = d.root.Remove(part)
+		return st, err
+	}
+	if err := out.Close(); err != nil {
+		_ = d.root.Remove(part)
+		return st, err
+	}
+	return st, d.root.Rename(part, dst)
+}
+
+// CopyTo copies the whole directory into another (empty) directory.
+// Symbolic links and special files are skipped.
+func (d *Dir) CopyTo(dst *Dir) (Stats, error) {
+	var st Stats
+	fsys := d.root.FS()
+	err := fs.WalkDir(fsys, ".", func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		switch {
+		case p == ".":
+			return nil
+		case e.IsDir():
+			return dst.root.MkdirAll(p, 0o755)
+		case e.Type().IsRegular():
+			fi, err := e.Info()
+			if err != nil {
+				return err
+			}
+			in, err := fsys.Open(p)
+			if err != nil {
+				return err
+			}
+			defer func() { _ = in.Close() }()
+			out, err := dst.root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fi.Mode().Perm())
+			if err != nil {
+				return err
+			}
+			n, err := io.Copy(out, in)
+			if cerr := out.Close(); err == nil {
+				err = cerr
+			}
+			st.Files++
+			st.Bytes += n
+			return err
+		default:
+			return nil
+		}
+	})
+	return st, err
+}

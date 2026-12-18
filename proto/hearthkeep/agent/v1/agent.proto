@@ -9,14 +9,79 @@ package hearthkeep.agent.v1;
 // reached over an in-memory HTTP/2 pipe; later it can run on another machine
 // and be reached over mTLS.
 //
-// More RPCs (instances, console, files, backups, SFTP auth callbacks) are
-// added in later milestones.
+// Backups and SFTP authentication are added in milestone 3.
 service AgentService {
   // Ping checks that the agent is alive and returns its identity.
   rpc Ping(PingRequest) returns (PingResponse) {}
   // GetHostInfo describes the machine the agent runs on: OS, CPU, memory,
   // virtualisation and the Docker engine, plus warnings for the admin.
   rpc GetHostInfo(GetHostInfoRequest) returns (GetHostInfoResponse) {}
+
+  // Instances. The agent knows nothing about games or templates: the
+  // controller renders a template into an InstanceSpec and the agent runs it
+  // in a hardened container.
+
+  // PrepareInstance creates the instance's data directory.
+  rpc PrepareInstance(PrepareInstanceRequest) returns (PrepareInstanceResponse) {}
+  // StartInstance (re)creates the instance's container from the spec and
+  // starts it. An existing stopped container is replaced.
+  rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse) {}
+  // StopInstance asks the game to stop (by writing a command to its console,
+  // or with SIGTERM) and kills it if it has not exited by the timeout.
+  rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse) {}
+  // KillInstance stops the container at once with SIGKILL.
+  rpc KillInstance(KillInstanceRequest) returns (KillInstanceResponse) {}
+  // RemoveInstance removes the container and network and, if asked, the data.
+  rpc RemoveInstance(RemoveInstanceRequest) returns (RemoveInstanceResponse) {}
+  // CopyInstanceData copies one instance's data directory to a new instance.
+  rpc CopyInstanceData(CopyInstanceDataRequest) returns (CopyInstanceDataResponse) {}
+  // ListInstances reports the container state of every managed instance.
+  rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {}
+  // WatchInstances streams container state changes (start, exit, OOM kill).
+  rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
+  // CheckPorts reports which host ports are already in use on the node.
+  rpc CheckPorts(CheckPortsRequest) returns (CheckPortsResponse) {}
+
+  // AttachConsole streams recent console output, then new output until the
+  // client cancels or the container exits.
+  rpc AttachConsole(AttachConsoleRequest) returns (stream AttachConsoleResponse) {}
+  // SendInput writes a line to the instance's standard input.
+  rpc SendInput(SendInputRequest) returns (SendInputResponse) {}
+  // GetStats returns the latest resource usage of running instances.
+  rpc GetStats(GetStatsRequest) returns (GetStatsResponse) {}
+  // RconCommand runs a command over the Source RCON protocol on the
+  // instance's private network. RCON ports are never published.
+  rpc RconCommand(RconCommandRequest) returns (RconCommandResponse) {}
+
+  // Install helpers.
+
+  // PullImage pulls a container image, streaming progress.
+  rpc PullImage(PullImageRequest) returns (stream PullImageResponse) {}
+  // DownloadFile downloads a URL into the instance directory and checks its
+  // checksum, streaming progress.
+  rpc DownloadFile(DownloadFileRequest) returns (stream DownloadFileResponse) {}
+  // RunTask runs a one-off command in a hardened container with the
+  // instance's data mounted (for example a mod loader's installer).
+  rpc RunTask(RunTaskRequest) returns (stream RunTaskResponse) {}
+
+  // Files. Every path is relative to the instance's data directory and can
+  // never leave it, through ".." or symbolic links.
+
+  rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {}
+  rpc StatFile(StatFileRequest) returns (StatFileResponse) {}
+  // ReadFile streams a file in chunks.
+  rpc ReadFile(ReadFileRequest) returns (stream ReadFileResponse) {}
+  // WriteFile writes one chunk. Chunks go to a temporary file that replaces
+  // the target when the final chunk is written, so readers never see a
+  // half-written file.
+  rpc WriteFile(WriteFileRequest) returns (WriteFileResponse) {}
+  rpc MakeDir(MakeDirRequest) returns (MakeDirResponse) {}
+  rpc MoveFile(MoveFileRequest) returns (MoveFileResponse) {}
+  rpc DeleteFiles(DeleteFilesRequest) returns (DeleteFilesResponse) {}
+  // ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
+  rpc ExtractArchive(ExtractArchiveRequest) returns (ExtractArchiveResponse) {}
+  // CreateArchive packs files and directories into a .zip file.
+  rpc CreateArchive(CreateArchiveRequest) returns (CreateArchiveResponse) {}
 }
 
 message PingRequest {}
@@ -79,4 +144,355 @@ message HostWarning {
   string code = 1;
   WarningSeverity severity = 2;
   string message = 3;
+}
+
+// ---- Instances ----
+
+message PortBinding {
+  // Template port name, e.g. "game".
+  string name = 1;
+  Protocol protocol = 2;
+  // Port on the node. Zero means not published (reachable only on the
+  // instance's private network, e.g. RCON).
+  uint32 host_port = 3;
+  uint32 container_port = 4;
+}
+
+enum Protocol {
+  PROTOCOL_UNSPECIFIED = 0;
+  PROTOCOL_TCP = 1;
+  PROTOCOL_UDP = 2;
+}
+
+message InstanceSpec {
+  string instance_id = 1;
+  string image = 2;
+  // argv of the game process. Empty uses the image's default command.
+  repeated string command = 3;
+  // KEY=value pairs.
+  repeated string env = 4;
+  // Working directory inside the container; the data is mounted at /data.
+  string workdir = 5;
+  repeated PortBinding ports = 6;
+  // Hard memory limit. Zero means no limit.
+  int64 memory_bytes = 7;
+  // CPU limit in billionths of a CPU. Zero means no limit.
+  int64 nano_cpus = 8;
+  // Maximum number of processes and threads. Zero uses the agent default.
+  int64 pids_limit = 9;
+}
+
+message PrepareInstanceRequest {
+  string instance_id = 1;
+}
+
+message PrepareInstanceResponse {
+  // Absolute path of the data directory on the node.
+  string data_dir = 1;
+}
+
+message StartInstanceRequest {
+  InstanceSpec spec = 1;
+}
+
+message StartInstanceResponse {
+  InstanceRuntime runtime = 1;
+}
+
+message StopInstanceRequest {
+  string instance_id = 1;
+  // Line written to the console to ask the game to stop, e.g. "stop".
+  // Empty sends SIGTERM instead.
+  string stop_command = 2;
+  // How long to wait for a clean exit before killing, in seconds.
+  uint32 timeout_seconds = 3;
+}
+
+message StopInstanceResponse {
+  InstanceRuntime runtime = 1;
+  // True if the game had to be killed.
+  bool killed = 2;
+}
+
+message KillInstanceRequest {
+  string instance_id = 1;
+}
+
+message KillInstanceResponse {}
+
+message RemoveInstanceRequest {
+  string instance_id = 1;
+  bool delete_data = 2;
+}
+
+message RemoveInstanceResponse {}
+
+message CopyInstanceDataRequest {
+  string source_instance_id = 1;
+  string target_instance_id = 2;
+}
+
+message CopyInstanceDataResponse {
+  uint64 bytes_copied = 1;
+}
+
+enum ContainerState {
+  CONTAINER_STATE_UNSPECIFIED = 0;
+  // No container exists.
+  CONTAINER_STATE_ABSENT = 1;
+  CONTAINER_STATE_CREATED = 2;
+  CONTAINER_STATE_RUNNING = 3;
+  CONTAINER_STATE_EXITED = 4;
+  // Docker is restarting, pausing or removing the container.
+  CONTAINER_STATE_OTHER = 5;
+}
+
+message InstanceRuntime {
+  string instance_id = 1;
+  ContainerState state = 2;
+  string container_id = 3;
+  int64 started_at_unix = 4;
+  int64 finished_at_unix = 5;
+  int32 exit_code = 6;
+  bool oom_killed = 7;
+  // The container's address on its private network.
+  string ip_address = 8;
+  string image = 9;
+}
+
+message ListInstancesRequest {}
+
+message ListInstancesResponse {
+  repeated InstanceRuntime instances = 1;
+}
+
+message WatchInstancesRequest {}
+
+message WatchInstancesResponse {
+  InstanceRuntime runtime = 1;
+  // Docker event that caused the change, e.g. "start", "die", "oom".
+  string event = 2;
+}
+
+message CheckPortsRequest {
+  repeated PortBinding ports = 1;
+}
+
+message CheckPortsResponse {
+  // The ports from the request that are in use on the node.
+  repeated PortBinding in_use = 1;
+}
+
+// ---- Console and monitoring ----
+
+enum ConsoleStream {
+  CONSOLE_STREAM_UNSPECIFIED = 0;
+  CONSOLE_STREAM_STDOUT = 1;
+  CONSOLE_STREAM_STDERR = 2;
+  // Input that was sent to the game.
+  CONSOLE_STREAM_STDIN = 3;
+}
+
+message ConsoleLine {
+  int64 time_unix_ms = 1;
+  ConsoleStream stream = 2;
+  string text = 3;
+}
+
+message AttachConsoleRequest {
+  string instance_id = 1;
+  // How many recent lines to send first.
+  uint32 history = 2;
+}
+
+message AttachConsoleResponse {
+  repeated ConsoleLine lines = 1;
+}
+
+message SendInputRequest {
+  string instance_id = 1;
+  string line = 2;
+}
+
+message SendInputResponse {}
+
+message GetStatsRequest {}
+
+message InstanceStats {
+  string instance_id = 1;
+  int64 time_unix_ms = 2;
+  // Percent of one CPU, so 250 means two and a half cores.
+  double cpu_percent = 3;
+  uint64 memory_bytes = 4;
+  uint64 memory_limit_bytes = 5;
+  uint64 network_rx_bytes = 6;
+  uint64 network_tx_bytes = 7;
+  uint64 pids = 8;
+}
+
+message GetStatsResponse {
+  repeated InstanceStats stats = 1;
+}
+
+message RconCommandRequest {
+  string instance_id = 1;
+  uint32 port = 2;
+  string password = 3;
+  string command = 4;
+  uint32 timeout_seconds = 5;
+}
+
+message RconCommandResponse {
+  string output = 1;
+}
+
+// ---- Install helpers ----
+
+message PullImageRequest {
+  string image = 1;
+}
+
+message PullImageResponse {
+  string status = 1;
+  // Bytes done and total across layers, when Docker reports them.
+  uint64 current = 2;
+  uint64 total = 3;
+}
+
+message DownloadFileRequest {
+  string instance_id = 1;
+  string url = 2;
+  // Destination relative to the data directory.
+  string path = 3;
+  // Expected checksum, hex. Empty skips the check.
+  string sha1 = 4;
+  string sha256 = 5;
+}
+
+message DownloadFileResponse {
+  uint64 done = 1;
+  // Zero when the server did not send a length.
+  uint64 total = 2;
+}
+
+message RunTaskRequest {
+  string instance_id = 1;
+  string image = 2;
+  repeated string command = 3;
+  repeated string env = 4;
+  string workdir = 5;
+  int64 memory_bytes = 6;
+  uint32 timeout_seconds = 7;
+}
+
+message RunTaskResponse {
+  // Output lines; the last message has done set.
+  repeated ConsoleLine lines = 1;
+  bool done = 2;
+  int32 exit_code = 3;
+}
+
+// ---- Files ----
+
+message FileInfo {
+  string name = 1;
+  // Path relative to the data directory, with "/" separators.
+  string path = 2;
+  bool is_dir = 3;
+  bool is_symlink = 4;
+  uint64 size = 5;
+  int64 mod_time_unix = 6;
+  uint32 mode = 7;
+}
+
+message ListFilesRequest {
+  string instance_id = 1;
+  string path = 2;
+}
+
+message ListFilesResponse {
+  repeated FileInfo entries = 1;
+}
+
+message StatFileRequest {
+  string instance_id = 1;
+  string path = 2;
+}
+
+message StatFileResponse {
+  FileInfo info = 1;
+}
+
+message ReadFileRequest {
+  string instance_id = 1;
+  string path = 2;
+  // Refuse files larger than this. Zero means no limit.
+  uint64 max_size = 3;
+}
+
+message ReadFileResponse {
+  // Set on the first message.
+  FileInfo info = 1;
+  bytes data = 2;
+}
+
+message WriteFileRequest {
+  string instance_id = 1;
+  string path = 2;
+  // Offset of this chunk. Offset zero starts a new upload.
+  uint64 offset = 3;
+  bytes data = 4;
+  // The last chunk: the upload replaces the target.
+  bool final = 5;
+}
+
+message WriteFileResponse {
+  // Bytes received so far.
+  uint64 size = 1;
+}
+
+message MakeDirRequest {
+  string instance_id = 1;
+  string path = 2;
+}
+
+message MakeDirResponse {}
+
+message MoveFileRequest {
+  string instance_id = 1;
+  string from = 2;
+  string to = 3;
+}
+
+message MoveFileResponse {}
+
+message DeleteFilesRequest {
+  string instance_id = 1;
+  repeated string paths = 2;
+}
+
+message DeleteFilesResponse {}
+
+message ExtractArchiveRequest {
+  string instance_id = 1;
+  string path = 2;
+  // Directory to extract into.
+  string destination = 3;
+}
+
+message ExtractArchiveResponse {
+  uint64 files = 1;
+  uint64 bytes = 2;
+}
+
+message CreateArchiveRequest {
+  string instance_id = 1;
+  repeated string paths = 2;
+  // Path of the .zip file to create.
+  string destination = 3;
+}
+
+message CreateArchiveResponse {
+  uint64 files = 1;
+  uint64 bytes = 2;
 }
