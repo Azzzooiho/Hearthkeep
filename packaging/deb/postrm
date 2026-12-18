@@ -1,0 +1,26 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -e
+
+case "$1" in
+    remove)
+        if [ -d /run/systemd/system ]; then
+            systemctl daemon-reload >/dev/null || true
+        fi
+        echo "hearthkeep: game data and backups were kept in /var/lib/hearthkeep." >&2
+        ;;
+    purge)
+        rm -f /etc/hearthkeep/config.yaml
+        # Keep the secret key while data exists: without it, stored secrets
+        # (Steam logins, API keys) cannot be decrypted after a reinstall.
+        if [ -d /var/lib/hearthkeep/db ]; then
+            echo "hearthkeep: kept /etc/hearthkeep/secret.key because /var/lib/hearthkeep still holds data." >&2
+            echo "hearthkeep: game data was NOT deleted. Remove /var/lib/hearthkeep and /etc/hearthkeep yourself if you are sure." >&2
+        else
+            rm -f /etc/hearthkeep/secret.key
+            rmdir /etc/hearthkeep 2>/dev/null || true
+        fi
+        ;;
+esac
+
+exit 0

@@ -1,0 +1,71 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+SHELL := /bin/bash
+GOBIN ?= $(shell go env GOPATH)/bin
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo dev)
+COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
+DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
+PKG := github.com/azzzooiho/free-amp/internal/version
+LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
+# The deb version must start with a digit.
+DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
+
+.PHONY: all deps tools generate check-generated web build dev test test-go test-web lint lint-go lint-web deb clean
+
+all: web build
+
+deps:
+	go mod download
+	npm --prefix web ci
+
+tools:
+	go install github.com/bufbuild/buf/cmd/buf@v1.76.0
+	go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
+	go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
+	go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+
+## generate: regenerate protobuf code, the OpenAPI spec and TypeScript API types
+generate:
+	PATH="$(GOBIN):$$PATH" buf generate
+	go run ./cmd/hearthkeep openapi > docs/api/openapi.json
+	npm --prefix web run gen:api
+
+## check-generated: fail if generated files are out of date (used in CI)
+check-generated: generate
+	git diff --exit-code -- internal/gen docs/api web/src/api/schema.d.ts
+
+web:
+	npm --prefix web run build
+
+build:
+	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep ./cmd/hearthkeep
+
+## dev: run the panel against ./dev-data on http://127.0.0.1:8420
+dev: build
+	HEARTHKEEP_DATA_DIR=$(CURDIR)/dev-data HEARTHKEEP_SECRET_KEY_FILE=$(CURDIR)/dev-data/secret.key \
+	HEARTHKEEP_LISTEN=127.0.0.1:8420 ./bin/hearthkeep serve --config $(CURDIR)/dev-data/config.yaml
+
+test: test-go test-web
+
+test-go:
+	go test -race ./...
+
+test-web:
+	npm --prefix web test
+
+lint: lint-go lint-web
+
+lint-go:
+	golangci-lint run ./...
+	PATH="$(GOBIN):$$PATH" buf lint
+
+lint-web:
+	npm --prefix web run typecheck
+	npm --prefix web run lint
+
+## deb: build dist/hearthkeep_<version>_amd64.deb (run `make web build` first)
+deb:
+	mkdir -p dist
+	HEARTHKEEP_VERSION=$(DEB_VERSION) PATH="$(GOBIN):$$PATH" nfpm package --packager deb --target dist/
+
+clean:
+	rm -rf bin dist

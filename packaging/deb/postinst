@@ -1,0 +1,45 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -e
+
+if [ "$1" = "configure" ]; then
+    # Create the home directory first so adduser does not warn about it.
+    install -d -m 0750 /var/lib/hearthkeep
+    if ! getent group hearthkeep >/dev/null; then
+        addgroup --system hearthkeep
+    fi
+    if ! getent passwd hearthkeep >/dev/null; then
+        adduser --system --ingroup hearthkeep --home /var/lib/hearthkeep --no-create-home \
+            --shell /usr/sbin/nologin --gecos "Hearthkeep panel" hearthkeep
+    fi
+    # Access to the Docker socket. This is root-equivalent: see the README's security notes.
+    if getent group docker >/dev/null; then
+        usermod -aG docker hearthkeep
+    else
+        echo "hearthkeep: the 'docker' group does not exist yet. Install Docker, then run: sudo usermod -aG docker hearthkeep && sudo systemctl restart hearthkeep" >&2
+    fi
+
+    install -d -o root -g hearthkeep -m 0750 /etc/hearthkeep
+    install -d -o hearthkeep -g hearthkeep -m 0750 /var/lib/hearthkeep
+    chown root:hearthkeep /etc/hearthkeep/config.yaml
+    chmod 0640 /etc/hearthkeep/config.yaml
+
+    if [ ! -s /etc/hearthkeep/secret.key ]; then
+        umask 077
+        head -c 32 /dev/urandom > /etc/hearthkeep/secret.key
+    fi
+    chown hearthkeep:hearthkeep /etc/hearthkeep/secret.key
+    chmod 0600 /etc/hearthkeep/secret.key
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload >/dev/null || true
+        systemctl enable hearthkeep.service >/dev/null 2>&1 || true
+        if [ -n "$2" ]; then
+            systemctl restart hearthkeep.service || true
+        else
+            systemctl start hearthkeep.service || true
+        fi
+    fi
+fi
+
+exit 0
