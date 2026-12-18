@@ -4,7 +4,7 @@ Thanks for helping. This guide covers the basics.
 
 ## Development setup
 
-Requirements: Go 1.24+, Node.js 22+, Docker Engine 24+, `make`.
+Requirements: Go 1.26+, Node.js 22+, Docker Engine 24+, `make`. Run `make tools` once to install buf, the protobuf generators and nfpm.
 
 ```bash
 make deps      # Go modules + web/ npm install

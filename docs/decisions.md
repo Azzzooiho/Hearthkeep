@@ -9,7 +9,7 @@ reason, so later contributors can tell whether the reasoning still holds.
   run modified versions for others share their changes.
 
 ## D2. Backend in Go, single binary
-Go has low idle memory (~20–40 MB), a first-class Docker SDK, easy static binaries and a large
+Go (1.26, the version current dependencies require) has low idle memory (~20–40 MB), a first-class Docker SDK, easy static binaries and a large
 contributor pool. The React UI is embedded with `go:embed`, so there is one binary per release.
 
 ## D3. SQLite (pure Go driver) with goose migrations
@@ -57,3 +57,33 @@ token (later milestones) are exempt, because browsers do not send those automati
 Secrets (Steam credentials, API keys, RCON passwords) are encrypted with AES-256-GCM under a
 32-byte key in `/etc/hearthkeep/secret.key` (0600). This protects database and backup copies, not
 a compromised host, because the key lives on the same disk.
+
+## D11. Packaging with nfpm, releases with plain workflow steps
+The `.deb` is defined once in `nfpm.yaml` and built by `make deb` locally, in CI and in the
+release workflow. Releases are published with `gh release create` together with a
+`checksums.txt`, which `install.sh` verifies before installing. goreleaser was considered but
+would duplicate the package definition. A signed apt repository follows in milestone 7.
+
+The package *recommends* `docker-ce | docker.io` rather than depending on it, so people who
+manage Docker themselves are not forced into a package. `install.sh` installs Docker CE from
+Docker's repository because Debian 12's `docker.io` (20.10) is older than we support.
+
+## D12. systemd sandboxing
+The service runs as the unprivileged `hearthkeep` user (in the `docker` group) with
+`ProtectSystem=strict`, a `@system-service` syscall filter, `NoNewPrivileges` and only
+`CAP_NET_BIND_SERVICE`. `systemd-analyze security` rates it 1.9 ("OK"). The Docker group is
+still root-equivalent; the sandbox limits what a bug in the panel process itself can touch.
+
+## D13. Frontend toolchain
+React 19 + Vite + TanStack Router/Query + Tailwind v4. TypeScript is pinned to 5.9 because
+`openapi-typescript` and `typescript-eslint` do not yet support TypeScript 6/7. API types are
+generated from the committed OpenAPI document; CI fails if they drift (`make check-generated`).
+The UI is served with a strict Content Security Policy (`default-src 'self'`), so no CDN assets.
+
+## D14. Login throttling
+Per-IP token bucket (10 attempts, refill one per 30 s) plus per-username exponential lockout
+after 5 failures (1 min doubling to 1 h). Locking per username stops distributed guessing, at
+the cost that someone can keep an account locked; acceptable for a small private panel, because
+lockouts live in memory (a service restart clears them) and `hearthkeep reset-password` recovers a
+lost password from the host's shell. Unknown
+usernames take the same time and get the same error as wrong passwords.

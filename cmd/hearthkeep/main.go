@@ -13,6 +13,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -21,6 +22,8 @@ import (
 	"github.com/azzzooiho/free-amp/internal/config"
 	"github.com/azzzooiho/free-amp/internal/controller/api"
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/db"
 	"github.com/azzzooiho/free-amp/internal/logging"
 	"github.com/azzzooiho/free-amp/internal/version"
 )
@@ -33,6 +36,7 @@ Usage:
 Commands:
   serve          Run the panel (controller + local node agent)
   setup-token    Print the one-time token for the first-run setup wizard
+  reset-password Set a new password for an account (reads it from stdin)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   openapi        Print the REST API's OpenAPI 3.1 document (JSON)
@@ -58,6 +62,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return serve(rest, stderr)
 	case "setup-token":
 		return setupToken(rest, stdout, stderr)
+	case "reset-password":
+		return resetPassword(rest, stdin, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -204,4 +210,76 @@ func removeDataDir(dir string) error {
 		return fmt.Errorf("refusing to delete %s", clean)
 	}
 	return os.RemoveAll(clean)
+}
+
+func resetPassword(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("reset-password", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	cfgPath := configFlag(fs)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: sudo -u hearthkeep hearthkeep reset-password [--config FILE] USERNAME")
+		fmt.Fprintln(stderr, "Reads the new password from the first line of standard input.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return errors.New("give exactly one username")
+	}
+	cfg, err := config.Load(*cfgPath)
+	if err != nil {
+		return err
+	}
+	// Writing the database as root would leave root-owned WAL files that the
+	// service cannot open.
+	if st, err := os.Stat(cfg.DBPath()); err == nil {
+		if sys, ok := st.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 && sys.Uid != 0 {
+			return errors.New("run this as the service user: sudo -u hearthkeep hearthkeep reset-password " + fs.Arg(0))
+		}
+	} else {
+		return fmt.Errorf("database not found at %s: %w", cfg.DBPath(), err)
+	}
+
+	fmt.Fprint(stderr, "New password: ")
+	line, err := bufio.NewReader(stdin).ReadString('\n')
+	if err != nil && line == "" {
+		return errors.New("no password given on standard input")
+	}
+	pw := strings.TrimRight(line, "\r\n")
+	fmt.Fprintln(stderr)
+	if err := auth.ValidatePassword(pw); err != nil {
+		return err
+	}
+
+	ctx := context.Background()
+	database, err := db.Open(ctx, cfg.DBPath(), nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = database.Close() }()
+	st := store.New(database)
+	u, err := st.UserByUsername(ctx, fs.Arg(0))
+	if errors.Is(err, store.ErrNotFound) {
+		return fmt.Errorf("no account named %q", fs.Arg(0))
+	}
+	if err != nil {
+		return err
+	}
+	hash, err := auth.NewHasher(auth.DefaultParams, 1).Hash(ctx, pw)
+	if err != nil {
+		return err
+	}
+	if err := st.SetPasswordHash(ctx, u.ID, hash); err != nil {
+		return err
+	}
+	if err := st.DeleteUserSessions(ctx, u.ID); err != nil {
+		return err
+	}
+	uid := u.ID
+	_ = st.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, Action: "user.password_reset_cli", Target: "user:" + strconv.FormatInt(u.ID, 10)})
+	fmt.Fprintf(stdout, "Password for %s changed; existing sessions were signed out.\n", u.Username)
+	fmt.Fprintln(stdout, "If the account is locked out after failed logins, restart the panel: sudo systemctl restart hearthkeep")
+	return nil
 }

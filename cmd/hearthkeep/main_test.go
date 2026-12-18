@@ -4,10 +4,15 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/db"
 )
 
 func writeConfig(t *testing.T) (cfgPath, dataDir string) {
@@ -85,5 +90,41 @@ func TestUnknownCommand(t *testing.T) {
 	}
 	if err := run([]string{"version"}, nil, &out, &errb); err != nil || !strings.HasPrefix(out.String(), "hearthkeep ") {
 		t.Fatalf("version: %q %v", out.String(), err)
+	}
+}
+
+func TestResetPassword(t *testing.T) {
+	cfg, data := writeConfig(t)
+	var out, errb bytes.Buffer
+	if err := run([]string{"reset-password", "--config", cfg, "admin"}, strings.NewReader("a-new-password\n"), &out, &errb); err == nil {
+		t.Fatal("expected error without a database")
+	}
+	// Create a database with one user.
+	ctx := context.Background()
+	database, err := db.Open(ctx, filepath.Join(data, "db", "hearthkeep.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := store.New(database)
+	u, err := st.CreateUser(ctx, "Admin", "old-hash", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = database.Close()
+
+	if err := run([]string{"reset-password", "--config", cfg, "admin"}, strings.NewReader("short\n"), &out, &errb); err == nil {
+		t.Fatal("weak password accepted")
+	}
+	if err := run([]string{"reset-password", "--config", cfg, "nobody"}, strings.NewReader("a-new-password\n"), &out, &errb); err == nil {
+		t.Fatal("unknown user accepted")
+	}
+	if err := run([]string{"reset-password", "--config", cfg, "admin"}, strings.NewReader("a-new-password\n"), &out, &errb); err != nil {
+		t.Fatal(err)
+	}
+	database, _ = db.Open(ctx, filepath.Join(data, "db", "hearthkeep.db"), nil)
+	defer func() { _ = database.Close() }()
+	got, _ := store.New(database).UserByID(ctx, u.ID)
+	if _, err := auth.NewHasher(auth.DefaultParams, 1).Verify(ctx, "a-new-password", got.PasswordHash); err != nil {
+		t.Fatalf("new password does not verify: %v", err)
 	}
 }

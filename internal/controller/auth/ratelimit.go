@@ -16,8 +16,9 @@ import (
 //     locked for BaseLockout, doubling with each further failure up to
 //     MaxLockout. A successful login resets the count. Locking by username
 //     (not username+IP) stops distributed guessing; the cost is that someone
-//     can keep an account locked, which is acceptable for a small panel
-//     where the admin can still sign in from the console (hearthkeep CLI).
+//     can keep an account locked, which is acceptable for a small panel:
+//     lockouts live in memory, so restarting the service clears them, and
+//     'hearthkeep reset-password' recovers a lost password.
 type LoginLimiter struct {
 	Burst        float64
 	IPRefill     time.Duration

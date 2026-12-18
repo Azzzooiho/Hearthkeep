@@ -5,6 +5,7 @@
   "type": "module",
   "license": "AGPL-3.0-or-later",
   "scripts": {
+    "postinstall": "node -e \"require('fs').writeFileSync('node_modules/go.mod', 'module ignore // keeps Go tools out of node_modules\\n')\"",
     "dev": "vite",
     "build": "tsc -b && vite build && node -e \"require('fs').writeFileSync('dist/.gitkeep', '')\"",
     "typecheck": "tsc -b",
