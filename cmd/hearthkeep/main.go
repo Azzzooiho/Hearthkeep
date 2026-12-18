@@ -19,6 +19,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
 	"github.com/azzzooiho/free-amp/internal/app"
 	"github.com/azzzooiho/free-amp/internal/config"
+	"github.com/azzzooiho/free-amp/internal/controller/api"
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/logging"
 	"github.com/azzzooiho/free-amp/internal/version"
@@ -34,6 +35,7 @@ Commands:
   setup-token    Print the one-time token for the first-run setup wizard
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
+  openapi        Print the REST API's OpenAPI 3.1 document (JSON)
 
 Run 'hearthkeep <command> -h' for the flags of a command.
 `
@@ -61,6 +63,13 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	case "version", "--version", "-v":
 		fmt.Fprintln(stdout, version.String())
 		return nil
+	case "openapi":
+		spec, err := api.SpecJSON()
+		if err != nil {
+			return err
+		}
+		_, err = stdout.Write(spec)
+		return err
 	case "help", "-h", "--help":
 		fmt.Fprint(stdout, usage)
 		return nil

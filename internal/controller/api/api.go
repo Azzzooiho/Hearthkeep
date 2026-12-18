@@ -39,6 +39,12 @@ type Deps struct {
 	Log        *slog.Logger
 }
 
+func init() {
+	// Our handlers always return non-nil slices, so arrays are never null.
+	// This keeps generated client types simple (T[] rather than T[] | null).
+	huma.DefaultArrayNullable = false
+}
+
 // Server holds the API handlers.
 type Server struct {
 	d Deps
