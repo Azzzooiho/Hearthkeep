@@ -91,7 +91,7 @@ type Templates struct {
 
 // Default returns the configuration used when no file exists.
 func Default() Config {
-	return Config{
+	return Config{ //nolint:gosec // G101 false positive: a key file path, not a credential
 		DataDir:       "/var/lib/hearthkeep",
 		SecretKeyFile: "/etc/hearthkeep/secret.key",
 		HTTP:          HTTP{Listen: "0.0.0.0:8420"},
@@ -105,7 +105,7 @@ func Default() Config {
 // HEARTHKEEP_LISTEN override the file, which is handy for development.
 func Load(path string) (Config, error) {
 	cfg := Default()
-	b, err := os.ReadFile(path)
+	b, err := os.ReadFile(path) //nolint:gosec // admin-chosen config path
 	switch {
 	case err == nil:
 		dec := yaml.NewDecoder(bytes.NewReader(b))

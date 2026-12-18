@@ -86,3 +86,33 @@ func friendlyError(err error) string {
 		return msg
 	}
 }
+
+// Labels set on every container the panel creates.
+const (
+	// LabelManaged marks a container as managed by Hearthkeep.
+	LabelManaged = "io.hearthkeep.managed"
+	// LabelInstance holds the instance ID.
+	LabelInstance = "io.hearthkeep.instance"
+	// LabelNode holds the node ID.
+	LabelNode = "io.hearthkeep.node"
+)
+
+// RemoveManagedContainers force-removes every container carrying
+// LabelManaged, running or not. It returns how many were removed.
+func (c *Client) RemoveManagedContainers(ctx context.Context) (int, error) {
+	res, err := c.api.ContainerList(ctx, client.ContainerListOptions{
+		All:     true,
+		Filters: client.Filters{}.Add("label", LabelManaged+"=true"),
+	})
+	if err != nil {
+		return 0, err
+	}
+	n := 0
+	for _, ct := range res.Items {
+		if _, err := c.api.ContainerRemove(ctx, ct.ID, client.ContainerRemoveOptions{Force: true}); err != nil {
+			return n, err
+		}
+		n++
+	}
+	return n, nil
+}

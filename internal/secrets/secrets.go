@@ -32,7 +32,7 @@ type Box struct {
 // LoadOrCreateKey reads the key file, creating it with mode 0600 if it does
 // not exist. It refuses key files that other users can read.
 func LoadOrCreateKey(path string) ([]byte, error) {
-	b, err := os.ReadFile(path)
+	b, err := os.ReadFile(path) //nolint:gosec // admin-chosen key path
 	if errors.Is(err, os.ErrNotExist) {
 		key := make([]byte, KeySize)
 		if _, err := rand.Read(key); err != nil {
@@ -41,7 +41,7 @@ func LoadOrCreateKey(path string) ([]byte, error) {
 		if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 			return nil, fmt.Errorf("create key dir: %w", err)
 		}
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // admin-chosen key path
 		if err != nil {
 			return nil, fmt.Errorf("create key file: %w", err)
 		}

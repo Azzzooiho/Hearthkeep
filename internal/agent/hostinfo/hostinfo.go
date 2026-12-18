@@ -44,7 +44,7 @@ type FS interface {
 
 type osFS struct{}
 
-func (osFS) ReadFile(n string) ([]byte, error)  { return os.ReadFile(n) }
+func (osFS) ReadFile(n string) ([]byte, error)  { return os.ReadFile(n) } //nolint:gosec // fixed /proc, /sys and /etc paths
 func (osFS) Stat(n string) (os.FileInfo, error) { return os.Stat(n) }
 
 // Collect gathers host information. dataDir is the directory whose disk
@@ -169,11 +169,11 @@ func detectVirtCommand(ctx context.Context) (string, bool) {
 	defer cancel()
 	// Ask about containers first: in an LXC guest inside a VM, the container
 	// is what matters for Docker.
-	out, _ := exec.CommandContext(ctx, path, "--container").Output()
+	out, _ := exec.CommandContext(ctx, path, "--container").Output() //nolint:gosec // path comes from LookPath
 	if v := strings.TrimSpace(string(out)); v != "" && v != "none" {
 		return v, true
 	}
-	out, _ = exec.CommandContext(ctx, path).Output() // exits 1 with "none" on bare metal
+	out, _ = exec.CommandContext(ctx, path).Output() //nolint:gosec // path comes from LookPath; exits 1 with "none" on bare metal
 	if v := strings.TrimSpace(string(out)); v != "" {
 		return v, true
 	}

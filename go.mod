@@ -4,8 +4,11 @@ go 1.26.10
 
 require (
 	connectrpc.com/connect v1.21.1
+	github.com/danielgtaylor/huma/v2 v2.41.0
+	github.com/go-chi/chi/v5 v5.5.0
 	github.com/moby/moby/client v0.6.4
 	github.com/pressly/goose/v3 v3.30.2
+	golang.org/x/crypto v0.59.0
 	golang.org/x/sys v0.51.0
 	google.golang.org/protobuf v1.36.12
 	gopkg.in/yaml.v3 v3.0.1
