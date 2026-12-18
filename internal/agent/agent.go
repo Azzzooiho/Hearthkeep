@@ -91,6 +91,7 @@ func (a *Agent) GetHostInfo(ctx context.Context, _ *connect.Request[agentv1.GetH
 			CgroupVersion:        h.CgroupVersion,
 			DataDiskTotalBytes:   h.DataDiskTotalBytes,
 			DataDiskFreeBytes:    h.DataDiskFreeBytes,
+			IpAddresses:          h.IPAddresses,
 		},
 		Docker: &agentv1.DockerInfo{
 			Reachable:         d.Reachable,

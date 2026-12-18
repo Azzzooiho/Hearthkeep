@@ -47,6 +47,9 @@ service AgentService {
   rpc AttachConsole(AttachConsoleRequest) returns (stream AttachConsoleResponse) {}
   // SendInput writes a line to the instance's standard input.
   rpc SendInput(SendInputRequest) returns (SendInputResponse) {}
+  // AppendConsole adds panel messages (install progress, notices) to the
+  // instance's console.
+  rpc AppendConsole(AppendConsoleRequest) returns (AppendConsoleResponse) {}
   // GetStats returns the latest resource usage of running instances.
   rpc GetStats(GetStatsRequest) returns (GetStatsResponse) {}
   // RconCommand runs a command over the Source RCON protocol on the
@@ -118,6 +121,9 @@ message HostInfo {
   string cgroup_version = 12;
   uint64 data_disk_total_bytes = 13;
   uint64 data_disk_free_bytes = 14;
+  // Addresses of the node's network interfaces, without loopback and
+  // container bridges, for port-forwarding instructions.
+  repeated string ip_addresses = 15;
 }
 
 message DockerInfo {
@@ -291,6 +297,8 @@ enum ConsoleStream {
   CONSOLE_STREAM_STDERR = 2;
   // Input that was sent to the game.
   CONSOLE_STREAM_STDIN = 3;
+  // Messages from the panel itself.
+  CONSOLE_STREAM_PANEL = 4;
 }
 
 message ConsoleLine {
@@ -315,6 +323,13 @@ message SendInputRequest {
 }
 
 message SendInputResponse {}
+
+message AppendConsoleRequest {
+  string instance_id = 1;
+  repeated ConsoleLine lines = 2;
+}
+
+message AppendConsoleResponse {}
 
 message GetStatsRequest {}
 
@@ -350,6 +365,8 @@ message RconCommandResponse {
 
 message PullImageRequest {
   string image = 1;
+  // Do nothing if the image is already present (works offline).
+  bool if_missing = 2;
 }
 
 message PullImageResponse {

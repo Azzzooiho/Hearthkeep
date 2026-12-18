@@ -20,6 +20,7 @@ const (
 	Stdout Stream = iota + 1
 	Stderr
 	Stdin
+	Panel
 )
 
 // Line is one line of console output.

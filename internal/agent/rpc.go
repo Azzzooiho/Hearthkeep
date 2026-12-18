@@ -245,6 +245,31 @@ func (a *Agent) SendInput(_ context.Context, req *connect.Request[agentv1.SendIn
 	return connect.NewResponse(&agentv1.SendInputResponse{}), nil
 }
 
+// AppendConsole implements AgentService.AppendConsole.
+func (a *Agent) AppendConsole(_ context.Context, req *connect.Request[agentv1.AppendConsoleRequest]) (*connect.Response[agentv1.AppendConsoleResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	if !ValidID(req.Msg.GetInstanceId()) {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid instance id"))
+	}
+	lines := make([]console.Line, 0, len(req.Msg.GetLines()))
+	for _, l := range req.Msg.GetLines() {
+		s := console.Stream(l.GetStream())
+		if s < console.Stdout || s > console.Panel {
+			s = console.Panel
+		}
+		var t time.Time
+		if l.GetTimeUnixMs() > 0 {
+			t = time.UnixMilli(l.GetTimeUnixMs())
+		}
+		lines = append(lines, console.Line{Time: t, Stream: s, Text: l.GetText()})
+	}
+	rt.Console(req.Msg.GetInstanceId()).Add(lines...)
+	return connect.NewResponse(&agentv1.AppendConsoleResponse{}), nil
+}
+
 // GetStats implements AgentService.GetStats.
 func (a *Agent) GetStats(context.Context, *connect.Request[agentv1.GetStatsRequest]) (*connect.Response[agentv1.GetStatsResponse], error) {
 	rt, err := a.runtime()
@@ -288,6 +313,9 @@ func (a *Agent) PullImage(ctx context.Context, req *connect.Request[agentv1.Pull
 	rt, err := a.runtime()
 	if err != nil {
 		return err
+	}
+	if req.Msg.GetIfMissing() && rt.HasImage(ctx, req.Msg.GetImage()) {
+		return nil
 	}
 	var sendErr error
 	err = rt.Pull(ctx, req.Msg.GetImage(), func(status string, cur, total uint64) {

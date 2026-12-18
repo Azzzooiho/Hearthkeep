@@ -71,6 +71,9 @@ const (
 	AgentServiceAttachConsoleProcedure = "/hearthkeep.agent.v1.AgentService/AttachConsole"
 	// AgentServiceSendInputProcedure is the fully-qualified name of the AgentService's SendInput RPC.
 	AgentServiceSendInputProcedure = "/hearthkeep.agent.v1.AgentService/SendInput"
+	// AgentServiceAppendConsoleProcedure is the fully-qualified name of the AgentService's
+	// AppendConsole RPC.
+	AgentServiceAppendConsoleProcedure = "/hearthkeep.agent.v1.AgentService/AppendConsole"
 	// AgentServiceGetStatsProcedure is the fully-qualified name of the AgentService's GetStats RPC.
 	AgentServiceGetStatsProcedure = "/hearthkeep.agent.v1.AgentService/GetStats"
 	// AgentServiceRconCommandProcedure is the fully-qualified name of the AgentService's RconCommand
@@ -138,6 +141,9 @@ type AgentServiceClient interface {
 	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest]) (*connect.ServerStreamForClient[v1.AttachConsoleResponse], error)
 	// SendInput writes a line to the instance's standard input.
 	SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error)
+	// AppendConsole adds panel messages (install progress, notices) to the
+	// instance's console.
+	AppendConsole(context.Context, *connect.Request[v1.AppendConsoleRequest]) (*connect.Response[v1.AppendConsoleResponse], error)
 	// GetStats returns the latest resource usage of running instances.
 	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
 	// RconCommand runs a command over the Source RCON protocol on the
@@ -257,6 +263,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("SendInput")),
 			connect.WithClientOptions(opts...),
 		),
+		appendConsole: connect.NewClient[v1.AppendConsoleRequest, v1.AppendConsoleResponse](
+			httpClient,
+			baseURL+AgentServiceAppendConsoleProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("AppendConsole")),
+			connect.WithClientOptions(opts...),
+		),
 		getStats: connect.NewClient[v1.GetStatsRequest, v1.GetStatsResponse](
 			httpClient,
 			baseURL+AgentServiceGetStatsProcedure,
@@ -359,6 +371,7 @@ type agentServiceClient struct {
 	checkPorts       *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
 	attachConsole    *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
 	sendInput        *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
+	appendConsole    *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
 	getStats         *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
 	rconCommand      *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
 	pullImage        *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
@@ -438,6 +451,11 @@ func (c *agentServiceClient) AttachConsole(ctx context.Context, req *connect.Req
 // SendInput calls hearthkeep.agent.v1.AgentService.SendInput.
 func (c *agentServiceClient) SendInput(ctx context.Context, req *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error) {
 	return c.sendInput.CallUnary(ctx, req)
+}
+
+// AppendConsole calls hearthkeep.agent.v1.AgentService.AppendConsole.
+func (c *agentServiceClient) AppendConsole(ctx context.Context, req *connect.Request[v1.AppendConsoleRequest]) (*connect.Response[v1.AppendConsoleResponse], error) {
+	return c.appendConsole.CallUnary(ctx, req)
 }
 
 // GetStats calls hearthkeep.agent.v1.AgentService.GetStats.
@@ -542,6 +560,9 @@ type AgentServiceHandler interface {
 	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest], *connect.ServerStream[v1.AttachConsoleResponse]) error
 	// SendInput writes a line to the instance's standard input.
 	SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error)
+	// AppendConsole adds panel messages (install progress, notices) to the
+	// instance's console.
+	AppendConsole(context.Context, *connect.Request[v1.AppendConsoleRequest]) (*connect.Response[v1.AppendConsoleResponse], error)
 	// GetStats returns the latest resource usage of running instances.
 	GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error)
 	// RconCommand runs a command over the Source RCON protocol on the
@@ -657,6 +678,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("SendInput")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceAppendConsoleHandler := connect.NewUnaryHandler(
+		AgentServiceAppendConsoleProcedure,
+		svc.AppendConsole,
+		connect.WithSchema(agentServiceMethods.ByName("AppendConsole")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceGetStatsHandler := connect.NewUnaryHandler(
 		AgentServiceGetStatsProcedure,
 		svc.GetStats,
@@ -769,6 +796,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceAttachConsoleHandler.ServeHTTP(w, r)
 		case AgentServiceSendInputProcedure:
 			agentServiceSendInputHandler.ServeHTTP(w, r)
+		case AgentServiceAppendConsoleProcedure:
+			agentServiceAppendConsoleHandler.ServeHTTP(w, r)
 		case AgentServiceGetStatsProcedure:
 			agentServiceGetStatsHandler.ServeHTTP(w, r)
 		case AgentServiceRconCommandProcedure:
@@ -856,6 +885,10 @@ func (UnimplementedAgentServiceHandler) AttachConsole(context.Context, *connect.
 
 func (UnimplementedAgentServiceHandler) SendInput(context.Context, *connect.Request[v1.SendInputRequest]) (*connect.Response[v1.SendInputResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.SendInput is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) AppendConsole(context.Context, *connect.Request[v1.AppendConsoleRequest]) (*connect.Response[v1.AppendConsoleResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.AppendConsole is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) GetStats(context.Context, *connect.Request[v1.GetStatsRequest]) (*connect.Response[v1.GetStatsResponse], error) {

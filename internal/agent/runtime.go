@@ -333,8 +333,14 @@ func (rt *Runtime) List(ctx context.Context) ([]*agentv1.InstanceRuntime, error)
 	return out, nil
 }
 
+// HasImage reports whether an image is present on the node.
+func (rt *Runtime) HasImage(ctx context.Context, image string) bool {
+	_, err := rt.api.ImageInspect(ctx, image)
+	return err == nil
+}
+
 func (rt *Runtime) ensureImage(ctx context.Context, image string) error {
-	if _, err := rt.api.ImageInspect(ctx, image); err == nil {
+	if rt.HasImage(ctx, image) {
 		return nil
 	}
 	return rt.Pull(ctx, image, nil)
@@ -582,7 +588,7 @@ func (rt *Runtime) Stop(ctx context.Context, id, stopCommand string, timeout tim
 		}
 		cancel()
 		if cur, err := rt.inspect(ctx, id); err == nil && cur.State != nil && cur.State.Running {
-			in.console.Add(console.Line{Stream: console.Stderr, Text: fmt.Sprintf("[hearthkeep] the server did not stop within %s; stopping it", timeout)})
+			in.console.Add(console.Line{Stream: console.Panel, Text: fmt.Sprintf("The server did not stop within %s; stopping it.", timeout)})
 			grace := 10
 			if _, err := rt.api.ContainerStop(ctx, c.ID, client.ContainerStopOptions{Timeout: &grace}); err != nil {
 				return nil, false, err
@@ -715,7 +721,7 @@ func (rt *Runtime) handleEvent(ctx context.Context, m events.Message) {
 		rt.stopStats(in)
 		if action == "die" {
 			code := m.Actor.Attributes["exitCode"]
-			in.console.Add(console.Line{Stream: console.Stderr, Text: "[hearthkeep] the server process exited with code " + code})
+			in.console.Add(console.Line{Stream: console.Panel, Text: "The server process exited with code " + code + "."})
 		}
 	}
 	r, err := rt.Status(ctx, id)
