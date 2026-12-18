@@ -1,0 +1,27 @@
+# Go
+/bin/
+/dist/
+*.test
+*.out
+coverage.*
+
+# Frontend
+web/node_modules/
+web/dist/
+!web/dist/.gitkeep
+web/.vite/
+web/test-results/
+web/playwright-report/
+
+# Local runtime data
+/data/
+/dev-data/
+*.db
+*.db-shm
+*.db-wal
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store

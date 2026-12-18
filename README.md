@@ -1,0 +1,94 @@
+# Hearthkeep
+
+**A self-hosted control panel for running game servers on Debian, for you and your friends.**
+
+Hearthkeep runs every game server in its own Docker container. Each game is described by a
+declarative template, so you can add new games without touching the core. It gives you a web UI
+that works on your phone, with a live console, file manager, config editor, backups, scheduler,
+mod manager and per-server permissions for your friends.
+
+> **Status: pre-alpha (milestone 1 of 7).** The skeleton runs: install, first-run setup, login,
+> host checks. Game servers arrive in milestone 2. See the [roadmap](#roadmap).
+
+> Hearthkeep is an independent open-source project. It is **not affiliated with, endorsed by or
+> derived from CubeCoders or AMP**.
+
+## Features (v1 target)
+
+- One Docker container per server instance, with non-root containers, dropped capabilities and per-instance CPU/RAM limits
+- Declarative game templates (YAML), loadable from the repo or your own directory
+- Live console over WebSocket, metrics graphs, player counts
+- File manager, in-browser editor (UTF-16 aware) and form-based settings editor kept in sync with the raw files
+- Built-in SFTP using your panel login
+- Backups (tar + zstd) with retention, scheduler with cron triggers, auto-restart with crash-loop detection
+- Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
+- Users, roles and per-instance permissions, TOTP 2FA, audit log
+- LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
+
+## Supported games (planned for v1)
+
+| Game | Runtime | Milestone |
+|---|---|---|
+| Minecraft: Java Edition (Vanilla, Paper, Purpur, Fabric, Forge, NeoForge) | Native (Temurin Java) | 2 |
+| Minecraft: Bedrock Edition | Native Bedrock Dedicated Server | 4 |
+| Assetto Corsa (official server and AssettoServer) | Native | 4 |
+| Assetto Corsa Competizione | Wine + Xvfb | 5 |
+| ARK: Survival Ascended (crossplay incl. Xbox app / `WINGDK`) | GE-Proton | 5 |
+
+## Install (Debian 12/13, x86_64)
+
+> Packages are published from milestone 1 onwards as GitHub Releases. Until the first tagged
+> release, build from source (see [CONTRIBUTING.md](CONTRIBUTING.md)).
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+```
+
+The script installs Docker from Docker's official repository if it is missing, installs the
+`hearthkeep` package, creates the `hearthkeep` service user and enables the systemd service.
+When it finishes it prints the panel URL and a one-time setup token. Open the URL, enter the token
+and create your admin account. There are no default passwords.
+
+Get the setup token again at any time with:
+
+```bash
+sudo hearthkeep setup-token
+```
+
+### Uninstall
+
+```bash
+sudo apt remove hearthkeep
+```
+
+This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them as well, run
+`sudo hearthkeep uninstall --delete-game-data` **before** removing the package.
+
+## Security notes
+
+Hearthkeep controls Docker, and access to the Docker socket is equivalent to root on the host.
+Treat the panel like an SSH login:
+
+- Prefer reaching it over a VPN (e.g. Tailscale) or LAN. If you expose it to the internet, use
+  HTTPS and turn on 2FA for every account.
+- Game containers never get the Docker socket, run as an unprivileged user and drop all
+  capabilities.
+- Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
+  ports such as RCON stay on the internal container network.
+
+See [docs/decisions.md](docs/decisions.md) for the reasoning behind these choices.
+
+## Roadmap
+
+1. Skeleton: auth, first-run wizard, database, controller/agent split, Docker integration, packaging ← *current*
+2. Minecraft Java end to end (template system, console, metrics, file manager, config editor)
+3. Backups, scheduler, auto-restart, users/permissions, SFTP
+4. Minecraft Bedrock and Assetto Corsa
+5. ACC (Wine) and ARK: Survival Ascended (Proton, crossplay)
+6. Mod/plugin manager
+7. Hardening and release (ACME, 2FA, audit log UI, apt repository, docs)
+
+## Licence
+
+[AGPL-3.0-or-later](LICENSE). If you run a modified Hearthkeep for other people, you must offer
+them your source.

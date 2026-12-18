@@ -1,0 +1,40 @@
+name: Bug report
+description: Something is broken
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Hearthkeep version
+      description: Output of `hearthkeep version`
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Host OS
+      options: [Debian 12, Debian 13, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: virt
+    attributes:
+      label: Virtualisation
+      options: [Proxmox VM, Proxmox LXC, Other VM, Bare metal]
+  - type: input
+    id: game
+    attributes:
+      label: Game template (if relevant)
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "`journalctl -u hearthkeep -n 200`. Remove passwords, tokens and IP addresses you don't want to share."
+      render: text

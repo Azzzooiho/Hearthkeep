@@ -1,0 +1,17 @@
+name: New game template
+description: Request or propose support for a game
+labels: [template]
+body:
+  - type: input
+    id: game
+    attributes:
+      label: Game
+    validations:
+      required: true
+  - type: textarea
+    id: facts
+    attributes:
+      label: Server facts with sources
+      description: Linux or Windows-only server, how to get the server files (SteamCMD app ID, download URL), ports and protocols, config files, launch flags. Link a source for each.
+    validations:
+      required: true
