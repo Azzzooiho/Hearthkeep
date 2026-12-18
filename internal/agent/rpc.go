@@ -5,8 +5,11 @@ package agent
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
+	"os"
+	"path/filepath"
 	"time"
 
 	"connectrpc.com/connect"
@@ -60,11 +63,7 @@ func (a *Agent) dir(id string) (*files.Dir, error) {
 	if !ValidID(id) {
 		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("invalid instance id"))
 	}
-	rt, err := a.runtime()
-	if err != nil {
-		return nil, err
-	}
-	path, err := rt.Prepare(id)
+	path, err := a.prepare(id)
 	if err != nil {
 		return nil, rpcErr(err)
 	}
@@ -72,15 +71,27 @@ func (a *Agent) dir(id string) (*files.Dir, error) {
 	return d, rpcErr(err)
 }
 
+// prepare creates an instance's data directory. Files can be managed
+// while Docker is unavailable, so this does not need the runtime.
+func (a *Agent) prepare(id string) (string, error) {
+	if a.rt != nil {
+		return a.rt.Prepare(id)
+	}
+	if !ValidID(id) {
+		return "", fmt.Errorf("invalid instance id %q", id)
+	}
+	if a.opts.InstancesDir == "" {
+		return "", errNoDocker
+	}
+	dir := filepath.Join(a.opts.InstancesDir, id)
+	return dir, os.MkdirAll(dir, 0o750)
+}
+
 // ---- instances ----
 
 // PrepareInstance implements AgentService.PrepareInstance.
 func (a *Agent) PrepareInstance(_ context.Context, req *connect.Request[agentv1.PrepareInstanceRequest]) (*connect.Response[agentv1.PrepareInstanceResponse], error) {
-	rt, err := a.runtime()
-	if err != nil {
-		return nil, err
-	}
-	dir, err := rt.Prepare(req.Msg.GetInstanceId())
+	dir, err := a.prepare(req.Msg.GetInstanceId())
 	if err != nil {
 		return nil, rpcErr(err)
 	}
