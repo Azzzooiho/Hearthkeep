@@ -68,6 +68,10 @@ The package *recommends* `docker-ce | docker.io` rather than depending on it, so
 manage Docker themselves are not forced into a package. `install.sh` installs Docker CE from
 Docker's repository because Debian 12's `docker.io` (20.10) is older than we support.
 
+Every tool in `make tools` must build with the Go version in `go.mod`, because CI runs with
+`GOTOOLCHAIN=local`. nfpm is therefore pinned to v2.48.0: v2.49.0 and later need Go 1.27.4.
+Raise the pin together with the Go version.
+
 ## D12. systemd sandboxing
 The service runs as the unprivileged `hearthkeep` user (in the `docker` group) with
 `ProtectSystem=strict`, a `@system-service` syscall filter, `NoNewPrivileges` and only

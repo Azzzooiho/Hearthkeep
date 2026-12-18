@@ -21,7 +21,7 @@ tools:
 	go install github.com/bufbuild/buf/cmd/buf@v1.76.0
 	go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.12
 	go install connectrpc.com/connect/cmd/protoc-gen-connect-go@v1.21.1
-	go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.2
+	go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0
 
 ## generate: regenerate protobuf code, the OpenAPI spec and TypeScript API types
 generate:
