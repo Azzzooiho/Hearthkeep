@@ -15,3 +15,20 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   Debian package with a sandboxed systemd unit, and an install script that sets up Docker CE.
 - `hearthkeep` CLI: `serve`, `setup-token`, `reset-password`, `uninstall [--delete-game-data]`,
   `openapi`, `version`.
+- Minecraft: Java Edition servers: Vanilla, Paper, Purpur, Fabric, Forge and NeoForge, any
+  version their projects offer, on the matching Java version (8 to 25).
+- Game templates (YAML) with typed settings stored in the game's own config files;
+  [docs/templates.md](docs/templates.md) documents the format.
+- Server lifecycle: create with EULA acceptance, install/update (the old install stays if an
+  update fails), start, stop, restart, kill, clone, rename, delete, start with the panel.
+  Servers keep running when the panel restarts.
+- Hardened game containers: panel user (never root), all capabilities dropped, read-only root
+  filesystem, one network per server, only player ports published.
+- Port allocation with conflict detection, and a port forwarding page with the host's addresses.
+- Live console over WebSocket with history and command input; ready detection; crash detection
+  with out-of-memory reporting; player list over RCON.
+- CPU, memory and player graphs (live, per minute for 7 days, per hour for 90 days).
+- File manager: browse, edit text files with conflict detection, chunked uploads, downloads,
+  zip and unzip, rename, move and delete, confined to the server's directory.
+- Settings form and config file editor that stay in sync.
+- Integration tests that boot real Minecraft servers in Docker in CI.

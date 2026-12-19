@@ -89,6 +89,15 @@ Treat the panel like an SSH login:
   capabilities.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
   ports such as RCON stay on the internal container network.
+- RCON passwords are random per server and stored encrypted, but the game itself needs them in
+  plain text in its config file (`server.properties` for Minecraft). Anyone who can read the
+  server's files (file manager, SFTP, backups) can read it; RCON is never published on the host.
+- Server downloads come over HTTPS from the projects' own sites. Vanilla (SHA-1) and Paper
+  (SHA-256) are also checked against the checksum their API publishes; Purpur, Fabric, Forge and
+  NeoForge rely on HTTPS alone, because their APIs publish no checksum we can use (Purpur's MD5 is
+  not used).
+- Templates choose the container image and start command. User templates in
+  `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 
 See [docs/decisions.md](docs/decisions.md) for the reasoning behind these choices.
 
