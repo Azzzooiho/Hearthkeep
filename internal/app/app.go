@@ -26,6 +26,7 @@ import (
 
 	"github.com/azzzooiho/free-amp/internal/agent"
 	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
+	"github.com/azzzooiho/free-amp/internal/agent/sftpd"
 	"github.com/azzzooiho/free-amp/internal/agentlink"
 	"github.com/azzzooiho/free-amp/internal/config"
 	"github.com/azzzooiho/free-amp/internal/controller/api"
@@ -34,6 +35,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
+	"github.com/azzzooiho/free-amp/internal/controller/sftpaccess"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	"github.com/azzzooiho/free-amp/internal/db"
@@ -57,6 +59,7 @@ type App struct {
 	Scheduler *scheduler.Scheduler
 
 	agent      *agent.Agent
+	sftp       *sftpd.Server
 	sessions   *auth.Sessions
 	limiter    *auth.LoginLimiter
 	setupToken auth.SetupToken
@@ -141,9 +144,22 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if hasher == nil {
 		hasher = auth.NewHasher(auth.DefaultParams, 2)
 	}
+	var sftpInfo *api.SFTPInfo
+	if cfg.SFTP.Enabled {
+		a.sftp, err = sftpd.New(sftpd.Options{
+			HostKeyFile: cfg.SFTPHostKeyFile(), DataDir: a.agent.DataDir,
+			Auth: &sftpaccess.Access{Store: a.Store, Hasher: hasher, Limiter: a.limiter, Log: log.With("component", "sftp")},
+			Log:  log.With("component", "sftp"),
+		})
+		if err != nil {
+			a.Close()
+			return nil, fmt.Errorf("SFTP server: %w", err)
+		}
+		sftpInfo = &api.SFTPInfo{Port: cfg.SFTPPort(), Fingerprint: a.sftp.Fingerprint()}
+	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -281,6 +297,9 @@ func (a *App) Serve(ctx context.Context) error {
 
 	go a.housekeeping(ctx)
 	a.StartBackground(ctx)
+	if a.sftp != nil {
+		a.serveSFTP(ctx)
+	}
 
 	errc := make(chan error, 1)
 	go func() {
@@ -354,4 +373,24 @@ func (a *App) Close() {
 	if a.DB != nil {
 		_ = a.DB.Close()
 	}
+}
+
+// serveSFTP starts the SFTP server. A failure to listen is logged, not
+// fatal: the panel is still useful without it.
+func (a *App) serveSFTP(ctx context.Context) {
+	addr, err := a.Cfg.ResolveSFTPListen()
+	if err == nil {
+		var lis net.Listener
+		lis, err = (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
+		if err == nil {
+			a.Log.Info("SFTP listening", "addr", addr, "host_key", a.sftp.Fingerprint())
+			go func() {
+				if err := a.sftp.Serve(ctx, lis); err != nil {
+					a.Log.Error("SFTP server stopped", "err", err)
+				}
+			}()
+			return
+		}
+	}
+	a.Log.Error("SFTP is not available: could not listen", "addr", addr, "err", err)
 }

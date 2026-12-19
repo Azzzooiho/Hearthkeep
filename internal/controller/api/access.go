@@ -28,24 +28,7 @@ func withPermCache(ctx context.Context) context.Context {
 
 // perms returns what the signed-in user may do.
 func (s *Server) perms(ctx context.Context, cur *auth.Current) (*rbac.Set, error) {
-	load := func() (*rbac.Set, error) {
-		if cur.User.IsAdmin {
-			return rbac.Resolve(true, nil), nil
-		}
-		rows, err := s.d.Store.UserGrants(ctx, cur.User.ID)
-		if err != nil {
-			return nil, err
-		}
-		grants := make([]rbac.Grant, 0, len(rows))
-		for _, g := range rows {
-			ps := make([]rbac.Perm, 0, len(g.Permissions))
-			for _, p := range g.Permissions {
-				ps = append(ps, rbac.Perm(p))
-			}
-			grants = append(grants, rbac.Grant{InstanceID: g.InstanceID, Perms: ps})
-		}
-		return rbac.Resolve(false, grants), nil
-	}
+	load := func() (*rbac.Set, error) { return s.d.Store.Permissions(ctx, cur.User) }
 	pc, _ := ctx.Value(permKey{}).(*permCache)
 	if pc == nil {
 		return load()

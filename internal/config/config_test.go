@@ -69,6 +69,7 @@ func TestLoadRejectsBadValues(t *testing.T) {
 		"bad tls":        "tls:\n  mode: maybe\n",
 		"acme no domain": "tls:\n  mode: acme\n",
 		"bad url":        "http:\n  public_url: panel.example.com\n",
+		"bad sftp":       "sftp:\n  listen: 2022\n",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := Load(write(t, body)); err == nil {
@@ -87,5 +88,28 @@ func TestEnvOverride(t *testing.T) {
 	}
 	if c.DataDir != "/tmp/hk-dev" || c.HTTP.Listen != "127.0.0.1:18420" {
 		t.Fatalf("env not applied: %+v", c)
+	}
+}
+
+func TestSFTPListen(t *testing.T) {
+	c, err := Load(write(t, "http:\n  listen: 100.64.0.5:8420\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.SFTP.Enabled || c.SFTPPort() != 2022 {
+		t.Fatalf("defaults: %+v", c.SFTP)
+	}
+	// No host: the same address as the web panel, so a panel limited to a
+	// VPN address keeps SFTP there too.
+	if got, _ := c.ResolveSFTPListen(); got != "100.64.0.5:2022" {
+		t.Fatalf("sftp address %q", got)
+	}
+	c, err = Load(write(t, "sftp:\n  enabled: false\n  listen: nonsense\n"))
+	if err != nil || c.SFTP.Enabled {
+		t.Fatalf("disabled sftp: %+v %v", c.SFTP, err)
+	}
+	c, err = Load(write(t, "sftp:\n  listen: 192.168.1.10:2200\n"))
+	if got, _ := c.ResolveSFTPListen(); err != nil || got != "192.168.1.10:2200" || c.SFTPPort() != 2200 {
+		t.Fatalf("explicit address %q, %v", got, err)
 	}
 }

@@ -8,6 +8,8 @@ import (
 	"encoding/json"
 	"errors"
 	"time"
+
+	"github.com/azzzooiho/free-amp/internal/controller/rbac"
 )
 
 // ErrInUse is returned when deleting something that is still referenced,
@@ -422,4 +424,24 @@ func (s *Store) RedeemInvite(ctx context.Context, tokenHash []byte, username, pa
 		return User{}, err
 	}
 	return u, tx.Commit()
+}
+
+// Permissions resolves what a user may do, from their admin flag and grants.
+func (s *Store) Permissions(ctx context.Context, u User) (*rbac.Set, error) {
+	if u.IsAdmin {
+		return rbac.Resolve(true, nil), nil
+	}
+	rows, err := s.UserGrants(ctx, u.ID)
+	if err != nil {
+		return nil, err
+	}
+	grants := make([]rbac.Grant, 0, len(rows))
+	for _, g := range rows {
+		ps := make([]rbac.Perm, 0, len(g.Permissions))
+		for _, p := range g.Permissions {
+			ps = append(ps, rbac.Perm(p))
+		}
+		grants = append(grants, rbac.Grant{InstanceID: g.InstanceID, Perms: ps})
+	}
+	return rbac.Resolve(false, grants), nil
 }

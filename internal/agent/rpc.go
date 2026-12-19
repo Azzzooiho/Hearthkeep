@@ -71,6 +71,15 @@ func (a *Agent) dir(id string) (*files.Dir, error) {
 	return d, rpcErr(err)
 }
 
+// DataDir returns an instance's data directory, creating it if needed.
+// The SFTP server uses it.
+func (a *Agent) DataDir(id string) (string, error) {
+	if !ValidID(id) {
+		return "", fmt.Errorf("invalid instance id %q", id)
+	}
+	return a.prepare(id)
+}
+
 // prepare creates an instance's data directory. Files can be managed
 // while Docker is unavailable, so this does not need the runtime.
 func (a *Agent) prepare(id string) (string, error) {

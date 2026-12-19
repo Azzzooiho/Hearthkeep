@@ -39,8 +39,10 @@ type Deps struct {
 	Agent      agentv1connect.AgentServiceClient
 	Instances  *instances.Manager
 	Scheduler  *scheduler.Scheduler
-	PublicURL  string
-	Log        *slog.Logger
+	// SFTP describes the SFTP server; nil when it is turned off.
+	SFTP      *SFTPInfo
+	PublicURL string
+	Log       *slog.Logger
 }
 
 func init() {
@@ -88,6 +90,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerFiles(api)
 	s.registerBackups(api)
 	s.registerSchedules(api)
+	s.registerSFTP(api)
 	s.registerUsers(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
