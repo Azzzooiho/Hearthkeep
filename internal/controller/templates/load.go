@@ -108,6 +108,9 @@ func (t *Template) Validate() error {
 			bad("config file path %q is invalid or repeated", f.Path)
 		}
 		files[f.Path] = true
+		if f.Encoding != "" && !slices.Contains(TextEncodings, f.Encoding) {
+			bad("config file %s: encoding %q is not supported (%s)", f.Path, f.Encoding, strings.Join(TextEncodings, ", "))
+		}
 		if !slices.Contains(ConfigFormats, f.Format) {
 			bad("config file %s: format %q is not supported (%s)", f.Path, f.Format, strings.Join(ConfigFormats, ", "))
 		}

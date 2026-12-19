@@ -123,13 +123,24 @@ type Secret struct {
 
 // ConfigFormats are the config file formats the panel can edit:
 // "properties" (Java .properties), "ini" (keys as "SECTION.KEY") and
-// "yaml" (top-level scalar keys only).
-var ConfigFormats = []string{"properties", "ini", "yaml"}
+// "yaml" (top-level scalar keys only) and "json" (keys as a dotted path,
+// e.g. "sessions.0.sessionType").
+var ConfigFormats = []string{"properties", "ini", "yaml", "json"}
+
+// TextEncodings are the encodings a new config file can be written in.
+var TextEncodings = []string{"utf8", "utf8bom", "utf16le"}
 
 // ConfigFile is a config file the panel understands.
 type ConfigFile struct {
 	Path   string `yaml:"path" json:"path"`
 	Format string `yaml:"format" json:"format"`
+	// Encoding is used when the panel creates the file (one of
+	// TextEncodings, default utf8). An existing file keeps its encoding.
+	Encoding string `yaml:"encoding" json:"encoding,omitempty"`
+	// LockedWhileRunning says the game rewrites the file when it stops
+	// (ARK does this with GameUserSettings.ini), so changes made while it
+	// runs would be lost: the panel refuses them until the server stops.
+	LockedWhileRunning bool `yaml:"lockedWhileRunning" json:"lockedWhileRunning,omitempty"`
 	// Managed keys are rendered and written before every start.
 	Managed map[string]string `yaml:"managed" json:"managedKeys"`
 }
@@ -289,6 +300,16 @@ type PlayersHTTP struct {
 	// Online and Max are top-level number fields of the JSON object.
 	Online string `yaml:"online"`
 	Max    string `yaml:"max"`
+}
+
+// ConfigFile returns the config file at path.
+func (t *Template) ConfigFile(path string) *ConfigFile {
+	for i := range t.ConfigFiles {
+		if t.ConfigFiles[i].Path == path {
+			return &t.ConfigFiles[i]
+		}
+	}
+	return nil
 }
 
 // SettingByKey returns a setting.

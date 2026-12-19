@@ -2515,6 +2515,10 @@
           "content": {
             "type": "string"
           },
+          "encoding": {
+            "description": "How the file is stored (utf8, utf8bom, utf16le, …); saving keeps it",
+            "type": "string"
+          },
           "file": {
             "$ref": "#/components/schemas/FileView"
           },
@@ -2526,6 +2530,7 @@
         "required": [
           "file",
           "content",
+          "encoding",
           "hash"
         ],
         "type": "object"

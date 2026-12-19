@@ -43,9 +43,10 @@ type fileListOutput struct {
 
 type textFileOutput struct {
 	Body struct {
-		File    FileView `json:"file"`
-		Content string   `json:"content"`
-		Hash    string   `json:"hash" doc:"Send back when saving to detect changes made in the meantime"`
+		File     FileView `json:"file"`
+		Content  string   `json:"content"`
+		Encoding string   `json:"encoding" doc:"How the file is stored (utf8, utf8bom, utf16le, …); saving keeps it"`
+		Hash     string   `json:"hash" doc:"Send back when saving to detect changes made in the meantime"`
 	}
 }
 
@@ -164,6 +165,7 @@ func (s *Server) registerFiles(api huma.API) {
 		}
 		out := &textFileOutput{}
 		out.Body.File, out.Body.Content, out.Body.Hash = fileView(f.Info), f.Content, f.Hash
+		out.Body.Encoding = f.Encoding
 		return out, nil
 	})
 

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/azzzooiho/free-amp/internal/configfmt/ini"
+	"github.com/azzzooiho/free-amp/internal/configfmt/jsonkv"
 	"github.com/azzzooiho/free-amp/internal/configfmt/properties"
 	"github.com/azzzooiho/free-amp/internal/configfmt/yamlkv"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
@@ -47,6 +48,31 @@ type configDoc interface {
 	Bytes() []byte
 }
 
+// typedDoc is a config file whose values have types (JSON): a setting's
+// type decides how a value missing from the file is written.
+type typedDoc interface {
+	SetKind(key, value string, kind jsonkv.Kind) error
+}
+
+// setValue writes a setting's value, typed when the format has types.
+func setValue(doc configDoc, key, value, settingType string) error {
+	td, ok := doc.(typedDoc)
+	if !ok {
+		doc.Set(key, value)
+		return nil
+	}
+	kind := jsonkv.Auto
+	switch settingType {
+	case "int", "float":
+		kind = jsonkv.Number
+	case "bool":
+		kind = jsonkv.Bool
+	case "string", "text", "enum", "multiselect", "steamAccount":
+		kind = jsonkv.String
+	}
+	return td.SetKind(key, value, kind)
+}
+
 // configEdit is a pending change to one config file.
 type configEdit struct {
 	file configDoc
@@ -54,8 +80,15 @@ type configEdit struct {
 }
 
 // parseConfig parses a config file in one of templates.ConfigFormats.
-func parseConfig(format string, data []byte) (configDoc, error) {
+// newEnc is the encoding a file that does not exist yet is created in.
+func parseConfig(format, newEnc string, data []byte) (configDoc, error) {
 	switch format {
+	case "json":
+		f := jsonkv.Parse(data, jsonkv.Encoding(newEnc))
+		if err := f.Err(); err != nil {
+			return nil, err
+		}
+		return f, nil
 	case "properties":
 		return properties.Parse(data), nil
 	case "ini":
@@ -71,7 +104,7 @@ func (m *Manager) loadConfig(ctx context.Context, id string, cf *templates.Confi
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", cf.Path, err)
 	}
-	doc, err := parseConfig(cf.Format, data)
+	doc, err := parseConfig(cf.Format, cf.Encoding, data)
 	if err != nil {
 		return nil, err
 	}
@@ -95,8 +128,16 @@ func (m *Manager) saveConfig(ctx context.Context, id, path string, e *configEdit
 // "when" conditions are left alone.
 func (m *Manager) writeConfig(ctx context.Context, in store.Instance, t *templates.Template, vals templates.Values, sec map[string]string, withSettings bool) error {
 	rc := renderContext(in, vals, sec)
+	l := m.get(in.ID)
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
 	for i := range t.ConfigFiles {
 		cf := &t.ConfigFiles[i]
+		if cf.LockedWhileRunning && isRunning {
+			// The game owns the file while it runs (see LockedWhileRunning).
+			continue
+		}
 		e, err := m.loadConfig(ctx, in.ID, cf)
 		if err != nil {
 			return err
@@ -107,7 +148,9 @@ func (m *Manager) writeConfig(ctx context.Context, in store.Instance, t *templat
 				if s.Target == nil || s.Target.File != cf.Path || !s.Visible(vals) {
 					continue
 				}
-				e.file.Set(s.Target.Key, templates.Format(vals[s.Key]))
+				if err := setValue(e.file, s.Target.Key, templates.Format(vals[s.Key]), s.Type); err != nil {
+					return fmt.Errorf("%s: %w", cf.Path, err)
+				}
 			}
 		}
 		for key, expr := range cf.Managed {
@@ -229,6 +272,20 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, changes map[strin
 	vals, err := t.Apply(cur.Values, changes)
 	if err != nil {
 		return SettingsResult{}, errors.Join(ErrInvalid, err)
+	}
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		for k := range changes {
+			s := t.SettingByKey(k)
+			if s == nil || s.Target == nil || templates.Format(vals[k]) == templates.Format(cur.Values[k]) {
+				continue
+			}
+			if cf := t.ConfigFile(s.Target.File); cf != nil && cf.LockedWhileRunning {
+				return SettingsResult{}, fmt.Errorf("%w: stop the server before changing %q; the game rewrites %s when it stops", ErrState, s.Label, cf.Path)
+			}
+		}
 	}
 	res := SettingsResult{Values: vals}
 	for k := range changes {

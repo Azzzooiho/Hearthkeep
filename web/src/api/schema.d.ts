@@ -1897,6 +1897,8 @@ export interface components {
         };
         TextFileOutputBody: {
             content: string;
+            /** @description How the file is stored (utf8, utf8bom, utf16le, …); saving keeps it */
+            encoding: string;
             file: components["schemas"]["FileView"];
             /** @description Send back when saving to detect changes made in the meantime */
             hash: string;
