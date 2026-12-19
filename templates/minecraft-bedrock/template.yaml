@@ -233,6 +233,12 @@ access:
     reload: permission reload
   levels: [visitor, member, operator]
 
+packs:
+  behaviorDir: behavior_packs
+  resourceDir: resource_packs
+  worldsDir: worlds
+  worldSetting: level_name
+
 start:
   command: "{{ .Install.launch }}"
 

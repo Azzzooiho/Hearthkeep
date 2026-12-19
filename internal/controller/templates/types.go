@@ -37,7 +37,9 @@ type Template struct {
 	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
 	// Access describes the game's allow list and permission files, edited
 	// on the Players tab.
-	Access    *Access    `yaml:"access" json:"access,omitempty"`
+	Access *Access `yaml:"access" json:"access,omitempty"`
+	// Packs, for Bedrock: where add-on packs go and which world uses them.
+	Packs     *Packs     `yaml:"packs" json:"packs,omitempty"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
 	Start     Start      `yaml:"start" json:"-"`
 	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
@@ -330,4 +332,14 @@ type Access struct {
 type AccessFile struct {
 	Path   string `yaml:"path" json:"-"`
 	Reload string `yaml:"reload" json:"-"`
+}
+
+// Packs describes Bedrock-style behaviour and resource packs: folders with
+// a manifest.json, attached to a world by its world_*_packs.json files.
+type Packs struct {
+	BehaviorDir string `yaml:"behaviorDir" json:"-"`
+	ResourceDir string `yaml:"resourceDir" json:"-"`
+	WorldsDir   string `yaml:"worldsDir" json:"-"`
+	// WorldSetting is the setting that holds the world's folder name.
+	WorldSetting string `yaml:"worldSetting" json:"-"`
 }

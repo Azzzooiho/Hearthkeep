@@ -51,7 +51,8 @@ type Stats struct {
 	Bytes int64
 }
 
-// Extract unpacks a .zip, .jar, .mrpack, .tar, .tar.gz or .tgz file into
+// Extract unpacks a .zip (also .jar, .mrpack and Bedrock's .mcpack,
+// .mcaddon and .mcworld), .tar, .tar.gz or .tgz file into
 // dest. Entries that would land outside dest, symbolic links and device
 // files are skipped.
 func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
@@ -78,7 +79,8 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 	}
 	lower := strings.ToLower(a)
 	switch {
-	case strings.HasSuffix(lower, ".zip"), strings.HasSuffix(lower, ".jar"), strings.HasSuffix(lower, ".mrpack"):
+	case strings.HasSuffix(lower, ".zip"), strings.HasSuffix(lower, ".jar"), strings.HasSuffix(lower, ".mrpack"),
+		strings.HasSuffix(lower, ".mcpack"), strings.HasSuffix(lower, ".mcaddon"), strings.HasSuffix(lower, ".mcworld"):
 		return d.extractZip(f, fi.Size(), dst, lim)
 	case strings.HasSuffix(lower, ".tar"):
 		return d.extractTar(f, dst, lim)

@@ -245,6 +245,16 @@ func (t *Template) Validate() error {
 			bad("access.levels is required with access.permissions")
 		}
 	}
+	if pk := t.Packs; pk != nil {
+		for _, d := range []string{pk.BehaviorDir, pk.ResourceDir, pk.WorldsDir} {
+			if !safeRel(d) {
+				bad("packs folder %q is invalid", d)
+			}
+		}
+		if t.SettingByKey(pk.WorldSetting) == nil {
+			bad("packs.worldSetting %q is not a setting", pk.WorldSetting)
+		}
+	}
 	for _, e := range t.Backup.Skipped() {
 		c := strings.TrimSuffix(e, "/")
 		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {

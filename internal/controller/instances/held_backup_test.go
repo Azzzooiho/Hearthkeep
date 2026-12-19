@@ -4,6 +4,8 @@ package instances
 
 import (
 	"archive/tar"
+	"archive/zip"
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -231,5 +233,104 @@ func TestAccessLists(t *testing.T) {
 	java := h.create(t, map[string]int{"game": freePort(t)})
 	if _, err := h.m.Access(ctx, java.ID); !errors.Is(err, ErrInvalid) {
 		t.Fatalf("java access: %v", err)
+	}
+}
+
+func zipOf(t *testing.T, files map[string][]byte) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, data := range files {
+		w, err := zw.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write(data)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
+}
+
+func manifest(uuid, name, module string) []byte {
+	return []byte(`{"format_version":2,"header":{"name":"` + name + `","description":"d","uuid":"` + uuid + `","version":[1,0,0]},"modules":[{"type":"` + module + `","uuid":"00000000-0000-0000-0000-000000000000","version":[1,0,0]}]}`)
+}
+
+func TestPacks(t *testing.T) {
+	reg, err := templates.Load(builtin.FS(), "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, func(d *Deps) { d.Templates = reg })
+	ctx := context.Background()
+	in, err := h.m.Create(ctx, CreateInput{Name: "Bed", TemplateID: "minecraft-bedrock", AcceptEULA: true, By: "admin",
+		Ports: map[string]int{"game": freePort(t), "game_udp": freePort(t)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The fake agent cannot run the real Bedrock installer; packs only need files.
+	const bp, rp = "11111111-2222-3333-4444-555555555555", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
+	h.writeFile(t, in.ID, "behavior_packs/vanilla/manifest.json", string(manifest("99999999-2222-3333-4444-555555555555", "Vanilla", "data")))
+	addon := zipOf(t, map[string][]byte{
+		"Cool BP.mcpack":    zipOf(t, map[string][]byte{"manifest.json": manifest(bp, "Cool Mobs!", "data")}),
+		"RP/manifest.json":  manifest(rp, "Cool Textures", "resources"),
+		"RP/textures/a.png": []byte("png"),
+	})
+	h.writeFile(t, in.ID, ".hearthkeep/uploads/cool.mcaddon", string(addon))
+	got, err := h.m.InstallPacks(ctx, in.ID, ".hearthkeep/uploads/cool.mcaddon", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 2 {
+		t.Fatalf("installed: %+v", got)
+	}
+	if h.agent.file(in.ID, "resource_packs/Cool_Textures-aaaaaaaa/textures/a.png") != "png" {
+		t.Fatal("resource pack not in place")
+	}
+	if h.agent.file(in.ID, ".hearthkeep/uploads/cool.mcaddon") != "" {
+		t.Fatal("upload not removed")
+	}
+	wb := h.agent.file(in.ID, "worlds/Bedrock level/world_behavior_packs.json")
+	if !strings.Contains(wb, bp) || !strings.Contains(h.agent.file(in.ID, "worlds/Bedrock level/world_resource_packs.json"), rp) {
+		t.Fatalf("world pack lists: %s", wb)
+	}
+
+	list, err := h.m.Packs(ctx, in.ID)
+	if err != nil || len(list) != 2 || !list[0].Attached {
+		t.Fatalf("packs (the game's own must be hidden): %+v, %v", list, err)
+	}
+	// Installing again replaces, not duplicates.
+	h.writeFile(t, in.ID, ".hearthkeep/uploads/again.mcpack", string(zipOf(t, map[string][]byte{"manifest.json": manifest(bp, "Cool Mobs!", "data")})))
+	if _, err := h.m.InstallPacks(ctx, in.ID, ".hearthkeep/uploads/again.mcpack", true); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ = h.m.Packs(ctx, in.ID); len(list) != 2 {
+		t.Fatalf("after reinstall: %+v", list)
+	}
+	if strings.Count(h.agent.file(in.ID, "worlds/Bedrock level/world_behavior_packs.json"), bp) != 1 {
+		t.Fatal("pack attached twice")
+	}
+
+	if _, err := h.m.SetPackAttached(ctx, in.ID, bp, false); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(h.agent.file(in.ID, "worlds/Bedrock level/world_behavior_packs.json"), bp) {
+		t.Fatal("detach did not work")
+	}
+	if err := h.m.DeletePack(ctx, in.ID, rp); err != nil {
+		t.Fatal(err)
+	}
+	if list, _ = h.m.Packs(ctx, in.ID); len(list) != 1 || list[0].ID != bp {
+		t.Fatalf("after delete: %+v", list)
+	}
+	if strings.Contains(h.agent.file(in.ID, "worlds/Bedrock level/world_resource_packs.json"), rp) {
+		t.Fatal("deleted pack still attached")
+	}
+
+	// A skin pack is refused.
+	h.writeFile(t, in.ID, ".hearthkeep/uploads/skin.mcpack", string(zipOf(t, map[string][]byte{"manifest.json": manifest("12345678-2222-3333-4444-555555555555", "Skins", "skin_pack")})))
+	if _, err := h.m.InstallPacks(ctx, in.ID, ".hearthkeep/uploads/skin.mcpack", true); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("skin pack: %v", err)
 	}
 }

@@ -103,7 +103,7 @@ type pathsBody struct {
 type extractBody struct {
 	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
 	Body struct {
-		Path        string `json:"path" minLength:"1" maxLength:"4096" doc:"A .zip, .jar, .mrpack, .tar or .tar.gz file"`
+		Path        string `json:"path" minLength:"1" maxLength:"4096" doc:"A .zip (also .jar, .mrpack, .mcpack, .mcaddon, .mcworld), .tar or .tar.gz file"`
 		Destination string `json:"destination" maxLength:"4096" doc:"Directory to extract into; empty is the data directory"`
 	}
 }

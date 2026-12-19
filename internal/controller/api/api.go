@@ -90,6 +90,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerFiles(api)
 	s.registerBackups(api)
 	s.registerAccess(api)
+	s.registerPacks(api)
 	s.registerSchedules(api)
 	s.registerSFTP(api)
 	s.registerUsers(api)

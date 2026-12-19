@@ -112,7 +112,7 @@ export function looksLikeText(name: string): boolean {
 }
 
 export function isArchive(name: string): boolean {
-  return /\.(zip|jar|mrpack|tar|tar\.gz|tgz)$/i.test(name)
+  return /\.(zip|jar|mrpack|mcpack|mcaddon|mcworld|tar|tar\.gz|tgz)$/i.test(name)
 }
 
 /** The address players connect to, e.g. 192.168.1.10:25565. */
