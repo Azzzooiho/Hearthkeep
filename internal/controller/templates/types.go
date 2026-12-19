@@ -310,6 +310,9 @@ type Players struct {
 type PlayersLog struct {
 	Join  string `yaml:"join"`
 	Leave string `yaml:"leave"`
+	// Count, for games that only log how many players are online, has a
+	// named group "online"; Join and Leave may then be empty.
+	Count string `yaml:"count"`
 	// MaxSetting names the setting holding the player limit.
 	MaxSetting string `yaml:"maxSetting"`
 }

@@ -280,6 +280,10 @@ func scalar(value string, kind Kind, old *node) (*node, error) {
 			kind = String
 		}
 	}
+	if kind == Bool && old != nil && old.kind == kNumber {
+		// Some games (ACC) write switches as 0 and 1: keep them numbers.
+		kind = Number
+	}
 	if kind == Auto {
 		switch {
 		case value == "true" || value == "false":

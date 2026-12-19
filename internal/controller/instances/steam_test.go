@@ -6,6 +6,7 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -175,7 +176,7 @@ func TestSteamInstallWithGuardCode(t *testing.T) {
 	if strings.Join(sent, "|") != strings.Join(want, "|") {
 		t.Fatalf("sent %q", sent)
 	}
-	if _, err := os.Stat(h.agent.file(in.ID, "server/steamclient64.dll")); !os.IsNotExist(err) {
+	if _, err := os.Stat(h.agent.path(in.ID, "server/steamclient64.dll")); !os.IsNotExist(err) {
 		t.Fatalf("steamclient64.dll was not removed: %v", err)
 	}
 	got, _ := h.store.SteamAccount(ctx, acct.ID)
@@ -195,3 +196,70 @@ func TestSteamInstallWithGuardCode(t *testing.T) {
 		t.Fatal("answer accepted with no question")
 	}
 }
+
+func TestACCTemplateWithUploadedFiles(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	tcp, udp := freePort(t), freePort(t)
+	in, err := h.m.Create(ctx, CreateInput{Name: "GT3", TemplateID: "assetto-corsa-competizione", By: "admin",
+		Ports: map[string]int{"tcp": tcp, "udp": udp}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, in.ID, StateInstallFailed)
+	if err := os.MkdirAll(h.agent.path(in.ID, "server"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(h.agent.path(in.ID, "server/accServer.exe"), []byte("MZ"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := h.m.Install(ctx, in.ID); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, in.ID, StateStopped)
+
+	read := func(p string) string {
+		raw, err := os.ReadFile(h.agent.path(in.ID, p))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(raw) < 2 || raw[0] != 0xFF || raw[1] != 0xFE {
+			t.Fatalf("%s is not UTF-16 LE with a BOM", p)
+		}
+		tf, err := h.m.ReadText(ctx, in.ID, p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tf.Content
+	}
+	conf := read("server/cfg/configuration.json")
+	settings := read("server/cfg/settings.json")
+	event := read("server/cfg/event.json")
+	for _, want := range []string{`"tcpPort": ` + itoa(tcp), `"udpPort": ` + itoa(udp), `"registerToLobby": 1`} {
+		if !strings.Contains(conf, want) {
+			t.Fatalf("configuration.json misses %s:\n%s", want, conf)
+		}
+	}
+	for _, want := range []string{`"ignorePrematureDisconnects": 0`, `"isRaceLocked": 1`, `"allowAutoDQ": 0`} {
+		if !strings.Contains(settings, want) {
+			t.Fatalf("settings.json misses %s:\n%s", want, settings)
+		}
+	}
+	if strings.Contains(settings, `"adminPassword": ""`) {
+		t.Fatal("no admin password was set")
+	}
+	if !strings.Contains(event, `"sessionDurationMinutes": 20`) {
+		t.Fatalf("event.json:\n%s", event)
+	}
+	if _, err := h.m.SaveSettings(ctx, in.ID, map[string]any{"race_minutes": 45, "race_locked": false, "rain": 0.4}); err != nil {
+		t.Fatal(err)
+	}
+	event, settings = read("server/cfg/event.json"), read("server/cfg/settings.json")
+	if !strings.Contains(event, `"sessionDurationMinutes": 45`) || !strings.Contains(event, `"rain": 0.4`) || !strings.Contains(settings, `"isRaceLocked": 0`) {
+		t.Fatalf("after save:\n%s\n%s", event, settings)
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+func (f *fakeAgent) path(id, p string) string { return filepath.Join(f.dir, id, p) }

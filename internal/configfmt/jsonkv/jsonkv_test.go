@@ -4,6 +4,7 @@ package jsonkv
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 
 	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
@@ -125,4 +126,17 @@ func FuzzParse(f *testing.F) {
 		p.Set("a.b", "1")
 		_ = p.Bytes()
 	})
+}
+
+func TestBoolSwitchStoredAsNumber(t *testing.T) {
+	f := Parse([]byte(`{"isRaceLocked": 1}`), "")
+	if err := f.SetKind("isRaceLocked", "false", Bool); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SetKind("newFlag", "true", Bool); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(f.Bytes()); !strings.Contains(got, `"isRaceLocked": 0`) || !strings.Contains(got, `"newFlag": true`) {
+		t.Fatalf("got %s", got)
+	}
 }

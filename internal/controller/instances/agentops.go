@@ -13,6 +13,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
@@ -184,7 +185,12 @@ func (m *Manager) writeSeedFiles(ctx context.Context, id string, t *templates.Te
 		if ok {
 			continue
 		}
-		if err := m.writeFile(ctx, id, f.Path, []byte(f.Content)); err != nil {
+		data := []byte(f.Content)
+		if cf := t.ConfigFile(f.Path); cf != nil && cf.Encoding != "" {
+			// Written in the encoding the game expects (ACC: UTF-16).
+			data = textenc.Encode(textenc.Encoding(cf.Encoding), data)
+		}
+		if err := m.writeFile(ctx, id, f.Path, data); err != nil {
 			return fmt.Errorf("write %s: %w", f.Path, err)
 		}
 	}

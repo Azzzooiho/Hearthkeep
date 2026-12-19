@@ -48,3 +48,22 @@ func TestParseHTTPPlayers(t *testing.T) {
 		t.Error("non-JSON must be an error")
 	}
 }
+
+func TestPlayerLogCount(t *testing.T) {
+	tpl := &templates.Template{Players: &templates.Players{Log: &templates.PlayersLog{
+		Count: `(?P<online>\d+) client\(s\) online`,
+	}}}
+	pl := newPlayerLog(tpl, nil)
+	if p := pl.players(); p.Online != 0 {
+		t.Fatalf("start: %+v", p)
+	}
+	if ev := pl.line("Session changed: NONE -> PRACTICE"); ev != nil {
+		t.Fatalf("unrelated line gave %+v", ev)
+	}
+	if ev := pl.line("3 client(s) online"); ev == nil || ev.joined {
+		t.Fatalf("count: %+v", ev)
+	}
+	if p := pl.players(); p.Online != 3 || len(p.Names) != 0 {
+		t.Fatalf("online: %+v", p)
+	}
+}

@@ -325,7 +325,18 @@ func (t *Template) Validate() error {
 		}
 		if p.Log != nil {
 			kinds++
+			if p.Log.Count != "" {
+				re, err := regexp.Compile(p.Log.Count)
+				if err != nil {
+					bad("players.log.count: %v", err)
+				} else if !slices.Contains(re.SubexpNames(), "online") {
+					bad("players.log.count needs a named group \"online\"")
+				}
+			}
 			for name, expr := range map[string]string{"join": p.Log.Join, "leave": p.Log.Leave} {
+				if expr == "" && p.Log.Count != "" {
+					continue
+				}
 				re, err := regexp.Compile(expr)
 				if err != nil {
 					bad("players.log.%s: %v", name, err)

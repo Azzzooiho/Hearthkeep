@@ -231,9 +231,11 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 
 // playerLog tracks who is online from join and leave lines.
 type playerLog struct {
-	join, leave *regexp.Regexp
-	max         int
-	online      []string
+	join, leave, count *regexp.Regexp
+	max                int
+	online             []string
+	// counted is the last count a count line gave, or -1.
+	counted int
 }
 
 type playerEvent struct {
@@ -242,7 +244,17 @@ type playerEvent struct {
 }
 
 func newPlayerLog(t *templates.Template, settings templates.Values) *playerLog {
-	pl := &playerLog{join: compiled(t.Players.Log.Join), leave: compiled(t.Players.Log.Leave), online: []string{}}
+	lg := t.Players.Log
+	pl := &playerLog{online: []string{}, counted: -1}
+	if lg.Join != "" {
+		pl.join = compiled(lg.Join)
+	}
+	if lg.Leave != "" {
+		pl.leave = compiled(lg.Leave)
+	}
+	if lg.Count != "" {
+		pl.count = compiled(lg.Count)
+	}
 	if k := t.Players.Log.MaxSetting; k != "" {
 		if n, err := strconv.Atoi(templates.Format(t.WithDefaults(settings)[k])); err == nil {
 			pl.max = n
@@ -260,6 +272,20 @@ func group(re *regexp.Regexp, m []string, name string) string {
 
 // line handles one console line and returns the event it was, if any.
 func (p *playerLog) line(text string) *playerEvent {
+	if p.count != nil {
+		if m := p.count.FindStringSubmatch(text); m != nil {
+			if n, err := strconv.Atoi(group(p.count, m, "online")); err == nil && n >= 0 {
+				p.counted = n
+				if n == 0 {
+					p.online = p.online[:0]
+				}
+				return &playerEvent{}
+			}
+		}
+	}
+	if p.join == nil || p.leave == nil {
+		return nil
+	}
 	if m := p.join.FindStringSubmatch(text); m != nil {
 		ev := &playerEvent{name: group(p.join, m, "name"), id: group(p.join, m, "id"), joined: true}
 		if ev.name != "" && !slices.Contains(p.online, ev.name) {
@@ -276,7 +302,11 @@ func (p *playerLog) line(text string) *playerEvent {
 }
 
 func (p *playerLog) players() Players {
-	return Players{Online: len(p.online), Max: p.max, Names: slices.Clone(p.online), At: time.Now()}
+	online := len(p.online)
+	if p.counted >= 0 && p.join == nil {
+		online = p.counted
+	}
+	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), At: time.Now()}
 }
 
 func (m *Manager) setPlayers(id string, p Players) {
