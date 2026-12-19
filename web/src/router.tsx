@@ -24,6 +24,10 @@ import { LoginPage } from './pages/LoginPage'
 import { NewInstancePage } from './pages/NewInstancePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SetupPage } from './pages/SetupPage'
+import { AccessTab } from './pages/instance/AccessTab'
+import { AccountPage } from './pages/AccountPage'
+import { InvitePage } from './pages/InvitePage'
+import { UsersPage } from './pages/UsersPage'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -63,6 +67,12 @@ const loginRoute = createRoute({
   component: LoginPage,
 })
 
+const inviteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/invite/$token',
+  component: InvitePage,
+})
+
 const appRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: 'app',
@@ -88,6 +98,21 @@ const hostRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/host',
   component: HostPage,
+})
+
+const usersRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/users',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: UsersPage,
+})
+
+const accountRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/account',
+  component: AccountPage,
 })
 
 const instancesRoute = createRoute({
@@ -126,9 +151,12 @@ const filesRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
+  inviteRoute,
   appRoute.addChildren([
     dashboardRoute,
     hostRoute,
+    usersRoute,
+    accountRoute,
     instancesRoute,
     newInstanceRoute,
     instanceRoute.addChildren([
@@ -143,6 +171,7 @@ const routeTree = rootRoute.addChildren([
         component: lazyRouteComponent(() => import('./pages/instance/MetricsTab')),
       }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/network', component: NetworkTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
     ]),
   ]),
 ])
