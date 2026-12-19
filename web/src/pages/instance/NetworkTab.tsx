@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
-import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { instanceQuery, networkQuery, useSetPorts } from '../../api/instances'
+import { can } from '../../lib/permissions'
+import { CopyLine } from '../../components/CopyLine'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { joinAddress } from '../../lib/instances'
 
@@ -72,7 +73,7 @@ export function NetworkTab() {
         )}
       </Card>
 
-      <PortsCard key={inst.ports.map((p) => p.port).join(',')} />
+      {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} />}
     </div>
   )
 }
@@ -133,27 +134,5 @@ function PortsCard() {
         </div>
       </div>
     </Card>
-  )
-}
-
-function CopyLine({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false)
-  return (
-    <div className="flex items-center gap-2 rounded-lg border border-border bg-surface-2 p-1 pl-3">
-      <code className="min-w-0 flex-1 font-mono break-all">{text}</code>
-      <Button
-        variant="ghost"
-        className="px-3"
-        aria-label="Copy address"
-        onClick={() =>
-          void navigator.clipboard?.writeText(text).then(() => {
-            setCopied(true)
-            setTimeout(() => setCopied(false), 1500)
-          })
-        }
-      >
-        {copied ? <Check className="size-4 text-ok" /> : <Copy className="size-4" />}
-      </Button>
-    </div>
   )
 }

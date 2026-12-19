@@ -19,27 +19,31 @@ import {
   Upload,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { downloadUrl, filesQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import { downloadUrl, filesQuery, instanceQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { isArchive, joinPath, looksLikeText, parentPath } from '../../lib/instances'
+import { can } from '../../lib/permissions'
 
 export function FilesTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { path = '', edit } = useSearch({ from: '/app/instances/$id/files' })
-  if (edit) return <EditView id={id} path={edit} />
-  return <Browser id={id} dir={path} />
+  const { data: inst } = useQuery(instanceQuery(id))
+  const writable = can(inst, 'files.write')
+  if (edit) return <EditView id={id} path={edit} writable={writable} />
+  return <Browser id={id} dir={path} writable={writable} />
 }
 
-function EditView({ id, path }: { id: string; path: string }) {
+function EditView({ id, path, writable }: { id: string; path: string; writable: boolean }) {
   const navigate = useNavigate()
   return (
     <Card>
       <TextFileEditor
         id={id}
         path={path}
+        readOnly={!writable}
         toolbar={
           <>
             <Button
@@ -71,7 +75,7 @@ interface UploadState {
   total: number
 }
 
-function Browser({ id, dir }: { id: string; dir: string }) {
+function Browser({ id, dir, writable }: { id: string; dir: string; writable: boolean }) {
   const navigate = useNavigate()
   const list = useQuery(filesQuery(id, dir))
   const ops = useFileOps(id)
@@ -167,7 +171,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
           ))}
         </nav>
         <div className="flex flex-wrap gap-2">
-          {selected.size > 0 ? (
+          {!writable ? null : selected.size > 0 ? (
             <>
               <Button variant="secondary" icon={<Archive className="size-4" />} onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}>
                 Zip ({selected.size})
@@ -226,6 +230,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
           <thead className="sr-only sm:not-sr-only">
             <tr className="border-b border-border text-left text-xs text-muted">
               <th className="w-12 p-2 pl-3">
+                {writable && (
                 <input
                   type="checkbox"
                   aria-label="Select all"
@@ -233,6 +238,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
                   onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
                   className="size-4 accent-[var(--hk-accent)]"
                 />
+                )}
               </th>
               <th className="p-2 font-medium">Name</th>
               <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">Size</th>
@@ -266,13 +272,15 @@ function Browser({ id, dir }: { id: string; dir: string }) {
               return (
                 <tr key={e.path} className={clsx('border-b border-border/60', selected.has(e.path) && 'bg-accent/5')}>
                   <td className="p-2 pl-3">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${e.name}`}
-                      checked={selected.has(e.path)}
-                      onChange={() => toggle(e.path)}
-                      className="size-4 accent-[var(--hk-accent)]"
-                    />
+                    {writable && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${e.name}`}
+                        checked={selected.has(e.path)}
+                        onChange={() => toggle(e.path)}
+                        className="size-4 accent-[var(--hk-accent)]"
+                      />
+                    )}
                   </td>
                   <td className="p-0">
                     <button
@@ -297,12 +305,12 @@ function Browser({ id, dir }: { id: string; dir: string }) {
                       <RowMenu
                         onClose={() => setMenu(null)}
                         items={[
-                          !e.isDir && canOpen && { label: 'Edit', icon: Pencil, onClick: () => open(e) },
+                          !e.isDir && canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
                           !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
-                          isArchive(e.name) && { label: 'Extract here', icon: PackageOpen, onClick: () => start({ kind: 'extract', entry: e }, dir) },
-                          { label: 'Rename or move', icon: Pencil, onClick: () => start({ kind: 'rename', entry: e }, e.path) },
-                          { label: 'Zip', icon: Archive, onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`) },
-                          { label: 'Delete', icon: Trash2, danger: true, onClick: () => start({ kind: 'delete', paths: [e.path] }) },
+                          writable && isArchive(e.name) && { label: 'Extract here', icon: PackageOpen, onClick: () => start({ kind: 'extract', entry: e }, dir) },
+                          writable && { label: 'Rename or move', icon: Pencil, onClick: () => start({ kind: 'rename', entry: e }, e.path) },
+                          writable && { label: 'Zip', icon: Archive, onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`) },
+                          writable && { label: 'Delete', icon: Trash2, danger: true, onClick: () => start({ kind: 'delete', paths: [e.path] }) },
                         ]}
                       />
                     )}

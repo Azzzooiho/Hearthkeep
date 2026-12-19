@@ -3,10 +3,18 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import { instanceQuery } from '../../api/instances'
 import { Console } from '../../components/Console'
+import { can } from '../../lib/permissions'
 
 export function ConsoleTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { data: inst } = useQuery(instanceQuery(id))
-  const canSend = inst?.state === 'running' || inst?.state === 'starting'
-  return <Console id={id} canSend={canSend} />
+  const live = inst?.state === 'running' || inst?.state === 'starting'
+  const mayWrite = can(inst, 'console.write')
+  return (
+    <Console
+      id={id}
+      canSend={live && mayWrite}
+      inputHint={mayWrite ? undefined : 'You can read this console but not send commands'}
+    />
+  )
 }

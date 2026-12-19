@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { Link } from '@tanstack/react-router'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import { Boxes, ChevronRight, Cpu, MemoryStick, Plus, Users } from 'lucide-react'
 import { instancesQuery, type Instance } from '../api/instances'
 import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
+import { canPanel } from '../lib/permissions'
 
 export function InstancesPage() {
   return (
@@ -23,6 +24,8 @@ export function InstancesPage() {
 }
 
 export function NewServerLink() {
+  const { session } = useRouteContext({ from: '/app' })
+  if (!canPanel(session, 'instances.create')) return null
   return (
     <Link
       to="/instances/new"
@@ -34,6 +37,7 @@ export function NewServerLink() {
 }
 
 export function InstanceList() {
+  const { session } = useRouteContext({ from: '/app' })
   const { data, isPending, error } = useQuery(instancesQuery)
   if (isPending) return <Spinner label="Loading servers" />
   if (error) return <Alert tone="critical" title="Could not load servers">{error.message}</Alert>
@@ -44,7 +48,9 @@ export function InstanceList() {
           <Boxes className="size-8 text-muted" aria-hidden />
           <p className="font-medium">No game servers yet</p>
           <p className="max-w-sm text-sm text-muted">
-            Create one from a template. It is downloaded and set up for you; you then start it here.
+            {canPanel(session, 'instances.create')
+              ? 'Create one from a template. It is downloaded and set up for you; you then start it here.'
+              : 'Servers that an administrator shares with you show up here.'}
           </p>
           <NewServerLink />
         </div>

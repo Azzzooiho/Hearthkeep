@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams } from '@tanstack/react-router'
+import { useNavigate, useParams, useRouteContext } from '@tanstack/react-router'
 import { Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -13,6 +13,7 @@ import {
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Meter } from '../../components/ui'
+import { can, canPanel } from '../../lib/permissions'
 import { formatBytes } from '../../lib/format'
 import { formatDuration, joinAddress } from '../../lib/instances'
 import { useNow } from '../../lib/useNow'
@@ -112,8 +113,10 @@ function ManageCard() {
   const [cloneName, setCloneName] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [confirmText, setConfirmText] = useState('')
-  if (!inst) return null
+  const { session } = useRouteContext({ from: '/app' })
+  if (!inst || !can(inst, 'instance.manage')) return null
   const live = inst.state === 'running' || inst.state === 'starting' || inst.state === 'stopping' || !!inst.busy
+  const mayClone = canPanel(session, 'instances.create')
   return (
     <Card className="lg:col-span-2">
       <CardTitle>Manage</CardTitle>
@@ -137,6 +140,7 @@ function ManageCard() {
           >
             Rename
           </Button>
+          {mayClone && (
           <Button
             variant="secondary"
             icon={<Copy className="size-4" />}
@@ -149,6 +153,7 @@ function ManageCard() {
           >
             Clone
           </Button>
+          )}
           <Button
             variant="danger"
             icon={<Trash2 className="size-4" />}

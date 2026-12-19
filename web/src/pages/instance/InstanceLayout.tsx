@@ -1,23 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, useParams } from '@tanstack/react-router'
+import { Link, Outlet, useParams, useRouteContext } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { instanceQuery } from '../../api/instances'
 import { ApiError } from '../../api/client'
 import { PowerControls, StateBadge } from '../../components/InstanceBits'
 import { Alert, Spinner } from '../../components/ui'
+import { can, type Perm } from '../../lib/permissions'
 
-const tabs = [
+const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean }[] = [
   { to: '/instances/$id', label: 'Overview', exact: true },
-  { to: '/instances/$id/console', label: 'Console' },
-  { to: '/instances/$id/files', label: 'Files' },
-  { to: '/instances/$id/settings', label: 'Settings' },
+  { to: '/instances/$id/console', label: 'Console', perm: 'console.read' },
+  { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
+  { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
   { to: '/instances/$id/metrics', label: 'Metrics' },
   { to: '/instances/$id/network', label: 'Network' },
-] as const
+  { to: '/instances/$id/access', label: 'Access', admin: true },
+]
 
 export function InstanceLayout() {
   const { id } = useParams({ from: '/app/instances/$id' })
+  const { session } = useRouteContext({ from: '/app' })
   const { data: inst, isPending, error } = useQuery(instanceQuery(id))
   if (isPending) return <Spinner label="Loading the server" />
   if (error) {
@@ -63,12 +66,12 @@ export function InstanceLayout() {
       </header>
       <nav aria-label="Server sections" className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1">
-          {tabs.map((t) => (
+          {tabs.filter((t) => (t.admin ? session.user.isAdmin : !t.perm || can(inst, t.perm))).map((t) => (
             <li key={t.to}>
               <Link
                 to={t.to}
                 params={{ id }}
-                activeOptions={{ exact: 'exact' in t }}
+                activeOptions={{ exact: !!t.exact }}
                 className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
                 activeProps={{ className: '!border-accent !text-fg' }}
               >
