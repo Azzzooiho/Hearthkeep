@@ -13,6 +13,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -458,4 +460,27 @@ func humanLeft(d time.Duration) string {
 	default:
 		return fmt.Sprintf("%d seconds", int(d/time.Second))
 	}
+}
+
+// ZoneName names a time zone for people: the IANA name when known (such
+// as "Europe/Paris"), else its abbreviation and offset. Go calls the
+// system zone "Local" unless TZ is set, so the name is read from the
+// /etc/localtime link, as systemd's timedatectl sets it.
+func ZoneName(loc *time.Location) string {
+	if name := loc.String(); name != "Local" {
+		return name
+	}
+	if target, err := os.Readlink("/etc/localtime"); err == nil {
+		if i := strings.Index(target, "zoneinfo/"); i >= 0 {
+			if name := target[i+len("zoneinfo/"):]; name != "" {
+				return name
+			}
+		}
+	}
+	abbr, off := time.Now().In(loc).Zone()
+	sign := "+"
+	if off < 0 {
+		sign, off = "-", -off
+	}
+	return fmt.Sprintf("%s (UTC%s%02d:%02d)", abbr, sign, off/3600, off%3600/60)
 }

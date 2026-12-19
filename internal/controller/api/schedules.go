@@ -192,7 +192,7 @@ func (s *Server) registerSchedules(api huma.API) {
 		for i, sc := range list {
 			out.Body.Schedules[i] = s.scheduleView(sc)
 		}
-		out.Body.TimeZone = s.d.Scheduler.Location().String()
+		out.Body.TimeZone = scheduler.ZoneName(s.d.Scheduler.Location())
 		out.Body.CanWarn = s.d.Instances.CanBroadcast(inst)
 		return out, nil
 	})
@@ -210,7 +210,7 @@ func (s *Server) registerSchedules(api huma.API) {
 		}
 		out := &previewOutput{}
 		out.Body.NextRuns = runs
-		out.Body.TimeZone = s.d.Scheduler.Location().String()
+		out.Body.TimeZone = scheduler.ZoneName(s.d.Scheduler.Location())
 		return out, nil
 	})
 

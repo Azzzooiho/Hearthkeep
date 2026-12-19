@@ -376,3 +376,19 @@ func TestCancelStopsCountdown(t *testing.T) {
 		t.Fatalf("after cancel: %s %s, calls %v", got.LastResult, got.LastMessage, h.fake.Calls())
 	}
 }
+
+func TestZoneName(t *testing.T) {
+	paris, err := time.LoadLocation("Europe/Paris")
+	if err != nil {
+		t.Skip("no time zone database")
+	}
+	if got := ZoneName(paris); got != "Europe/Paris" {
+		t.Fatalf("named zone: %q", got)
+	}
+	if got := ZoneName(time.FixedZone("XYZ", -(3*3600 + 30*60))); got != "XYZ" {
+		t.Fatalf("fixed zone: %q", got)
+	}
+	if got := ZoneName(time.Local); got == "" || got == "Local" {
+		t.Fatalf("local zone: %q", got)
+	}
+}
