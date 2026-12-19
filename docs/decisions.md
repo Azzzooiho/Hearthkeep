@@ -306,9 +306,10 @@ every server's folder, so file managers, SFTP and backups never see the token.
 
 ## D42. Saved Steam accounts are chosen per server
 Steam accounts are saved once by an admin (password sealed with the panel key, bound to the
-account's row) and chosen in a server's settings. Anyone who may change a server's settings can
-pick any saved account for it, and so make the panel download with it; they never see the
-password. The Steam accounts page says so and recommends an account made for servers.
+account's row) and chosen in a server's settings. Only administrators may choose an account,
+because the account is theirs even though nobody sees the password; others with the `settings`
+permission can only clear the choice. A cloned server keeps its account (the admin chose it for
+the original).
 
 ## D43. Config files the game rewrites are locked while it runs
 ACC and ARK write their config files when they stop, which would silently undo an edit made while

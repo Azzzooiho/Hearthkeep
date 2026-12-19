@@ -29,8 +29,8 @@ export function SteamAccountsPage() {
       <Alert tone="info">
         Some game servers (Assetto Corsa Competizione) can only be downloaded by a Steam account that owns the game.
         Save the account here, then choose it in the server's settings. Passwords are stored encrypted and never shown
-        again. Anyone allowed to change a server's settings can choose a saved account for that server, so prefer an
-        account made just for servers.
+        again. Only administrators can choose a saved account for a server. An account made just for servers is
+        safest.
       </Alert>
       {isPending && <Spinner label="Loading Steam accounts" />}
       {error && <Alert tone="critical">{error.message}</Alert>}

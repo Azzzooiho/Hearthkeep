@@ -117,9 +117,9 @@ Treat the panel like an SSH login:
   RCON password. RCON stays on a private port that is not published. The official server is
   something you upload yourself; Hearthkeep runs whatever binary is in that folder.
 - Steam accounts are saved by an admin and stored encrypted; the password is never shown again
-  and never passed on a command line. Anyone allowed to change a server's settings can choose a
-  saved account for that server (and so download with it), so prefer an account made for
-  servers. Steam's "remembered machine" token is kept per account in
+  and never passed on a command line. Only administrators choose which server downloads with a
+  saved account; others can only clear the choice. A cloned server keeps its account. Prefer an
+  account made for servers. Steam's "remembered machine" token is kept per account in
   `/var/lib/hearthkeep/steam`, outside every server's folder; removing the account deletes it.
 - The Wine, Proton and SteamCMD images are built on your machine the first time they are needed,
   from `images/` in this repository; they download from Debian, Valve and GitHub (Proton is

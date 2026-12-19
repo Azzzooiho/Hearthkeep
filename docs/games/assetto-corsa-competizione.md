@@ -9,8 +9,8 @@ The server is only available to Steam accounts that own ACC. Either:
 - **Download it with Steam:** an admin saves the account on the **Steam accounts** page, then
   you choose it in the server's **Settings → Steam account** and press **Install**. If Steam asks
   for a Steam Guard code (sent by email or shown in the Steam app), the server's page asks you for
-  it. Steam then remembers the panel. A dedicated Steam account for servers is safest: anyone who
-  can change this server's settings can choose a saved account.
+  it. Steam then remembers the panel. Only administrators can choose a saved account. A Steam
+  account made just for servers is safest.
 - **Upload it:** on a Windows PC with Steam, install "Assetto Corsa Competizione Dedicated
   Server" (under Tools), zip its `server` folder, upload the zip on the **Files** tab, extract it
   so that `server/accServer.exe` exists, then press **Install**.

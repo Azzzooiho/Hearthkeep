@@ -12,9 +12,11 @@ import (
 	"connectrpc.com/connect"
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
 	"github.com/azzzooiho/free-amp/internal/controller/rbac"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -193,4 +195,28 @@ func (s *Server) registerSteam(api huma.API) {
 		s.audit(ctx, "instance.prompt_answer", "instance:"+in.ID, nil)
 		return nil, nil
 	})
+}
+
+// checkSteamChoice lets only admins point a server at a saved Steam
+// account: the account is the admin's, even though its password is never
+// shown. Anyone may clear the choice.
+func (s *Server) checkSteamChoice(cur *auth.Current, templateID string, current, values map[string]any) error {
+	if cur == nil || cur.User.IsAdmin {
+		return nil
+	}
+	t, ok := s.d.Instances.Templates().Get(templateID)
+	if !ok {
+		return nil
+	}
+	for k, v := range values {
+		st := t.SettingByKey(k)
+		if st == nil || st.Type != "steamAccount" {
+			continue
+		}
+		next := templates.Format(v)
+		if next != "" && next != templates.Format(current[k]) {
+			return huma.Error403Forbidden("Only an administrator can choose a saved Steam account.")
+		}
+	}
+	return nil
 }
