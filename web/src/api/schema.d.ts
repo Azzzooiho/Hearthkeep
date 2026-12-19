@@ -1814,7 +1814,7 @@ export interface components {
             reinstall: boolean;
             target?: components["schemas"]["Target"];
             /** @enum {string} */
-            type: "string" | "text" | "int" | "bool" | "enum";
+            type: "string" | "text" | "int" | "float" | "bool" | "enum" | "multiselect" | "steamAccount";
             when?: {
                 [key: string]: string[];
             };

@@ -164,10 +164,10 @@ func (t *Template) Validate() error {
 			}
 		}
 		switch s.Type {
-		case "string", "text", "int", "bool":
-		case "enum":
+		case "string", "text", "int", "bool", "float", "steamAccount":
+		case "enum", "multiselect":
 			if len(s.Options) == 0 {
-				bad("setting %s: enum needs options", s.Key)
+				bad("setting %s: %s needs options", s.Key, s.Type)
 			}
 		default:
 			bad("setting %s: unknown type %q", s.Key, s.Type)

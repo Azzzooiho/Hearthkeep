@@ -219,3 +219,48 @@ func TestUserTemplatesOverride(t *testing.T) {
 		t.Fatalf("override not applied: %q from %s", got.Summary, got.Source)
 	}
 }
+
+func TestFloatMultiselectAndSteamAccount(t *testing.T) {
+	one := int64(1)
+	f := &Setting{Key: "rate", Type: "float", Max: ptr(int64(100))}
+	if v, err := f.Normalize("1.5"); err != nil || v != 1.5 || Format(v) != "1.5" {
+		t.Fatalf("float: %v %v", v, err)
+	}
+	if _, err := f.Normalize("NaN"); err == nil {
+		t.Fatal("accepted NaN")
+	}
+	if _, err := f.Normalize(101); err == nil {
+		t.Fatal("accepted a value over the maximum")
+	}
+	m := &Setting{Key: "platforms", Type: "multiselect", Min: &one, Options: []Option{{Value: "PC"}, {Value: "XSX"}, {Value: "PS5"}, {Value: "WINGDK"}}}
+	v, err := m.Normalize([]any{"WINGDK", "PC", "PC"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &Context{Settings: Values{"platforms": v}}
+	if out, err := Render(`{{ join "+" .Settings.platforms }}`, ctx); err != nil || out != "PC+WINGDK" {
+		t.Fatalf("join: %q %v", out, err)
+	}
+	if _, err := m.Normalize([]any{"N64"}); err == nil {
+		t.Fatal("accepted an unknown choice")
+	}
+	if _, err := m.Normalize([]any{}); err == nil {
+		t.Fatal("accepted fewer than the minimum")
+	}
+	if v, err := m.Normalize("PS5, XSX"); err != nil || Format(v) != "XSX,PS5" {
+		t.Fatalf("from text: %v %v", v, err)
+	}
+	s := &Setting{Key: "steam", Type: "steamAccount"}
+	for in, want := range map[any]string{"": "", "12": "12", float64(3): "3"} {
+		if v, err := s.Normalize(in); err != nil || v != want {
+			t.Fatalf("%v: %v %v", in, v, err)
+		}
+	}
+	for _, bad := range []any{"abc", "-1", "0"} {
+		if _, err := s.Normalize(bad); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

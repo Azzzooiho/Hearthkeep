@@ -150,7 +150,7 @@ type Setting struct {
 	Key     string   `yaml:"key" json:"key"`
 	Label   string   `yaml:"label" json:"label"`
 	Group   string   `yaml:"group" json:"group"`
-	Type    string   `yaml:"type" json:"type" enum:"string,text,int,bool,enum"`
+	Type    string   `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount"`
 	Default any      `yaml:"default" json:"default"`
 	Help    string   `yaml:"help" json:"help,omitempty"`
 	Options []Option `yaml:"options" json:"options,omitempty"`
