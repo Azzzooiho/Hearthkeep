@@ -20,6 +20,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/free-amp/internal/version"
@@ -37,6 +38,7 @@ type Deps struct {
 	SetupToken auth.SetupToken
 	Agent      agentv1connect.AgentServiceClient
 	Instances  *instances.Manager
+	Scheduler  *scheduler.Scheduler
 	PublicURL  string
 	Log        *slog.Logger
 }
@@ -85,6 +87,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerInstances(api)
 	s.registerFiles(api)
 	s.registerBackups(api)
+	s.registerSchedules(api)
 	s.registerUsers(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api

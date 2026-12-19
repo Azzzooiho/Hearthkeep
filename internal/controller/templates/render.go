@@ -179,6 +179,8 @@ type Context struct {
 	Secrets  map[string]string
 	// Install holds what the installer found, e.g. java, launch, version.
 	Install map[string]string
+	// Message is the text of a broadcast (lifecycle.broadcast only).
+	Message string
 }
 
 // InstanceInfo identifies the instance.

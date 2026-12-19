@@ -33,6 +33,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	"github.com/azzzooiho/free-amp/internal/db"
@@ -53,6 +54,7 @@ type App struct {
 	Link  *agentlink.Link
 	// Instances manages game servers.
 	Instances *instances.Manager
+	Scheduler *scheduler.Scheduler
 
 	agent      *agent.Agent
 	sessions   *auth.Sessions
@@ -126,6 +128,14 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Log: log.With("component", "instances"),
 	})
+	a.Scheduler = scheduler.New(scheduler.Deps{
+		Store: a.Store, Instances: a.Instances, Log: log.With("component", "scheduler"),
+		Audit: func(ctx context.Context, action, id string, details map[string]any) {
+			if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Target: "instance:" + id, Details: details}); err != nil {
+				log.Error("audit write failed", "action", action, "err", err)
+			}
+		},
+	})
 
 	hasher := opts.Hasher
 	if hasher == nil {
@@ -133,7 +143,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -308,6 +318,7 @@ func (a *App) StartBackground(ctx context.Context) {
 	a.bgOnce.Do(func() {
 		go a.agent.Run(ctx)
 		go a.Instances.Run(ctx)
+		go a.Scheduler.Run(ctx)
 	})
 }
 
