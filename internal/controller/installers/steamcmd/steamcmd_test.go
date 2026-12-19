@@ -171,3 +171,14 @@ func TestBadInput(t *testing.T) {
 		}
 	}
 }
+
+func TestExitShowsLastOutput(t *testing.T) {
+	f := &fakeSteam{out: make(chan string, 4)}
+	f.out <- "[  0%] Checking for available update..."
+	f.out <- "!!! Fatal Error: Steamcmd needs to be online to update."
+	close(f.out)
+	err := Run(context.Background(), f, Request{App: 1}, func(string) {}, nil)
+	if !errors.Is(err, errExited) || !strings.Contains(err.Error(), "needs to be online") {
+		t.Fatalf("got %v", err)
+	}
+}

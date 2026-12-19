@@ -239,6 +239,16 @@ var errExited = errors.New("SteamCMD exited")
 // reader reads lines until a condition holds.
 type reader struct {
 	lines <-chan string
+	last  []string // the most recent lines, for error messages
+}
+
+// exited reports that SteamCMD stopped, with its last words when there
+// were any, so the person sees why.
+func (r *reader) exited() error {
+	if len(r.last) == 0 {
+		return errExited
+	}
+	return fmt.Errorf("%w; its last output was: %s", errExited, strings.Join(r.last, " | "))
 }
 
 // until reads lines until match returns true or an error, SteamCMD exits
@@ -250,7 +260,12 @@ func (r *reader) until(ctx context.Context, timeout time.Duration, match func(st
 		select {
 		case l, ok := <-r.lines:
 			if !ok {
-				return errExited
+				return r.exited()
+			}
+			if t := strings.TrimSpace(l); t != "" {
+				if r.last = append(r.last, t); len(r.last) > 5 {
+					r.last = r.last[1:]
+				}
 			}
 			done, err := match(l)
 			if err != nil {
