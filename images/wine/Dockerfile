@@ -16,7 +16,9 @@
 # is created on the first start, because the root file system is read-only.
 FROM debian:bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends wine wine64 xvfb xauth ca-certificates tini \
- && rm -rf /var/lib/apt/lists/*
+ && apt-get install -y --no-install-recommends wine wine64 xvfb xauth ca-certificates \
+ && rm -rf /var/lib/apt/lists/* \
+ && cat /proc/sys/kernel/random/uuid | tr -d - > /etc/machine-id
+COPY wine-run /usr/local/bin/wine-run
 ENV HOME=/data WINEPREFIX=/data/.wine WINEARCH=win64 WINEDEBUG=-all XDG_RUNTIME_DIR=/tmp
-ENTRYPOINT ["/usr/bin/tini", "--"]
+ENTRYPOINT ["/usr/local/bin/wine-run"]
