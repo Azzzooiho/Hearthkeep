@@ -142,6 +142,25 @@ Needs the `schedule` permission plus the permission for the task's action: `powe
  "warnMinutes": 5, "onlyWhenEmpty": false}
 ```
 
+### Players, packs and the grid
+
+These exist only for templates that have the feature (see `features` in `GET /templates`).
+
+| Method and path | Permission | What it does |
+|---|---|---|
+| `GET /instances/{id}/access` | `instance.view` | Allow list, permissions, levels and players seen before |
+| `PUT /instances/{id}/access/allowlist` | `settings` | `{"entries": [{"name": "Steve", "ignoresPlayerLimit": false}]}` |
+| `PUT /instances/{id}/access/permissions` | `settings` | `{"entries": [{"xuid": "…", "permission": "operator"}]}` |
+| `GET /instances/{id}/packs` | `instance.view` | Installed behavior and resource packs, and whether each is attached to the world |
+| `POST /instances/{id}/packs` | `files.write` | Install packs from an uploaded file, `{"path": ".hearthkeep/uploads/…"}` |
+| `PUT /instances/{id}/packs/{pack}/attached` | `files.write` | `{"attached": true}`; `{pack}` is the pack's UUID |
+| `DELETE /instances/{id}/packs/{pack}` | `files.write` | Remove a pack |
+| `GET /instances/{id}/entry-list`, `PUT` | `instance.view`, `settings` | The grid of cars |
+| `GET /instances/{id}/content` | `instance.view` | Cars (with skins) and tracks (with layouts) on the server |
+| `POST /instances/{id}/content` | `files.write` | Add cars and tracks from an uploaded zip, `{"path": "…"}` |
+
+Upload the file with the file manager first (`PUT /instances/{id}/files/upload`).
+
 ## Users and permissions
 
 Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.read`,

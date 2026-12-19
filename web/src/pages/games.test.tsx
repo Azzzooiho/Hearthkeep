@@ -130,5 +130,5 @@ test('the overview explains which server files to upload', async () => {
   )
   expect(await screen.findByText('Copy the server folder.')).toBeVisible()
   expect(screen.getByText('acServer')).toBeVisible()
-  expect(screen.getByRole('link', { name: 'Open the file manager' })).toBeVisible()
+  expect(screen.getByRole('link', { name: 'Open the file manager' })).toHaveAttribute('href', '/instances/abc123/files')
 })

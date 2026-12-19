@@ -122,7 +122,7 @@ function UploadCard() {
         </p>
       )}
       {can(inst, 'files.write') && (
-        <Link to="/app/instances/$id/files" params={{ id }} className="mt-3 inline-block text-sm text-accent underline">
+        <Link to="/instances/$id/files" params={{ id }} className="mt-3 inline-block text-sm text-accent underline">
           Open the file manager
         </Link>
       )}
