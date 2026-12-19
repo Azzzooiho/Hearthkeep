@@ -35,6 +35,9 @@ type Template struct {
 	// Upload, for games whose server files the user uploads (no public
 	// download), says what to upload.
 	Upload    *Upload    `yaml:"upload" json:"upload,omitempty"`
+	// Access describes the game's allow list and permission files, edited
+	// on the Players tab.
+	Access *Access `yaml:"access" json:"access,omitempty"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
 	Start     Start      `yaml:"start" json:"-"`
 	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
@@ -310,4 +313,21 @@ func (t *Template) ConfigFileByPath(p string) *ConfigFile {
 		}
 	}
 	return nil
+}
+
+// Access names the files that say who may join and what they may do, in
+// Bedrock's JSON formats: an allow list of {name, xuid,
+// ignoresPlayerLimit} and permissions of {permission, xuid}.
+type Access struct {
+	Allowlist   *AccessFile `yaml:"allowlist" json:"allowlist,omitempty"`
+	Permissions *AccessFile `yaml:"permissions" json:"permissions,omitempty"`
+	// Levels are the permission values, lowest first.
+	Levels []string `yaml:"levels" json:"levels,omitempty"`
+}
+
+// AccessFile is one access file and the console command that makes a
+// running server read it again.
+type AccessFile struct {
+	Path   string `yaml:"path" json:"-"`
+	Reload string `yaml:"reload" json:"-"`
 }

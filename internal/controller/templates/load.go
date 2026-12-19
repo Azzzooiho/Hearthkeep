@@ -235,6 +235,16 @@ func (t *Template) Validate() error {
 			bad("lifecycle.broadcast: %v", err)
 		}
 	}
+	if a := t.Access; a != nil {
+		for _, f := range []*AccessFile{a.Allowlist, a.Permissions} {
+			if f != nil && !safeRel(f.Path) {
+				bad("access file %q is invalid", f.Path)
+			}
+		}
+		if a.Permissions != nil && len(a.Levels) == 0 {
+			bad("access.levels is required with access.permissions")
+		}
+	}
 	for _, e := range t.Backup.Skipped() {
 		c := strings.TrimSuffix(e, "/")
 		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {
@@ -384,4 +394,10 @@ func (r *Registry) All() []*Template {
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// safeRel reports whether p is a clean path inside the data folder.
+func safeRel(p string) bool {
+	c := path.Clean(p)
+	return p != "" && !path.IsAbs(p) && c != "." && c != ".." && !strings.HasPrefix(c, "../")
 }

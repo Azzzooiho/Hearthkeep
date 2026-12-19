@@ -5,10 +5,12 @@ package instances
 import (
 	"archive/tar"
 	"context"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/klauspost/compress/zstd"
@@ -155,5 +157,79 @@ func TestHeldSaveBackupAndLogPlayers(t *testing.T) {
 	}
 	if _, ok := got["worlds/w/db/000006.log"]; ok {
 		t.Fatal("an unlisted world file was copied")
+	}
+}
+
+func TestAccessLists(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.MkdirAll(filepath.Join(dir, "held"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	tpl := heldTemplate + `access:
+  allowlist: {path: allowlist.json, reload: allowlist reload}
+  permissions: {path: permissions.json, reload: permission reload}
+  levels: [visitor, member, operator]
+`
+	if err := os.WriteFile(filepath.Join(dir, "held", "template.yaml"), []byte(tpl), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	reg, err := templates.Load(builtin.FS(), dir, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := newHarness(t, func(d *Deps) { d.Templates = reg })
+	h.agent.readyLine = "[INFO] Server started."
+	ctx := context.Background()
+	in, err := h.m.Create(ctx, CreateInput{Name: "Bed", TemplateID: "held", By: "admin", Ports: map[string]int{"game": freePort(t)}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, in.ID, StateStopped)
+
+	// Missing files read as empty lists.
+	a, err := h.m.Access(ctx, in.ID)
+	if err != nil || len(a.Allowlist) != 0 || len(a.Permissions) != 0 {
+		t.Fatalf("empty access: %+v, %v", a, err)
+	}
+	if err := h.m.SetAllowlist(ctx, in.ID, []AllowEntry{{Name: "Steve"}, {Name: "Alex Two#1234", XUID: "2535"}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.agent.file(in.ID, "allowlist.json"); !strings.Contains(got, `"name": "Alex Two#1234"`) || !strings.Contains(got, `"xuid": "2535"`) {
+		t.Fatalf("allowlist.json:\n%s", got)
+	}
+	for _, bad := range [][]AllowEntry{{{Name: ""}}, {{Name: "a\"b"}}, {{Name: "x"}, {Name: "X"}}, {{Name: "ok", XUID: "abc"}}} {
+		if err := h.m.SetAllowlist(ctx, in.ID, bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+	for _, bad := range [][]PermissionEntry{{{Permission: "admin", XUID: "1"}}, {{Permission: "member", XUID: ""}}, {{Permission: "member", XUID: "1"}, {Permission: "operator", XUID: "1"}}} {
+		if err := h.m.SetPermissions(ctx, in.ID, bad); !errors.Is(err, ErrInvalid) {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+
+	// While running, the server is told to reload.
+	if err := h.m.Start(ctx, in.ID); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, in.ID, StateRunning)
+	if err := h.m.SetPermissions(ctx, in.ID, []PermissionEntry{{Permission: "operator", XUID: "2535"}}); err != nil {
+		t.Fatal(err)
+	}
+	a, err = h.m.Access(ctx, in.ID)
+	if err != nil || len(a.Allowlist) != 2 || len(a.Permissions) != 1 || a.Permissions[0].Permission != "operator" {
+		t.Fatalf("access: %+v, %v", a, err)
+	}
+	h.agent.mu.Lock()
+	inputs := slices.Clone(h.agent.inputs[in.ID])
+	h.agent.mu.Unlock()
+	if !slices.Equal(inputs, []string{"permission reload"}) {
+		t.Fatalf("console input: %v", inputs)
+	}
+
+	// Games without access files say so.
+	java := h.create(t, map[string]int{"game": freePort(t)})
+	if _, err := h.m.Access(ctx, java.ID); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("java access: %v", err)
 	}
 }

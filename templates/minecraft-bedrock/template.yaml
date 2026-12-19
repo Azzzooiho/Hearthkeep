@@ -224,6 +224,15 @@ settings:
     help: Only used when the world is first created.
     target: {file: server.properties, key: level-seed}
 
+access:
+  allowlist:
+    path: allowlist.json
+    reload: allowlist reload
+  permissions:
+    path: permissions.json
+    reload: permission reload
+  levels: [visitor, member, operator]
+
 start:
   command: "{{ .Install.launch }}"
 
