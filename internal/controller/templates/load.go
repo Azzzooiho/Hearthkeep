@@ -238,15 +238,45 @@ func (t *Template) Validate() error {
 			bad("rcon.secret %q is not a template secret", t.RCON.Secret)
 		}
 	}
-	if t.Players != nil {
-		if t.RCON == nil {
-			bad("players needs an rcon section")
+	if p := t.Players; p != nil {
+		kinds := 0
+		if p.Command != "" {
+			kinds++
+			if t.RCON == nil {
+				bad("players.command needs an rcon section")
+			}
+			re, err := regexp.Compile(p.Pattern)
+			if err != nil {
+				bad("players.pattern: %v", err)
+			} else if !slices.Contains(re.SubexpNames(), "online") {
+				bad("players.pattern needs a named group \"online\"")
+			}
 		}
-		re, err := regexp.Compile(t.Players.Pattern)
-		if err != nil {
-			bad("players.pattern: %v", err)
-		} else if !slices.Contains(re.SubexpNames(), "online") {
-			bad("players.pattern needs a named group \"online\"")
+		if p.Log != nil {
+			kinds++
+			for name, expr := range map[string]string{"join": p.Log.Join, "leave": p.Log.Leave} {
+				re, err := regexp.Compile(expr)
+				if err != nil {
+					bad("players.log.%s: %v", name, err)
+				} else if !slices.Contains(re.SubexpNames(), "name") {
+					bad("players.log.%s needs a named group \"name\"", name)
+				}
+			}
+			if p.Log.MaxSetting != "" && t.SettingByKey(p.Log.MaxSetting) == nil {
+				bad("players.log.maxSetting %q is not a setting", p.Log.MaxSetting)
+			}
+		}
+		if p.HTTP != nil {
+			kinds++
+			if !ports[p.HTTP.Port] {
+				bad("players.http.port %q is not a template port", p.HTTP.Port)
+			}
+			if !strings.HasPrefix(p.HTTP.Path, "/") || p.HTTP.Online == "" {
+				bad("players.http needs a path starting with / and an online field")
+			}
+		}
+		if kinds != 1 {
+			bad("players needs exactly one of command (RCON), log or http")
 		}
 	}
 	return errors.Join(errs...)

@@ -228,11 +228,34 @@ type RCON struct {
 	Secret string `yaml:"secret"`
 }
 
-// Players says how to list online players over RCON.
+// Players says how the panel learns who is online, in one of three ways:
+// an RCON command (Command and Pattern), the console log (Log), or a
+// status page over HTTP (HTTP).
 type Players struct {
 	Command string `yaml:"command"`
 	// Pattern has named groups "online", "max" and "names".
 	Pattern string `yaml:"pattern"`
+
+	Log  *PlayersLog  `yaml:"log"`
+	HTTP *PlayersHTTP `yaml:"http"`
+}
+
+// PlayersLog follows join and leave lines in the console. Both patterns
+// have a named group "name" and may have "id" (an account ID).
+type PlayersLog struct {
+	Join  string `yaml:"join"`
+	Leave string `yaml:"leave"`
+	// MaxSetting names the setting holding the player limit.
+	MaxSetting string `yaml:"maxSetting"`
+}
+
+// PlayersHTTP reads a JSON status page from a game port.
+type PlayersHTTP struct {
+	Port string `yaml:"port"`
+	Path string `yaml:"path"`
+	// Online and Max are top-level number fields of the JSON object.
+	Online string `yaml:"online"`
+	Max    string `yaml:"max"`
 }
 
 // SettingByKey returns a setting.
