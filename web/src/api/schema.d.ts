@@ -1319,25 +1319,25 @@ export interface components {
              * Format: int64
              * @description kg
              */
-            ballast: number;
-            driverName: string;
+            ballast?: number;
+            driverName?: string;
             /** @description Other keys of the [CAR_n] section, kept as they are (e.g. AssettoServer's AI) */
             extra?: {
                 [key: string]: string;
             };
             /** @description Steam ID that has this car booked; empty for anyone */
-            guid: string;
+            guid?: string;
             /** @description Car folder name */
             model: string;
             /**
              * Format: int64
              * @description %
              */
-            restrictor: number;
+            restrictor?: number;
             /** @description Skin folder name; empty for any */
-            skin: string;
-            spectatorMode: boolean;
-            team: string;
+            skin?: string;
+            spectatorMode?: boolean;
+            team?: string;
         };
         ErrorDetail: {
             /** @description Where the error occurred, e.g. 'body.items[3].tags' or 'path.thing-id' */

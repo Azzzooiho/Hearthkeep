@@ -15,13 +15,13 @@ import (
 // EntryView is one car on an Assetto Corsa grid.
 type EntryView struct {
 	Model         string            `json:"model" doc:"Car folder name"`
-	Skin          string            `json:"skin" doc:"Skin folder name; empty for any"`
-	DriverName    string            `json:"driverName"`
-	Team          string            `json:"team"`
-	GUID          string            `json:"guid" doc:"Steam ID that has this car booked; empty for anyone"`
-	Ballast       int               `json:"ballast" minimum:"0" maximum:"1000" doc:"kg"`
-	Restrictor    int               `json:"restrictor" minimum:"0" maximum:"100" doc:"%"`
-	SpectatorMode bool              `json:"spectatorMode"`
+	Skin          string            `json:"skin" required:"false" doc:"Skin folder name; empty for any"`
+	DriverName    string            `json:"driverName" required:"false"`
+	Team          string            `json:"team" required:"false"`
+	GUID          string            `json:"guid" required:"false" doc:"Steam ID that has this car booked; empty for anyone"`
+	Ballast       int               `json:"ballast" required:"false" minimum:"0" maximum:"1000" doc:"kg"`
+	Restrictor    int               `json:"restrictor" required:"false" minimum:"0" maximum:"100" doc:"%"`
+	SpectatorMode bool              `json:"spectatorMode" required:"false"`
 	Extra         map[string]string `json:"extra,omitempty" doc:"Other keys of the [CAR_n] section, kept as they are (e.g. AssettoServer's AI)"`
 }
 

@@ -19,14 +19,19 @@
 # - "Starting update loop with an update rate of" is logged when the server
 #   accepts players (seen on 0.0.54; "Server startup completed" was not).
 # - ADMIN_PASSWORD must be set; it is also the RCON password.
+# - The panel writes RconPort into cfg/extra_cfg.yml before the first start,
+#   so the server does not write its full default file; keys that are not
+#   there keep their defaults (see assettoserver.org/docs for the list).
+# - Checked with internal/app/assettoserver_e2e_test.go against 0.0.54.
 apiVersion: hearthkeep/v1
 id: assetto-corsa-assettoserver
 name: Assetto Corsa (AssettoServer)
 summary: Freeroam, traffic and races with the community AssettoServer.
 description: |
   A community-made Assetto Corsa server for Linux with freeroam, AI traffic,
-  dynamic weather and plugins. No Steam login needed. Upload the cars and
-  tracks you want to use; players need the same content in their game.
+  dynamic weather and plugins. No Steam login needed. Before the first
+  start, upload the cars on the grid and the track (the server checks each
+  car's data.acd file against cheating); players need the same content.
 category: Racing
 icon: car
 requirements:
@@ -267,6 +272,8 @@ lifecycle:
   ready: 'Starting update loop with an update rate of'
   stop:
     timeoutSeconds: 30
+  # AdminModule.cs: "say <message>" shows "CONSOLE: <message>" in chat.
+  broadcast: 'say {{ .Message }}'
 
 rcon:
   port: rcon

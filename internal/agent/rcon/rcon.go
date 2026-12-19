@@ -127,6 +127,13 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 	for {
 		pid, _, body, err := c.read()
 		if err != nil {
+			// Some servers (AssettoServer) answer the command but never
+			// echo the end marker: after the grace period the reply is
+			// complete.
+			var ne net.Error
+			if markerSent && errors.As(err, &ne) && ne.Timeout() && !graceOver(ctx) {
+				return out.String(), nil
+			}
 			return out.String(), err
 		}
 		switch pid {
@@ -140,6 +147,10 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 					return out.String(), err
 				}
 				markerSent = true
+				grace := time.Now().Add(markerGrace)
+				if dl, ok := ctx.Deadline(); !ok || grace.Before(dl) {
+					_ = c.conn.SetDeadline(grace)
+				}
 			}
 		case endID:
 			// Source servers echo the end marker and then send one more
@@ -151,6 +162,14 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 		}
 	}
 }
+
+// markerGrace is how long to wait for the end marker's echo once the
+// command's first reply has arrived.
+const markerGrace = time.Second
+
+// graceOver reports whether the caller's own deadline has passed, which
+// makes a timeout a real failure rather than a missing marker echo.
+func graceOver(ctx context.Context) bool { return ctx.Err() != nil }
 
 func (c *Client) write(id, typ int32, body string) error {
 	if len(body) > maxPacket-10 {
