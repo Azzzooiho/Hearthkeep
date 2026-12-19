@@ -84,6 +84,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerHost(api)
 	s.registerInstances(api)
 	s.registerFiles(api)
+	s.registerUsers(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }
@@ -102,7 +103,7 @@ func (s *Server) loadSession(next http.Handler) http.Handler {
 		if err == nil && ck.Value != "" {
 			cur, err := s.d.Sessions.Lookup(r.Context(), ck.Value, httpx.Info(r.Context()).IP)
 			if err == nil {
-				r = r.WithContext(context.WithValue(r.Context(), currentKey{}, cur))
+				r = r.WithContext(withPermCache(context.WithValue(r.Context(), currentKey{}, cur)))
 			} else if !errors.Is(err, auth.ErrNoSession) {
 				s.d.Log.Error("session lookup failed", "err", err)
 			}

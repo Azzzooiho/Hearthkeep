@@ -11,6 +11,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/rbac"
 )
 
 // FileView is a file or directory in an instance's data directory.
@@ -134,7 +135,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "listFiles", Method: http.MethodGet, Path: "/instances/{id}/files",
 		Summary: "List a directory", Errors: []int{401, 403, 404, 422},
 	}), func(ctx context.Context, in *pathQuery) (*fileListOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesRead); err != nil {
 			return nil, err
 		}
 		list, err := m().ListFiles(ctx, in.ID, in.Path)
@@ -154,7 +155,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "readTextFile", Method: http.MethodGet, Path: "/instances/{id}/files/text",
 		Summary: "Open a text file (up to 4 MiB) for editing", Errors: []int{401, 403, 404, 422},
 	}), func(ctx context.Context, in *pathQuery) (*textFileOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesRead); err != nil {
 			return nil, err
 		}
 		f, err := m().ReadText(ctx, in.ID, in.Path)
@@ -172,7 +173,7 @@ func (s *Server) registerFiles(api huma.API) {
 		Description: "With hash, the save fails with 409 if the file changed since it was opened.",
 		Errors:      []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *textFileInput) (*textSavedOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		h, err := m().WriteText(ctx, in.ID, in.Body.Path, in.Body.Content, in.Body.Hash)
@@ -193,7 +194,7 @@ func (s *Server) registerFiles(api huma.API) {
 			Content:     map[string]*huma.MediaType{"application/octet-stream": {}},
 		}},
 	}), func(ctx context.Context, in *pathQuery) (*huma.StreamResponse, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesRead); err != nil {
 			return nil, err
 		}
 		info, err := m().StatFile(ctx, in.ID, in.Path)
@@ -220,7 +221,7 @@ func (s *Server) registerFiles(api huma.API) {
 		MaxBodyBytes: instances.MaxUploadChunk,
 		Errors:       []int{401, 403, 404, 409, 413, 422},
 	}), func(ctx context.Context, in *uploadInput) (*uploadOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		size, err := m().UploadChunk(ctx, in.ID, in.Path, in.Offset, in.RawBody, in.Final)
@@ -239,7 +240,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "makeDirectory", Method: http.MethodPost, Path: "/instances/{id}/files/mkdir", DefaultStatus: http.StatusNoContent,
 		Summary: "Create a directory", Errors: []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *pathBody) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		if err := m().MakeDir(ctx, in.ID, in.Body.Path); err != nil {
@@ -253,7 +254,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "moveFile", Method: http.MethodPost, Path: "/instances/{id}/files/move", DefaultStatus: http.StatusNoContent,
 		Summary: "Rename or move a file or directory", Errors: []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *moveBody) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		if err := m().Move(ctx, in.ID, in.Body.From, in.Body.To); err != nil {
@@ -267,7 +268,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "deleteFiles", Method: http.MethodPost, Path: "/instances/{id}/files/delete", DefaultStatus: http.StatusNoContent,
 		Summary: "Delete files and directories", Errors: []int{401, 403, 404, 422},
 	}), func(ctx context.Context, in *pathsBody) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		if err := m().DeleteFiles(ctx, in.ID, in.Body.Paths); err != nil {
@@ -283,7 +284,7 @@ func (s *Server) registerFiles(api huma.API) {
 		Description: "Links inside the archive are skipped. Existing files are overwritten.",
 		Errors:      []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *extractBody) (*archiveOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		n, b, err := m().Extract(ctx, in.ID, in.Body.Path, in.Body.Destination)
@@ -300,7 +301,7 @@ func (s *Server) registerFiles(api huma.API) {
 		OperationID: "compressFiles", Method: http.MethodPost, Path: "/instances/{id}/files/compress",
 		Summary: "Pack files and directories into a zip file", Errors: []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *compressBody) (*archiveOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
 			return nil, err
 		}
 		n, b, err := m().Compress(ctx, in.ID, in.Body.Paths, in.Body.Destination)

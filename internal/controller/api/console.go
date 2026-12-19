@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"reflect"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -16,6 +17,7 @@ import (
 
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/rbac"
 )
 
 // Console WebSocket protocol (documented in docs/api.md):
@@ -33,8 +35,10 @@ import (
 const (
 	consoleHistory    = 1000
 	consoleStatusPoll = time.Second
-	wsWriteTimeout    = 10 * time.Second
-	wsReadLimit       = 16 << 10
+	// consoleRecheckTicks is how many status polls pass between access checks.
+	consoleRecheckTicks = 5
+	wsWriteTimeout      = 10 * time.Second
+	wsReadLimit         = 16 << 10
 )
 
 type wsLine struct {
@@ -57,22 +61,33 @@ type wsIn struct {
 
 // consoleWS streams an instance's console and status, and accepts commands.
 func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {
-	cur := current(r.Context())
-	if cur == nil {
+	user := current(r.Context())
+	if user == nil {
 		writeProblem(w, http.StatusUnauthorized, "sign in required")
 		return
 	}
-	if !cur.User.IsAdmin {
-		writeProblem(w, http.StatusForbidden, "admin permission required")
+	id := chi.URLParam(r, "id")
+	set, err := s.perms(r.Context(), user)
+	if err != nil {
+		writeProblem(w, http.StatusInternalServerError, "could not load your permissions")
 		return
 	}
+	if !set.Can(id, rbac.View) {
+		writeProblem(w, http.StatusNotFound, "instance not found")
+		return
+	}
+	if !set.Can(id, rbac.ConsoleRead) {
+		writeProblem(w, http.StatusForbidden, "you do not have the "+string(rbac.ConsoleRead)+" permission on this server")
+		return
+	}
+	var canWrite atomic.Bool
+	canWrite.Store(set.Can(id, rbac.ConsoleWrite))
 	// Browsers always send Origin on WebSocket requests; refuse other
 	// sites (cross-site WebSocket hijacking).
 	if r.Header.Get("Origin") == "" || !httpx.SameOrigin(r, httpx.Info(r.Context()), s.d.PublicURL) {
 		writeProblem(w, http.StatusForbidden, "cross-origin request refused")
 		return
 	}
-	id := chi.URLParam(r, "id")
 	inst, err := s.d.Instances.Get(r.Context(), id)
 	if err != nil {
 		writeProblem(w, http.StatusNotFound, "instance not found")
@@ -87,7 +102,7 @@ func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {
 	c.SetReadLimit(wsReadLimit)
 	ctx, cancel := context.WithCancel(r.Context())
 	defer cancel()
-	s.d.Log.Debug("console attached", "instance", id, "user", cur.User.Username)
+	s.d.Log.Debug("console attached", "instance", id, "user", user.User.Username)
 
 	var wmu sync.Mutex
 	send := func(m wsOut) error {
@@ -108,14 +123,23 @@ func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {
 		var last *InstanceView
 		t := time.NewTicker(consoleStatusPoll)
 		defer t.Stop()
-		for {
+		for tick := 1; ; tick++ {
+			if tick%consoleRecheckTicks == 0 {
+				read, write := s.consoleAccess(ctx, user, inst.ID)
+				if !read {
+					_ = send(wsOut{Type: "error", Message: "You no longer have access to this console."})
+					_ = c.Close(websocket.StatusPolicyViolation, "access revoked")
+					return
+				}
+				canWrite.Store(write)
+			}
 			cur, err := s.d.Instances.Get(ctx, inst.ID)
 			if err != nil {
 				_ = send(wsOut{Type: "error", Message: "The instance was deleted."})
 				_ = c.Close(websocket.StatusNormalClosure, "instance deleted")
 				return
 			}
-			v := s.instanceView(cur)
+			v := s.instanceView(ctx, cur)
 			// Usage changes every few seconds; that is fine to send.
 			if last == nil || !reflect.DeepEqual(*last, v) {
 				if err := send(wsOut{Type: "instance", Instance: &v}); err != nil {
@@ -156,6 +180,10 @@ func (s *Server) consoleWS(w http.ResponseWriter, r *http.Request) {
 		var msg wsIn
 		if json.Unmarshal(data, &msg) != nil || msg.Type != "command" {
 			_ = send(wsOut{Type: "error", Message: "unknown message"})
+			continue
+		}
+		if !canWrite.Load() {
+			_ = send(wsOut{Type: "error", Message: "You do not have the " + string(rbac.ConsoleWrite) + " permission on this server."})
 			continue
 		}
 		if err := s.d.Instances.SendCommand(ctx, inst.ID, msg.Line); err != nil {
