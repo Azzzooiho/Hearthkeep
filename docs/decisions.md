@@ -173,7 +173,8 @@ Docker's restart policy is off: it would restart forever and hide crashes. Any e
 not ask for counts as a crash, whatever the exit code, because games exit with 0 after a fatal
 error as often as not. The panel waits 10 s, then doubles up to 5 min; 3 crashes within 10
 minutes is a crash loop, which stops the restarts and shows a warning until someone starts the
-server. A run of 10 minutes resets the streak. Servers marked "start with the panel" start one
+server. A run of 10 minutes resets the streak. If a backup or install is still running when the
+restart is due, the restart waits until it is done. Servers marked "start with the panel" start one
 after another, each waiting (up to a limit) for the previous one to be ready.
 
 ## D27. Backups: tar + zstd, written atomically, kept by count and by day
