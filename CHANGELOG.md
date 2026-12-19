@@ -54,3 +54,16 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   server's status page, and admin commands over RCON.
 - Templates: INI and YAML config files, host networking, seeded files, upload instructions,
   program files left out of backups, players from the console log or an HTTP page.
+- Steam downloads with SteamCMD: anonymous, or with Steam accounts an admin saves on the new
+  Steam accounts page (passwords encrypted, never shown again). When Steam asks for a Steam Guard
+  code, the server's page asks for it. Steam remembers the panel afterwards.
+- Assetto Corsa Competizione, run with Wine: download with a Steam account that owns ACC, or
+  upload the server; its UTF-16 JSON config files in the settings form and the editor.
+- ARK: Survival Ascended, run with Proton: crossplay (Steam, Xbox app, Xbox, PlayStation 5),
+  CurseForge mod IDs, clusters for moving between maps, RCON console, players, saves and
+  broadcasts.
+- The official Assetto Corsa server can be downloaded with a Steam account.
+- Wine, Proton and SteamCMD images, built on the host the first time they are needed.
+- Templates: JSON config files, UTF-16 files, files locked while the server runs, decimal and
+  multiple-choice settings, Steam account settings, shared cluster folders, players from log
+  counts or line-per-player RCON replies, commands sent before stopping.

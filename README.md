@@ -76,6 +76,8 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - [Configuration](docs/configuration.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Proxmox notes](docs/proxmox.md)
+- [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)
+- [Assetto Corsa Competizione (Steam download, Wine)](docs/games/assetto-corsa-competizione.md)
 - [REST API](docs/api.md)
 - [Design decisions](docs/decisions.md)
 
@@ -114,6 +116,18 @@ Treat the panel like an SSH login:
   needs it in plain text in `cfg/server_cfg.ini` (it is also the RCON password), like Minecraft's
   RCON password. RCON stays on a private port that is not published. The official server is
   something you upload yourself; Hearthkeep runs whatever binary is in that folder.
+- Steam accounts are saved by an admin and stored encrypted; the password is never shown again
+  and never passed on a command line. Anyone allowed to change a server's settings can choose a
+  saved account for that server (and so download with it), so prefer an account made for
+  servers. Steam's "remembered machine" token is kept per account in
+  `/var/lib/hearthkeep/steam`, outside every server's folder; removing the account deletes it.
+- The Wine, Proton and SteamCMD images are built on your machine the first time they are needed,
+  from `images/` in this repository; they download from Debian, Valve and GitHub (Proton is
+  checked against its published SHA-512).
+- ARK and ACC: the admin/RCON password is stored encrypted, but the game reads it in plain text
+  from its own config file (`GameUserSettings.ini`, `settings.json`). ARK cluster folders
+  (`/var/lib/hearthkeep/clusters`) are shared by every server with the same cluster ID; use a
+  hard-to-guess ID.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 

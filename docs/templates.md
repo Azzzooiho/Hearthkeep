@@ -150,8 +150,15 @@ not an empty string. Available data:
 | `.Secrets.<name>` | Generated secrets |
 | `.Install.<key>` | What the installer recorded, e.g. `java`, `launch`, `version` |
 
-Functions: `quote` (make a value one word when the command is split), `default`, `join`,
-`lower`.
+Functions: `quote` (make a value one word when the command is split), `default`, `join`
+(`{{ join "+" .Settings.platforms }}` joins a list), `lower`.
+
+### Setting types
+
+`string`, `text` (several lines), `int`, `float` (a decimal number; `min` and `max` still apply),
+`bool`, `enum` (one of `options`), `multiselect` (any of `options`, stored as a list in option
+order; `min` is the fewest that must be ticked) and `steamAccount` (one of the Steam accounts
+saved in the panel, by its ID, or empty).
 
 ## Where setting values live
 
@@ -194,6 +201,55 @@ broadcasts), because the container can then reach everything that listens on the
 `stdin` (commands are typed into the game's console), `rcon` (commands go over RCON) or `none`
 (the server takes no commands; the console only shows output).
 
+### Downloads with SteamCMD: `installer: steamcmd`
+
+```yaml
+installer: steamcmd
+steam:
+  app: 2430930                # the dedicated server's Steam app ID
+  platform: windows           # force Windows files (servers run under Wine or Proton)
+  accountSetting: steam_account   # a steamAccount setting; omit for an anonymous login
+  betaSetting: branch         # optional: a setting holding a beta branch name
+  validate: false             # check every file after downloading (it also undoes your edits)
+  remove: [ShooterGame/Binaries/Win64/steamclient64.dll]   # deleted after each download
+```
+
+SteamCMD runs in the built-in `hearthkeep/steamcmd` image with the server's folder as its install
+folder. Each Steam login gets its own folder on the node (`/var/lib/hearthkeep/steam/<login>`),
+which keeps SteamCMD's own files and the login Steam remembers, so Steam Guard rarely asks for a
+code twice. When it does ask, the server's page asks the person installing. With
+`accountSetting` and an `upload` section, a server with no account chosen uses uploaded files
+instead.
+
+### Built-in images
+
+`runtime.image` may name `hearthkeep/wine` (Wine with a virtual display), `hearthkeep/proton`
+(GE-Proton) or `hearthkeep/steamcmd`. The panel builds them on the node the first time a server
+needs them (from `images/` in this repository; it takes a few minutes and downloads from Debian,
+Valve and GitHub). The Wine and Proton images run the start command as a Windows program, and
+print the file named by the `HK_LOG_FILE` environment variable in the console, for games that
+log to a file instead of their console:
+
+```yaml
+runtime:
+  image: hearthkeep/proton
+  workdir: ShooterGame/Binaries/Win64      # relative to /data
+  env:
+    HK_LOG_FILE: /data/ShooterGame/Saved/Logs/ShooterGame.log
+```
+
+### Folders shared between servers: `runtime.cluster`
+
+```yaml
+runtime:
+  cluster: "{{ .Settings.cluster_id }}"
+```
+
+Servers whose expression gives the same name share a folder, mounted at `/cluster`
+(`/var/lib/hearthkeep/clusters/<name>` on the node). Empty means no shared folder. Names are
+letters, digits, `-` and `_`. ARK uses it to move characters between maps. Shared folders are not
+part of any server's backups.
+
 ### Files the panel writes once: `files`
 
 ```yaml
@@ -204,9 +260,26 @@ files:
       NAME=My server
 ```
 
+### JSON config files and text encodings
+
+```yaml
+configFiles:
+  - path: server/cfg/settings.json
+    format: json                 # properties, ini, yaml or json
+    encoding: utf16le            # utf8 (default), utf8bom, utf16le, utf16le-nobom, utf16be
+    lockedWhileRunning: true     # the game rewrites it: edit only while the server is stopped
+```
+
+JSON keys are dotted paths; numbers pick array elements (`sessions.0.sessionDurationMinutes`).
+A file keeps the encoding it has on disk; `encoding` is for files the panel creates (including
+`files` seeds). A `bool` setting written to a key that holds `0` or `1` keeps it a number. With
+`lockedWhileRunning`, saving a setting stored in that file, or editing the file, is refused
+while the server runs.
+
 ### Program the user uploads: `upload`
 
-For servers the panel cannot download. The instructions are shown on the server's overview, and
+For servers the panel cannot download, or (with `installer: steamcmd`) when no Steam account is
+chosen. The instructions are shown on the server's overview, and
 the server does not start until every path in `requires` exists.
 
 ```yaml
@@ -226,6 +299,13 @@ players:
     join: 'Player connected: (?P<name>[^,]+), xuid: (?P<xuid>\d+)'
     leave: 'Player disconnected: (?P<name>[^,]+)'
     maxSetting: max_players     # the setting that holds the player limit
+# or a count only (ACC logs "3 client(s) online"):
+  log:
+    count: '(?P<online>\d+) client\(s\) online'
+# or an RCON command whose reply has one line per player:
+  command: ListPlayers
+  each: '^\d+\.\s*(?P<name>.+?),'
+  maxSetting: max_players
 # or
   http:
     port: http                  # a port name from `ports`

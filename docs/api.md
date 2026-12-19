@@ -179,6 +179,19 @@ Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.r
 | `GET /invite/{token}`, `POST /invite/{token}/accept` | Anyone with the link | See an invite; create the account |
 | `PUT /auth/password` | Signed in | Change your own password |
 
+## Steam accounts
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /steam-accounts` | Signed in | Saved accounts: ID and name only, for `steamAccount` settings |
+| `POST /steam-accounts` | Admin | `{"username": "…", "password": "…"}`; the password is stored encrypted and never returned |
+| `PUT /steam-accounts/{id}/password` | Admin | `{"password": "…"}` |
+| `DELETE /steam-accounts/{id}` | Admin | Also deletes the login's SteamCMD folder, so Steam forgets the machine |
+| `POST /instances/{id}/prompt` | `instance.manage` | `{"answer": "X7K2Q"}`: the Steam Guard code an install waits for |
+
+While an install waits for a Steam Guard code, the instance has
+`"prompt": {"kind": "steamGuard", "message": "…", "since": "…"}`.
+
 ## SFTP
 
 `GET /sftp` returns `{"enabled", "port", "fingerprint", "username"}` for the signed-in user.
