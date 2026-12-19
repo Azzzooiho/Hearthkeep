@@ -18,10 +18,11 @@
 #   "Player disconnected: <name>, xuid: <id>, pfid: <id>": the how-to and
 #   the itzg image's player tracking.
 #
-# UNVERIFIED: the "save query" reply ("Data saved. Files are now ready to be
-# copied." followed by one line of "path:length, ..."). It is not in the
-# binary as plain text; community backup tools rely on it, and the Bedrock
-# end-to-end test checks it against the real server.
+# - The "save query" reply, checked against the real 1.26.71.1 server by
+#   internal/app/bedrock_e2e_test.go: "Data saved. Files are now ready to be
+#   copied." then one line of "path:length, ..." relative to worlds/.
+# - The server signs in to Microsoft's Minecraft services at start; in
+#   online mode it stops after a minute when it cannot reach them.
 apiVersion: hearthkeep/v1
 id: minecraft-bedrock
 name: "Minecraft: Bedrock Edition"
@@ -244,6 +245,25 @@ lifecycle:
 backup:
   exclude:
     - .hearthkeep/
+  # Mojang's own files from the download (about 330 MB): left out of
+  # backups and kept as they are on restore. Your own packs have other
+  # folder names and are backed up.
+  program:
+    - bedrock_server
+    - bedrock_server_how_to.html
+    - release-notes.txt
+    - definitions/
+    - config/
+    - data/
+    - behavior_packs/vanilla*/
+    - behavior_packs/chemistry*/
+    - behavior_packs/editor*/
+    - behavior_packs/experimental_*/
+    - behavior_packs/offhand_parity/
+    - behavior_packs/server_*/
+    - resource_packs/vanilla*/
+    - resource_packs/chemistry*/
+    - resource_packs/editor/
 
 players:
   log:

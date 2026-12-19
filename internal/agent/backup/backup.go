@@ -218,8 +218,11 @@ func (c *countWriter) Write(p []byte) (int, error) {
 
 // Restore replaces dataDir with the archive's content. It unpacks into a
 // sibling folder first and swaps the two only when that worked, so a
-// failed restore leaves the server as it was. The server must be stopped.
-func Restore(file, dataDir string) (files.Stats, error) {
+// failed restore leaves the server as it was. Current paths that match
+// keep (patterns as in Options.Exclude, i.e. what backups leave out) are
+// moved into the restored folder unless the archive has them. The server
+// must be stopped.
+func Restore(file, dataDir string, keep []string) (files.Stats, error) {
 	in, err := os.Open(file) //nolint:gosec // path built by the agent from validated IDs
 	if err != nil {
 		return files.Stats{}, err
@@ -253,6 +256,10 @@ func Restore(file, dataDir string) (files.Stats, error) {
 		_ = os.RemoveAll(staging)
 		return st, fmt.Errorf("unpack: %w", err)
 	}
+	if err := carryOver(dataDir, staging, keep); err != nil {
+		_ = os.RemoveAll(staging)
+		return st, fmt.Errorf("keep files left out of backups: %w", err)
+	}
 	if err := os.Rename(dataDir, old); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		_ = os.RemoveAll(staging)
 		return st, err
@@ -267,4 +274,42 @@ func Restore(file, dataDir string) (files.Stats, error) {
 		return st, fmt.Errorf("restored, but could not remove the previous files: %w", err)
 	}
 	return st, nil
+}
+
+// carryOver moves paths matching keep from the current data folder into
+// the restored one, where the archive did not bring them. Folders that
+// exist on both sides are merged.
+func carryOver(dataDir, staging string, keep []string) error {
+	if len(keep) == 0 {
+		return nil
+	}
+	err := fs.WalkDir(os.DirFS(dataDir), ".", func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) && p == "." {
+				return fs.SkipAll
+			}
+			return err
+		}
+		if p == "." || !excluded(p, keep) {
+			return nil
+		}
+		dst := filepath.Join(staging, filepath.FromSlash(p))
+		if _, err := os.Lstat(dst); err == nil {
+			// The archive has it (or a parent was moved already).
+			return nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
+			return err
+		}
+		if err := os.Rename(filepath.Join(dataDir, filepath.FromSlash(p)), dst); err != nil {
+			return err
+		}
+		if e.IsDir() {
+			return fs.SkipDir
+		}
+		return nil
+	})
+	return err
 }

@@ -167,14 +167,17 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 		return
 	}
 	var ready *regexp.Regexp
-	if t.Lifecycle.Ready == "" {
-		m.markReady(id, startedAt)
-	} else {
-		ready = compiled(t.Lifecycle.Ready)
-	}
 	var pl *playerLog
 	if t.Players != nil && t.Players.Log != nil {
 		pl = newPlayerLog(t, in.Settings)
+	}
+	if t.Lifecycle.Ready == "" {
+		m.markReady(id, startedAt)
+		if pl != nil {
+			m.setPlayers(id, pl.players())
+		}
+	} else {
+		ready = compiled(t.Lifecycle.Ready)
 	}
 	if ready == nil && pl == nil {
 		return
@@ -194,6 +197,9 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 					if ready != nil && ready.MatchString(line.GetText()) {
 						ready = nil
 						m.markReady(id, startedAt)
+						if pl != nil {
+							m.setPlayers(id, pl.players())
+						}
 					}
 					if pl != nil {
 						if j := pl.line(line.GetText()); j != nil {

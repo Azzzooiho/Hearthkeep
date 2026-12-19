@@ -83,7 +83,7 @@ func (a *Agent) RestoreBackup(ctx context.Context, req *connect.Request[agentv1.
 	if err != nil {
 		return nil, rpcErr(err)
 	}
-	st, err := backup.Restore(file, dataDir)
+	st, err := backup.Restore(file, dataDir, req.Msg.GetKeep())
 	if err != nil {
 		return nil, rpcErr(err)
 	}

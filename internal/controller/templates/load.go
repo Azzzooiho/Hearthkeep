@@ -235,7 +235,7 @@ func (t *Template) Validate() error {
 			bad("lifecycle.broadcast: %v", err)
 		}
 	}
-	for _, e := range t.Backup.Exclude {
+	for _, e := range t.Backup.Skipped() {
 		c := strings.TrimSuffix(e, "/")
 		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {
 			bad("backup.exclude %q is invalid", e)

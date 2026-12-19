@@ -49,7 +49,7 @@ func TestCreateAndRestore(t *testing.T) {
 	// Change the server, then restore.
 	write(t, data, "server.properties", "motd=changed\n", 0o644)
 	write(t, data, "new-file", "added later", 0o644)
-	st, err := Restore(archive, data)
+	st, err := Restore(archive, data, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -86,7 +86,7 @@ func TestRestoreOfBrokenArchiveKeepsData(t *testing.T) {
 	if err := os.WriteFile(bad, []byte("not zstd"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Restore(bad, data); err == nil {
+	if _, err := Restore(bad, data, nil); err == nil {
 		t.Fatal("broken archive restored")
 	}
 	if b, _ := os.ReadFile(filepath.Join(data, "keep.txt")); string(b) != "precious" {
@@ -128,7 +128,7 @@ func TestExactFiles(t *testing.T) {
 		t.Fatalf("result: %+v", res)
 	}
 	out := filepath.Join(base, "restored")
-	if _, err := Restore(archive, out); err != nil {
+	if _, err := Restore(archive, out, nil); err != nil {
 		t.Fatal(err)
 	}
 	if b, _ := os.ReadFile(filepath.Join(out, "worlds/W/db/000005.ldb")); string(b) != "0123" {
@@ -136,5 +136,38 @@ func TestExactFiles(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(out, "worlds/W/db/000007.log")); !os.IsNotExist(err) {
 		t.Fatal("unlisted file archived")
+	}
+}
+
+func TestRestoreKeepsProgramFiles(t *testing.T) {
+	base := t.TempDir()
+	data := filepath.Join(base, "inst")
+	write(t, data, "bedrock_server", "program v1", 0o755)
+	write(t, data, "behavior_packs/vanilla/manifest.json", "vanilla", 0o644)
+	write(t, data, "behavior_packs/mine/manifest.json", "mine", 0o644)
+	write(t, data, "worlds/w/level.dat", "day 1", 0o644)
+	keep := []string{"bedrock_server", "behavior_packs/vanilla*/"}
+	archive := filepath.Join(base, "b"+Ext)
+	if _, err := Create(archive, os.DirFS(data), Options{Exclude: keep}); err != nil {
+		t.Fatal(err)
+	}
+	// An update replaced the program; the world moved on.
+	write(t, data, "bedrock_server", "program v2", 0o755)
+	write(t, data, "worlds/w/level.dat", "day 2", 0o644)
+	if _, err := Restore(archive, data, keep); err != nil {
+		t.Fatal(err)
+	}
+	for p, want := range map[string]string{
+		"bedrock_server":                       "program v2",
+		"behavior_packs/vanilla/manifest.json": "vanilla",
+		"behavior_packs/mine/manifest.json":    "mine",
+		"worlds/w/level.dat":                   "day 1",
+	} {
+		if b, err := os.ReadFile(filepath.Join(data, p)); err != nil || string(b) != want {
+			t.Errorf("%s = %q, %v; want %q", p, b, err, want)
+		}
+	}
+	if fi, err := os.Stat(filepath.Join(data, "bedrock_server")); err != nil || fi.Mode()&0o111 == 0 {
+		t.Errorf("program lost its executable bit: %v", err)
 	}
 }

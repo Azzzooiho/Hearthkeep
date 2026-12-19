@@ -32,8 +32,22 @@ import (
 )
 
 func TestMinecraftEndToEnd(t *testing.T) {
-	if os.Getenv("HEARTHKEEP_E2E_MINECRAFT") == "" {
-		t.Skip("set HEARTHKEEP_E2E_MINECRAFT=1 to run")
+	p := newE2EPanel(t, "HEARTHKEEP_E2E_MINECRAFT")
+	flavors := strings.Fields(os.Getenv("HEARTHKEEP_E2E_FLAVORS"))
+	if len(flavors) == 0 {
+		flavors = []string{"vanilla"}
+	}
+	for _, flavor := range flavors {
+		t.Run(flavor, func(t *testing.T) { runMinecraft(t, p, flavor) })
+	}
+}
+
+// newE2EPanel starts a real panel with real Docker, set up with an admin,
+// when the environment variable gate is set.
+func newE2EPanel(t *testing.T, gate string) *testPanel {
+	t.Helper()
+	if os.Getenv(gate) == "" {
+		t.Skip("set " + gate + "=1 to run")
 	}
 	if os.Getuid() == 0 {
 		t.Skip("run as a non-root user in the docker group")
@@ -52,15 +66,15 @@ func TestMinecraftEndToEnd(t *testing.T) {
 	log := slog.New(slog.NewTextHandler(logOut, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	cheap := auth.NewHasher(auth.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4)
 	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	a, err := New(ctx, cfg, log, Options{Hasher: cheap})
 	if err != nil {
+		cancel()
 		t.Fatal(err)
 	}
 	srv := httptest.NewServer(a.Handler())
 	jar, _ := cookiejar.New(nil)
 	p := &testPanel{t: t, app: a, srv: srv, c: &http.Client{Jar: jar}}
-	t.Cleanup(func() { srv.Close(); a.Close() })
+	t.Cleanup(func() { srv.Close(); a.Close(); cancel() })
 	a.StartBackground(ctx)
 
 	code, body, _ := p.do("POST", "/api/v1/setup", map[string]any{"token": p.token(), "username": "admin", "password": "a-long-password"}, nil)
@@ -68,13 +82,43 @@ func TestMinecraftEndToEnd(t *testing.T) {
 		t.Fatalf("setup: %d %v", code, body)
 	}
 	p.csrf = body["csrfToken"].(string)
+	return p
+}
 
-	flavors := strings.Fields(os.Getenv("HEARTHKEEP_E2E_FLAVORS"))
-	if len(flavors) == 0 {
-		flavors = []string{"vanilla"}
+// waitFor polls an instance until ok, failing on install or crash errors.
+func waitFor(t *testing.T, p *testPanel, base, what string, timeout time.Duration, ok func(map[string]any) bool) map[string]any {
+	t.Helper()
+	deadline := time.Now().Add(timeout)
+	for {
+		_, b, _ := p.do("GET", base, nil, nil)
+		if ok(b) {
+			return b
+		}
+		if s := b["state"]; s == "install_failed" || s == "crashed" {
+			t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s: %v", what, b)
+		}
+		time.Sleep(time.Second)
 	}
-	for _, flavor := range flavors {
-		t.Run(flavor, func(t *testing.T) { runMinecraft(t, p, flavor) })
+}
+
+// waitBackup waits for the newest backup to finish and returns it.
+func waitBackup(t *testing.T, p *testPanel, base string) map[string]any {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Minute)
+	for {
+		_, body, _ := p.do("GET", base+"/backups", nil, nil)
+		bs := body["backups"].([]any)
+		b := bs[0].(map[string]any)
+		if b["status"] == "ok" {
+			return b
+		}
+		if b["status"] == "failed" || time.Now().After(deadline) {
+			t.Fatalf("backup did not finish: %v", b)
+		}
+		time.Sleep(time.Second)
 	}
 }
 

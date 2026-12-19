@@ -5,6 +5,8 @@
 // server. See docs/templates.md for the format.
 package templates
 
+import "slices"
+
 // APIVersion is the only template format version so far.
 const APIVersion = "hearthkeep/v1"
 
@@ -226,7 +228,14 @@ type BackupSpec struct {
 	// Exclude lists paths relative to the data folder; a trailing "/"
 	// marks a folder. Globs (path.Match) are allowed.
 	Exclude []string `yaml:"exclude"`
+	// Program lists the game's own files that the installer puts back
+	// (same pattern rules as Exclude). Backups leave them out, and a
+	// restore keeps the current ones, so backups stay small.
+	Program []string `yaml:"program"`
 }
+
+// Skipped is everything a backup leaves out.
+func (b BackupSpec) Skipped() []string { return append(slices.Clone(b.Exclude), b.Program...) }
 
 // StopSpec is how to stop the game cleanly.
 type StopSpec struct {

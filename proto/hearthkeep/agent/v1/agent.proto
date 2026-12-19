@@ -577,6 +577,9 @@ message CreateBackupResponse {
 message RestoreBackupRequest {
   string instance_id = 1;
   string backup_id = 2;
+  // Paths left out of backups (the same patterns as CreateBackupRequest's
+  // exclude): the current ones are kept, as the archive has none.
+  repeated string keep = 3;
 }
 
 message RestoreBackupResponse {
