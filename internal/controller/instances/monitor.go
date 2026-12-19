@@ -552,6 +552,13 @@ func (m *Manager) refreshPlayers(ctx context.Context, id string) {
 			m.d.Log.Debug("player list", "instance", id, "err", err)
 			return
 		}
+		if t.Players.Each != "" {
+			p = eachPlayer(compiled(t.Players.Each), out)
+			if k := t.Players.MaxSetting; k != "" {
+				p.Max, _ = strconv.Atoi(templates.Format(t.WithDefaults(in.Settings)[k]))
+			}
+			break
+		}
 		var ok bool
 		p, ok = parsePlayers(compiled(t.Players.Pattern), out)
 		if !ok {
@@ -667,4 +674,18 @@ func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templat
 		return "", err
 	}
 	return res.Msg.GetOutput(), nil
+}
+
+// eachPlayer counts the reply's lines that match re, one per player.
+func eachPlayer(re *regexp.Regexp, out string) Players {
+	p := Players{Names: []string{}}
+	for _, l := range strings.Split(out, "\n") {
+		if m := re.FindStringSubmatch(strings.TrimSpace(l)); m != nil {
+			p.Online++
+			if n := group(re, m, "name"); n != "" {
+				p.Names = append(p.Names, n)
+			}
+		}
+	}
+	return p
 }

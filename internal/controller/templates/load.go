@@ -66,8 +66,16 @@ func (t *Template) Validate() error {
 	if t.Runtime.Image == "" {
 		bad("runtime.image is required")
 	}
+	if t.Runtime.Cluster != "" {
+		if err := checkExpr(t.Runtime.Cluster); err != nil {
+			bad("runtime.cluster: %v", err)
+		}
+	}
 	if t.Runtime.Network != "" && t.Runtime.Network != NetworkHost {
 		bad("runtime.network must be empty or %q", NetworkHost)
+	}
+	if len(t.Lifecycle.Stop.Before) > 0 && t.Console.Input != "rcon" {
+		bad("lifecycle.stop.before needs console.input rcon")
 	}
 	switch t.Console.Input {
 	case "stdin", "none":
@@ -316,8 +324,20 @@ func (t *Template) Validate() error {
 			if t.RCON == nil {
 				bad("players.command needs an rcon section")
 			}
-			re, err := regexp.Compile(p.Pattern)
-			if err != nil {
+			if p.Each != "" {
+				re, err := regexp.Compile(p.Each)
+				if err != nil {
+					bad("players.each: %v", err)
+				} else if !slices.Contains(re.SubexpNames(), "name") {
+					bad("players.each needs a named group \"name\"")
+				}
+				if p.Pattern != "" {
+					bad("players: use pattern or each, not both")
+				}
+				if p.MaxSetting != "" && t.SettingByKey(p.MaxSetting) == nil {
+					bad("players.maxSetting %q is not a setting", p.MaxSetting)
+				}
+			} else if re, err := regexp.Compile(p.Pattern); err != nil {
 				bad("players.pattern: %v", err)
 			} else if !slices.Contains(re.SubexpNames(), "online") {
 				bad("players.pattern needs a named group \"online\"")

@@ -848,7 +848,11 @@ type InstanceSpec struct {
 	// must see the host's addresses (Minecraft Bedrock advertises them to
 	// players and finds LAN players by broadcast). Ports are not published:
 	// the game binds them on the host directly.
-	HostNetwork   bool `protobuf:"varint,10,opt,name=host_network,json=hostNetwork,proto3" json:"host_network,omitempty"`
+	HostNetwork bool `protobuf:"varint,10,opt,name=host_network,json=hostNetwork,proto3" json:"host_network,omitempty"`
+	// cluster names a folder the node keeps for servers that share data
+	// (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
+	// and "_". Empty mounts nothing.
+	Cluster       string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -951,6 +955,13 @@ func (x *InstanceSpec) GetHostNetwork() bool {
 		return x.HostNetwork
 	}
 	return false
+}
+
+func (x *InstanceSpec) GetCluster() string {
+	if x != nil {
+		return x.Cluster
+	}
+	return ""
 }
 
 type PrepareInstanceRequest struct {
@@ -4798,7 +4809,7 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x129\n" +
 	"\bprotocol\x18\x02 \x01(\x0e2\x1d.hearthkeep.agent.v1.ProtocolR\bprotocol\x12\x1b\n" +
 	"\thost_port\x18\x03 \x01(\rR\bhostPort\x12%\n" +
-	"\x0econtainer_port\x18\x04 \x01(\rR\rcontainerPort\"\xc5\x02\n" +
+	"\x0econtainer_port\x18\x04 \x01(\rR\rcontainerPort\"\xdf\x02\n" +
 	"\fInstanceSpec\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x14\n" +
@@ -4812,7 +4823,8 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\n" +
 	"pids_limit\x18\t \x01(\x03R\tpidsLimit\x12!\n" +
 	"\fhost_network\x18\n" +
-	" \x01(\bR\vhostNetwork\"9\n" +
+	" \x01(\bR\vhostNetwork\x12\x18\n" +
+	"\acluster\x18\v \x01(\tR\acluster\"9\n" +
 	"\x16PrepareInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"4\n" +

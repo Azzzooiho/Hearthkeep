@@ -83,10 +83,12 @@ type Runtime struct {
 	// steamDir holds one folder per Steam login (see TaskSpec.SteamProfile);
 	// empty disables Steam profiles.
 	steamDir string
-	nodeID   string
-	runAs    string
-	isRoot   bool
-	log      *slog.Logger
+	// clusterDir holds one folder per cluster (see InstanceSpec.cluster).
+	clusterDir string
+	nodeID     string
+	runAs      string
+	isRoot     bool
+	log        *slog.Logger
 
 	mu       sync.Mutex
 	insts    map[string]*instance
@@ -573,6 +575,13 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 		workdir = dataMount
 	}
 	hc := rt.hardenedHost(id, dataDir, spec.GetMemoryBytes(), spec.GetNanoCpus(), spec.GetPidsLimit())
+	if c := spec.GetCluster(); c != "" {
+		cdir, err := rt.clusterFolder(c)
+		if err != nil {
+			return nil, err
+		}
+		hc.Mounts = append(hc.Mounts, mount.Mount{Type: mount.TypeBind, Source: cdir, Target: clusterMount})
+	}
 	hc.PortBindings = bindings
 	if host {
 		hc.NetworkMode = container.NetworkMode(network.NetworkHost)
@@ -908,4 +917,25 @@ func (rt *Runtime) Address(ctx context.Context, id string, port uint32) (string,
 		return "", err
 	}
 	return net.JoinHostPort(ip.String(), strconv.Itoa(int(port))), nil
+}
+
+// clusterMount is where a server's cluster folder is mounted.
+const clusterMount = "/cluster"
+
+var clusterRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$`)
+
+// clusterFolder returns (and creates) a cluster's shared folder, owned by
+// the panel's user like the servers' own folders.
+func (rt *Runtime) clusterFolder(name string) (string, error) {
+	if rt.clusterDir == "" {
+		return "", errors.New("clusters are not available on this node")
+	}
+	if !clusterRe.MatchString(name) {
+		return "", fmt.Errorf("invalid cluster name %q", name)
+	}
+	dir := filepath.Join(rt.clusterDir, name)
+	if err := os.MkdirAll(dir, 0o750); err != nil {
+		return "", err
+	}
+	return dir, nil
 }

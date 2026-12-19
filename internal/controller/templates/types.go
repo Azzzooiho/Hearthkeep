@@ -84,6 +84,10 @@ type Runtime struct {
 	// "host" to share the host's network: for games that advertise the
 	// host's addresses to players or find LAN players by broadcast.
 	Network string `yaml:"network" json:"network,omitempty"`
+	// Cluster is a template expression naming a folder shared by servers
+	// with the same name, mounted at /cluster (ARK cluster transfers).
+	// Rendering to "" mounts nothing.
+	Cluster string `yaml:"cluster" json:"-"`
 }
 
 // NetworkHost is Runtime.Network for games on the host's network.
@@ -280,6 +284,8 @@ func (b BackupSpec) Skipped() []string { return append(slices.Clone(b.Exclude), 
 
 // StopSpec is how to stop the game cleanly.
 type StopSpec struct {
+	// Before lists commands sent over RCON before Command, such as a save.
+	Before []string `yaml:"before"`
 	// Command is written to the console. Empty sends SIGTERM.
 	Command        string `yaml:"command"`
 	TimeoutSeconds int    `yaml:"timeoutSeconds"`
@@ -300,6 +306,11 @@ type Players struct {
 	Command string `yaml:"command"`
 	// Pattern has named groups "online", "max" and "names".
 	Pattern string `yaml:"pattern"`
+	// Each, instead of Pattern, is matched against every line of the
+	// reply: each match is one player, named by its group "name".
+	Each string `yaml:"each"`
+	// MaxSetting names the setting holding the player limit (with Each).
+	MaxSetting string `yaml:"maxSetting"`
 
 	Log  *PlayersLog  `yaml:"log"`
 	HTTP *PlayersHTTP `yaml:"http"`

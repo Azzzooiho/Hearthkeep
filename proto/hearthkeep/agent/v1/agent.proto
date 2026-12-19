@@ -210,6 +210,10 @@ message InstanceSpec {
   // players and finds LAN players by broadcast). Ports are not published:
   // the game binds them on the host directly.
   bool host_network = 10;
+  // cluster names a folder the node keeps for servers that share data
+  // (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
+  // and "_". Empty mounts nothing.
+  string cluster = 11;
 }
 
 message PrepareInstanceRequest {

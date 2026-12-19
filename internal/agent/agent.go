@@ -53,6 +53,7 @@ func New(opts Options) *Agent {
 		a.rt = NewRuntime(opts.Docker.API(), opts.InstancesDir, opts.NodeID, opts.Log)
 		if opts.DataDir != "" {
 			a.rt.steamDir = filepath.Join(opts.DataDir, "steam")
+			a.rt.clusterDir = filepath.Join(opts.DataDir, "clusters")
 		}
 	}
 	a.dockerInfo = func(ctx context.Context) dockerx.Info {

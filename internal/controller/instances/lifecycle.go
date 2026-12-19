@@ -401,6 +401,13 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		}
 		env = append(env, k+"="+v)
 	}
+	cluster := ""
+	if t.Runtime.Cluster != "" {
+		if cluster, err = templates.Render(t.Runtime.Cluster, rc); err != nil {
+			return fmt.Errorf("cluster: %w", err)
+		}
+		cluster = strings.TrimSpace(cluster)
+	}
 	workdir := ""
 	if t.Runtime.Workdir != "" {
 		workdir = "/data/" + strings.TrimPrefix(t.Runtime.Workdir, "/")
@@ -434,6 +441,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		MemoryBytes: t.MemoryLimitBytes(vals),
 		PidsLimit:   defaultPidsLimit,
 		HostNetwork: t.Runtime.Network == templates.NetworkHost,
+		Cluster:     cluster,
 	}}))
 	if err != nil {
 		return err
@@ -493,6 +501,11 @@ func (m *Manager) doStop(ctx context.Context, in store.Instance, t *templates.Te
 	timeout := stopTimeout(t)
 	m.panel(ctx, in.ID, "Stopping the server…")
 	cmd := t.Lifecycle.Stop.Command
+	for _, b := range t.Lifecycle.Stop.Before {
+		if _, err := m.rconTimeout(ctx, in, t, b, 60*time.Second); err != nil {
+			m.panel(ctx, in.ID, "Could not send "+b+" over RCON: "+err.Error())
+		}
+	}
 	if t.Console.Input == "rcon" && cmd != "" {
 		// The game reads commands over RCON only: send the stop command
 		// there and let the agent wait, sending SIGTERM if it times out.

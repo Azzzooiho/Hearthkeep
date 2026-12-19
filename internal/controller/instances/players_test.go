@@ -3,6 +3,7 @@
 package instances
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -65,5 +66,16 @@ func TestPlayerLogCount(t *testing.T) {
 	}
 	if p := pl.players(); p.Online != 3 || len(p.Names) != 0 {
 		t.Fatalf("online: %+v", p)
+	}
+}
+
+func TestEachPlayer(t *testing.T) {
+	re := regexp.MustCompile(`^\d+\.\s*(?P<name>[^,]+),`)
+	if p := eachPlayer(re, "No Players Connected"); p.Online != 0 {
+		t.Fatalf("empty: %+v", p)
+	}
+	p := eachPlayer(re, "0. Rex Tamer, 0002a1b2c3\n1. Dodo, 0002ffff \n")
+	if p.Online != 2 || strings.Join(p.Names, "|") != "Rex Tamer|Dodo" {
+		t.Fatalf("%+v", p)
 	}
 }
