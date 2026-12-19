@@ -36,13 +36,16 @@ type Instance struct {
 	// RestartOnCrash restarts the server after a crash, with a growing delay.
 	RestartOnCrash bool
 	// CrashLoopAt is set when the server crashed too often to restart it.
-	CrashLoopAt    *time.Time
-	EULAAcceptedAt *time.Time
-	EULAAcceptedBy string
-	InstalledAt    *time.Time
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	Ports          []Port
+	CrashLoopAt *time.Time
+	// BackupKeepLast and BackupKeepDaily are the backup retention policy.
+	BackupKeepLast  int
+	BackupKeepDaily int
+	EULAAcceptedAt  *time.Time
+	EULAAcceptedBy  string
+	InstalledAt     *time.Time
+	CreatedAt       time.Time
+	UpdatedAt       time.Time
+	Ports           []Port
 }
 
 // Port is an instance port.
@@ -55,7 +58,7 @@ type Port struct {
 
 const instanceCols = `id, name, template_id, node_id, settings, install, secrets_enc, install_state, install_error,
 	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at,
-	restart_on_crash, crash_loop_at`
+	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily`
 
 func unixPtr(v sql.NullInt64) *time.Time {
 	if !v.Valid {
@@ -76,7 +79,7 @@ func scanInstance(row interface{ Scan(...any) error }) (Instance, error) {
 	)
 	err := row.Scan(&in.ID, &in.Name, &in.TemplateID, &in.NodeID, &settings, &install, &in.SecretsEnc,
 		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated,
-		&restart, &crashLoop)
+		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, ErrNotFound
 	}
@@ -135,10 +138,11 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.ID, in.Name, in.TemplateID, in.NodeID, string(settings), string(install), in.SecretsEnc,
 		in.InstallState, in.InstallError, b2i(in.WantRunning), b2i(in.Autostart), timePtr(in.EULAAcceptedAt),
-		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt))
+		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt),
+		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrConflict
@@ -292,6 +296,11 @@ func (s *Store) SetAutostart(ctx context.Context, id string, on bool) error {
 // SetRestartOnCrash changes whether a crashed server is restarted.
 func (s *Store) SetRestartOnCrash(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `restart_on_crash = ?`, b2i(on))
+}
+
+// SetBackupRetention changes how many backups are kept.
+func (s *Store) SetBackupRetention(ctx context.Context, id string, keepLast, keepDaily int) error {
+	return s.update(ctx, id, `backup_keep_last = ?, backup_keep_daily = ?`, keepLast, keepDaily)
 }
 
 // SetCrashLoop marks the server as crashing too often (nil clears it).

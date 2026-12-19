@@ -37,6 +37,7 @@ func (m *Manager) Run(ctx context.Context) {
 	} else if n > 0 {
 		m.d.Log.Warn("installs were interrupted by a panel restart", "count", n)
 	}
+	m.cleanInterruptedBackups(ctx)
 	go m.watchLoop(ctx)
 	go m.statsLoop(ctx)
 	go m.playersLoop(ctx)
@@ -458,6 +459,11 @@ func parsePlayers(re interface {
 
 // rcon runs a command over the instance's RCON connection.
 func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Template, cmd string) (string, error) {
+	return m.rconTimeout(ctx, in, t, cmd, 10*time.Second)
+}
+
+// rconTimeout sends an RCON command and waits up to timeout for the reply.
+func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templates.Template, cmd string, timeout time.Duration) (string, error) {
 	if t.RCON == nil {
 		return "", errors.New("this game has no RCON")
 	}
@@ -475,7 +481,7 @@ func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Temp
 		return "", err
 	}
 	res, err := m.d.Agent.RconCommand(ctx, connect.NewRequest(&agentv1.RconCommandRequest{
-		InstanceId: in.ID, Port: uint32(port), Password: sec[t.RCON.Secret], Command: cmd, TimeoutSeconds: 10, //nolint:gosec // validated range
+		InstanceId: in.ID, Port: uint32(port), Password: sec[t.RCON.Secret], Command: cmd, TimeoutSeconds: uint32(timeout / time.Second), //nolint:gosec // small
 	}))
 	if err != nil {
 		return "", err

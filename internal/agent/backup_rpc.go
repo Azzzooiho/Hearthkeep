@@ -123,8 +123,10 @@ func (a *Agent) DeleteBackup(_ context.Context, req *connect.Request[agentv1.Del
 	if err != nil {
 		return nil, err
 	}
-	if err := os.Remove(file); err != nil && !errors.Is(err, os.ErrNotExist) {
-		return nil, rpcErr(err)
+	for _, f := range []string{file, file + ".part"} {
+		if err := os.Remove(f); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return nil, rpcErr(err)
+		}
 	}
 	return connect.NewResponse(&agentv1.DeleteBackupResponse{}), nil
 }

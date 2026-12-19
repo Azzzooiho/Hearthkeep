@@ -79,6 +79,7 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 		ID: newID(), Name: name, TemplateID: t.ID, NodeID: "local",
 		Settings: vals, Install: map[string]string{}, InstallState: store.InstallNew,
 		Autostart: ci.Autostart, RestartOnCrash: true, Ports: ports,
+		BackupKeepLast: store.DefaultKeepLast, BackupKeepDaily: store.DefaultKeepDaily,
 	}
 	if t.EULA != nil {
 		now := time.Now()
@@ -141,7 +142,14 @@ func (m *Manager) Install(ctx context.Context, id string) error {
 	m.mu.Unlock()
 	go func() {
 		defer cancel()
-		err := m.runInstall(jobCtx, in, t)
+		var err error
+		if wasInstalled {
+			// Keep a copy of the working server before the update changes it.
+			err = m.preUpdateBackup(jobCtx, in, t)
+		}
+		if err == nil {
+			err = m.runInstall(jobCtx, in, t)
+		}
 		ctx := context.WithoutCancel(jobCtx)
 		if err == nil {
 			m.release(l, "")
@@ -548,7 +556,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 		m.release(l, "")
 		return fmt.Errorf("%w: stop the server before deleting it", ErrState)
 	}
-	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true})); err != nil && !isNotFound(err) {
+	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true, DeleteBackups: true})); err != nil && !isNotFound(err) {
 		m.release(l, "")
 		return fmt.Errorf("%w: remove container and files: %w", ErrAgent, err)
 	}
