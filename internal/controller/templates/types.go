@@ -97,8 +97,8 @@ type MemoryRule struct {
 
 // Console says how commands reach the game.
 type Console struct {
-	// Input is "stdin" or "rcon".
-	Input string `yaml:"input" json:"input"`
+	// Input is "stdin", "rcon", or "none" for games without a console.
+	Input string `yaml:"input" json:"input" enum:"stdin,rcon,none"`
 }
 
 // Port is a network port the game listens on. Inside the container the

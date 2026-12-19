@@ -397,6 +397,11 @@
         "additionalProperties": false,
         "properties": {
           "input": {
+            "enum": [
+              "stdin",
+              "rcon",
+              "none"
+            ],
             "type": "string"
           }
         },
@@ -729,6 +734,34 @@
         "required": [
           "path",
           "destination"
+        ],
+        "type": "object"
+      },
+      "FeaturesView": {
+        "additionalProperties": false,
+        "properties": {
+          "content": {
+            "description": "Car and track upload (/content)",
+            "type": "boolean"
+          },
+          "entryList": {
+            "description": "Assetto Corsa grid (/entry-list)",
+            "type": "boolean"
+          },
+          "packs": {
+            "description": "Bedrock add-on packs (/packs)",
+            "type": "boolean"
+          },
+          "playerAccess": {
+            "description": "Allow list and permissions (/access)",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "playerAccess",
+          "packs",
+          "entryList",
+          "content"
         ],
         "type": "object"
       },
@@ -2394,6 +2427,9 @@
           "eula": {
             "$ref": "#/components/schemas/EULAView"
           },
+          "features": {
+            "$ref": "#/components/schemas/FeaturesView"
+          },
           "hasVersions": {
             "type": "boolean"
           },
@@ -2427,6 +2463,9 @@
           },
           "summary": {
             "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/Upload"
           }
         },
         "required": [
@@ -2442,7 +2481,8 @@
           "ports",
           "configFiles",
           "settings",
-          "hasVersions"
+          "hasVersions",
+          "features"
         ],
         "type": "object"
       },
@@ -2536,6 +2576,25 @@
             "type": "boolean"
           }
         },
+        "type": "object"
+      },
+      "Upload": {
+        "additionalProperties": false,
+        "properties": {
+          "instructions": {
+            "type": "string"
+          },
+          "requires": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "instructions",
+          "requires"
+        ],
         "type": "object"
       },
       "UploadOutputBody": {
@@ -7026,6 +7085,26 @@
       "put": {
         "description": "Restart the server for the change to take effect.",
         "operationId": "attachPack",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "pack",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-fA-F-]{36}$",
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {

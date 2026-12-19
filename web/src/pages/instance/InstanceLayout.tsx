@@ -2,17 +2,23 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, Outlet, useParams, useRouteContext } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
+import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { ApiError } from '../../api/client'
 import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
-const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean }[] = [
+type Feature = 'playerAccess' | 'packs' | 'racing'
+
+const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
   { to: '/instances/$id', label: 'Overview', exact: true },
   { to: '/instances/$id/console', label: 'Console', perm: 'console.read' },
   { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
   { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
+  { to: '/instances/$id/players', label: 'Players', feature: 'playerAccess' },
+  { to: '/instances/$id/packs', label: 'Packs', perm: 'files.read', feature: 'packs' },
+  { to: '/instances/$id/racing', label: 'Cars & grid', feature: 'racing' },
   { to: '/instances/$id/backups', label: 'Backups', perm: 'backups' },
   { to: '/instances/$id/schedule', label: 'Schedule', perm: 'schedule' },
   { to: '/instances/$id/metrics', label: 'Metrics' },
@@ -24,6 +30,9 @@ export function InstanceLayout() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { session } = useRouteContext({ from: '/app' })
   const { data: inst, isPending, error } = useQuery(instanceQuery(id))
+  const template = useInstanceTemplate(inst)
+  const has = (f?: Feature) =>
+    !f || (f === 'racing' ? !!(template?.features.entryList || template?.features.content) : !!template?.features[f])
   if (isPending) return <Spinner label="Loading the server" />
   if (error) {
     return (
@@ -69,7 +78,9 @@ export function InstanceLayout() {
       </header>
       <nav aria-label="Server sections" className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0">
         <ul className="flex min-w-max gap-1">
-          {tabs.filter((t) => (t.admin ? session.user.isAdmin : !t.perm || can(inst, t.perm))).map((t) => (
+          {tabs
+            .filter((t) => has(t.feature) && (t.admin ? session.user.isAdmin : !t.perm || can(inst, t.perm)))
+            .map((t) => (
             <li key={t.to}>
               <Link
                 to={t.to}

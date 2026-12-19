@@ -37,6 +37,17 @@ type TemplateView struct {
 	Settings     []templates.Setting    `json:"settings"`
 	// HasVersions says GET /templates/{id}/versions lists versions.
 	HasVersions bool `json:"hasVersions"`
+	// Upload is set for games whose server files the user uploads.
+	Upload   *templates.Upload `json:"upload,omitempty"`
+	Features FeaturesView      `json:"features"`
+}
+
+// FeaturesView says which game-specific pages apply.
+type FeaturesView struct {
+	PlayerAccess bool `json:"playerAccess" doc:"Allow list and permissions (/access)"`
+	Packs        bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
+	EntryList    bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
+	Content      bool `json:"content" doc:"Car and track upload (/content)"`
 }
 
 // EULAView is a licence the user must accept.
@@ -57,7 +68,8 @@ func templateView(t *templates.Template) TemplateView {
 		ID: t.ID, Name: t.Name, Summary: t.Summary, Description: t.Description, Category: t.Category, Icon: t.Icon,
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: t.Ports, Settings: t.Settings, ConfigFiles: []ConfigFileView{},
-		HasVersions: instances.HasVersions(t),
+		HasVersions: instances.HasVersions(t), Upload: t.Upload,
+		Features: FeaturesView{PlayerAccess: t.Access != nil, Packs: t.Packs != nil, EntryList: t.EntryList != nil, Content: t.Content != nil},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}

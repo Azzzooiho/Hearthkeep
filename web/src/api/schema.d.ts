@@ -1251,7 +1251,8 @@ export interface components {
             path: string;
         };
         Console: {
-            input: string;
+            /** @enum {string} */
+            input: "stdin" | "rcon" | "none";
         };
         ContentOutputBody: {
             cars: components["schemas"]["CarView"][];
@@ -1385,6 +1386,16 @@ export interface components {
             destination: string;
             /** @description A .zip (also .jar, .mrpack, .mcpack, .mcaddon, .mcworld), .tar or .tar.gz file */
             path: string;
+        };
+        FeaturesView: {
+            /** @description Car and track upload (/content) */
+            content: boolean;
+            /** @description Assetto Corsa grid (/entry-list) */
+            entryList: boolean;
+            /** @description Bedrock add-on packs (/packs) */
+            packs: boolean;
+            /** @description Allow list and permissions (/access) */
+            playerAccess: boolean;
         };
         FileListOutputBody: {
             entries: components["schemas"]["FileView"][];
@@ -1865,6 +1876,7 @@ export interface components {
             console: components["schemas"]["Console"];
             description: string;
             eula?: components["schemas"]["EULAView"];
+            features: components["schemas"]["FeaturesView"];
             hasVersions: boolean;
             icon: string;
             id: string;
@@ -1875,6 +1887,7 @@ export interface components {
             /** @description "built-in" or the file the template was loaded from */
             source: string;
             summary: string;
+            upload?: components["schemas"]["Upload"];
         };
         TextFileInputBody: {
             content: string;
@@ -1900,6 +1913,10 @@ export interface components {
         UpdateUserRequest: {
             disabled?: boolean;
             isAdmin?: boolean;
+        };
+        Upload: {
+            instructions: string;
+            requires: string[];
         };
         UploadOutputBody: {
             /**
@@ -5204,7 +5221,10 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                id: string;
+                pack: string;
+            };
             cookie?: never;
         };
         requestBody: {

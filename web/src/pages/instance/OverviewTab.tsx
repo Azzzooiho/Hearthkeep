@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams, useRouteContext } from '@tanstack/react-router'
+import { Link, useNavigate, useParams, useRouteContext } from '@tanstack/react-router'
 import { Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
@@ -10,6 +10,7 @@ import {
   useDeleteInstance,
   usePatchInstance,
 } from '../../api/instances'
+import { useInstanceTemplate } from '../../api/games'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Meter } from '../../components/ui'
@@ -95,8 +96,37 @@ export function OverviewTab() {
         )}
       </Card>
 
+      <UploadCard />
       <ManageCard />
     </div>
+  )
+}
+
+// UploadCard explains which program files the user must upload themselves,
+// for templates the panel cannot download (for example the official
+// Assetto Corsa server).
+function UploadCard() {
+  const { id } = useParams({ from: '/app/instances/$id' })
+  const { data: inst } = useQuery(instanceQuery(id))
+  const tpl = useInstanceTemplate(inst)
+  const upload = tpl?.upload
+  if (!inst || !upload) return null
+  return (
+    <Card>
+      <CardTitle>Server files to upload</CardTitle>
+      <p className="text-sm whitespace-pre-line">{upload.instructions}</p>
+      {upload.requires && upload.requires.length > 0 && (
+        <p className="mt-3 text-sm">
+          The server can't start until these are there:{' '}
+          <span className="font-mono">{upload.requires.join(', ')}</span>
+        </p>
+      )}
+      {can(inst, 'files.write') && (
+        <Link to="/app/instances/$id/files" params={{ id }} className="mt-3 inline-block text-sm text-accent underline">
+          Open the file manager
+        </Link>
+      )}
+    </Card>
   )
 }
 

@@ -175,8 +175,9 @@ type packInput struct {
 }
 
 type attachPackInput struct {
-	packInput
-	Body struct {
+	ID     string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$"`
+	PackID string `path:"pack" pattern:"^[0-9a-fA-F-]{36}$"`
+	Body   struct {
 		Attached bool `json:"attached"`
 	}
 }
