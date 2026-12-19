@@ -255,6 +255,17 @@ func (t *Template) Validate() error {
 			bad("packs.worldSetting %q is not a setting", pk.WorldSetting)
 		}
 	}
+	if c := t.Content; c != nil && !safeRel(c.Dir) {
+		bad("content.dir %q is invalid", c.Dir)
+	}
+	if e := t.EntryList; e != nil {
+		if !safeRel(e.Path) || (e.ServerConfig != "" && !safeRel(e.ServerConfig)) {
+			bad("entryList paths are invalid")
+		}
+		if (e.CarsKey != "" || e.MaxClientsKey != "") && e.ServerConfig == "" {
+			bad("entryList.serverConfig is required with carsKey or maxClientsKey")
+		}
+	}
 	for _, e := range t.Backup.Skipped() {
 		c := strings.TrimSuffix(e, "/")
 		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {

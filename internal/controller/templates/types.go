@@ -39,7 +39,11 @@ type Template struct {
 	// on the Players tab.
 	Access *Access `yaml:"access" json:"access,omitempty"`
 	// Packs, for Bedrock: where add-on packs go and which world uses them.
-	Packs     *Packs     `yaml:"packs" json:"packs,omitempty"`
+	Packs *Packs `yaml:"packs" json:"packs,omitempty"`
+	// Content, for racing games: where cars and tracks are uploaded.
+	Content *Content `yaml:"content" json:"content,omitempty"`
+	// EntryList, for Assetto Corsa: the grid of cars, edited on its own tab.
+	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
 	Start     Start      `yaml:"start" json:"-"`
 	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
@@ -342,4 +346,19 @@ type Packs struct {
 	WorldsDir   string `yaml:"worldsDir" json:"-"`
 	// WorldSetting is the setting that holds the world's folder name.
 	WorldSetting string `yaml:"worldSetting" json:"-"`
+}
+
+// Content is a folder of Assetto Corsa style content: cars/<car>/ with
+// skins/<skin>/, and tracks/<track>/ with optional layout folders.
+type Content struct {
+	Dir string `yaml:"dir" json:"-"`
+}
+
+// EntryList is an Assetto Corsa entry_list.ini ([CAR_n] sections). Saving
+// it also sets the server config's car list and player limit, when named.
+type EntryList struct {
+	Path          string `yaml:"path" json:"-"`
+	ServerConfig  string `yaml:"serverConfig" json:"-"`
+	CarsKey       string `yaml:"carsKey" json:"-"`
+	MaxClientsKey string `yaml:"maxClientsKey" json:"-"`
 }

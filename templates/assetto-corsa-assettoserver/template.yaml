@@ -1,0 +1,285 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Assetto Corsa with AssettoServer, a community-made server that runs
+# natively on Linux (freeroam, AI traffic, dynamic weather, plugins).
+#
+# Sources, checked 2026-12-19:
+# - https://github.com/compujuckel/AssettoServer (commit 28ee0bb):
+#   AssettoServer/Embedded/Configuration/server_cfg.ini and entry_list.ini
+#   (the defaults seeded below), ACExtraConfiguration.cs (RconPort, 0 = off;
+#   extra_cfg.yml is written by the server when missing),
+#   IniTrackParamsProvider.cs (cfg/data_track_params.ini is downloaded from
+#   GitHub when missing, for real-time weather).
+# - Docker image compujuckel/assettoserver:<version> (0.0.54 inspected):
+#   entrypoint "/app/AssettoServer --plugins-from-workdir", workdir /data,
+#   options -c (server config) and -e (entry list).
+# - Ports: TCP_PORT and UDP_PORT (default 9600) for the game, HTTP_PORT
+#   (default 8081) for the lobby and Content Manager; GET /INFO returns JSON
+#   with "clients" and "maxclients".
+# - "Starting update loop with an update rate of" is logged when the server
+#   accepts players (seen on 0.0.54; "Server startup completed" was not).
+# - ADMIN_PASSWORD must be set; it is also the RCON password.
+apiVersion: hearthkeep/v1
+id: assetto-corsa-assettoserver
+name: Assetto Corsa (AssettoServer)
+summary: Freeroam, traffic and races with the community AssettoServer.
+description: |
+  A community-made Assetto Corsa server for Linux with freeroam, AI traffic,
+  dynamic weather and plugins. No Steam login needed. Upload the cars and
+  tracks you want to use; players need the same content in their game.
+category: Racing
+icon: car
+requirements:
+  minMemoryMiB: 256
+  recommendedMemoryMiB: 1024
+
+installer: assettoserver
+
+runtime:
+  image: "compujuckel/assettoserver:{{ .Install.version }}"
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+
+console:
+  input: rcon
+
+ports:
+  - name: game
+    label: Game (TCP)
+    protocol: tcp
+    default: 9600
+    public: true
+    description: Players connect here. Forward it on your router, together with the UDP port.
+  - name: game_udp
+    label: Game (UDP)
+    protocol: udp
+    default: 9600
+    public: true
+    description: Car positions during the race. Forward it on your router too.
+  - name: http
+    label: Server info (HTTP)
+    protocol: tcp
+    default: 8081
+    public: true
+    description: Content Manager and the lobby read the server's details here. Forward it too.
+  - name: rcon
+    label: RCON
+    protocol: tcp
+    default: 27015
+    public: false
+    description: Remote console, used by the panel only. Never published.
+
+secrets:
+  - name: admin
+    length: 24
+
+files:
+  - path: cfg/server_cfg.ini
+    content: |
+      [SERVER]
+      NAME=A Hearthkeep server
+      CONFIG_TRACK=
+      TRACK=imola
+      SUN_ANGLE=6
+      PASSWORD=
+      ADMIN_PASSWORD=
+      UDP_PORT=9600
+      TCP_PORT=9600
+      HTTP_PORT=8081
+      CLIENT_SEND_INTERVAL_HZ=20
+      LOOP_MODE=1
+      FUEL_RATE=0
+      DAMAGE_MULTIPLIER=0
+      TYRE_WEAR_RATE=0
+      ALLOWED_TYRES_OUT=-1
+      ABS_ALLOWED=1
+      TC_ALLOWED=1
+      STABILITY_ALLOWED=0
+      AUTOCLUTCH_ALLOWED=0
+      TYRE_BLANKETS_ALLOWED=0
+      FORCE_VIRTUAL_MIRROR=0
+      REGISTER_TO_LOBBY=0
+      TIME_OF_DAY_MULT=1
+      WELCOME_MESSAGE=
+
+      [PRACTICE]
+      INFINITE=1
+
+      [DYNAMIC_TRACK]
+      SESSION_START=95
+
+      [WEATHER_0]
+      GRAPHICS=3_clear_type=15
+      BASE_TEMPERATURE_AMBIENT=18
+      BASE_TEMPERATURE_ROAD=6
+      VARIATION_AMBIENT=2
+      VARIATION_ROAD=1
+      WIND_BASE_SPEED_MIN=0
+      WIND_BASE_SPEED_MAX=0
+      WIND_BASE_DIRECTION=22
+      WIND_VARIATION_DIRECTION=0
+  - path: cfg/entry_list.ini
+    content: |
+      [CAR_0]
+      MODEL=abarth500
+      SKIN=0_white_scorpion
+
+      [CAR_1]
+      MODEL=abarth500
+      SKIN=0_white_scorpion
+
+configFiles:
+  - path: cfg/server_cfg.ini
+    format: ini
+    managed:
+      SERVER.TCP_PORT: "{{ .Ports.game }}"
+      SERVER.UDP_PORT: "{{ .Ports.game_udp }}"
+      SERVER.HTTP_PORT: "{{ .Ports.http }}"
+      SERVER.ADMIN_PASSWORD: "{{ .Secrets.admin }}"
+  - path: cfg/extra_cfg.yml
+    format: yaml
+    managed:
+      RconPort: "{{ .Ports.rcon }}"
+  - path: cfg/entry_list.ini
+    format: ini
+
+settings:
+  - key: version
+    label: AssettoServer version
+    group: Server
+    type: string
+    default: latest
+    reinstall: true
+    pattern: '^(latest|[0-9]+\.[0-9]+\.[0-9]+(-pre[0-9]+)?)$'
+    help: '"latest" for the newest stable release, or a version such as 0.0.54.'
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 1024
+    min: 128
+    max: 65536
+
+  - key: server_name
+    label: Server name
+    group: Race
+    type: string
+    default: A Hearthkeep server
+    target: {file: cfg/server_cfg.ini, key: SERVER.NAME}
+  - key: password
+    label: Join password
+    group: Race
+    type: string
+    default: ""
+    help: Empty lets anyone join.
+    target: {file: cfg/server_cfg.ini, key: SERVER.PASSWORD}
+  - key: track
+    label: Track folder
+    group: Race
+    type: string
+    default: imola
+    pattern: '^[A-Za-z0-9_\-.]{1,64}$'
+    help: The track's folder name under content/tracks, for example imola or ks_nordschleife.
+    target: {file: cfg/server_cfg.ini, key: SERVER.TRACK}
+  - key: track_layout
+    label: Track layout
+    group: Race
+    type: string
+    default: ""
+    pattern: '^[A-Za-z0-9_\-.]{0,64}$'
+    help: For tracks with several layouts, the layout folder (for example nordschleife). Empty for tracks with one layout.
+    target: {file: cfg/server_cfg.ini, key: SERVER.CONFIG_TRACK}
+  - key: register_to_lobby
+    label: Show in the public server list
+    group: Race
+    type: bool
+    default: false
+    target: {file: cfg/server_cfg.ini, key: SERVER.REGISTER_TO_LOBBY}
+  - key: damage
+    label: Damage (%)
+    group: Race
+    type: int
+    default: 0
+    min: 0
+    max: 100
+    target: {file: cfg/server_cfg.ini, key: SERVER.DAMAGE_MULTIPLIER}
+  - key: fuel_rate
+    label: Fuel use (%)
+    group: Race
+    type: int
+    default: 0
+    min: 0
+    max: 500
+    target: {file: cfg/server_cfg.ini, key: SERVER.FUEL_RATE}
+  - key: tyre_wear
+    label: Tyre wear (%)
+    group: Race
+    type: int
+    default: 0
+    min: 0
+    max: 500
+    target: {file: cfg/server_cfg.ini, key: SERVER.TYRE_WEAR_RATE}
+  - key: abs
+    label: ABS
+    group: Race
+    type: enum
+    default: "1"
+    options:
+      - {value: "0", label: "Off"}
+      - {value: "1", label: As the car has it}
+      - {value: "2", label: On for every car}
+    target: {file: cfg/server_cfg.ini, key: SERVER.ABS_ALLOWED}
+  - key: tc
+    label: Traction control
+    group: Race
+    type: enum
+    default: "1"
+    options:
+      - {value: "0", label: "Off"}
+      - {value: "1", label: As the car has it}
+      - {value: "2", label: On for every car}
+    target: {file: cfg/server_cfg.ini, key: SERVER.TC_ALLOWED}
+  - key: time_of_day_mult
+    label: Time speed
+    group: Race
+    type: int
+    default: 1
+    min: 0
+    max: 60
+    advanced: true
+    help: 1 is real time; 0 stops the clock.
+    target: {file: cfg/server_cfg.ini, key: SERVER.TIME_OF_DAY_MULT}
+
+content:
+  dir: content
+
+entryList:
+  path: cfg/entry_list.ini
+  serverConfig: cfg/server_cfg.ini
+  maxClientsKey: SERVER.MAX_CLIENTS
+
+start:
+  command: "-c cfg/server_cfg.ini -e cfg/entry_list.ini"
+
+lifecycle:
+  ready: 'Starting update loop with an update rate of'
+  stop:
+    timeoutSeconds: 30
+
+rcon:
+  port: rcon
+  secret: admin
+
+backup:
+  exclude:
+    - logs/
+    - cache/
+
+players:
+  http:
+    port: http
+    path: /INFO
+    online: clients
+    max: maxclients
