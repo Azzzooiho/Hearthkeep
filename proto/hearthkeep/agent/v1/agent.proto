@@ -55,6 +55,9 @@ service AgentService {
   // RconCommand runs a command over the Source RCON protocol on the
   // instance's private network. RCON ports are never published.
   rpc RconCommand(RconCommandRequest) returns (RconCommandResponse) {}
+  // HTTPGet fetches a path from a port of the running instance, e.g. a
+  // game's status endpoint for the player count.
+  rpc HTTPGet(HTTPGetRequest) returns (HTTPGetResponse) {}
 
   // Install helpers.
 
@@ -197,6 +200,11 @@ message InstanceSpec {
   int64 nano_cpus = 8;
   // Maximum number of processes and threads. Zero uses the agent default.
   int64 pids_limit = 9;
+  // Share the host's network instead of a private one. For games that
+  // must see the host's addresses (Minecraft Bedrock advertises them to
+  // players and finds LAN players by broadcast). Ports are not published:
+  // the game binds them on the host directly.
+  bool host_network = 10;
 }
 
 message PrepareInstanceRequest {
@@ -374,6 +382,20 @@ message RconCommandResponse {
   string output = 1;
 }
 
+message HTTPGetRequest {
+  string instance_id = 1;
+  uint32 port = 2;
+  // Absolute path with an optional query, e.g. "/INFO".
+  string path = 3;
+  uint32 timeout_seconds = 4;
+}
+
+message HTTPGetResponse {
+  int32 status = 1;
+  // At most 1 MiB of the body.
+  bytes body = 2;
+}
+
 // ---- Install helpers ----
 
 message PullImageRequest {
@@ -508,6 +530,9 @@ message ExtractArchiveRequest {
   string path = 2;
   // Directory to extract into.
   string destination = 3;
+  // Paths (relative to destination) that are not overwritten if they
+  // already exist, e.g. config files when a server update is unpacked.
+  repeated string keep = 4;
 }
 
 message ExtractArchiveResponse {
@@ -533,6 +558,11 @@ message CreateBackupRequest {
   // Paths to leave out, relative to the data folder. "dir/" leaves out a
   // folder; other patterns use path.Match syntax.
   repeated string exclude = 3;
+  // Files to archive cut to the given length, for games that list the files
+  // of a consistent copy while they keep running. Inside exact_dirs only
+  // these files are archived.
+  map<string, uint64> exact = 4;
+  repeated string exact_dirs = 5;
 }
 
 message CreateBackupResponse {

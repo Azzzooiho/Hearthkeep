@@ -61,7 +61,14 @@ type Runtime struct {
 	Workdir string            `yaml:"workdir"`
 	Env     map[string]string `yaml:"env"`
 	Memory  MemoryRule        `yaml:"memory"`
+	// Network is "" for a private network per server (the default) or
+	// "host" to share the host's network: for games that advertise the
+	// host's addresses to players or find LAN players by broadcast.
+	Network string `yaml:"network" json:"network,omitempty"`
 }
+
+// NetworkHost is Runtime.Network for games on the host's network.
+const NetworkHost = "host"
 
 // MemoryRule derives the container memory limit from a setting (in MiB):
 // limit = value + value*OverheadPercent/100 + OverheadMiB.

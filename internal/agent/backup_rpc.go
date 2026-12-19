@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io"
 	"os"
+	"path"
 	"path/filepath"
 
 	"connectrpc.com/connect"
@@ -40,7 +41,17 @@ func (a *Agent) CreateBackup(_ context.Context, req *connect.Request[agentv1.Cre
 		return nil, err
 	}
 	defer func() { _ = d.Close() }()
-	res, err := backup.Create(file, d.FS(), req.Msg.GetExclude())
+	opt := backup.Options{Exclude: req.Msg.GetExclude(), ExactDirs: req.Msg.GetExactDirs()}
+	if ex := req.Msg.GetExact(); len(ex) > 0 {
+		opt.Exact = make(map[string]int64, len(ex))
+		for p, n := range ex {
+			if n > 1<<50 {
+				return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("file length out of range"))
+			}
+			opt.Exact[path.Clean(p)] = int64(n)
+		}
+	}
+	res, err := backup.Create(file, d.FS(), opt)
 	if err != nil {
 		return nil, rpcErr(err)
 	}

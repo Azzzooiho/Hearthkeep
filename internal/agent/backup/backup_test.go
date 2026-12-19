@@ -35,7 +35,7 @@ func TestCreateAndRestore(t *testing.T) {
 	}
 
 	archive := filepath.Join(base, "backups", "inst", "b1"+Ext)
-	res, err := Create(archive, os.DirFS(data), []string{"logs/", "*/session.lock"})
+	res, err := Create(archive, os.DirFS(data), Options{Exclude: []string{"logs/", "*/session.lock"}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,5 +104,37 @@ func TestExcluded(t *testing.T) {
 		if got := excluded(p, pats); got != want {
 			t.Errorf("%s: %v, want %v", p, got, want)
 		}
+	}
+}
+
+// Bedrock's "save query" lists the files of a consistent copy with their
+// lengths: inside the world only those go in, cut to the length.
+func TestExactFiles(t *testing.T) {
+	base := t.TempDir()
+	data := filepath.Join(base, "inst")
+	write(t, data, "server.properties", "x", 0o644)
+	write(t, data, "worlds/W/db/000005.ldb", "0123456789", 0o644)
+	write(t, data, "worlds/W/db/000007.log", "written after the query", 0o644)
+	write(t, data, "worlds/W/level.dat", "level", 0o644)
+	archive := filepath.Join(base, "b"+Ext)
+	res, err := Create(archive, os.DirFS(data), Options{
+		ExactDirs: []string{"worlds/W"},
+		Exact:     map[string]int64{"worlds/W/db/000005.ldb": 4, "worlds/W/level.dat": 5},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Files != 3 || res.Bytes != 1+4+5 {
+		t.Fatalf("result: %+v", res)
+	}
+	out := filepath.Join(base, "restored")
+	if _, err := Restore(archive, out); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(out, "worlds/W/db/000005.ldb")); string(b) != "0123" {
+		t.Fatalf("cut file: %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(out, "worlds/W/db/000007.log")); !os.IsNotExist(err) {
+		t.Fatal("unlisted file archived")
 	}
 }

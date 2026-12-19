@@ -79,6 +79,8 @@ const (
 	// AgentServiceRconCommandProcedure is the fully-qualified name of the AgentService's RconCommand
 	// RPC.
 	AgentServiceRconCommandProcedure = "/hearthkeep.agent.v1.AgentService/RconCommand"
+	// AgentServiceHTTPGetProcedure is the fully-qualified name of the AgentService's HTTPGet RPC.
+	AgentServiceHTTPGetProcedure = "/hearthkeep.agent.v1.AgentService/HTTPGet"
 	// AgentServicePullImageProcedure is the fully-qualified name of the AgentService's PullImage RPC.
 	AgentServicePullImageProcedure = "/hearthkeep.agent.v1.AgentService/PullImage"
 	// AgentServiceDownloadFileProcedure is the fully-qualified name of the AgentService's DownloadFile
@@ -160,6 +162,9 @@ type AgentServiceClient interface {
 	// RconCommand runs a command over the Source RCON protocol on the
 	// instance's private network. RCON ports are never published.
 	RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error)
+	// HTTPGet fetches a path from a port of the running instance, e.g. a
+	// game's status endpoint for the player count.
+	HTTPGet(context.Context, *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error)
 	// PullImage pulls a container image, streaming progress.
 	PullImage(context.Context, *connect.Request[v1.PullImageRequest]) (*connect.ServerStreamForClient[v1.PullImageResponse], error)
 	// DownloadFile downloads a URL into the instance directory and checks its
@@ -302,6 +307,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("RconCommand")),
 			connect.WithClientOptions(opts...),
 		),
+		hTTPGet: connect.NewClient[v1.HTTPGetRequest, v1.HTTPGetResponse](
+			httpClient,
+			baseURL+AgentServiceHTTPGetProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("HTTPGet")),
+			connect.WithClientOptions(opts...),
+		),
 		pullImage: connect.NewClient[v1.PullImageRequest, v1.PullImageResponse](
 			httpClient,
 			baseURL+AgentServicePullImageProcedure,
@@ -419,6 +430,7 @@ type agentServiceClient struct {
 	appendConsole    *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
 	getStats         *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
 	rconCommand      *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
+	hTTPGet          *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
 	pullImage        *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
 	downloadFile     *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
 	runTask          *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
@@ -515,6 +527,11 @@ func (c *agentServiceClient) GetStats(ctx context.Context, req *connect.Request[
 // RconCommand calls hearthkeep.agent.v1.AgentService.RconCommand.
 func (c *agentServiceClient) RconCommand(ctx context.Context, req *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error) {
 	return c.rconCommand.CallUnary(ctx, req)
+}
+
+// HTTPGet calls hearthkeep.agent.v1.AgentService.HTTPGet.
+func (c *agentServiceClient) HTTPGet(ctx context.Context, req *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error) {
+	return c.hTTPGet.CallUnary(ctx, req)
 }
 
 // PullImage calls hearthkeep.agent.v1.AgentService.PullImage.
@@ -637,6 +654,9 @@ type AgentServiceHandler interface {
 	// RconCommand runs a command over the Source RCON protocol on the
 	// instance's private network. RCON ports are never published.
 	RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error)
+	// HTTPGet fetches a path from a port of the running instance, e.g. a
+	// game's status endpoint for the player count.
+	HTTPGet(context.Context, *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error)
 	// PullImage pulls a container image, streaming progress.
 	PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error
 	// DownloadFile downloads a URL into the instance directory and checks its
@@ -775,6 +795,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("RconCommand")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceHTTPGetHandler := connect.NewUnaryHandler(
+		AgentServiceHTTPGetProcedure,
+		svc.HTTPGet,
+		connect.WithSchema(agentServiceMethods.ByName("HTTPGet")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServicePullImageHandler := connect.NewServerStreamHandler(
 		AgentServicePullImageProcedure,
 		svc.PullImage,
@@ -905,6 +931,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceGetStatsHandler.ServeHTTP(w, r)
 		case AgentServiceRconCommandProcedure:
 			agentServiceRconCommandHandler.ServeHTTP(w, r)
+		case AgentServiceHTTPGetProcedure:
+			agentServiceHTTPGetHandler.ServeHTTP(w, r)
 		case AgentServicePullImageProcedure:
 			agentServicePullImageHandler.ServeHTTP(w, r)
 		case AgentServiceDownloadFileProcedure:
@@ -1008,6 +1036,10 @@ func (UnimplementedAgentServiceHandler) GetStats(context.Context, *connect.Reque
 
 func (UnimplementedAgentServiceHandler) RconCommand(context.Context, *connect.Request[v1.RconCommandRequest]) (*connect.Response[v1.RconCommandResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RconCommand is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) HTTPGet(context.Context, *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.HTTPGet is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error {

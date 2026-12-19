@@ -51,9 +51,33 @@ func excluded(p string, patterns []string) bool {
 	return false
 }
 
+// Options say what goes into an archive.
+type Options struct {
+	// Exclude lists paths to leave out (see excluded).
+	Exclude []string
+	// Exact lists files with the length to archive, for games that say
+	// which files make a consistent copy while they keep running
+	// (Minecraft Bedrock's "save query"). Inside ExactDirs only these files
+	// are archived, each cut to its length.
+	Exact     map[string]int64
+	ExactDirs []string
+}
+
+// inExactDir reports whether p is inside one of the exact folders.
+func (o Options) inExactDir(p string) bool {
+	for _, d := range o.ExactDirs {
+		d = strings.TrimSuffix(d, "/")
+		if p == d || strings.HasPrefix(p, d+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // Write archives fsys into w. Symbolic links and special files are
 // skipped, as everywhere else in the panel.
-func Write(w io.Writer, fsys fs.FS, exclude []string) (Result, error) {
+func Write(w io.Writer, fsys fs.FS, opt Options) (Result, error) {
+	exclude := opt.Exclude
 	var res Result
 	zw, err := zstd.NewWriter(w, zstd.WithEncoderLevel(zstd.SpeedDefault))
 	if err != nil {
@@ -86,6 +110,13 @@ func Write(w io.Writer, fsys fs.FS, exclude []string) (Result, error) {
 		h, err := tar.FileInfoHeader(fi, "")
 		if err != nil {
 			return err
+		}
+		if !e.IsDir() && opt.inExactDir(p) {
+			n, ok := opt.Exact[p]
+			if !ok {
+				return nil
+			}
+			h.Size = n
 		}
 		h.Name = p
 		h.Uid, h.Gid, h.Uname, h.Gname = 0, 0, "", ""
@@ -140,7 +171,7 @@ func (zeros) Read(p []byte) (int, error) {
 
 // Create writes the archive of fsys to file, via a temporary name, and
 // returns its size and SHA-256.
-func Create(file string, fsys fs.FS, exclude []string) (Result, error) {
+func Create(file string, fsys fs.FS, opt Options) (Result, error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		return Result{}, err
 	}
@@ -156,7 +187,7 @@ func Create(file string, fsys fs.FS, exclude []string) (Result, error) {
 	}
 	h := sha256.New()
 	cw := &countWriter{w: io.MultiWriter(out, h)}
-	res, err := Write(cw, fsys, exclude)
+	res, err := Write(cw, fsys, opt)
 	if err != nil {
 		return fail(err)
 	}

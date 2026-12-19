@@ -89,6 +89,9 @@ func (m *Manager) SendCommand(ctx context.Context, id, line string) error {
 	if !isRunning {
 		return fmt.Errorf("%w: the server is not running", ErrState)
 	}
+	if t.Console.Input == "none" {
+		return fmt.Errorf("%w: this game has no console to send commands to", ErrState)
+	}
 	m.noteCommand(id, t.Lifecycle.Stop.Command, line)
 	if t.Console.Input == "rcon" {
 		m.consoleLines(ctx, id, agentv1.ConsoleStream_CONSOLE_STREAM_STDIN, line)

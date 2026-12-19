@@ -19,6 +19,24 @@ import (
 type Limits struct {
 	MaxFiles int64
 	MaxBytes int64
+	// Keep lists paths, relative to the destination, that are not
+	// overwritten when they already exist.
+	Keep []string
+	keep map[string]bool
+}
+
+// withKeep resolves Keep against the destination.
+func (l Limits) withKeep(dest string) Limits {
+	if len(l.Keep) == 0 {
+		return l
+	}
+	l.keep = map[string]bool{}
+	for _, k := range l.Keep {
+		if c, err := Clean(k); err == nil && c != "." {
+			l.keep[path.Join(dest, c)] = true
+		}
+	}
+	return l
 }
 
 // DefaultLimits allow large modpacks and worlds but stop runaway archives.
@@ -48,6 +66,7 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 	if err := d.root.MkdirAll(dst, 0o755); err != nil {
 		return Stats{}, err
 	}
+	lim = lim.withKeep(dst)
 	f, err := d.root.Open(a)
 	if err != nil {
 		return Stats{}, err
@@ -99,6 +118,11 @@ func (c *counter) file() error {
 }
 
 func (d *Dir) writeEntry(p string, r io.Reader, mode fs.FileMode, c *counter) error {
+	if c.lim.keep[p] {
+		if _, err := d.root.Lstat(p); err == nil {
+			return nil
+		}
+	}
 	if err := c.file(); err != nil {
 		return err
 	}

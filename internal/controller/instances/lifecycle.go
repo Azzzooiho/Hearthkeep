@@ -360,6 +360,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		Ports:       ports,
 		MemoryBytes: t.MemoryLimitBytes(vals),
 		PidsLimit:   defaultPidsLimit,
+		HostNetwork: t.Runtime.Network == templates.NetworkHost,
 	}}))
 	if err != nil {
 		return err

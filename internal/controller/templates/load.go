@@ -66,14 +66,17 @@ func (t *Template) Validate() error {
 	if t.Runtime.Image == "" {
 		bad("runtime.image is required")
 	}
+	if t.Runtime.Network != "" && t.Runtime.Network != NetworkHost {
+		bad("runtime.network must be empty or %q", NetworkHost)
+	}
 	switch t.Console.Input {
-	case "stdin":
+	case "stdin", "none":
 	case "rcon":
 		if t.RCON == nil {
 			bad("console.input rcon needs an rcon section")
 		}
 	default:
-		bad("console.input must be stdin or rcon")
+		bad("console.input must be stdin, rcon or none")
 	}
 
 	ports := map[string]bool{}

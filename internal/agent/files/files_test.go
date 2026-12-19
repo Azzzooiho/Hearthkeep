@@ -229,3 +229,32 @@ func must(t *testing.T, err error) {
 		t.Fatal(err)
 	}
 }
+
+// A server update unpacks over the old files but keeps the config files.
+func TestExtractKeepsListedFiles(t *testing.T) {
+	d, data := newDir(t)
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for name, body := range map[string]string{"server.properties": "motd=new", "bin/server": "v2", "allowlist.json": "[]"} {
+		w, _ := zw.Create(name)
+		_, _ = w.Write([]byte(body))
+	}
+	must(t, zw.Close())
+	must(t, os.WriteFile(filepath.Join(data, "u.zip"), buf.Bytes(), 0o644))
+	must(t, d.WriteFile("srv/server.properties", []byte("motd=mine")))
+	must(t, d.WriteFile("srv/bin/server", []byte("v1")))
+	lim := DefaultLimits
+	lim.Keep = []string{"server.properties", "allowlist.json"}
+	st, err := d.Extract("u.zip", "srv", lim)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Files != 2 {
+		t.Errorf("wrote %d files", st.Files)
+	}
+	for p, want := range map[string]string{"srv/server.properties": "motd=mine", "srv/bin/server": "v2", "srv/allowlist.json": "[]"} {
+		if got, _ := d.ReadFile(p, 0); string(got) != want {
+			t.Errorf("%s = %q, want %q", p, got, want)
+		}
+	}
+}
