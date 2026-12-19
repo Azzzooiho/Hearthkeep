@@ -66,8 +66,25 @@ jobs:
       - uses: golangci/golangci-lint-action@v9
         with:
           version: v2.16.0
-      - name: Unit and integration tests
+      - name: Unit tests
         run: go test -race -count=1 ./...
+
+  docker:
+    name: Docker and Minecraft end to end
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      # The runner user is not root and is in the docker group, as the
+      # panel's service user is on a real install.
+      - name: Agent against Docker
+        run: make test-integration
+      - name: Install and run real Minecraft servers
+        run: make test-e2e FLAVORS="vanilla paper fabric neoforge"
 
   package:
     name: Debian package

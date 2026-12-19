@@ -9,7 +9,7 @@ LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PK
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web build dev test test-go test-web lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e lint lint-go lint-web deb clean
 
 all: web build
 
@@ -51,6 +51,19 @@ test-go:
 
 test-web:
 	npm --prefix web test
+
+## test-integration: agent tests against a real Docker daemon (run as a
+## non-root user in the docker group)
+test-integration:
+	go test -tags integration -count=1 -run Docker -v ./internal/agent/
+
+## test-e2e: install and run real Minecraft servers (needs Docker and internet).
+## FLAVORS picks server types, e.g. make test-e2e FLAVORS="vanilla paper"
+FLAVORS ?= vanilla
+test-e2e:
+	HEARTHKEEP_E2E_MINECRAFT=1 HEARTHKEEP_E2E_FLAVORS="$(FLAVORS)" \
+		go test -tags integration -count=1 -timeout 60m -run Minecraft -v ./internal/app/
+	HEARTHKEEP_LIVE=1 go test -tags integration -count=1 -run Live -v ./internal/controller/installers/minecraft/
 
 lint: lint-go lint-web
 
