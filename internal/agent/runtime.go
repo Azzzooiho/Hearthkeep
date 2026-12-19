@@ -436,7 +436,7 @@ func (rt *Runtime) hardenedHost(id, dataDir string, memory, nanoCPUs, pids int64
 		ReadonlyRootfs: true,
 		// Java and other runtimes unpack native libraries into /tmp and
 		// load them, so /tmp cannot be noexec.
-		Tmpfs:         map[string]string{"/tmp": "rw,nosuid,nodev,size=512m"},
+		Tmpfs:         map[string]string{"/tmp": "rw,exec,nosuid,nodev,size=512m"},
 		Init:          &init,
 		NetworkMode:   container.NetworkMode(networkName(id)),
 		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyDisabled},
