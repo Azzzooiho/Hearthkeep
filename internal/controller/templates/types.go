@@ -34,10 +34,10 @@ type Template struct {
 	Files []SeedFile `yaml:"files" json:"-"`
 	// Upload, for games whose server files the user uploads (no public
 	// download), says what to upload.
-	Upload    *Upload    `yaml:"upload" json:"upload,omitempty"`
+	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
 	// Access describes the game's allow list and permission files, edited
 	// on the Players tab.
-	Access *Access `yaml:"access" json:"access,omitempty"`
+	Access    *Access    `yaml:"access" json:"access,omitempty"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
 	Start     Start      `yaml:"start" json:"-"`
 	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
