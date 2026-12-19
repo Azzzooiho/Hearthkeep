@@ -15,11 +15,15 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
+	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
 	"github.com/azzzooiho/free-amp/internal/agent/console"
@@ -38,6 +42,91 @@ type TaskSpec struct {
 	Workdir    string
 	Memory     int64
 	Timeout    time.Duration
+	// SteamProfile mounts the agent's folder for one Steam login at /steam
+	// and points HOME there, so SteamCMD keeps its updates and cached login.
+	SteamProfile string
+	// Stdin keeps standard input open for SendTaskInput.
+	Stdin bool
+	// Redact lists text to hide from the output.
+	Redact []string
+}
+
+// steamProfileRe limits Steam profile names to safe folder names.
+var steamProfileRe = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
+
+// steamMount is where a Steam profile is mounted in a task.
+const steamMount = "/steam"
+
+// taskIO is the input side of a running task.
+type taskIO struct {
+	mu     sync.Mutex
+	conn   io.Writer
+	redact []string
+}
+
+func (t *taskIO) hide(s string) string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, r := range t.redact {
+		if r != "" {
+			s = strings.ReplaceAll(s, r, "********")
+		}
+	}
+	return s
+}
+
+func (t *taskIO) addRedact(r []string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, x := range r {
+		if x != "" {
+			t.redact = append(t.redact, x)
+		}
+	}
+}
+
+// ErrNoTask is returned when an instance has no task waiting for input.
+var ErrNoTask = errors.New("no task is waiting for input")
+
+// SendTaskInput writes a line to the instance's running task.
+func (rt *Runtime) SendTaskInput(id, data string, redact []string) error {
+	if strings.ContainsAny(data, "\r\n") {
+		return errors.New("input must be a single line")
+	}
+	rt.mu.Lock()
+	t := rt.tasks[id]
+	rt.mu.Unlock()
+	if t == nil {
+		return ErrNoTask
+	}
+	t.addRedact(redact)
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	_, err := io.WriteString(t.conn, data+"\n")
+	return err
+}
+
+// steamProfileDir returns (and creates) a Steam profile's folder.
+func (rt *Runtime) steamProfileDir(profile string) (string, error) {
+	if rt.steamDir == "" {
+		return "", errors.New("Steam profiles are not available on this node")
+	}
+	if !steamProfileRe.MatchString(profile) {
+		return "", fmt.Errorf("invalid Steam profile name %q", profile)
+	}
+	dir := filepath.Join(rt.steamDir, profile)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", err
+	}
+	return dir, nil
+}
+
+// RemoveSteamProfile deletes a Steam profile's folder.
+func (rt *Runtime) RemoveSteamProfile(profile string) error {
+	if rt.steamDir == "" || !steamProfileRe.MatchString(profile) {
+		return fmt.Errorf("invalid Steam profile name %q", profile)
+	}
+	return os.RemoveAll(filepath.Join(rt.steamDir, profile))
 }
 
 // RunTask runs a task container to completion, sending output lines to
@@ -67,14 +156,25 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 	}
 	name := fmt.Sprintf("%s-task-%s", containerName(t.InstanceID), rand.Text()[:8])
 	hc := rt.hardenedHost(t.InstanceID, dataDir, t.Memory, 0, 0)
+	home := dataMount
+	if t.SteamProfile != "" {
+		sdir, err := rt.steamProfileDir(t.SteamProfile)
+		if err != nil {
+			return 0, err
+		}
+		hc.Mounts = append(hc.Mounts, mount.Mount{Type: mount.TypeBind, Source: sdir, Target: steamMount})
+		home = steamMount
+	}
 	cfg := &container.Config{
 		Image:        t.Image,
 		Cmd:          t.Command,
-		Env:          append([]string{"HOME=" + dataMount}, t.Env...),
+		Env:          append([]string{"HOME=" + home}, t.Env...),
 		WorkingDir:   workdir,
 		User:         rt.runAs,
 		AttachStdout: true,
 		AttachStderr: true,
+		AttachStdin:  t.Stdin,
+		OpenStdin:    t.Stdin,
 		Labels:       labels(t.InstanceID, map[string]string{LabelTask: "true", dockerx.LabelNode: rt.nodeID}),
 	}
 	created, err := rt.api.ContainerCreate(ctx, client.ContainerCreateOptions{Name: strings.ToLower(name), Config: cfg, HostConfig: hc})
@@ -86,11 +186,27 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 		defer rcancel()
 		_, _ = rt.api.ContainerRemove(rctx, created.ID, client.ContainerRemoveOptions{Force: true})
 	}()
-	att, err := rt.api.ContainerAttach(ctx, created.ID, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true})
+	att, err := rt.api.ContainerAttach(ctx, created.ID, client.ContainerAttachOptions{Stream: true, Stdout: true, Stderr: true, Stdin: t.Stdin})
 	if err != nil {
 		return 0, fmt.Errorf("attach task: %w", err)
 	}
 	defer att.Close()
+	tio := &taskIO{conn: att.Conn}
+	tio.addRedact(t.Redact)
+	if t.Stdin {
+		rt.mu.Lock()
+		if rt.tasks[t.InstanceID] != nil {
+			rt.mu.Unlock()
+			return 0, errors.New("another task with input is running for this server")
+		}
+		rt.tasks[t.InstanceID] = tio
+		rt.mu.Unlock()
+		defer func() {
+			rt.mu.Lock()
+			delete(rt.tasks, t.InstanceID)
+			rt.mu.Unlock()
+		}()
+	}
 	buf := console.NewBuffer(200)
 	_, live, unsub := buf.Subscribe(0)
 	defer unsub()
@@ -98,6 +214,12 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 	go func() {
 		defer close(copied)
 		o, e := console.NewWriter(buf, console.Stdout), console.NewWriter(buf, console.Stderr)
+		for _, w := range []*console.Writer{o, e} {
+			w.SetFilter(tio.hide)
+			if t.Stdin {
+				w.FlushWhenIdle(500 * time.Millisecond)
+			}
+		}
 		_, _ = stdcopy.StdCopy(o, e, att.Reader)
 		o.Flush()
 		e.Flush()

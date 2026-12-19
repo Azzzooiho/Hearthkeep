@@ -80,14 +80,19 @@ type instance struct {
 type Runtime struct {
 	api          *client.Client
 	instancesDir string
-	nodeID       string
-	runAs        string
-	isRoot       bool
-	log          *slog.Logger
+	// steamDir holds one folder per Steam login (see TaskSpec.SteamProfile);
+	// empty disables Steam profiles.
+	steamDir string
+	nodeID   string
+	runAs    string
+	isRoot   bool
+	log      *slog.Logger
 
 	mu       sync.Mutex
 	insts    map[string]*instance
 	watchers map[chan *agentv1.WatchInstancesResponse]struct{}
+	// tasks are running tasks that take input, by instance.
+	tasks map[string]*taskIO
 }
 
 // NewRuntime creates a runtime. Containers run as the panel's own user so
@@ -102,6 +107,7 @@ func NewRuntime(api *client.Client, instancesDir, nodeID string, log *slog.Logge
 		isRoot:       uid == 0,
 		log:          log,
 		insts:        map[string]*instance{},
+		tasks:        map[string]*taskIO{},
 		watchers:     map[chan *agentv1.WatchInstancesResponse]struct{}{},
 	}
 }

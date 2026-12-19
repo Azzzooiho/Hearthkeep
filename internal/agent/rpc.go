@@ -471,6 +471,10 @@ func (a *Agent) RunTask(ctx context.Context, req *connect.Request[agentv1.RunTas
 		Workdir:    m.GetWorkdir(),
 		Memory:     m.GetMemoryBytes(),
 		Timeout:    time.Duration(m.GetTimeoutSeconds()) * time.Second,
+
+		SteamProfile: m.GetSteamProfile(),
+		Stdin:        m.GetStdin(),
+		Redact:       m.GetRedact(),
 	}, func(ls []console.Line) {
 		if sendErr == nil {
 			sendErr = stream.Send(&agentv1.RunTaskResponse{Lines: toProtoLines(ls)})
@@ -483,6 +487,33 @@ func (a *Agent) RunTask(ctx context.Context, req *connect.Request[agentv1.RunTas
 		return sendErr
 	}
 	return stream.Send(&agentv1.RunTaskResponse{Done: true, ExitCode: int32(code)}) //nolint:gosec // exit codes are small
+}
+
+// SendTaskInput implements AgentService.SendTaskInput.
+func (a *Agent) SendTaskInput(_ context.Context, req *connect.Request[agentv1.SendTaskInputRequest]) (*connect.Response[agentv1.SendTaskInputResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	if err := rt.SendTaskInput(req.Msg.GetInstanceId(), req.Msg.GetData(), req.Msg.GetRedact()); err != nil {
+		if errors.Is(err, ErrNoTask) {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+		}
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&agentv1.SendTaskInputResponse{}), nil
+}
+
+// RemoveSteamProfile implements AgentService.RemoveSteamProfile.
+func (a *Agent) RemoveSteamProfile(_ context.Context, req *connect.Request[agentv1.RemoveSteamProfileRequest]) (*connect.Response[agentv1.RemoveSteamProfileResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	if err := rt.RemoveSteamProfile(req.Msg.GetProfile()); err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	return connect.NewResponse(&agentv1.RemoveSteamProfileResponse{}), nil
 }
 
 // ---- files ----

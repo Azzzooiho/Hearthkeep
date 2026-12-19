@@ -12,6 +12,8 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -19,6 +21,7 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
@@ -308,4 +311,78 @@ func tarOf(t *testing.T, dockerfile string) []byte {
 	_, _ = tw.Write([]byte(dockerfile))
 	_ = tw.Close()
 	return buf.Bytes()
+}
+
+func TestDockerTaskTakesInputAndHidesSecrets(t *testing.T) {
+	rt, _ := dockerRuntime(t)
+	rt.steamDir = t.TempDir()
+	ctx := context.Background()
+	id := "input" + strings.ToLower(time.Now().Format("150405"))
+	t.Cleanup(func() { _ = rt.Remove(context.Background(), id, true) })
+	// Like SteamCMD: a prompt without a newline, then it echoes what it read.
+	script := `printf 'Steam>'; read cmd; echo "you typed: $cmd"; printf 'Steam Guard code:'; read code; echo "code $code"; echo "home=$HOME"; echo cached > "$HOME/token"`
+	var (
+		mu  sync.Mutex
+		out []string
+	)
+	lines := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return strings.Join(out, "\n")
+	}
+	done := make(chan error, 1)
+	go func() {
+		code, err := rt.RunTask(ctx, TaskSpec{
+			InstanceID: id, Image: testImage, Stdin: true, SteamProfile: "acct-7",
+			Command: []string{"sh", "-c", script},
+			Redact:  []string{"s3cret"},
+		}, func(ls []console.Line) {
+			mu.Lock()
+			for _, l := range ls {
+				out = append(out, l.Text)
+			}
+			mu.Unlock()
+		})
+		if err == nil && code != 0 {
+			err = fmt.Errorf("exit %d", code)
+		}
+		done <- err
+	}()
+	waitFor := func(s string) {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		for !strings.Contains(lines(), s) {
+			if time.Now().After(deadline) {
+				t.Fatalf("never saw %q in:\n%s", s, lines())
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	waitFor("Steam>")
+	if err := rt.SendTaskInput(id, "login bob s3cret", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("Steam Guard code:")
+	if err := rt.SendTaskInput(id, "AB12C", []string{"AB12C"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("%v\n%s", err, lines())
+	}
+	all := lines()
+	if strings.Contains(all, "s3cret") || strings.Contains(all, "AB12C") {
+		t.Fatalf("a secret reached the output:\n%s", all)
+	}
+	if !strings.Contains(all, "you typed: login bob ********") || !strings.Contains(all, "home=/steam") {
+		t.Fatalf("unexpected output:\n%s", all)
+	}
+	if b, err := os.ReadFile(filepath.Join(rt.steamDir, "acct-7", "token")); err != nil || string(b) != "cached\n" {
+		t.Fatalf("steam profile not kept: %q %v", b, err)
+	}
+	if err := rt.SendTaskInput(id, "late", nil); !errors.Is(err, ErrNoTask) {
+		t.Fatalf("input after the task ended: %v", err)
+	}
+	if _, err := rt.steamProfileDir("../etc"); err == nil {
+		t.Fatal("accepted a path as a profile name")
+	}
 }
