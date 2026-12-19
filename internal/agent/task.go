@@ -162,7 +162,7 @@ func (rt *Runtime) Download(ctx context.Context, id, url, dest, sha1Hex, sha256H
 	if err != nil {
 		return err
 	}
-	req.Header.Set("User-Agent", "Hearthkeep/"+version.Version+" (+https://github.com/azzzooiho/free-amp)")
+	req.Header.Set("User-Agent", version.UserAgent())
 	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err

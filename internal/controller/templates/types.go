@@ -27,12 +27,18 @@ type Template struct {
 	Ports       []Port       `yaml:"ports" json:"ports"`
 	Secrets     []Secret     `yaml:"secrets" json:"-"`
 	ConfigFiles []ConfigFile `yaml:"configFiles" json:"configFiles"`
-	Settings    []Setting    `yaml:"settings" json:"settings"`
-	Start       Start        `yaml:"start" json:"-"`
-	Lifecycle   Lifecycle    `yaml:"lifecycle" json:"-"`
-	Backup      BackupSpec   `yaml:"backup" json:"-"`
-	RCON        *RCON        `yaml:"rcon" json:"-"`
-	Players     *Players     `yaml:"players" json:"-"`
+	// Files are written at install when they do not exist yet, e.g. a
+	// game's default config files.
+	Files []SeedFile `yaml:"files" json:"-"`
+	// Upload, for games whose server files the user uploads (no public
+	// download), says what to upload.
+	Upload    *Upload    `yaml:"upload" json:"upload,omitempty"`
+	Settings  []Setting  `yaml:"settings" json:"settings"`
+	Start     Start      `yaml:"start" json:"-"`
+	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
+	Backup    BackupSpec `yaml:"backup" json:"-"`
+	RCON      *RCON      `yaml:"rcon" json:"-"`
+	Players   *Players   `yaml:"players" json:"-"`
 
 	// Source is where the template was loaded from ("built-in" or a path).
 	Source string `yaml:"-" json:"source"`
@@ -156,6 +162,23 @@ type Start struct {
 	// Command is a template expression split into words like a shell would
 	// (no shell runs it).
 	Command string `yaml:"command"`
+	// Requires lists files that must exist before the server can start,
+	// such as an uploaded server binary.
+	Requires []string `yaml:"requires"`
+}
+
+// SeedFile is a file written at install if it is missing.
+type SeedFile struct {
+	Path    string `yaml:"path"`
+	Content string `yaml:"content"`
+}
+
+// Upload describes server files the user provides.
+type Upload struct {
+	// Instructions explain where to find the files, in plain words.
+	Instructions string `yaml:"instructions" json:"instructions"`
+	// Requires lists the files that must be there (also checked at start).
+	Requires []string `yaml:"requires" json:"requires"`
 }
 
 // Lifecycle describes readiness and shutdown.

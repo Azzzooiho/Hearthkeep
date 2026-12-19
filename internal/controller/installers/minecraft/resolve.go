@@ -110,7 +110,7 @@ func (r *Resolver) get(ctx context.Context, url string) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	req.Header.Set("User-Agent", "Hearthkeep/"+version.Version+" (+https://github.com/azzzooiho/free-amp)")
+	req.Header.Set("User-Agent", version.UserAgent())
 	resp, err := r.Client.Do(req)
 	if err != nil {
 		return nil, err

@@ -18,6 +18,8 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/controller/installers/assettoserver"
+	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
@@ -60,7 +62,10 @@ type Deps struct {
 	Templates *templates.Registry
 	Box       *secrets.Box
 	Minecraft *minecraft.Resolver
-	Log       *slog.Logger
+	Bedrock   *bedrock.Resolver
+	// AssettoServer resolves AssettoServer versions.
+	AssettoServer *assettoserver.Resolver
+	Log           *slog.Logger
 	// CrashPolicy overrides DefaultCrashPolicy (tests use short delays).
 	CrashPolicy *CrashPolicy
 }
@@ -271,6 +276,32 @@ func (m *Manager) Templates() *templates.Registry { return m.d.Templates }
 
 // Minecraft returns the Minecraft version resolver.
 func (m *Manager) Minecraft() *minecraft.Resolver { return m.d.Minecraft }
+
+// HasVersions says whether the template's versions can be listed.
+func HasVersions(t *templates.Template) bool {
+	switch t.Installer {
+	case "minecraft-java", "minecraft-bedrock", "assettoserver":
+		return true
+	}
+	return false
+}
+
+// ErrNoVersions means a template has no version list.
+var ErrNoVersions = errors.New("this template has no version list")
+
+// Versions lists the versions a template can install, newest first.
+// flavor is the server type for templates that have one.
+func (m *Manager) Versions(ctx context.Context, t *templates.Template, flavor string) ([]string, error) {
+	switch {
+	case t.Installer == "minecraft-java" && m.d.Minecraft != nil:
+		return m.d.Minecraft.Versions(ctx, flavor)
+	case t.Installer == "minecraft-bedrock" && m.d.Bedrock != nil:
+		return m.d.Bedrock.Versions(ctx)
+	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
+		return m.d.AssettoServer.Versions(ctx)
+	}
+	return nil, ErrNoVersions
+}
 
 // claim marks an instance busy with an operation, or fails if it already is.
 func (m *Manager) claim(id, op string) (*live, error) {

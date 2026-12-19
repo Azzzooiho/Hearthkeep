@@ -16,3 +16,8 @@ var (
 func String() string {
 	return "hearthkeep " + Version + " (commit " + Commit + ", built " + Date + ")"
 }
+
+// UserAgent is sent with every outgoing HTTP request. It holds no URL:
+// Mojang's download CDN refuses user agents with one (checked December
+// 2026, like those of common tools such as curl and Go's default).
+func UserAgent() string { return "Hearthkeep/" + Version }

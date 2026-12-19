@@ -23,7 +23,7 @@ import (
 var (
 	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	installer = map[string]bool{"minecraft-java": true}
+	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true}
 )
 
 // Parse decodes and validates one template. Unknown fields are errors, so
@@ -116,6 +116,32 @@ func (t *Template) Validate() error {
 				bad("config file %s: managed %s: %v", f.Path, k, err)
 			}
 		}
+	}
+	safePath := func(p string) bool {
+		return p != "" && !path.IsAbs(p) && !strings.Contains(p, "..") && path.Clean(p) == p
+	}
+	for _, f := range t.Files {
+		if !safePath(f.Path) {
+			bad("file path %q is invalid", f.Path)
+		}
+	}
+	for _, p := range t.Start.Requires {
+		if !safePath(p) {
+			bad("start.requires path %q is invalid", p)
+		}
+	}
+	if t.Upload != nil {
+		if t.Installer != "manual" {
+			bad("upload needs installer: manual")
+		}
+		for _, p := range t.Upload.Requires {
+			if !safePath(p) {
+				bad("upload.requires path %q is invalid", p)
+			}
+		}
+	}
+	if t.Installer == "manual" && t.Upload == nil {
+		bad("installer manual needs an upload section")
 	}
 
 	settings := map[string]*Setting{}

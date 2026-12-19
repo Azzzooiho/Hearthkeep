@@ -57,7 +57,7 @@ func templateView(t *templates.Template) TemplateView {
 		ID: t.ID, Name: t.Name, Summary: t.Summary, Description: t.Description, Category: t.Category, Icon: t.Icon,
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: t.Ports, Settings: t.Settings, ConfigFiles: []ConfigFileView{},
-		HasVersions: t.Installer == "minecraft-java",
+		HasVersions: instances.HasVersions(t),
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -438,10 +438,10 @@ func (s *Server) registerInstances(api huma.API) {
 			return nil, err
 		}
 		t, ok := s.d.Instances.Templates().Get(in.ID)
-		if !ok || t.Installer != "minecraft-java" {
+		if !ok || !instances.HasVersions(t) {
 			return nil, huma.Error404NotFound("this template has no version list")
 		}
-		vs, err := s.d.Instances.Minecraft().Versions(ctx, in.Flavor)
+		vs, err := s.d.Instances.Versions(ctx, t, in.Flavor)
 		if err != nil {
 			s.d.Log.Warn("version lookup failed", "template", in.ID, "flavor", in.Flavor, "err", err)
 			return nil, huma.Error502BadGateway("could not get the version list: " + err.Error())
