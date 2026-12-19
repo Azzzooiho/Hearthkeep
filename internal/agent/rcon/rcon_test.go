@@ -15,8 +15,8 @@ import (
 )
 
 // fakeServer behaves like Minecraft's RCON server: it answers type-0
-// packets with "Unknown request" and splits long output into 4096-byte
-// packets.
+// packets with "Unknown request", splits long output into 4096-byte
+// packets and drops the connection when packets arrive together.
 func fakeServer(t *testing.T, password string, source bool) string {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -50,13 +50,25 @@ func serve(conn net.Conn, password string, source bool) {
 	r := bufio.NewReader(conn)
 	authed := false
 	for {
-		var hdr [4]byte
-		if _, err := io.ReadFull(r, hdr[:]); err != nil {
-			return
-		}
-		pkt := make([]byte, binary.LittleEndian.Uint32(hdr[:]))
-		if _, err := io.ReadFull(r, pkt); err != nil {
-			return
+		var pkt []byte
+		if source {
+			var hdr [4]byte
+			if _, err := io.ReadFull(r, hdr[:]); err != nil {
+				return
+			}
+			pkt = make([]byte, binary.LittleEndian.Uint32(hdr[:]))
+			if _, err := io.ReadFull(r, pkt); err != nil {
+				return
+			}
+		} else {
+			// Like vanilla Minecraft: one read() must return exactly one
+			// packet, or the connection is dropped.
+			buf := make([]byte, 1460)
+			n, err := conn.Read(buf)
+			if err != nil || n < 14 || int(binary.LittleEndian.Uint32(buf)) != n-4 {
+				return
+			}
+			pkt = buf[4:n]
 		}
 		id := int32(binary.LittleEndian.Uint32(pkt[0:]))
 		typ := int32(binary.LittleEndian.Uint32(pkt[4:]))

@@ -113,13 +113,16 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 	}
 	defer func() { _ = c.conn.SetDeadline(time.Time{}) }()
 
+	// The end marker is sent only after the first reply arrives. Minecraft
+	// reads each packet with a single read() and drops the connection when
+	// one read returns two packets, so the two must never be sent together.
+	// It answers packets in order, so the marker's reply comes after every
+	// part of the command's reply.
 	cmdID, endID := c.id(), c.id()
 	if err := c.write(cmdID, typeExecCommand, command); err != nil {
 		return "", err
 	}
-	if err := c.write(endID, typeResponseValue, ""); err != nil {
-		return "", err
-	}
+	markerSent := false
 	var out strings.Builder
 	for {
 		pid, _, body, err := c.read()
@@ -132,6 +135,12 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 				return out.String(), errors.New("rcon: response too large")
 			}
 			out.WriteString(body)
+			if !markerSent {
+				if err := c.write(endID, typeResponseValue, ""); err != nil {
+					return out.String(), err
+				}
+				markerSent = true
+			}
 		case endID:
 			// Source servers echo the end marker and then send one more
 			// packet ("\x00\x01\x00\x00"); Minecraft does not. Nothing after
