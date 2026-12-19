@@ -156,3 +156,28 @@ func TestStopCancelsPendingRestart(t *testing.T) {
 	}
 	h.waitState(t, in.ID, StateStopped)
 }
+
+// A crash while the server is busy (e.g. a backup is being taken) restarts
+// it once the operation is done, instead of giving up.
+func TestRestartWaitsWhileBusy(t *testing.T) {
+	h := newHarness(t, fastPolicy)
+	ctx := context.Background()
+	in := h.create(t, map[string]int{"game": freePort(t)})
+	if err := h.m.Start(ctx, in.ID); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, in.ID, StateRunning)
+
+	l, err := h.m.claim(in.ID, "backing up")
+	if err != nil {
+		t.Fatal(err)
+	}
+	h.crash(in.ID, 1)
+	time.Sleep(300 * time.Millisecond) // several restart attempts
+	if n := h.starts(in.ID); n != 1 {
+		t.Fatalf("started while busy: %d starts", n)
+	}
+	h.m.release(l, "")
+	eventually(t, "restarted after the backup", func() bool { return h.starts(in.ID) == 2 })
+	h.waitState(t, in.ID, StateRunning)
+}

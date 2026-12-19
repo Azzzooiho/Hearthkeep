@@ -180,6 +180,12 @@ func (m *Manager) autoRestart(id string, gen uint64) {
 		return
 	}
 	if err := m.startOp(ctx, id, opStarting); err != nil {
+		if errors.Is(err, ErrBusy) {
+			// A backup or install is still running (the crash may have
+			// happened during one): try again once it is done.
+			m.scheduleRestart(id, m.policy.FirstDelay)
+			return
+		}
 		m.panel(ctx, id, "The automatic restart failed: "+err.Error())
 		m.d.Log.Warn("automatic restart failed", "instance", id, "err", err)
 		return
