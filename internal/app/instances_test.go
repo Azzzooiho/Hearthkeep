@@ -68,8 +68,12 @@ func TestInstancesAPI(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("templates: %d %v", code, body)
 	}
-	tpls := body["templates"].([]any)
-	mc := tpls[0].(map[string]any)
+	var mc map[string]any
+	for _, x := range body["templates"].([]any) {
+		if x.(map[string]any)["id"] == "minecraft-java" {
+			mc = x.(map[string]any)
+		}
+	}
 	if mc["id"] != "minecraft-java" || mc["eula"] == nil || mc["hasVersions"] != true {
 		t.Fatalf("template view: %v", mc)
 	}

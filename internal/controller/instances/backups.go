@@ -7,6 +7,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path"
+	"strconv"
 	"strings"
 	"time"
 
@@ -156,6 +158,17 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 				}
 			}()
 		}
+		if save.Query != nil {
+			files, err := m.queryHeldFiles(ctx, in, save.Query)
+			if err != nil {
+				return nil, fmt.Errorf("ask the game which files to copy: %w", err)
+			}
+			exact := make(map[string]uint64, len(files))
+			for p, n := range files {
+				exact[path.Join(save.Query.Dir, p)] = uint64(n) //nolint:gosec // parsed as non-negative
+			}
+			return m.createBackup(ctx, in, t, backupID, exact, []string{save.Query.Dir})
+		}
 		if save.Flush != "" {
 			wait := defaultFlushWait
 			if save.FlushSeconds > 0 {
@@ -166,13 +179,108 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 			}
 		}
 	}
+	return m.createBackup(ctx, in, t, backupID, nil, nil)
+}
+
+func (m *Manager) createBackup(ctx context.Context, in store.Instance, t *templates.Template, backupID string, exact map[string]uint64, exactDirs []string) (*agentv1.CreateBackupResponse, error) {
 	res, err := m.d.Agent.CreateBackup(ctx, connect.NewRequest(&agentv1.CreateBackupRequest{
-		InstanceId: in.ID, BackupId: backupID, Exclude: t.Backup.Exclude,
+		InstanceId: in.ID, BackupId: backupID, Exclude: t.Backup.Exclude, Exact: exact, ExactDirs: exactDirs,
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAgent, err)
 	}
 	return res.Msg, nil
+}
+
+// queryHeldFiles sends the save query command until the game says its files
+// are ready, and returns the files it lists with the length to copy.
+func (m *Manager) queryHeldFiles(ctx context.Context, in store.Instance, q *templates.SaveQuery) (map[string]int64, error) {
+	timeout := 60 * time.Second
+	if q.TimeoutSeconds > 0 {
+		timeout = time.Duration(q.TimeoutSeconds) * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	stream, err := m.d.Agent.AttachConsole(ctx, connect.NewRequest(&agentv1.AttachConsoleRequest{InstanceId: in.ID}))
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = stream.Close() }()
+	lines := make(chan string, 64)
+	since := time.Now().UnixMilli() - 1000 // allow for clock steps; history before this is ignored
+	go func() {
+		defer close(lines)
+		for stream.Receive() {
+			for _, l := range stream.Msg().GetLines() {
+				if l.GetTimeUnixMs() >= since && (l.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_STDOUT || l.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_STDERR) {
+					select {
+					case lines <- l.GetText():
+					case <-ctx.Done():
+						return
+					}
+				}
+			}
+		}
+	}()
+	ready := compiled(q.Ready)
+	tick := time.NewTicker(time.Second)
+	defer tick.Stop()
+	send := func() error {
+		_, err := m.d.Agent.SendInput(ctx, connect.NewRequest(&agentv1.SendInputRequest{InstanceId: in.ID, Line: q.Command}))
+		return err
+	}
+	if err := send(); err != nil {
+		return nil, err
+	}
+	gotReady := false
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("the game did not list its files within %s", timeout)
+		case <-tick.C:
+			if !gotReady {
+				if err := send(); err != nil {
+					return nil, err
+				}
+			}
+		case l, ok := <-lines:
+			if !ok {
+				return nil, errors.New("the console closed")
+			}
+			if !gotReady {
+				gotReady = ready.MatchString(l)
+				continue
+			}
+			files, err := parseHeldFiles(l)
+			if err != nil {
+				return nil, err
+			}
+			return files, nil
+		}
+	}
+}
+
+// parseHeldFiles reads "path:length, path:length" as printed by Bedrock's
+// "save query". A path that itself contains ", " would be misread; Bedrock
+// world folder names rarely do.
+func parseHeldFiles(line string) (map[string]int64, error) {
+	files := map[string]int64{}
+	for part := range strings.SplitSeq(strings.TrimSpace(line), ", ") {
+		i := strings.LastIndexByte(part, ':')
+		if i <= 0 {
+			return nil, fmt.Errorf("unexpected file list entry %q", part)
+		}
+		n, err := strconv.ParseInt(part[i+1:], 10, 64)
+		p := path.Clean(part[:i])
+		if err != nil || n < 0 || path.IsAbs(p) || p == ".." || strings.HasPrefix(p, "../") {
+			return nil, fmt.Errorf("unexpected file list entry %q", part)
+		}
+		files[p] = n
+	}
+	if len(files) == 0 {
+		return nil, errors.New("the game listed no files")
+	}
+	return files, nil
 }
 
 // gameCommand sends a command to the running game and waits for it to take

@@ -198,8 +198,8 @@ func (t *Template) Validate() error {
 			bad("runtime.memory.setting %q must be an int setting", m)
 		}
 	}
-	if t.EULA != nil && (t.EULA.File == "" || t.EULA.Key == "" || t.EULA.URL == "") {
-		bad("eula needs url, file and key")
+	if t.EULA != nil && (t.EULA.URL == "" || (t.EULA.File == "") != (t.EULA.Key == "")) {
+		bad("eula needs url, and file and key together (or neither, when the game keeps no record)")
 	}
 	if err := checkExpr(t.Runtime.Image); err != nil {
 		bad("runtime.image: %v", err)
@@ -214,8 +214,21 @@ func (t *Template) Validate() error {
 			bad("lifecycle.ready: %v", err)
 		}
 	}
-	if s := t.Lifecycle.Save; s != nil && s.Flush == "" {
-		bad("lifecycle.save.flush is required")
+	if s := t.Lifecycle.Save; s != nil {
+		switch q := s.Query; {
+		case q == nil && s.Flush == "":
+			bad("lifecycle.save needs flush or query")
+		case q != nil:
+			if q.Command == "" || q.Ready == "" || s.Disable == "" || s.Enable == "" {
+				bad("lifecycle.save.query needs command and ready, and save needs disable and enable")
+			}
+			if _, err := regexp.Compile(q.Ready); err != nil {
+				bad("lifecycle.save.query.ready: %v", err)
+			}
+			if c := path.Clean(q.Dir); q.Dir == "" || path.IsAbs(q.Dir) || c == "." || strings.HasPrefix(c, "..") {
+				bad("lifecycle.save.query.dir %q is invalid", q.Dir)
+			}
+		}
 	}
 	if b := t.Lifecycle.Broadcast; b != "" {
 		if err := checkExpr(b); err != nil {

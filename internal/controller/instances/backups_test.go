@@ -232,3 +232,18 @@ func TestUpdateBacksUpFirst(t *testing.T) {
 		t.Fatalf("after failed backup: state %s, %q", got.InstallState, got.InstallError)
 	}
 }
+
+func TestParseHeldFiles(t *testing.T) {
+	got, err := parseHeldFiles("Bedrock level/db/000005.ldb:1234, Bedrock level/db/CURRENT:16, Bedrock level/level.dat:2000\r")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 3 || got["Bedrock level/db/CURRENT"] != 16 || got["Bedrock level/level.dat"] != 2000 {
+		t.Fatalf("got %v", got)
+	}
+	for _, bad := range []string{"", "no length here", "../escape:10", "/abs:1", "a:-1"} {
+		if _, err := parseHeldFiles(bad); err == nil {
+			t.Errorf("%q must not parse", bad)
+		}
+	}
+}

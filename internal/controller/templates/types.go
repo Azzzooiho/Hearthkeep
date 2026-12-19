@@ -204,6 +204,21 @@ type SaveSpec struct {
 	Flush        string `yaml:"flush"`
 	Enable       string `yaml:"enable"`
 	FlushSeconds int    `yaml:"flushSeconds"`
+	// Query, for games that hold saving instead of flushing (Bedrock), asks
+	// the game which files to copy and how much of each.
+	Query *SaveQuery `yaml:"query"`
+}
+
+// SaveQuery describes a "which files may I copy now?" console command. The
+// panel sends Command until a line matches Ready; the next line lists
+// "path:length" pairs separated by ", ", relative to Dir. Only those files,
+// cut to those lengths, are copied from Dir; the rest of the data folder is
+// copied as usual.
+type SaveQuery struct {
+	Command        string `yaml:"command"`
+	Ready          string `yaml:"ready"`
+	Dir            string `yaml:"dir"`
+	TimeoutSeconds int    `yaml:"timeoutSeconds"`
 }
 
 // BackupSpec says what a backup leaves out.
