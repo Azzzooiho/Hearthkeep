@@ -32,3 +32,16 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   zip and unzip, rename, move and delete, confined to the server's directory.
 - Settings form and config file editor that stay in sync.
 - Integration tests that boot real Minecraft servers in Docker in CI.
+- Users and permissions: roles (four built in, plus your own), access per server or to all
+  servers, single-use invite links, disabling accounts, password changes. The web UI hides what
+  a user may not do.
+- Auto-restart after crashes with growing delays, and crash-loop detection that stops retrying
+  and says so. Servers marked "start with the panel" start one after another.
+- Backups: tar + zstd archives taken while the server runs (autosave paused and the world
+  flushed first), retention by count and by day, pinning, download, restore with an optional
+  safety backup, and an automatic backup before every update.
+- Scheduled tasks: restart, stop, start, backup, console command, update and update check, on
+  cron schedules in the host's time zone, with in-game countdown warnings, "only when nobody is
+  online", run now and cancel.
+- Built-in SFTP server on port 2022 using panel accounts, with one folder per server the user
+  may open.
