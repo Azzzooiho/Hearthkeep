@@ -56,10 +56,14 @@ func (b *Buffer) Add(lines ...Line) {
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	for _, l := range lines {
+	// Copy so subscribers get the stamped lines and never share the
+	// caller's slice.
+	stamped := make([]Line, len(lines))
+	for i, l := range lines {
 		if l.Time.IsZero() {
 			l.Time = b.now()
 		}
+		stamped[i] = l
 		idx := (b.start + b.size) % len(b.lines)
 		b.lines[idx] = l
 		if b.size < len(b.lines) {
@@ -70,7 +74,7 @@ func (b *Buffer) Add(lines ...Line) {
 	}
 	for ch := range b.subs {
 		select {
-		case ch <- lines:
+		case ch <- stamped:
 		default: // slow subscriber: drop
 		}
 	}

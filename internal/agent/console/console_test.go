@@ -71,3 +71,17 @@ func TestSubscribe(t *testing.T) {
 	cancel()
 	b.Add(Line{Text: "after"}) // must not block or panic
 }
+
+func TestSubscribersGetTimestamps(t *testing.T) {
+	b := NewBuffer(10)
+	_, live, cancel := b.Subscribe(0)
+	defer cancel()
+	b.Add(Line{Stream: Stdout, Text: "no time given"})
+	ls := <-live
+	if ls[0].Time.IsZero() {
+		t.Fatal("live lines must carry the time they were added")
+	}
+	if h := b.Recent(1); !h[0].Time.Equal(ls[0].Time) {
+		t.Fatalf("history and live times differ: %v %v", h[0].Time, ls[0].Time)
+	}
+}
