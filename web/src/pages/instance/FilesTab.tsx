@@ -11,6 +11,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  HardDriveUpload,
   Link2,
   MoreHorizontal,
   PackageOpen,
@@ -19,7 +20,8 @@ import {
   Upload,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { downloadUrl, filesQuery, instanceQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import { downloadUrl, filesQuery, instanceQuery, sftpQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
@@ -33,7 +35,57 @@ export function FilesTab() {
   const { data: inst } = useQuery(instanceQuery(id))
   const writable = can(inst, 'files.write')
   if (edit) return <EditView id={id} path={edit} writable={writable} />
-  return <Browser id={id} dir={path} writable={writable} />
+  return (
+    <div className="flex flex-col gap-4">
+      <Browser id={id} dir={path} writable={writable} />
+      {inst && <SFTPCard serverName={inst.name} writable={writable} />}
+    </div>
+  )
+}
+
+/** How to reach these files with an SFTP app such as FileZilla. */
+function SFTPCard({ serverName, writable }: { serverName: string; writable: boolean }) {
+  const { data } = useQuery(sftpQuery)
+  if (!data) return null
+  return (
+    <Card>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+          <HardDriveUpload className="size-4" aria-hidden /> Use an app like FileZilla or WinSCP
+        </summary>
+        {!data.enabled ? (
+          <p className="mt-2 text-sm text-muted">SFTP is turned off on this panel. An administrator can turn it on in the panel’s config file.</p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-3 text-sm">
+            <p>
+              Handy for big uploads such as worlds and mod packs. Make a new connection in the app with these details,
+              choosing <strong>SFTP</strong> as the protocol:
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+              <dt className="text-muted">Host</dt>
+              <dd>
+                <CopyLine text={window.location.hostname} label="Copy host" />
+              </dd>
+              <dt className="text-muted">Port</dt>
+              <dd className="font-mono">{data.port}</dd>
+              <dt className="text-muted">Username</dt>
+              <dd className="font-mono">{data.username}</dd>
+              <dt className="text-muted">Password</dt>
+              <dd>Your panel password</dd>
+            </dl>
+            <p>
+              You’ll see a folder called <strong>{serverName}</strong>, with a folder for each other server you can use.
+              {!writable && ' You can download files here but not change them.'}
+            </p>
+            <p className="text-muted">
+              The first time, the app asks whether to trust this server. Say yes if it shows this fingerprint:
+            </p>
+            <CopyLine text={data.fingerprint} label="Copy fingerprint" />
+          </div>
+        )}
+      </details>
+    </Card>
+  )
 }
 
 function EditView({ id, path, writable }: { id: string; path: string; writable: boolean }) {

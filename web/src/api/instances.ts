@@ -273,3 +273,9 @@ export async function uploadFile(
 export function downloadUrl(id: string, path: string): string {
   return `/api/v1/instances/${encodeURIComponent(id)}/files/download?${new URLSearchParams({ path })}`
 }
+
+export const sftpQuery = queryOptions({
+  queryKey: ['sftp'],
+  queryFn: async () => unwrap(await api.GET('/sftp')),
+  staleTime: 10 * 60_000,
+})
