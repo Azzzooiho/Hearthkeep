@@ -91,8 +91,8 @@ func TestPerServerPermissions(t *testing.T) {
 	if !slices.Contains(perms, "power") || slices.Contains(perms, "files.write") {
 		t.Fatalf("operator permissions: %v", perms)
 	}
-	// Beta does not exist for Sam, whatever he asks.
-	for _, path := range []string{"", "/settings", "/files?path=/", "/metrics"} {
+	// Beta does not exist for Sam, whatever they ask.
+	for _, path := range []string{"", "/settings", "/files?path=/", "/metrics", "/backups"} {
 		if code, _, _ := friend.do("GET", "/api/v1/instances/"+b+path, nil, nil); code != 404 {
 			t.Errorf("GET beta%s: %d, want 404", path, code)
 		}
@@ -100,7 +100,7 @@ func TestPerServerPermissions(t *testing.T) {
 	if code, _, _ := friend.do("POST", "/api/v1/instances/"+b+"/actions/start", nil, nil); code != 404 {
 		t.Errorf("start beta: %d", code)
 	}
-	// On Alpha he may start, but not change files, settings or the server.
+	// On Alpha they may start, but not change files, settings or the server.
 	if code, body, _ := friend.do("POST", "/api/v1/instances/"+a+"/actions/start", nil, nil); code == 403 || code == 404 {
 		t.Errorf("start alpha refused: %d %v", code, body)
 	}
@@ -119,6 +119,14 @@ func TestPerServerPermissions(t *testing.T) {
 			t.Errorf("%s alpha%s: %d, want 403: %v", d.method, d.path, code, out)
 		}
 	}
+	// Operators handle backups; a new server keeps 7 recent and 7 daily ones.
+	bk := friend.mustDo(200, "GET", "/api/v1/instances/"+a+"/backups", nil)
+	if r := bk["retention"].(map[string]any); r["keepLast"] != 7.0 || r["keepDaily"] != 7.0 || len(bk["backups"].([]any)) != 0 {
+		t.Fatalf("backups: %v", bk)
+	}
+	friend.mustDo(404, "GET", "/api/v1/instances/"+a+"/backups/nope/download", nil)
+	friend.mustDo(409, "POST", "/api/v1/instances/"+a+"/backups", map[string]any{"note": "not installed yet"})
+
 	// No panel-wide rights.
 	friend.mustDo(403, "POST", "/api/v1/instances", map[string]any{"name": "Mine", "templateId": "minecraft-java", "acceptEula": true})
 	friend.mustDo(403, "GET", "/api/v1/users", nil)

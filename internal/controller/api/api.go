@@ -84,6 +84,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerHost(api)
 	s.registerInstances(api)
 	s.registerFiles(api)
+	s.registerBackups(api)
 	s.registerUsers(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api

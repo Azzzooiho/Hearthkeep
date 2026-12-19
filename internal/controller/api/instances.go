@@ -209,6 +209,8 @@ func (s *Server) instErr(err error) error {
 		return huma.Error422UnprocessableEntity("Some settings are not valid.", details...)
 	case errors.Is(err, instances.ErrNotFound):
 		return huma.Error404NotFound("instance not found")
+	case errors.Is(err, instances.ErrBackupNotFound):
+		return huma.Error404NotFound("backup not found")
 	case errors.Is(err, instances.ErrFileMissing):
 		return huma.Error404NotFound("file not found")
 	case errors.Is(err, instances.ErrFileChanged):
