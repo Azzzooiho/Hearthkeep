@@ -32,6 +32,7 @@ import { PacksTab } from './pages/instance/PacksTab'
 import { RacingTab } from './pages/instance/RacingTab'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
+import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { UsersPage } from './pages/UsersPage'
 
 export interface RouterContext {
@@ -114,6 +115,15 @@ const usersRoute = createRoute({
   component: UsersPage,
 })
 
+const steamRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/steam-accounts',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: SteamAccountsPage,
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
@@ -161,6 +171,7 @@ const routeTree = rootRoute.addChildren([
     dashboardRoute,
     hostRoute,
     usersRoute,
+    steamRoute,
     accountRoute,
     instancesRoute,
     newInstanceRoute,

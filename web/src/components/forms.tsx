@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useId, type ReactNode, type SelectHTMLAttributes } from 'react'
 import type { Setting } from '../api/instances'
+import { steamAccountsQuery } from '../api/steam'
 
 const control =
   'min-h-11 w-full rounded-lg border bg-surface px-3 text-base text-fg focus:border-accent focus:outline-none'
@@ -158,6 +160,12 @@ export function SettingInput({
       />
     )
   }
+  if (s.type === 'multiselect') {
+    return <MultiSelect setting={s} hint={hint} error={error} value={value} onChange={onChange} disabled={disabled} />
+  }
+  if (s.type === 'steamAccount') {
+    return <SteamAccountSelect setting={s} hint={hint} error={error} value={value} onChange={onChange} disabled={disabled} />
+  }
   const common = {
     id,
     disabled,
@@ -183,8 +191,9 @@ export function SettingInput({
     <Wrap id={id} label={s.label} hint={hint} error={error}>
       <input
         {...common}
-        type={s.type === 'int' ? 'number' : 'text'}
-        inputMode={s.type === 'int' ? 'numeric' : undefined}
+        type={s.type === 'int' || s.type === 'float' ? 'number' : 'text'}
+        inputMode={s.type === 'int' ? 'numeric' : s.type === 'float' ? 'decimal' : undefined}
+        step={s.type === 'float' ? 'any' : undefined}
         min={s.min ?? undefined}
         max={s.max ?? undefined}
         list={listId}
@@ -201,5 +210,92 @@ export function SettingInput({
         </datalist>
       )}
     </Wrap>
+  )
+}
+
+interface ChoiceProps {
+  setting: Setting
+  hint?: ReactNode
+  error?: string
+  value: unknown
+  onChange: (v: unknown) => void
+  disabled?: boolean
+}
+
+/** A list of checkboxes; the value is the ticked options, in option order. */
+function MultiSelect({ setting: s, hint, error, value, onChange, disabled }: ChoiceProps) {
+  const id = useId()
+  const picked = new Set(Array.isArray(value) ? value.map(String) : [])
+  const toggle = (v: string) => {
+    const next = new Set(picked)
+    if (next.has(v)) next.delete(v)
+    else next.add(v)
+    onChange((s.options ?? []).map((o) => o.value).filter((o) => next.has(o)))
+  }
+  return (
+    <fieldset className="flex flex-col gap-1.5" aria-describedby={hint || error ? `${id}-hint` : undefined}>
+      <legend className="mb-1.5 text-sm font-medium">{s.label}</legend>
+      <div className="flex flex-wrap gap-2">
+        {(s.options ?? []).map((o) => (
+          <label
+            key={o.value}
+            className={clsx(
+              'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm',
+              picked.has(o.value) ? 'border-accent bg-accent/10' : 'border-border',
+              disabled && 'cursor-not-allowed opacity-60',
+            )}
+          >
+            <input
+              type="checkbox"
+              className="size-4 accent-[var(--hk-accent)]"
+              checked={picked.has(o.value)}
+              onChange={() => toggle(o.value)}
+              disabled={disabled}
+            />
+            {o.label || o.value}
+          </label>
+        ))}
+      </div>
+      {(error || hint) && (
+        <p id={`${id}-hint`} className={clsx('text-sm', error ? 'text-danger' : 'text-muted')}>
+          {error || hint}
+        </p>
+      )}
+    </fieldset>
+  )
+}
+
+/** Chooses one of the Steam accounts saved on the Steam accounts page. */
+function SteamAccountSelect({ setting: s, hint, error, value, onChange, disabled }: ChoiceProps) {
+  const { data, error: loadError } = useQuery(steamAccountsQuery)
+  const current = String(value ?? '')
+  const options = [{ value: '', label: 'None' }, ...(data ?? []).map((a) => ({ value: a.id, label: a.username }))]
+  if (current && !options.some((o) => o.value === current)) {
+    options.push({ value: current, label: 'A removed account' })
+  }
+  const note =
+    data && data.length === 0
+      ? 'No Steam account is saved yet: an admin adds one on the Steam accounts page.'
+      : loadError
+        ? `Could not load the Steam accounts: ${loadError.message}`
+        : undefined
+  return (
+    <SelectField
+      label={s.label}
+      hint={
+        hint || note ? (
+          <>
+            {hint}
+            {hint && note ? ' ' : null}
+            {note}
+          </>
+        ) : undefined
+      }
+      error={error}
+      value={current}
+      onChange={(e) => onChange(e.target.value)}
+      options={options}
+      disabled={disabled}
+    />
   )
 }
