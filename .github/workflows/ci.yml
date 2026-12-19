@@ -70,7 +70,7 @@ jobs:
         run: go test -race -count=1 ./...
 
   docker:
-    name: Docker and Minecraft end to end
+    name: Docker and game servers end to end
     needs: go
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -85,6 +85,12 @@ jobs:
         run: make test-integration
       - name: Install and run real Minecraft servers
         run: make test-e2e FLAVORS="vanilla paper fabric neoforge"
+      # Offline: Xbox sign-in from a data-centre runner is not something
+      # the test should depend on.
+      - name: Install and run a real Bedrock server
+        run: make test-e2e-bedrock OFFLINE=1
+      - name: Run a real AssettoServer
+        run: make test-e2e-assettoserver
 
   package:
     name: Debian package

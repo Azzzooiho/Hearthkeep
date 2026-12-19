@@ -9,7 +9,7 @@ LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PK
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-bedrock test-e2e-assettoserver lint lint-go lint-web deb clean
 
 all: web build
 
@@ -64,6 +64,18 @@ test-e2e:
 	HEARTHKEEP_E2E_MINECRAFT=1 HEARTHKEEP_E2E_FLAVORS="$(FLAVORS)" \
 		go test -tags integration -count=1 -timeout 60m -run Minecraft -v ./internal/app/
 	HEARTHKEEP_LIVE=1 go test -tags integration -count=1 -run Live -v ./internal/controller/installers/minecraft/
+
+## test-e2e-bedrock: install and run a real Bedrock server on the host's
+## network. OFFLINE=1 skips Xbox account checks (for networks that block
+## Microsoft's Minecraft services).
+test-e2e-bedrock:
+	HEARTHKEEP_E2E_BEDROCK=1 HEARTHKEEP_E2E_BEDROCK_OFFLINE="$(OFFLINE)" \
+		go test -tags integration -count=1 -timeout 30m -run Bedrock -v ./internal/app/
+	HEARTHKEEP_LIVE=1 go test -tags integration -count=1 -run Live -v ./internal/controller/installers/bedrock/
+
+## test-e2e-assettoserver: run a real AssettoServer (Docker Hub only).
+test-e2e-assettoserver:
+	HEARTHKEEP_E2E_ASSETTOSERVER=1 go test -tags integration -count=1 -timeout 20m -run AssettoServer -v ./internal/app/
 
 lint: lint-go lint-web
 
