@@ -177,7 +177,7 @@ func (f *File) Delete(path string) {
 	section, key := SplitKey(path)
 	out := f.lines[:0]
 	for _, l := range f.lines {
-		if !(l.isEntry && same(l.section, section) && same(l.key, key)) {
+		if !l.isEntry || !same(l.section, section) || !same(l.key, key) {
 			out = append(out, l)
 		}
 	}

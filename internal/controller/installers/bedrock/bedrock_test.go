@@ -21,7 +21,7 @@ const links = `{"result":{"links":[
 
 func fakeResolver(t *testing.T, primaryFails bool) *Resolver {
 	t.Helper()
-	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "down", 503) }))
+	bad := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { http.Error(w, "down", http.StatusServiceUnavailable) }))
 	good := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = w.Write([]byte(links)) }))
 	t.Cleanup(bad.Close)
 	t.Cleanup(good.Close)
