@@ -113,3 +113,18 @@ func TestSFTPListen(t *testing.T) {
 		t.Fatalf("explicit address %q, %v", got, err)
 	}
 }
+
+// The config file shipped in the package must load and match the defaults it documents.
+func TestShippedConfigLoads(t *testing.T) {
+	c, err := Load(filepath.Join("..", "..", "packaging", "config.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	def, err := Load(filepath.Join(t.TempDir(), "none.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.HTTP.Listen != def.HTTP.Listen || c.SFTP != def.SFTP || c.TLS.Mode != def.TLS.Mode || c.DataDir != def.DataDir {
+		t.Fatalf("shipped config differs from defaults:\n%+v\n%+v", c, def)
+	}
+}
