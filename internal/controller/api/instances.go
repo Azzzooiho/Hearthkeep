@@ -145,6 +145,9 @@ type InstanceView struct {
 	CreatedAt   time.Time         `json:"createdAt"`
 	// Permissions lists what the signed-in user may do on this server.
 	Permissions []string `json:"permissions"`
+	// Prompt is a question the install is waiting on, such as a Steam
+	// Guard code; answer it with answerInstancePrompt.
+	Prompt *PromptView `json:"prompt,omitempty"`
 }
 
 func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceView {
@@ -157,6 +160,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
+	}
+	if p := st.Prompt; p != nil {
+		v.Prompt = &PromptView{Kind: p.Kind, Message: p.Message, Since: p.Since}
 	}
 	if cur := current(ctx); cur != nil {
 		if set, err := s.perms(ctx, cur); err == nil {

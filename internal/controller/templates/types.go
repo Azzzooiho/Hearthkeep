@@ -35,6 +35,8 @@ type Template struct {
 	// Upload, for games whose server files the user uploads (no public
 	// download), says what to upload.
 	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
+	// Steam, for installer steamcmd: what SteamCMD downloads.
+	Steam *Steam `yaml:"steam" json:"steam,omitempty"`
 	// Access describes the game's allow list and permission files, edited
 	// on the Players tab.
 	Access *Access `yaml:"access" json:"access,omitempty"`
@@ -201,6 +203,25 @@ type Upload struct {
 	Instructions string `yaml:"instructions" json:"instructions"`
 	// Requires lists the files that must be there (also checked at start).
 	Requires []string `yaml:"requires" json:"requires"`
+}
+
+// Steam describes a download with SteamCMD.
+type Steam struct {
+	// App is the dedicated server's Steam app ID.
+	App int `yaml:"app" json:"app"`
+	// Platform forces SteamCMD's platform ("windows" for servers that only
+	// exist for Windows and run under Wine or Proton).
+	Platform string `yaml:"platform" json:"platform,omitempty"`
+	// AccountSetting names the steamAccount setting that chooses the login.
+	// Empty means an anonymous login. When the setting is empty and the
+	// template has an upload section, the uploaded files are used instead.
+	AccountSetting string `yaml:"accountSetting" json:"accountSetting,omitempty"`
+	// BetaSetting names a setting holding a branch name.
+	BetaSetting string `yaml:"betaSetting" json:"-"`
+	// Validate checks every file after downloading (slower).
+	Validate bool `yaml:"validate" json:"-"`
+	// Remove lists files deleted after each download.
+	Remove []string `yaml:"remove" json:"-"`
 }
 
 // Lifecycle describes readiness and shutdown.

@@ -56,6 +56,8 @@ type fakeAgent struct {
 	backupsDir string
 	// backupErr makes CreateBackup fail.
 	backupErr error
+	// steamTask is the pretend SteamCMD (steam_test.go).
+	steamTask *fakeSteam
 	// onInput, when set, answers console input; it runs with mu held.
 	onInput func(id, line string)
 }

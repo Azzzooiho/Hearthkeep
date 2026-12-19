@@ -23,7 +23,7 @@ import (
 var (
 	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true}
+	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true, "steamcmd": true}
 )
 
 // Parse decodes and validates one template. Unknown fields are errors, so
@@ -134,8 +134,8 @@ func (t *Template) Validate() error {
 		}
 	}
 	if t.Upload != nil {
-		if t.Installer != "manual" {
-			bad("upload needs installer: manual")
+		if t.Installer != "manual" && t.Installer != "steamcmd" {
+			bad("upload needs installer: manual or steamcmd")
 		}
 		for _, p := range t.Upload.Requires {
 			if !safePath(p) {
@@ -145,6 +145,22 @@ func (t *Template) Validate() error {
 	}
 	if t.Installer == "manual" && t.Upload == nil {
 		bad("installer manual needs an upload section")
+	}
+	if (t.Installer == "steamcmd") != (t.Steam != nil) {
+		bad("installer steamcmd and the steam section go together")
+	}
+	if st := t.Steam; st != nil {
+		if st.App <= 0 {
+			bad("steam.app is required")
+		}
+		if st.Platform != "" && st.Platform != "windows" && st.Platform != "linux" {
+			bad("steam.platform must be windows or linux")
+		}
+		for _, p := range st.Remove {
+			if !safePath(p) {
+				bad("steam.remove path %q is invalid", p)
+			}
+		}
 	}
 
 	settings := map[string]*Setting{}
@@ -180,6 +196,14 @@ func (t *Template) Validate() error {
 		}
 		if s.Target != nil && !files[s.Target.File] {
 			bad("setting %s: target file %q is not in configFiles", s.Key, s.Target.File)
+		}
+	}
+	if st := t.Steam; st != nil {
+		if k := st.AccountSetting; k != "" && (settings[k] == nil || settings[k].Type != "steamAccount") {
+			bad("steam.accountSetting %q is not a steamAccount setting", k)
+		}
+		if k := st.BetaSetting; k != "" && settings[k] == nil {
+			bad("steam.betaSetting %q is not a setting", k)
 		}
 	}
 	for _, s := range t.Settings {

@@ -219,6 +219,12 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		}
 		ops.Log("Using AssettoServer " + v + ".")
 		result = map[string]string{"version": v}
+	case "steamcmd":
+		res, err := m.steamInstall(ctx, in, t, vals, ops)
+		if err != nil {
+			return err
+		}
+		result = res
 	case "manual":
 		// The user uploads the server files; nothing to download.
 		result = map[string]string{"version": "uploaded"}
