@@ -105,8 +105,8 @@ func (t *Template) Validate() error {
 			bad("config file path %q is invalid or repeated", f.Path)
 		}
 		files[f.Path] = true
-		if f.Format != "properties" {
-			bad("config file %s: format %q is not supported (properties)", f.Path, f.Format)
+		if !slices.Contains(ConfigFormats, f.Format) {
+			bad("config file %s: format %q is not supported (%s)", f.Path, f.Format, strings.Join(ConfigFormats, ", "))
 		}
 		for k, v := range f.Managed {
 			if err := checkExpr(v); err != nil {

@@ -97,6 +97,11 @@ type Secret struct {
 	Length int    `yaml:"length"`
 }
 
+// ConfigFormats are the config file formats the panel can edit:
+// "properties" (Java .properties), "ini" (keys as "SECTION.KEY") and
+// "yaml" (top-level scalar keys only).
+var ConfigFormats = []string{"properties", "ini", "yaml"}
+
 // ConfigFile is a config file the panel understands.
 type ConfigFile struct {
 	Path   string `yaml:"path" json:"path"`
