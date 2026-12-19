@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runs SteamCMD from the writable /steam folder, copying it there first.
+set -eu
+if [ ! -x /steam/steamcmd/steamcmd.sh ]; then
+	mkdir -p /steam/steamcmd
+	cp -a /opt/steamcmd/. /steam/steamcmd/
+fi
+exec /steam/steamcmd/steamcmd.sh "$@"

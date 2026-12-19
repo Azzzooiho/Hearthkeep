@@ -9,12 +9,15 @@ package agent
 // root). Run them with: make test-integration
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
 	"io"
 	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"testing"
@@ -22,6 +25,7 @@ import (
 
 	"github.com/moby/moby/client"
 
+	"github.com/azzzooiho/free-amp/images"
 	"github.com/azzzooiho/free-amp/internal/agent/console"
 	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
@@ -267,4 +271,41 @@ func TestDockerTaskWritesAsPanelUser(t *testing.T) {
 			t.Errorf("task container still running: %v", r)
 		}
 	}
+}
+
+func TestDockerBuildsOwnImage(t *testing.T) {
+	rt, api := dockerRuntime(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	df := []byte("FROM " + testImage + "\nRUN echo built > /built\n")
+	_ = tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(df))})
+	_, _ = tw.Write(df)
+	_ = tw.Close()
+	img := images.Image{Name: "test", Ref: "hearthkeep/test:" + strconv.FormatInt(time.Now().UnixNano(), 16), Context: buf.Bytes()}
+	t.Cleanup(func() { _, _ = api.ImageRemove(context.Background(), img.Ref, client.ImageRemoveOptions{Force: true}) })
+	var lines []string
+	if err := rt.Build(ctx, img, func(l string) { lines = append(lines, l) }); err != nil {
+		t.Fatal(err)
+	}
+	if !rt.HasImage(ctx, img.Ref) || len(lines) == 0 {
+		t.Fatalf("image missing or no output: %v", lines)
+	}
+	bad := images.Image{Name: "bad", Ref: "hearthkeep/bad:1", Context: tarOf(t, "FROM "+testImage+"\nRUN false\n")}
+	if err := rt.Build(ctx, bad, nil); err == nil {
+		t.Fatal("a failing build succeeded")
+	}
+}
+
+func tarOf(t *testing.T, dockerfile string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	if err := tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(dockerfile))}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = tw.Write([]byte(dockerfile))
+	_ = tw.Close()
+	return buf.Bytes()
 }

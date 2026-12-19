@@ -16,6 +16,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/images"
 	"github.com/azzzooiho/free-amp/internal/agent/console"
 	"github.com/azzzooiho/free-amp/internal/agent/files"
 	"github.com/azzzooiho/free-amp/internal/agent/rcon"
@@ -408,6 +409,18 @@ func (a *Agent) PullImage(ctx context.Context, req *connect.Request[agentv1.Pull
 		return nil
 	}
 	var sendErr error
+	if img, ok := images.ForRef(req.Msg.GetImage()); ok {
+		// One of our own images: build it here instead of pulling it.
+		err = rt.Build(ctx, img, func(line string) {
+			if sendErr == nil {
+				sendErr = stream.Send(&agentv1.PullImageResponse{Status: line, Building: true})
+			}
+		})
+		if err != nil {
+			return connect.NewError(connect.CodeUnavailable, err)
+		}
+		return sendErr
+	}
 	err = rt.Pull(ctx, req.Msg.GetImage(), func(status string, cur, total uint64) {
 		if sendErr == nil {
 			sendErr = stream.Send(&agentv1.PullImageResponse{Status: status, Current: cur, Total: total})

@@ -3,6 +3,8 @@
 package agent
 
 import (
+	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -26,6 +28,7 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
+	"github.com/azzzooiho/free-amp/images"
 	"github.com/azzzooiho/free-amp/internal/agent/console"
 	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
@@ -345,7 +348,57 @@ func (rt *Runtime) ensureImage(ctx context.Context, image string) error {
 	if rt.HasImage(ctx, image) {
 		return nil
 	}
+	if img, ok := images.ForRef(image); ok {
+		return rt.Build(ctx, img, nil)
+	}
 	return rt.Pull(ctx, image, nil)
+}
+
+// Build builds one of Hearthkeep's own images (see package images),
+// reporting each line of build output.
+func (rt *Runtime) Build(ctx context.Context, img images.Image, progress func(line string)) error {
+	resp, err := rt.api.ImageBuild(ctx, bytes.NewReader(img.Context), client.ImageBuildOptions{
+		Tags:        []string{img.Ref},
+		Remove:      true,
+		ForceRemove: true,
+		PullParent:  true,
+		Labels:      map[string]string{"hearthkeep.image": img.Name},
+	})
+	if err != nil {
+		return fmt.Errorf("build %s: %w", img.Ref, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	dec := json.NewDecoder(resp.Body)
+	for {
+		var msg struct {
+			Stream      string `json:"stream"`
+			Status      string `json:"status"`
+			Error       string `json:"error"`
+			ErrorDetail struct {
+				Message string `json:"message"`
+			} `json:"errorDetail"`
+		}
+		if err := dec.Decode(&msg); err != nil {
+			if errors.Is(err, io.EOF) {
+				break
+			}
+			return fmt.Errorf("build %s: %w", img.Ref, err)
+		}
+		if e := cmp.Or(msg.ErrorDetail.Message, msg.Error); e != "" {
+			return fmt.Errorf("build %s: %s", img.Ref, strings.TrimSpace(e))
+		}
+		if progress != nil {
+			for l := range strings.SplitSeq(strings.TrimRight(msg.Stream, "\n"), "\n") {
+				if l = strings.TrimSpace(l); l != "" {
+					progress(l)
+				}
+			}
+		}
+	}
+	if !rt.HasImage(ctx, img.Ref) {
+		return fmt.Errorf("build %s: the image was not created", img.Ref)
+	}
+	return nil
 }
 
 // Pull pulls an image, reporting progress.

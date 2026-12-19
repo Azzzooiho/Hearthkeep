@@ -10,6 +10,7 @@ import (
 	"maps"
 	"time"
 
+	"github.com/azzzooiho/free-amp/images"
 	"github.com/azzzooiho/free-amp/internal/configfmt/ini"
 	"github.com/azzzooiho/free-amp/internal/configfmt/jsonkv"
 	"github.com/azzzooiho/free-amp/internal/configfmt/properties"
@@ -39,6 +40,16 @@ func renderContext(in store.Instance, vals templates.Values, sec map[string]stri
 		Secrets:  sec,
 		Install:  install,
 	}
+}
+
+// renderImage renders the template's container image, resolving
+// Hearthkeep's own images ("hearthkeep/wine") to their current build.
+func renderImage(t *templates.Template, rc *templates.Context) (string, error) {
+	ref, err := templates.Render(t.Runtime.Image, rc)
+	if err != nil {
+		return "", err
+	}
+	return images.Resolve(ref), nil
 }
 
 // configDoc is a parsed config file that keeps what it does not change.

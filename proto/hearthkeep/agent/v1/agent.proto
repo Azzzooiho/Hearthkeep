@@ -409,6 +409,9 @@ message PullImageResponse {
   // Bytes done and total across layers, when Docker reports them.
   uint64 current = 2;
   uint64 total = 3;
+  // Set when the image is one of Hearthkeep's own, built on the node;
+  // status is then a line of build output.
+  bool building = 4;
 }
 
 message DownloadFileRequest {

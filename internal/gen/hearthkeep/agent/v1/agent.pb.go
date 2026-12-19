@@ -2699,8 +2699,11 @@ type PullImageResponse struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Status string                 `protobuf:"bytes,1,opt,name=status,proto3" json:"status,omitempty"`
 	// Bytes done and total across layers, when Docker reports them.
-	Current       uint64 `protobuf:"varint,2,opt,name=current,proto3" json:"current,omitempty"`
-	Total         uint64 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	Current uint64 `protobuf:"varint,2,opt,name=current,proto3" json:"current,omitempty"`
+	Total   uint64 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
+	// Set when the image is one of Hearthkeep's own, built on the node;
+	// status is then a line of build output.
+	Building      bool `protobuf:"varint,4,opt,name=building,proto3" json:"building,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2754,6 +2757,13 @@ func (x *PullImageResponse) GetTotal() uint64 {
 		return x.Total
 	}
 	return 0
+}
+
+func (x *PullImageResponse) GetBuilding() bool {
+	if x != nil {
+		return x.Building
+	}
+	return false
 }
 
 type DownloadFileRequest struct {
@@ -4708,11 +4718,12 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x10PullImageRequest\x12\x14\n" +
 	"\x05image\x18\x01 \x01(\tR\x05image\x12\x1d\n" +
 	"\n" +
-	"if_missing\x18\x02 \x01(\bR\tifMissing\"[\n" +
+	"if_missing\x18\x02 \x01(\bR\tifMissing\"w\n" +
 	"\x11PullImageResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x18\n" +
 	"\acurrent\x18\x02 \x01(\x04R\acurrent\x12\x14\n" +
-	"\x05total\x18\x03 \x01(\x04R\x05total\"\x88\x01\n" +
+	"\x05total\x18\x03 \x01(\x04R\x05total\x12\x1a\n" +
+	"\bbuilding\x18\x04 \x01(\bR\bbuilding\"\x88\x01\n" +
 	"\x13DownloadFileRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x10\n" +

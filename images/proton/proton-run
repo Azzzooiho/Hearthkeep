@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runs a Windows program with Proton: proton-run Program.exe [arguments…]
+set -eu
+mkdir -p "$STEAM_COMPAT_CLIENT_INSTALL_PATH" "$STEAM_COMPAT_DATA_PATH"
+exec /opt/proton/proton run "$@"

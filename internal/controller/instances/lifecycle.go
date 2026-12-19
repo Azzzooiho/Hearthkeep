@@ -186,7 +186,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	ops := &installOps{m: m, id: in.ID, image: func(java int) (string, error) {
 		rc := renderContext(in, vals, sec)
 		rc.Install["java"] = strconv.Itoa(java)
-		return templates.Render(t.Runtime.Image, rc)
+		return renderImage(t, rc)
 	}}
 	var result map[string]string
 	switch t.Installer {
@@ -233,7 +233,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	if t.Installer != "minecraft-java" {
 		rc := renderContext(in, vals, sec)
 		maps.Copy(rc.Install, result)
-		image, err := templates.Render(t.Runtime.Image, rc)
+		image, err := renderImage(t, rc)
 		if err != nil {
 			return fmt.Errorf("image: %w", err)
 		}
@@ -372,7 +372,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return err
 	}
 	rc := renderContext(in, vals, sec)
-	image, err := templates.Render(t.Runtime.Image, rc)
+	image, err := renderImage(t, rc)
 	if err != nil {
 		return fmt.Errorf("image: %w", err)
 	}
