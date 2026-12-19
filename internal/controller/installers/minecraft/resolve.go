@@ -195,12 +195,17 @@ func (r *Resolver) mojangVersion(ctx context.Context, id string) (*mojangVersion
 
 // javaFor returns the Java major version Mojang says a Minecraft version
 // needs. Very old versions have no entry and run on Java 8.
-func (r *Resolver) javaFor(ctx context.Context, mc string) int {
+// javaFor returns the Java major version Mojang's metadata asks for.
+// Versions from before the field existed (1.16 and older) need Java 8.
+func (r *Resolver) javaFor(ctx context.Context, mc string) (int, error) {
 	mv, err := r.mojangVersion(ctx, mc)
-	if err != nil || mv.JavaVersion.MajorVersion == 0 {
-		return 8
+	if err != nil {
+		return 0, err
 	}
-	return mv.JavaVersion.MajorVersion
+	if mv.JavaVersion.MajorVersion == 0 {
+		return 8, nil
+	}
+	return mv.JavaVersion.MajorVersion, nil
 }
 
 // JavaImageVersion picks the Java runtime image for a required version:
@@ -323,7 +328,12 @@ func (r *Resolver) Resolve(ctx context.Context, flavor, mc, loader string) (*Res
 		return nil, err
 	}
 	res.Flavor = flavor
-	if j := r.javaFor(ctx, res.MCVersion); j > res.Java {
+	j, err := r.javaFor(ctx, res.MCVersion)
+	switch {
+	case err != nil && res.Java == 0:
+		// Do not guess: the wrong Java fails at start with a confusing error.
+		return nil, fmt.Errorf("find the Java version Minecraft %s needs: %w", res.MCVersion, err)
+	case err == nil && j > res.Java:
 		res.Java = j
 	}
 	return res, nil

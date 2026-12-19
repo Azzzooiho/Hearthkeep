@@ -28,10 +28,16 @@ func fakeAPIs(t *testing.T) *Resolver {
 	}
 	j("/mojang/manifest", `{"latest":{"release":"1.21.4","snapshot":"25w01a"},"versions":[
 		{"id":"25w01a","type":"snapshot","url":"{{base}}/mojang/25w01a.json"},
+		{"id":"26.1","type":"release","url":"{{base}}/mojang/26.1.json"},
+		{"id":"1.21.10","type":"release","url":"{{base}}/mojang/1.21.10.json"},
 		{"id":"1.21.4","type":"release","url":"{{base}}/mojang/1.21.4.json"},
+		{"id":"1.21.1","type":"release","url":"{{base}}/mojang/1.21.1.json"},
 		{"id":"1.20.1","type":"release","url":"{{base}}/mojang/1.20.1.json"},
 		{"id":"1.16.5","type":"release","url":"{{base}}/mojang/1.16.5.json"}]}`)
 	j("/mojang/1.21.4.json", `{"downloads":{"server":{"url":"https://piston-data.example/1214/server.jar","sha1":"abc"}},"javaVersion":{"majorVersion":21}}`)
+	j("/mojang/26.1.json", `{"downloads":{"server":{"url":"https://piston-data.example/261/server.jar","sha1":"jkl"}},"javaVersion":{"majorVersion":25}}`)
+	j("/mojang/1.21.10.json", `{"downloads":{"server":{"url":"https://piston-data.example/12110/server.jar","sha1":"mno"}},"javaVersion":{"majorVersion":21}}`)
+	j("/mojang/1.21.1.json", `{"downloads":{"server":{"url":"https://piston-data.example/1211/server.jar","sha1":"pqr"}},"javaVersion":{"majorVersion":21}}`)
 	j("/mojang/1.20.1.json", `{"downloads":{"server":{"url":"https://piston-data.example/1201/server.jar","sha1":"def"}},"javaVersion":{"majorVersion":17}}`)
 	j("/mojang/1.16.5.json", `{"downloads":{"server":{"url":"https://piston-data.example/1165/server.jar","sha1":"ghi"}},"javaVersion":{"majorVersion":8}}`)
 
@@ -91,12 +97,12 @@ func TestResolve(t *testing.T) {
 		// Newest Paper version is still alpha: "latest" skips to 1.21.4.
 		{"paper", "latest", "", "1.21.4", "232", 21, "https://fill-data.example/p232.jar", ""},
 		{"paper", "1.21.5", "", "1.21.5", "3", 21, "https://fill-data.example/p3.jar", "experimental"},
-		{"purpur", "latest", "", "1.21.10", "2400", 8, "/v2/purpur/1.21.10/2400/download", ""},
+		{"purpur", "latest", "", "1.21.10", "2400", 21, "/v2/purpur/1.21.10/2400/download", ""},
 		{"fabric", "latest", "", "1.21.4", "0.16.10", 21, "/v2/versions/loader/1.21.4/0.16.10/1.1.0/server/jar", ""},
 		{"forge", "latest", "", "1.21.4", "54.0.12", 21, "/forge-1.21.4-54.0.12-installer.jar", ""},
 		{"forge", "1.20.1", "", "1.20.1", "47.3.0", 17, "/forge-1.20.1-47.3.0-installer.jar", ""},
-		{"neoforge", "latest", "", "26.1", "26.1.0.7", 8, "/neoforge/26.1.0.7/neoforge-26.1.0.7-installer.jar", ""},
-		{"neoforge", "1.21.1", "", "1.21.1", "21.1.80", 8, "/neoforge-21.1.80-installer.jar", ""},
+		{"neoforge", "latest", "", "26.1", "26.1.0.7", 25, "/neoforge/26.1.0.7/neoforge-26.1.0.7-installer.jar", ""},
+		{"neoforge", "1.21.1", "", "1.21.1", "21.1.80", 21, "/neoforge-21.1.80-installer.jar", ""},
 		{"neoforge", "1.21.4", "", "1.21.4", "21.4.10-beta", 21, "/neoforge-21.4.10-beta-installer.jar", "beta"},
 		{"neoforge", "1.20.1", "", "1.20.1", "1.20.1-47.1.106", 17, "/net/neoforged/forge/1.20.1-47.1.106/forge-1.20.1-47.1.106-installer.jar", ""},
 	}
@@ -294,5 +300,21 @@ func TestInstallOldForgeUsesJar(t *testing.T) {
 	ops = &fakeOps{files: map[string]bool{}, exit: 1}
 	if _, err := Install(context.Background(), r, ops, Request{Flavor: "forge", Version: "1.20.1"}); err == nil {
 		t.Fatal("failed installer not reported")
+	}
+}
+
+// When Mojang's metadata is unreachable the Java version is unknown for
+// mod loaders; the install must fail rather than guess Java 8.
+func TestResolveDoesNotGuessJava(t *testing.T) {
+	r := fakeAPIs(t)
+	r.EP.MojangManifest = "http://127.0.0.1:1/manifest"
+	_, err := r.Resolve(t.Context(), "neoforge", "1.21.1", "")
+	if err == nil || !strings.Contains(err.Error(), "Java version") {
+		t.Fatalf("err = %v, want a Java version error", err)
+	}
+	// Paper reports its own minimum, so it still resolves.
+	res, err := r.Resolve(t.Context(), "paper", "1.21.4", "")
+	if err != nil || res.Java != 21 {
+		t.Fatalf("paper: %+v, %v", res, err)
 	}
 }
