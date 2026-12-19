@@ -9,7 +9,7 @@ LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PK
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-bedrock test-e2e-assettoserver lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
 
 all: web build
 
@@ -76,6 +76,16 @@ test-e2e-bedrock:
 ## test-e2e-assettoserver: run a real AssettoServer (Docker Hub only).
 test-e2e-assettoserver:
 	HEARTHKEEP_E2E_ASSETTOSERVER=1 go test -tags integration -count=1 -timeout 20m -run AssettoServer -v ./internal/app/
+
+## test-e2e-steam: download a real Steam app with an anonymous SteamCMD
+## login (needs Steam and Valve's CDN).
+test-e2e-steam:
+	HEARTHKEEP_E2E_STEAM=1 go test -tags integration -count=1 -timeout 45m -run SteamCMD -v ./internal/app/
+
+## test-images: build the Wine and Proton images and run a Windows command
+## in each (large downloads).
+test-images:
+	HEARTHKEEP_E2E_IMAGES=1 go test -tags integration -count=1 -timeout 60m -run RuntimeImages -v ./internal/agent/
 
 lint: lint-go lint-web
 
