@@ -25,6 +25,7 @@ import { NewInstancePage } from './pages/NewInstancePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SetupPage } from './pages/SetupPage'
 import { AccessTab } from './pages/instance/AccessTab'
+import { BackupsTab } from './pages/instance/BackupsTab'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { UsersPage } from './pages/UsersPage'
@@ -170,6 +171,7 @@ const routeTree = rootRoute.addChildren([
         path: '/metrics',
         component: lazyRouteComponent(() => import('./pages/instance/MetricsTab')),
       }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/backups', component: BackupsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/network', component: NetworkTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
     ]),

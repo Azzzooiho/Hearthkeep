@@ -13,6 +13,7 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/console', label: 'Console', perm: 'console.read' },
   { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
   { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
+  { to: '/instances/$id/backups', label: 'Backups', perm: 'backups' },
   { to: '/instances/$id/metrics', label: 'Metrics' },
   { to: '/instances/$id/network', label: 'Network' },
   { to: '/instances/$id/access', label: 'Access', admin: true },

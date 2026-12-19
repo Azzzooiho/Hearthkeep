@@ -249,7 +249,7 @@ function ManageCard() {
         error={del.error?.message}
       >
         <p>
-          This deletes <strong>{inst.name}</strong> with all its files and worlds. It cannot be undone.
+          This deletes <strong>{inst.name}</strong> with all its files, worlds and backups. It cannot be undone. To keep a backup, download it first.
         </p>
         <Field
           label={`Type the server's name to confirm`}

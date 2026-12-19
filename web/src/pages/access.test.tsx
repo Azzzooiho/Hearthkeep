@@ -33,7 +33,7 @@ test('an operator sees only what they may use', async () => {
   })
   renderAt('/instances/abc123')
   const tabs = await screen.findByRole('navigation', { name: 'Server sections' })
-  for (const t of ['Overview', 'Console', 'Files', 'Metrics', 'Network']) {
+  for (const t of ['Overview', 'Console', 'Files', 'Backups', 'Metrics', 'Network']) {
     expect(within(tabs).getByRole('link', { name: t })).toBeInTheDocument()
   }
   expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull()
