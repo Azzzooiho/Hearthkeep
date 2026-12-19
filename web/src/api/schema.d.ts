@@ -996,6 +996,7 @@ export interface components {
             autostart: boolean;
             /** @description The operation in progress, if any */
             busy?: string;
+            crashLoop: boolean;
             /** Format: date-time */
             createdAt: string;
             eulaAccepted: boolean;
@@ -1014,6 +1015,9 @@ export interface components {
             permissions: string[];
             players?: components["schemas"]["PlayersView"];
             ports: components["schemas"]["PortView"][];
+            /** Format: date-time */
+            restartAt?: string;
+            restartOnCrash: boolean;
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */
@@ -1113,6 +1117,8 @@ export interface components {
         PatchInputBody: {
             autostart?: boolean;
             name?: string;
+            /** @description Restart the server after a crash, waiting longer each time. */
+            restartOnCrash?: boolean;
         };
         PathBodyBody: {
             path: string;

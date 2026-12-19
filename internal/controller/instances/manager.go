@@ -61,11 +61,15 @@ type Deps struct {
 	Box       *secrets.Box
 	Minecraft *minecraft.Resolver
 	Log       *slog.Logger
+	// CrashPolicy overrides DefaultCrashPolicy (tests use short delays).
+	CrashPolicy *CrashPolicy
 }
 
 // Manager owns instance lifecycles.
 type Manager struct {
 	d Deps
+
+	policy CrashPolicy
 
 	mu   sync.Mutex
 	live map[string]*live
@@ -108,6 +112,13 @@ type live struct {
 	usage       *Usage
 	bucket      *minuteBucket
 	recent      []LivePoint
+	// Crash supervision (see supervisor.go).
+	crashes      []time.Time
+	streak       int
+	restartTimer *time.Timer
+	restartAt    time.Time
+	restartGen   uint64
+	stopTypedAt  time.Time
 }
 
 // LivePoint is a recent sample kept in memory for the live graph.
@@ -123,7 +134,11 @@ func New(d Deps) *Manager {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	return &Manager{d: d, live: map[string]*live{}, ctx: context.Background()}
+	p := DefaultCrashPolicy
+	if d.CrashPolicy != nil {
+		p = *d.CrashPolicy
+	}
+	return &Manager{d: d, policy: p, live: map[string]*live{}, ctx: context.Background()}
 }
 
 func (m *Manager) get(id string) *live {
@@ -147,6 +162,10 @@ type Status struct {
 	OOMKilled bool
 	Players   *Players
 	Usage     *Usage
+	// CrashLoop is set when the server crashed too often to be restarted.
+	CrashLoop bool
+	// RestartAt is when a crashed server is restarted automatically.
+	RestartAt *time.Time
 }
 
 func running(rt *agentv1.InstanceRuntime) bool {
@@ -200,7 +219,15 @@ func (m *Manager) Status(in store.Instance) Status {
 		st.State = StateStarting
 	case in.WantRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED:
 		st.State = StateCrashed
-		if st.Message == "" {
+		switch {
+		case in.CrashLoopAt != nil:
+			st.CrashLoop = true
+			st.Message = m.policy.crashLoopMessage()
+		case !l.restartAt.IsZero():
+			t := l.restartAt
+			st.RestartAt = &t
+			st.Message = crashMessage(rt) + " It restarts automatically."
+		case st.Message == "":
 			st.Message = crashMessage(rt)
 		}
 	default:

@@ -105,14 +105,21 @@ type UsageView struct {
 
 // InstanceView is an instance and its current state.
 type InstanceView struct {
-	ID           string     `json:"id"`
-	Name         string     `json:"name"`
-	TemplateID   string     `json:"templateId"`
-	TemplateName string     `json:"templateName"`
-	State        string     `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
-	Message      string     `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
-	Busy         string     `json:"busy,omitempty" doc:"The operation in progress, if any"`
-	Autostart    bool       `json:"autostart"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	TemplateID   string `json:"templateId"`
+	TemplateName string `json:"templateName"`
+	State        string `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
+	Message      string `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
+	Busy         string `json:"busy,omitempty" doc:"The operation in progress, if any"`
+	Autostart    bool   `json:"autostart"`
+	// RestartOnCrash restarts the server after a crash.
+	RestartOnCrash bool `json:"restartOnCrash"`
+	// CrashLoop is set when the server crashed too often to be restarted;
+	// starting it by hand clears it.
+	CrashLoop bool `json:"crashLoop"`
+	// RestartAt is when a crashed server restarts automatically.
+	RestartAt    *time.Time `json:"restartAt,omitempty"`
 	EULAAccepted bool       `json:"eulaAccepted"`
 	Ports        []PortView `json:"ports"`
 	// Installed describes what is installed: flavor, version, build, java.
@@ -137,6 +144,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		EULAAccepted: in.EULAAcceptedAt != nil, Ports: []PortView{}, Installed: map[string]string{},
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
+		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
 	}
 	if cur := current(ctx); cur != nil {
 		if set, err := s.perms(ctx, cur); err == nil {
@@ -283,8 +291,9 @@ type createdOutput struct {
 type patchInput struct {
 	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
 	Body struct {
-		Name      *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
-		Autostart *bool   `json:"autostart,omitempty"`
+		Name           *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
+		Autostart      *bool   `json:"autostart,omitempty"`
+		RestartOnCrash *bool   `json:"restartOnCrash,omitempty" doc:"Restart the server after a crash, waiting longer each time."`
 	}
 }
 
@@ -520,11 +529,16 @@ func (s *Server) registerInstances(api huma.API) {
 				return nil, s.instErr(err)
 			}
 		}
+		if in.Body.RestartOnCrash != nil {
+			if err := s.d.Instances.SetRestartOnCrash(ctx, in.ID, *in.Body.RestartOnCrash); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart})
+		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart, "restart_on_crash": inst.RestartOnCrash})
 		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 

@@ -151,21 +151,6 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 	}
 }
 
-func (m *Manager) onUnexpectedExit(id string, rt *agentv1.InstanceRuntime) {
-	ctx := context.WithoutCancel(m.bg())
-	in, err := m.d.Store.Instance(ctx, id)
-	if err != nil || !in.WantRunning {
-		return
-	}
-	msg := crashMessage(rt)
-	m.panel(ctx, id, msg)
-	m.d.Log.Warn("instance stopped unexpectedly", "instance", id, "exit_code", rt.GetExitCode(), "oom", rt.GetOomKilled())
-	_ = m.d.Store.Audit(ctx, store.AuditEntry{
-		Username: "system", Action: "instance.crashed", Target: "instance:" + id,
-		Details: map[string]any{"exit_code": rt.GetExitCode(), "oom_killed": rt.GetOomKilled()},
-	})
-}
-
 // monitor follows a run's console to see when the game is ready.
 func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	in, err := m.d.Store.Instance(ctx, id)
@@ -219,7 +204,7 @@ func (m *Manager) markReady(id string, startedAt int64) {
 	go m.refreshPlayers(m.bg(), id)
 }
 
-// autostart starts instances marked for it, a few seconds apart, once the
+// autostart starts instances marked for it one after another, once the
 // first sync is done. Instances that are already running are left alone.
 func (m *Manager) autostart(ctx context.Context) {
 	for range 30 {
@@ -241,6 +226,10 @@ func (m *Manager) autostart(ctx context.Context) {
 		if !in.Autostart || in.InstallState != store.InstallInstalled {
 			continue
 		}
+		if in.CrashLoopAt != nil {
+			m.d.Log.Warn("not autostarting a crash-looping instance", "instance", in.ID)
+			continue
+		}
 		l := m.get(in.ID)
 		m.mu.Lock()
 		r := running(l.rt)
@@ -253,10 +242,13 @@ func (m *Manager) autostart(ctx context.Context) {
 			continue
 		}
 		m.d.Log.Info("autostarted instance", "instance", in.ID)
+		// One at a time: wait for it to be ready (or give up waiting), so
+		// servers do not all load their worlds at once.
+		m.waitReady(ctx, in.ID, m.policy.AutostartGap)
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(5 * time.Second):
+		case <-time.After(2 * time.Second):
 		}
 	}
 }

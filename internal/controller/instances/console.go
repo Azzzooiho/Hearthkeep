@@ -89,6 +89,7 @@ func (m *Manager) SendCommand(ctx context.Context, id, line string) error {
 	if !isRunning {
 		return fmt.Errorf("%w: the server is not running", ErrState)
 	}
+	m.noteCommand(id, t.Lifecycle.Stop.Command, line)
 	if t.Console.Input == "rcon" {
 		m.consoleLines(ctx, id, agentv1.ConsoleStream_CONSOLE_STREAM_STDIN, line)
 		out, err := m.rcon(ctx, in, t, line)

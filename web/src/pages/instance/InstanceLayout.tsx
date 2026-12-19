@@ -4,7 +4,7 @@ import { Link, Outlet, useParams, useRouteContext } from '@tanstack/react-router
 import { ArrowLeft } from 'lucide-react'
 import { instanceQuery } from '../../api/instances'
 import { ApiError } from '../../api/client'
-import { PowerControls, StateBadge } from '../../components/InstanceBits'
+import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
@@ -60,7 +60,8 @@ export function InstanceLayout() {
             .
           </Alert>
         )}
-        {inst.message && (inst.state === 'install_failed' || inst.state === 'crashed' || inst.state === 'new') && (
+        {inst.state === 'crashed' && <CrashAlert inst={inst} />}
+        {inst.message && (inst.state === 'install_failed' || inst.state === 'new') && (
           <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>
         )}
       </header>

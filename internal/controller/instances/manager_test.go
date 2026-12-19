@@ -48,6 +48,8 @@ type fakeAgent struct {
 	readyLine string
 	// startErr makes StartInstance fail.
 	startErr error
+	// starts counts StartInstance calls per instance.
+	starts map[string]int
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
@@ -59,6 +61,7 @@ func newFakeAgent(t *testing.T) *fakeAgent {
 		specs:     map[string]*agentv1.InstanceSpec{},
 		console:   map[string][]*agentv1.ConsoleLine{},
 		inputs:    map[string][]string{},
+		starts:    map[string]int{},
 		subs:      map[string][]chan []*agentv1.ConsoleLine{},
 		readyLine: `[12:00:00] [Server thread/INFO]: Done (3.210s)! For help, type "help"`,
 	}
@@ -104,6 +107,7 @@ func (f *fakeAgent) StartInstance(_ context.Context, req *connect.Request[agentv
 	}
 	spec := req.Msg.GetSpec()
 	id := spec.GetInstanceId()
+	f.starts[id]++
 	rt := &agentv1.InstanceRuntime{InstanceId: id, State: agentv1.ContainerState_CONTAINER_STATE_RUNNING,
 		ContainerId: "c-" + id, StartedAtUnix: time.Now().Unix(), Image: spec.GetImage(), IpAddress: "127.0.0.1"}
 	f.rts[id] = rt
@@ -247,7 +251,7 @@ type harness struct {
 	store *store.Store
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T, opts ...func(*Deps)) *harness {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	d, err := db.Open(ctx, filepath.Join(t.TempDir(), "t.db"), nil)
@@ -270,7 +274,11 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := New(Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), Log: slog.New(slog.DiscardHandler)})
+	deps := Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), Log: slog.New(slog.DiscardHandler)}
+	for _, o := range opts {
+		o(&deps)
+	}
+	m := New(deps)
 	go m.Run(ctx)
 	eventually(t, "manager running", func() bool { return m.bg() == ctx })
 	return &harness{m: m, agent: fa, store: st}

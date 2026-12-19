@@ -22,17 +22,21 @@ const (
 
 // Instance is a stored game server instance.
 type Instance struct {
-	ID             string
-	Name           string
-	TemplateID     string
-	NodeID         string
-	Settings       map[string]any
-	Install        map[string]string
-	SecretsEnc     []byte
-	InstallState   string
-	InstallError   string
-	WantRunning    bool
-	Autostart      bool
+	ID           string
+	Name         string
+	TemplateID   string
+	NodeID       string
+	Settings     map[string]any
+	Install      map[string]string
+	SecretsEnc   []byte
+	InstallState string
+	InstallError string
+	WantRunning  bool
+	Autostart    bool
+	// RestartOnCrash restarts the server after a crash, with a growing delay.
+	RestartOnCrash bool
+	// CrashLoopAt is set when the server crashed too often to restart it.
+	CrashLoopAt    *time.Time
 	EULAAcceptedAt *time.Time
 	EULAAcceptedBy string
 	InstalledAt    *time.Time
@@ -50,7 +54,8 @@ type Port struct {
 }
 
 const instanceCols = `id, name, template_id, node_id, settings, install, secrets_enc, install_state, install_error,
-	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at`
+	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at,
+	restart_on_crash, crash_loop_at`
 
 func unixPtr(v sql.NullInt64) *time.Time {
 	if !v.Valid {
@@ -64,19 +69,22 @@ func scanInstance(row interface{ Scan(...any) error }) (Instance, error) {
 	var (
 		in                  Instance
 		settings, install   string
-		want, auto          int
+		want, auto, restart int
 		eulaAt, installedAt sql.NullInt64
+		crashLoop           sql.NullInt64
 		created, updated    int64
 	)
 	err := row.Scan(&in.ID, &in.Name, &in.TemplateID, &in.NodeID, &settings, &install, &in.SecretsEnc,
-		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated)
+		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated,
+		&restart, &crashLoop)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, ErrNotFound
 	}
 	if err != nil {
 		return in, err
 	}
-	in.WantRunning, in.Autostart = want == 1, auto == 1
+	in.WantRunning, in.Autostart, in.RestartOnCrash = want == 1, auto == 1, restart == 1
+	in.CrashLoopAt = unixPtr(crashLoop)
 	in.EULAAcceptedAt, in.InstalledAt = unixPtr(eulaAt), unixPtr(installedAt)
 	in.CreatedAt, in.UpdatedAt = time.Unix(created, 0), time.Unix(updated, 0)
 	if err := json.Unmarshal([]byte(settings), &in.Settings); err != nil {
@@ -127,10 +135,10 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.ID, in.Name, in.TemplateID, in.NodeID, string(settings), string(install), in.SecretsEnc,
 		in.InstallState, in.InstallError, b2i(in.WantRunning), b2i(in.Autostart), timePtr(in.EULAAcceptedAt),
-		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now)
+		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrConflict
@@ -279,6 +287,16 @@ func (s *Store) RenameInstance(ctx context.Context, id, name string) error {
 // SetAutostart changes whether the instance starts with the panel.
 func (s *Store) SetAutostart(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `autostart = ?`, b2i(on))
+}
+
+// SetRestartOnCrash changes whether a crashed server is restarted.
+func (s *Store) SetRestartOnCrash(ctx context.Context, id string, on bool) error {
+	return s.update(ctx, id, `restart_on_crash = ?`, b2i(on))
+}
+
+// SetCrashLoop marks the server as crashing too often (nil clears it).
+func (s *Store) SetCrashLoop(ctx context.Context, id string, at *time.Time) error {
+	return s.update(ctx, id, `crash_loop_at = ?`, timePtr(at))
 }
 
 // SetSettings stores setting values.

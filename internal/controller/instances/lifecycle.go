@@ -78,7 +78,7 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 	in := store.Instance{
 		ID: newID(), Name: name, TemplateID: t.ID, NodeID: "local",
 		Settings: vals, Install: map[string]string{}, InstallState: store.InstallNew,
-		Autostart: ci.Autostart, Ports: ports,
+		Autostart: ci.Autostart, RestartOnCrash: true, Ports: ports,
 	}
 	if t.EULA != nil {
 		now := time.Now()
@@ -215,6 +215,14 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 // before it returns; the rest (image download, container start) continues
 // in the background.
 func (m *Manager) Start(ctx context.Context, id string) error {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	// Starting by hand clears a crash loop.
+	if err := m.resetCrashes(ctx, in); err != nil {
+		return err
+	}
 	return m.startOp(ctx, id, opStarting)
 }
 
@@ -367,6 +375,7 @@ func (m *Manager) Stop(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	m.cancelRestart(id)
 	if err := m.d.Store.SetWantRunning(ctx, id, false); err != nil {
 		m.release(l, "")
 		return err
@@ -449,6 +458,9 @@ func (m *Manager) Restart(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	if err := m.resetCrashes(ctx, in); err != nil {
+		return err
+	}
 	l, err := m.claim(id, opRestarting)
 	if err != nil {
 		return err
@@ -482,6 +494,7 @@ func (m *Manager) Kill(ctx context.Context, id string) error {
 	if _, err := m.Get(ctx, id); err != nil {
 		return err
 	}
+	m.cancelRestart(id)
 	if err := m.d.Store.SetWantRunning(ctx, id, false); err != nil {
 		return err
 	}
@@ -507,6 +520,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	if _, err := m.Get(ctx, id); err != nil {
 		return err
 	}
+	m.cancelRestart(id)
 	l := m.get(id)
 	m.mu.Lock()
 	if l.busy == opInstalling && l.cancelJob != nil {
@@ -589,7 +603,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	}
 	in := src
 	in.ID, in.Name, in.Ports = newID(), name, ports
-	in.WantRunning, in.Autostart = false, false
+	in.WantRunning, in.Autostart, in.CrashLoopAt = false, false, nil
 	if src.EULAAcceptedAt != nil {
 		now := time.Now()
 		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by

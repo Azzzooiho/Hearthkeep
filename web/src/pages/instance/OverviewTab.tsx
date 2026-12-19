@@ -128,6 +128,13 @@ function ManageCard() {
           onChange={(v) => patch.mutate({ autostart: v })}
           disabled={patch.isPending}
         />
+        <Toggle
+          label="Restart after a crash"
+          hint="Waits 10 seconds, then longer after each crash in a row. After 3 crashes in 10 minutes it stops trying."
+          checked={inst.restartOnCrash}
+          onChange={(v) => patch.mutate({ restartOnCrash: v })}
+          disabled={patch.isPending}
+        />
         {patch.error && !renaming && <Alert tone="critical">{patch.error.message}</Alert>}
         <div className="flex flex-wrap gap-2">
           <Button

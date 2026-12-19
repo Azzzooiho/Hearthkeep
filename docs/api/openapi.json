@@ -678,6 +678,9 @@
             "description": "The operation in progress, if any",
             "type": "string"
           },
+          "crashLoop": {
+            "type": "boolean"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -727,6 +730,13 @@
             },
             "type": "array"
           },
+          "restartAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "restartOnCrash": {
+            "type": "boolean"
+          },
           "startedAt": {
             "format": "date-time",
             "type": "string"
@@ -761,6 +771,8 @@
           "templateName",
           "state",
           "autostart",
+          "restartOnCrash",
+          "crashLoop",
           "eulaAccepted",
           "ports",
           "installed",
@@ -1093,6 +1105,10 @@
             "maxLength": 64,
             "minLength": 1,
             "type": "string"
+          },
+          "restartOnCrash": {
+            "description": "Restart the server after a crash, waiting longer each time.",
+            "type": "boolean"
           }
         },
         "type": "object"

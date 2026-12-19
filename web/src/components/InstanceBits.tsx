@@ -4,6 +4,7 @@ import { Download, Play, RotateCw, Square, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { type Action, type Instance, useInstanceAction } from '../api/instances'
 import { availableActions, stateInfo, type StateTone } from '../lib/instances'
+import { useNow } from '../lib/useNow'
 import { can as allowed } from '../lib/permissions'
 import { ConfirmDialog } from './Dialog'
 import { Alert, Button } from './ui'
@@ -36,6 +37,18 @@ export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> })
       {info.label}
       {inst.busy && inst.busy !== inst.state && <span className="font-normal opacity-80">· {inst.busy}</span>}
     </span>
+  )
+}
+
+/** Why a server is down, and when it comes back on its own. */
+export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLoop' | 'restartAt'> }) {
+  const now = useNow(1000)
+  const left = inst.restartAt ? Math.max(0, Math.ceil((Date.parse(inst.restartAt) - now) / 1000)) : null
+  return (
+    <Alert tone="critical" title={inst.crashLoop ? 'The server keeps crashing' : 'The server crashed'}>
+      {inst.message}
+      {left !== null && <> Restarting {left > 0 ? `in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}` : 'now'}…</>}
+    </Alert>
   )
 }
 
