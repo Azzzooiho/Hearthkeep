@@ -24,8 +24,10 @@ type Options struct {
 	DataDir string
 	// InstancesDir holds one data directory per instance.
 	InstancesDir string
-	Docker       *dockerx.Client
-	Log          *slog.Logger
+	// BackupsDir holds one folder of backup archives per instance.
+	BackupsDir string
+	Docker     *dockerx.Client
+	Log        *slog.Logger
 }
 
 // Agent serves agentv1connect.AgentServiceHandler.

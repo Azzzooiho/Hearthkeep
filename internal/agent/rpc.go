@@ -150,6 +150,11 @@ func (a *Agent) RemoveInstance(ctx context.Context, req *connect.Request[agentv1
 				return nil, rpcErr(err)
 			}
 		}
+		if req.Msg.GetDeleteBackups() {
+			if err := a.removeBackups(req.Msg.GetInstanceId()); err != nil {
+				return nil, rpcErr(err)
+			}
+		}
 		return connect.NewResponse(&agentv1.RemoveInstanceResponse{}), nil
 	}
 	rt, err := a.runtime()
@@ -158,6 +163,11 @@ func (a *Agent) RemoveInstance(ctx context.Context, req *connect.Request[agentv1
 	}
 	if err := rt.Remove(ctx, req.Msg.GetInstanceId(), req.Msg.GetDeleteData()); err != nil {
 		return nil, rpcErr(err)
+	}
+	if req.Msg.GetDeleteBackups() {
+		if err := a.removeBackups(req.Msg.GetInstanceId()); err != nil {
+			return nil, rpcErr(err)
+		}
 	}
 	return connect.NewResponse(&agentv1.RemoveInstanceResponse{}), nil
 }

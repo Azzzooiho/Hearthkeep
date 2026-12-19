@@ -107,6 +107,17 @@ const (
 	// AgentServiceCreateArchiveProcedure is the fully-qualified name of the AgentService's
 	// CreateArchive RPC.
 	AgentServiceCreateArchiveProcedure = "/hearthkeep.agent.v1.AgentService/CreateArchive"
+	// AgentServiceCreateBackupProcedure is the fully-qualified name of the AgentService's CreateBackup
+	// RPC.
+	AgentServiceCreateBackupProcedure = "/hearthkeep.agent.v1.AgentService/CreateBackup"
+	// AgentServiceRestoreBackupProcedure is the fully-qualified name of the AgentService's
+	// RestoreBackup RPC.
+	AgentServiceRestoreBackupProcedure = "/hearthkeep.agent.v1.AgentService/RestoreBackup"
+	// AgentServiceReadBackupProcedure is the fully-qualified name of the AgentService's ReadBackup RPC.
+	AgentServiceReadBackupProcedure = "/hearthkeep.agent.v1.AgentService/ReadBackup"
+	// AgentServiceDeleteBackupProcedure is the fully-qualified name of the AgentService's DeleteBackup
+	// RPC.
+	AgentServiceDeleteBackupProcedure = "/hearthkeep.agent.v1.AgentService/DeleteBackup"
 )
 
 // AgentServiceClient is a client for the hearthkeep.agent.v1.AgentService service.
@@ -172,6 +183,16 @@ type AgentServiceClient interface {
 	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
 	// CreateArchive packs files and directories into a .zip file.
 	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
+	// Backups are zstd-compressed tar archives of an instance's data folder,
+	// kept outside it. The controller makes sure the server is in a fit
+	// state (saving paused, or stopped for a restore).
+	CreateBackup(context.Context, *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error)
+	// RestoreBackup replaces the data folder with a backup's content. A
+	// failed restore leaves the folder as it was.
+	RestoreBackup(context.Context, *connect.Request[v1.RestoreBackupRequest]) (*connect.Response[v1.RestoreBackupResponse], error)
+	// ReadBackup streams a backup archive; the first message has its size.
+	ReadBackup(context.Context, *connect.Request[v1.ReadBackupRequest]) (*connect.ServerStreamForClient[v1.ReadBackupResponse], error)
+	DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error)
 }
 
 // NewAgentServiceClient constructs a client for the hearthkeep.agent.v1.AgentService service. By
@@ -353,6 +374,30 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
 			connect.WithClientOptions(opts...),
 		),
+		createBackup: connect.NewClient[v1.CreateBackupRequest, v1.CreateBackupResponse](
+			httpClient,
+			baseURL+AgentServiceCreateBackupProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CreateBackup")),
+			connect.WithClientOptions(opts...),
+		),
+		restoreBackup: connect.NewClient[v1.RestoreBackupRequest, v1.RestoreBackupResponse](
+			httpClient,
+			baseURL+AgentServiceRestoreBackupProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("RestoreBackup")),
+			connect.WithClientOptions(opts...),
+		),
+		readBackup: connect.NewClient[v1.ReadBackupRequest, v1.ReadBackupResponse](
+			httpClient,
+			baseURL+AgentServiceReadBackupProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ReadBackup")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteBackup: connect.NewClient[v1.DeleteBackupRequest, v1.DeleteBackupResponse](
+			httpClient,
+			baseURL+AgentServiceDeleteBackupProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DeleteBackup")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -386,6 +431,10 @@ type agentServiceClient struct {
 	deleteFiles      *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
 	extractArchive   *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
 	createArchive    *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
+	createBackup     *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
+	restoreBackup    *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
+	readBackup       *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
+	deleteBackup     *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
 }
 
 // Ping calls hearthkeep.agent.v1.AgentService.Ping.
@@ -528,6 +577,26 @@ func (c *agentServiceClient) CreateArchive(ctx context.Context, req *connect.Req
 	return c.createArchive.CallUnary(ctx, req)
 }
 
+// CreateBackup calls hearthkeep.agent.v1.AgentService.CreateBackup.
+func (c *agentServiceClient) CreateBackup(ctx context.Context, req *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error) {
+	return c.createBackup.CallUnary(ctx, req)
+}
+
+// RestoreBackup calls hearthkeep.agent.v1.AgentService.RestoreBackup.
+func (c *agentServiceClient) RestoreBackup(ctx context.Context, req *connect.Request[v1.RestoreBackupRequest]) (*connect.Response[v1.RestoreBackupResponse], error) {
+	return c.restoreBackup.CallUnary(ctx, req)
+}
+
+// ReadBackup calls hearthkeep.agent.v1.AgentService.ReadBackup.
+func (c *agentServiceClient) ReadBackup(ctx context.Context, req *connect.Request[v1.ReadBackupRequest]) (*connect.ServerStreamForClient[v1.ReadBackupResponse], error) {
+	return c.readBackup.CallServerStream(ctx, req)
+}
+
+// DeleteBackup calls hearthkeep.agent.v1.AgentService.DeleteBackup.
+func (c *agentServiceClient) DeleteBackup(ctx context.Context, req *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error) {
+	return c.deleteBackup.CallUnary(ctx, req)
+}
+
 // AgentServiceHandler is an implementation of the hearthkeep.agent.v1.AgentService service.
 type AgentServiceHandler interface {
 	// Ping checks that the agent is alive and returns its identity.
@@ -591,6 +660,16 @@ type AgentServiceHandler interface {
 	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
 	// CreateArchive packs files and directories into a .zip file.
 	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
+	// Backups are zstd-compressed tar archives of an instance's data folder,
+	// kept outside it. The controller makes sure the server is in a fit
+	// state (saving paused, or stopped for a restore).
+	CreateBackup(context.Context, *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error)
+	// RestoreBackup replaces the data folder with a backup's content. A
+	// failed restore leaves the folder as it was.
+	RestoreBackup(context.Context, *connect.Request[v1.RestoreBackupRequest]) (*connect.Response[v1.RestoreBackupResponse], error)
+	// ReadBackup streams a backup archive; the first message has its size.
+	ReadBackup(context.Context, *connect.Request[v1.ReadBackupRequest], *connect.ServerStream[v1.ReadBackupResponse]) error
+	DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error)
 }
 
 // NewAgentServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -768,6 +847,30 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceCreateBackupHandler := connect.NewUnaryHandler(
+		AgentServiceCreateBackupProcedure,
+		svc.CreateBackup,
+		connect.WithSchema(agentServiceMethods.ByName("CreateBackup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceRestoreBackupHandler := connect.NewUnaryHandler(
+		AgentServiceRestoreBackupProcedure,
+		svc.RestoreBackup,
+		connect.WithSchema(agentServiceMethods.ByName("RestoreBackup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceReadBackupHandler := connect.NewServerStreamHandler(
+		AgentServiceReadBackupProcedure,
+		svc.ReadBackup,
+		connect.WithSchema(agentServiceMethods.ByName("ReadBackup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDeleteBackupHandler := connect.NewUnaryHandler(
+		AgentServiceDeleteBackupProcedure,
+		svc.DeleteBackup,
+		connect.WithSchema(agentServiceMethods.ByName("DeleteBackup")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/hearthkeep.agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AgentServicePingProcedure:
@@ -826,6 +929,14 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceExtractArchiveHandler.ServeHTTP(w, r)
 		case AgentServiceCreateArchiveProcedure:
 			agentServiceCreateArchiveHandler.ServeHTTP(w, r)
+		case AgentServiceCreateBackupProcedure:
+			agentServiceCreateBackupHandler.ServeHTTP(w, r)
+		case AgentServiceRestoreBackupProcedure:
+			agentServiceRestoreBackupHandler.ServeHTTP(w, r)
+		case AgentServiceReadBackupProcedure:
+			agentServiceReadBackupHandler.ServeHTTP(w, r)
+		case AgentServiceDeleteBackupProcedure:
+			agentServiceDeleteBackupHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -945,4 +1056,20 @@ func (UnimplementedAgentServiceHandler) ExtractArchive(context.Context, *connect
 
 func (UnimplementedAgentServiceHandler) CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CreateArchive is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CreateBackup(context.Context, *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CreateBackup is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) RestoreBackup(context.Context, *connect.Request[v1.RestoreBackupRequest]) (*connect.Response[v1.RestoreBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RestoreBackup is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ReadBackup(context.Context, *connect.Request[v1.ReadBackupRequest], *connect.ServerStream[v1.ReadBackupResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ReadBackup is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.DeleteBackup is not implemented"))
 }

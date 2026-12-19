@@ -185,6 +185,22 @@ func (t *Template) Validate() error {
 			bad("lifecycle.ready: %v", err)
 		}
 	}
+	if s := t.Lifecycle.Save; s != nil && s.Flush == "" {
+		bad("lifecycle.save.flush is required")
+	}
+	if b := t.Lifecycle.Broadcast; b != "" {
+		if err := checkExpr(b); err != nil {
+			bad("lifecycle.broadcast: %v", err)
+		}
+	}
+	for _, e := range t.Backup.Exclude {
+		c := strings.TrimSuffix(e, "/")
+		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {
+			bad("backup.exclude %q is invalid", e)
+		} else if _, err := path.Match(c, ""); err != nil {
+			bad("backup.exclude %q: %v", e, err)
+		}
+	}
 	if t.RCON != nil {
 		if !ports[t.RCON.Port] {
 			bad("rcon.port %q is not a template port", t.RCON.Port)

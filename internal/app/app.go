@@ -108,7 +108,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		}
 	}
 	a.agent = agent.New(agent.Options{
-		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), Docker: a.docker,
+		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), BackupsDir: cfg.BackupsDir(), Docker: a.docker,
 		Log: log.With("component", "agent"),
 	})
 	a.Link = agentlink.InProcess(a.agent)
