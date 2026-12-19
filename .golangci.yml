@@ -1,6 +1,9 @@
 version: "2"
 run:
   timeout: 5m
+  # Lint the Docker and end-to-end tests too; they only build with this tag.
+  build-tags:
+    - integration
 linters:
   enable:
     - bodyclose

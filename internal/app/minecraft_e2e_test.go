@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+//go:build integration
+
+package app
+
+// TestMinecraftEndToEnd installs and runs a real vanilla Minecraft server.
+// It needs Docker, internet access to Mojang's servers and Docker Hub, about
+// 2 GiB of RAM, and must run as a non-root user in the docker group:
+//
+//	HEARTHKEEP_E2E_MINECRAFT=1 go test -tags integration -run Minecraft -v ./internal/app/
+//
+// HEARTHKEEP_E2E_FLAVORS lists the server types to test (default
+// "vanilla"); Paper, Fabric, Forge and NeoForge also need the game
+// container to reach the internet on first start.
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/cookiejar"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/azzzooiho/free-amp/internal/config"
+	"github.com/azzzooiho/free-amp/internal/controller/auth"
+)
+
+func TestMinecraftEndToEnd(t *testing.T) {
+	if os.Getenv("HEARTHKEEP_E2E_MINECRAFT") == "" {
+		t.Skip("set HEARTHKEEP_E2E_MINECRAFT=1 to run")
+	}
+	if os.Getuid() == 0 {
+		t.Skip("run as a non-root user in the docker group")
+	}
+	dir := t.TempDir()
+	cfg := config.Default()
+	cfg.DataDir = filepath.Join(dir, "data")
+	cfg.SecretKeyFile = filepath.Join(dir, "secret.key")
+	if err := cfg.Validate(); err != nil {
+		t.Fatal(err)
+	}
+	logOut := io.Discard
+	if testing.Verbose() {
+		logOut = os.Stderr
+	}
+	log := slog.New(slog.NewTextHandler(logOut, &slog.HandlerOptions{Level: slog.LevelDebug}))
+	cheap := auth.NewHasher(auth.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	a, err := New(ctx, cfg, log, Options{Hasher: cheap})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(a.Handler())
+	jar, _ := cookiejar.New(nil)
+	p := &testPanel{t: t, app: a, srv: srv, c: &http.Client{Jar: jar}}
+	t.Cleanup(func() { srv.Close(); a.Close() })
+	a.StartBackground(ctx)
+
+	code, body, _ := p.do("POST", "/api/v1/setup", map[string]any{"token": p.token(), "username": "admin", "password": "a-long-password"}, nil)
+	if code != 200 {
+		t.Fatalf("setup: %d %v", code, body)
+	}
+	p.csrf = body["csrfToken"].(string)
+
+	flavors := strings.Fields(os.Getenv("HEARTHKEEP_E2E_FLAVORS"))
+	if len(flavors) == 0 {
+		flavors = []string{"vanilla"}
+	}
+	for _, flavor := range flavors {
+		t.Run(flavor, func(t *testing.T) { runMinecraft(t, p, flavor) })
+	}
+}
+
+func runMinecraft(t *testing.T, p *testPanel, flavor string) {
+	p.t = t
+	code, body, _ := p.do("POST", "/api/v1/instances", map[string]any{
+		"name": "E2E " + flavor, "templateId": "minecraft-java", "acceptEula": true,
+		"settings": map[string]any{"flavor": flavor, "version": "latest", "memory": 1536, "level_seed": "hearthkeep", "view_distance": 4},
+		"ports":    map[string]any{"game": freeTCPPort(t)},
+	}, nil)
+	if code != 201 {
+		t.Fatalf("create: %d %v", code, body)
+	}
+	id := body["id"].(string)
+	base := "/api/v1/instances/" + id
+	t.Cleanup(func() {
+		_, _, _ = p.do("POST", base+"/actions/kill", nil, nil)
+		time.Sleep(time.Second)
+		_, _, _ = p.do("DELETE", base, nil, nil)
+	})
+
+	wait := func(what string, timeout time.Duration, ok func(map[string]any) bool) map[string]any {
+		t.Helper()
+		deadline := time.Now().Add(timeout)
+		for {
+			_, b, _ := p.do("GET", base, nil, nil)
+			if ok(b) {
+				return b
+			}
+			if s := b["state"]; s == "install_failed" || s == "crashed" {
+				t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("timed out waiting for %s: %v", what, b)
+			}
+			time.Sleep(time.Second)
+		}
+	}
+	b := wait("install", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
+	t.Logf("installed %v", b["installed"])
+
+	if code, body, _ = p.do("POST", base+"/actions/start", nil, nil); code != 202 {
+		t.Fatalf("start: %d %v", code, body)
+	}
+	wait("ready", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })
+
+	// The player list comes over RCON once the server is ready.
+	deadline := time.Now().Add(2 * time.Minute)
+	for {
+		_, body, _ = p.do("GET", base+"/players", nil, nil)
+		if pl, ok := body["players"].(map[string]any); ok {
+			if pl["online"].(float64) != 0 || pl["max"].(float64) != 20 {
+				t.Fatalf("players: %v", pl)
+			}
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("no player list over RCON")
+		}
+		time.Sleep(2 * time.Second)
+	}
+
+	// A console command reaches the server.
+	if code, body, _ = p.do("POST", base+"/command", map[string]any{"line": "say hello from the test"}, nil); code != 204 {
+		t.Fatalf("command: %d %v", code, body)
+	}
+
+	if code, body, _ = p.do("POST", base+"/actions/stop", nil, nil); code != 202 {
+		t.Fatalf("stop: %d %v", code, body)
+	}
+	b = wait("stop", 3*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
+	if ec, ok := b["exitCode"].(float64); !ok || ec != 0 {
+		t.Fatalf("the server did not stop cleanly: %v", b)
+	}
+	// The world was saved.
+	code, body, _ = p.do("GET", base+"/files?path=world", nil, nil)
+	if code != 200 || !strings.Contains(strings.Join(entryNames(body), ","), "level.dat") {
+		t.Fatalf("world not saved: %d %v", code, body)
+	}
+}
+
+func entryNames(body map[string]any) []string {
+	var out []string
+	es, _ := body["entries"].([]any)
+	for _, e := range es {
+		out = append(out, e.(map[string]any)["name"].(string))
+	}
+	return out
+}
