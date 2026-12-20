@@ -178,6 +178,9 @@ type Setting struct {
 	// curseforgeMods (an ordered list of CurseForge project IDs), track
 	// or trackLayout (a choice of uploaded racing content).
 	Editor string `yaml:"editor" json:"editor,omitempty" enum:"curseforgeMods,track,trackLayout"`
+	// Suggestions are common values of a string setting, offered as a list
+	// while any other value that fits the pattern can still be typed.
+	Suggestions []Option `yaml:"suggestions" json:"suggestions,omitempty"`
 }
 
 // Option is a choice of an enum setting.

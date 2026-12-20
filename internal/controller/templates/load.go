@@ -317,6 +317,17 @@ func (t *Template) Validate() error {
 		if st.Editor != "" && st.Type != "string" {
 			bad("setting %q: editor %q needs type string", st.Key, st.Editor)
 		}
+		if len(st.Suggestions) > 0 {
+			if st.Type != "string" {
+				bad("setting %q: suggestions need type string", st.Key)
+			}
+			re, _ := regexp.Compile(st.Pattern)
+			for _, o := range st.Suggestions {
+				if re != nil && st.Pattern != "" && !re.MatchString(o.Value) {
+					bad("setting %q: suggestion %q does not fit the pattern", st.Key, o.Value)
+				}
+			}
+		}
 	}
 	if c := t.Content; c != nil && !safeRel(c.Dir) {
 		bad("content.dir %q is invalid", c.Dir)

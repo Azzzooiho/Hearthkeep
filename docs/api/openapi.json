@@ -2629,6 +2629,12 @@
           "reinstall": {
             "type": "boolean"
           },
+          "suggestions": {
+            "items": {
+              "$ref": "#/components/schemas/Option"
+            },
+            "type": "array"
+          },
           "target": {
             "$ref": "#/components/schemas/Target"
           },

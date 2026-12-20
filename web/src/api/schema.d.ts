@@ -2191,6 +2191,7 @@ export interface components {
             options?: components["schemas"]["Option"][];
             pattern?: string;
             reinstall: boolean;
+            suggestions?: components["schemas"]["Option"][];
             target?: components["schemas"]["Target"];
             /** @enum {string} */
             type: "string" | "text" | "int" | "float" | "bool" | "enum" | "multiselect" | "steamAccount";
