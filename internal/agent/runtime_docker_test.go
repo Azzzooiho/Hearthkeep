@@ -9,19 +9,26 @@ package agent
 // root). Run them with: make test-integration
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/moby/moby/client"
 
+	"github.com/azzzooiho/free-amp/images"
 	"github.com/azzzooiho/free-amp/internal/agent/console"
 	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
@@ -266,5 +273,116 @@ func TestDockerTaskWritesAsPanelUser(t *testing.T) {
 		if r.GetInstanceId() == id && r.GetState() == agentv1.ContainerState_CONTAINER_STATE_RUNNING {
 			t.Errorf("task container still running: %v", r)
 		}
+	}
+}
+
+func TestDockerBuildsOwnImage(t *testing.T) {
+	rt, api := dockerRuntime(t)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	defer cancel()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	df := []byte("FROM " + testImage + "\nRUN echo built > /built\n")
+	_ = tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(df))})
+	_, _ = tw.Write(df)
+	_ = tw.Close()
+	img := images.Image{Name: "test", Ref: "hearthkeep/test:" + strconv.FormatInt(time.Now().UnixNano(), 16), Context: buf.Bytes()}
+	t.Cleanup(func() { _, _ = api.ImageRemove(context.Background(), img.Ref, client.ImageRemoveOptions{Force: true}) })
+	var lines []string
+	if err := rt.Build(ctx, img, func(l string) { lines = append(lines, l) }); err != nil {
+		t.Fatal(err)
+	}
+	if !rt.HasImage(ctx, img.Ref) || len(lines) == 0 {
+		t.Fatalf("image missing or no output: %v", lines)
+	}
+	bad := images.Image{Name: "bad", Ref: "hearthkeep/bad:1", Context: tarOf(t, "FROM "+testImage+"\nRUN false\n")}
+	if err := rt.Build(ctx, bad, nil); err == nil {
+		t.Fatal("a failing build succeeded")
+	}
+}
+
+func tarOf(t *testing.T, dockerfile string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	if err := tw.WriteHeader(&tar.Header{Name: "Dockerfile", Mode: 0o644, Size: int64(len(dockerfile))}); err != nil {
+		t.Fatal(err)
+	}
+	_, _ = tw.Write([]byte(dockerfile))
+	_ = tw.Close()
+	return buf.Bytes()
+}
+
+func TestDockerTaskTakesInputAndHidesSecrets(t *testing.T) {
+	rt, _ := dockerRuntime(t)
+	rt.steamDir = t.TempDir()
+	ctx := context.Background()
+	id := "input" + strings.ToLower(time.Now().Format("150405"))
+	t.Cleanup(func() { _ = rt.Remove(context.Background(), id, true) })
+	// Like SteamCMD: a prompt without a newline, then it echoes what it read.
+	script := `printf 'Steam>'; read cmd; echo "you typed: $cmd"; printf 'Steam Guard code:'; read code; echo "code $code"; echo "home=$HOME"; echo cached > "$HOME/token"`
+	var (
+		mu  sync.Mutex
+		out []string
+	)
+	lines := func() string {
+		mu.Lock()
+		defer mu.Unlock()
+		return strings.Join(out, "\n")
+	}
+	done := make(chan error, 1)
+	go func() {
+		code, err := rt.RunTask(ctx, TaskSpec{
+			InstanceID: id, Image: testImage, Stdin: true, SteamProfile: "acct-7",
+			Command: []string{"sh", "-c", script},
+			Redact:  []string{"s3cret"},
+		}, func(ls []console.Line) {
+			mu.Lock()
+			for _, l := range ls {
+				out = append(out, l.Text)
+			}
+			mu.Unlock()
+		})
+		if err == nil && code != 0 {
+			err = fmt.Errorf("exit %d", code)
+		}
+		done <- err
+	}()
+	waitFor := func(s string) {
+		t.Helper()
+		deadline := time.Now().Add(20 * time.Second)
+		for !strings.Contains(lines(), s) {
+			if time.Now().After(deadline) {
+				t.Fatalf("never saw %q in:\n%s", s, lines())
+			}
+			time.Sleep(20 * time.Millisecond)
+		}
+	}
+	waitFor("Steam>")
+	if err := rt.SendTaskInput(id, "login bob s3cret", nil); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("Steam Guard code:")
+	if err := rt.SendTaskInput(id, "AB12C", []string{"AB12C"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatalf("%v\n%s", err, lines())
+	}
+	all := lines()
+	if strings.Contains(all, "s3cret") || strings.Contains(all, "AB12C") {
+		t.Fatalf("a secret reached the output:\n%s", all)
+	}
+	if !strings.Contains(all, "you typed: login bob ********") || !strings.Contains(all, "home=/steam") {
+		t.Fatalf("unexpected output:\n%s", all)
+	}
+	if b, err := os.ReadFile(filepath.Join(rt.steamDir, "acct-7", "token")); err != nil || string(b) != "cached\n" {
+		t.Fatalf("steam profile not kept: %q %v", b, err)
+	}
+	if err := rt.SendTaskInput(id, "late", nil); !errors.Is(err, ErrNoTask) {
+		t.Fatalf("input after the task ended: %v", err)
+	}
+	if _, err := rt.steamProfileDir("../etc"); err == nil {
+		t.Fatal("accepted a path as a profile name")
 	}
 }

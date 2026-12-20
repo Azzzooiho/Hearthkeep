@@ -35,6 +35,8 @@ type Template struct {
 	// Upload, for games whose server files the user uploads (no public
 	// download), says what to upload.
 	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
+	// Steam, for installer steamcmd: what SteamCMD downloads.
+	Steam *Steam `yaml:"steam" json:"steam,omitempty"`
 	// Access describes the game's allow list and permission files, edited
 	// on the Players tab.
 	Access *Access `yaml:"access" json:"access,omitempty"`
@@ -82,6 +84,10 @@ type Runtime struct {
 	// "host" to share the host's network: for games that advertise the
 	// host's addresses to players or find LAN players by broadcast.
 	Network string `yaml:"network" json:"network,omitempty"`
+	// Cluster is a template expression naming a folder shared by servers
+	// with the same name, mounted at /cluster (ARK cluster transfers).
+	// Rendering to "" mounts nothing.
+	Cluster string `yaml:"cluster" json:"-"`
 }
 
 // NetworkHost is Runtime.Network for games on the host's network.
@@ -123,13 +129,24 @@ type Secret struct {
 
 // ConfigFormats are the config file formats the panel can edit:
 // "properties" (Java .properties), "ini" (keys as "SECTION.KEY") and
-// "yaml" (top-level scalar keys only).
-var ConfigFormats = []string{"properties", "ini", "yaml"}
+// "yaml" (top-level scalar keys only) and "json" (keys as a dotted path,
+// e.g. "sessions.0.sessionType").
+var ConfigFormats = []string{"properties", "ini", "yaml", "json"}
+
+// TextEncodings are the encodings a new config file can be written in.
+var TextEncodings = []string{"utf8", "utf8bom", "utf16le"}
 
 // ConfigFile is a config file the panel understands.
 type ConfigFile struct {
 	Path   string `yaml:"path" json:"path"`
 	Format string `yaml:"format" json:"format"`
+	// Encoding is used when the panel creates the file (one of
+	// TextEncodings, default utf8). An existing file keeps its encoding.
+	Encoding string `yaml:"encoding" json:"encoding,omitempty"`
+	// LockedWhileRunning says the game rewrites the file when it stops
+	// (ARK does this with GameUserSettings.ini), so changes made while it
+	// runs would be lost: the panel refuses them until the server stops.
+	LockedWhileRunning bool `yaml:"lockedWhileRunning" json:"lockedWhileRunning,omitempty"`
 	// Managed keys are rendered and written before every start.
 	Managed map[string]string `yaml:"managed" json:"managedKeys"`
 }
@@ -139,7 +156,7 @@ type Setting struct {
 	Key     string   `yaml:"key" json:"key"`
 	Label   string   `yaml:"label" json:"label"`
 	Group   string   `yaml:"group" json:"group"`
-	Type    string   `yaml:"type" json:"type" enum:"string,text,int,bool,enum"`
+	Type    string   `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount"`
 	Default any      `yaml:"default" json:"default"`
 	Help    string   `yaml:"help" json:"help,omitempty"`
 	Options []Option `yaml:"options" json:"options,omitempty"`
@@ -190,6 +207,25 @@ type Upload struct {
 	Instructions string `yaml:"instructions" json:"instructions"`
 	// Requires lists the files that must be there (also checked at start).
 	Requires []string `yaml:"requires" json:"requires"`
+}
+
+// Steam describes a download with SteamCMD.
+type Steam struct {
+	// App is the dedicated server's Steam app ID.
+	App int `yaml:"app" json:"app"`
+	// Platform forces SteamCMD's platform ("windows" for servers that only
+	// exist for Windows and run under Wine or Proton).
+	Platform string `yaml:"platform" json:"platform,omitempty"`
+	// AccountSetting names the steamAccount setting that chooses the login.
+	// Empty means an anonymous login. When the setting is empty and the
+	// template has an upload section, the uploaded files are used instead.
+	AccountSetting string `yaml:"accountSetting" json:"accountSetting,omitempty"`
+	// BetaSetting names a setting holding a branch name.
+	BetaSetting string `yaml:"betaSetting" json:"-"`
+	// Validate checks every file after downloading (slower).
+	Validate bool `yaml:"validate" json:"-"`
+	// Remove lists files deleted after each download.
+	Remove []string `yaml:"remove" json:"-"`
 }
 
 // Lifecycle describes readiness and shutdown.
@@ -248,6 +284,8 @@ func (b BackupSpec) Skipped() []string { return append(slices.Clone(b.Exclude), 
 
 // StopSpec is how to stop the game cleanly.
 type StopSpec struct {
+	// Before lists commands sent over RCON before Command, such as a save.
+	Before []string `yaml:"before"`
 	// Command is written to the console. Empty sends SIGTERM.
 	Command        string `yaml:"command"`
 	TimeoutSeconds int    `yaml:"timeoutSeconds"`
@@ -268,6 +306,11 @@ type Players struct {
 	Command string `yaml:"command"`
 	// Pattern has named groups "online", "max" and "names".
 	Pattern string `yaml:"pattern"`
+	// Each, instead of Pattern, is matched against every line of the
+	// reply: each match is one player, named by its group "name".
+	Each string `yaml:"each"`
+	// MaxSetting names the setting holding the player limit (with Each).
+	MaxSetting string `yaml:"maxSetting"`
 
 	Log  *PlayersLog  `yaml:"log"`
 	HTTP *PlayersHTTP `yaml:"http"`
@@ -278,6 +321,9 @@ type Players struct {
 type PlayersLog struct {
 	Join  string `yaml:"join"`
 	Leave string `yaml:"leave"`
+	// Count, for games that only log how many players are online, has a
+	// named group "online"; Join and Leave may then be empty.
+	Count string `yaml:"count"`
 	// MaxSetting names the setting holding the player limit.
 	MaxSetting string `yaml:"maxSetting"`
 }
@@ -289,6 +335,16 @@ type PlayersHTTP struct {
 	// Online and Max are top-level number fields of the JSON object.
 	Online string `yaml:"online"`
 	Max    string `yaml:"max"`
+}
+
+// ConfigFile returns the config file at path.
+func (t *Template) ConfigFile(path string) *ConfigFile {
+	for i := range t.ConfigFiles {
+		if t.ConfigFiles[i].Path == path {
+			return &t.ConfigFiles[i]
+		}
+	}
+	return nil
 }
 
 // SettingByKey returns a setting.

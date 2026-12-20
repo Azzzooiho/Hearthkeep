@@ -88,6 +88,12 @@ const (
 	AgentServiceDownloadFileProcedure = "/hearthkeep.agent.v1.AgentService/DownloadFile"
 	// AgentServiceRunTaskProcedure is the fully-qualified name of the AgentService's RunTask RPC.
 	AgentServiceRunTaskProcedure = "/hearthkeep.agent.v1.AgentService/RunTask"
+	// AgentServiceSendTaskInputProcedure is the fully-qualified name of the AgentService's
+	// SendTaskInput RPC.
+	AgentServiceSendTaskInputProcedure = "/hearthkeep.agent.v1.AgentService/SendTaskInput"
+	// AgentServiceRemoveSteamProfileProcedure is the fully-qualified name of the AgentService's
+	// RemoveSteamProfile RPC.
+	AgentServiceRemoveSteamProfileProcedure = "/hearthkeep.agent.v1.AgentService/RemoveSteamProfile"
 	// AgentServiceListFilesProcedure is the fully-qualified name of the AgentService's ListFiles RPC.
 	AgentServiceListFilesProcedure = "/hearthkeep.agent.v1.AgentService/ListFiles"
 	// AgentServiceStatFileProcedure is the fully-qualified name of the AgentService's StatFile RPC.
@@ -173,6 +179,11 @@ type AgentServiceClient interface {
 	// RunTask runs a one-off command in a hardened container with the
 	// instance's data mounted (for example a mod loader's installer).
 	RunTask(context.Context, *connect.Request[v1.RunTaskRequest]) (*connect.ServerStreamForClient[v1.RunTaskResponse], error)
+	// SendTaskInput writes a line to the stdin of an instance's running task
+	// (one started with stdin set), for example a Steam Guard code.
+	SendTaskInput(context.Context, *connect.Request[v1.SendTaskInputRequest]) (*connect.Response[v1.SendTaskInputResponse], error)
+	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
+	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
 	// ReadFile streams a file in chunks.
@@ -331,6 +342,18 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("RunTask")),
 			connect.WithClientOptions(opts...),
 		),
+		sendTaskInput: connect.NewClient[v1.SendTaskInputRequest, v1.SendTaskInputResponse](
+			httpClient,
+			baseURL+AgentServiceSendTaskInputProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("SendTaskInput")),
+			connect.WithClientOptions(opts...),
+		),
+		removeSteamProfile: connect.NewClient[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse](
+			httpClient,
+			baseURL+AgentServiceRemoveSteamProfileProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("RemoveSteamProfile")),
+			connect.WithClientOptions(opts...),
+		),
 		listFiles: connect.NewClient[v1.ListFilesRequest, v1.ListFilesResponse](
 			httpClient,
 			baseURL+AgentServiceListFilesProcedure,
@@ -414,39 +437,41 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
-	ping             *connect.Client[v1.PingRequest, v1.PingResponse]
-	getHostInfo      *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
-	prepareInstance  *connect.Client[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse]
-	startInstance    *connect.Client[v1.StartInstanceRequest, v1.StartInstanceResponse]
-	stopInstance     *connect.Client[v1.StopInstanceRequest, v1.StopInstanceResponse]
-	killInstance     *connect.Client[v1.KillInstanceRequest, v1.KillInstanceResponse]
-	removeInstance   *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
-	copyInstanceData *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
-	listInstances    *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
-	watchInstances   *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
-	checkPorts       *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
-	attachConsole    *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
-	sendInput        *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
-	appendConsole    *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
-	getStats         *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
-	rconCommand      *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
-	hTTPGet          *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
-	pullImage        *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
-	downloadFile     *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
-	runTask          *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
-	listFiles        *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
-	statFile         *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
-	readFile         *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
-	writeFile        *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
-	makeDir          *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
-	moveFile         *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
-	deleteFiles      *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
-	extractArchive   *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
-	createArchive    *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
-	createBackup     *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
-	restoreBackup    *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
-	readBackup       *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
-	deleteBackup     *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
+	ping               *connect.Client[v1.PingRequest, v1.PingResponse]
+	getHostInfo        *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
+	prepareInstance    *connect.Client[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse]
+	startInstance      *connect.Client[v1.StartInstanceRequest, v1.StartInstanceResponse]
+	stopInstance       *connect.Client[v1.StopInstanceRequest, v1.StopInstanceResponse]
+	killInstance       *connect.Client[v1.KillInstanceRequest, v1.KillInstanceResponse]
+	removeInstance     *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
+	copyInstanceData   *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
+	listInstances      *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
+	watchInstances     *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
+	checkPorts         *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
+	attachConsole      *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
+	sendInput          *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
+	appendConsole      *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
+	getStats           *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
+	rconCommand        *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
+	hTTPGet            *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
+	pullImage          *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
+	downloadFile       *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
+	runTask            *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
+	sendTaskInput      *connect.Client[v1.SendTaskInputRequest, v1.SendTaskInputResponse]
+	removeSteamProfile *connect.Client[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse]
+	listFiles          *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
+	statFile           *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
+	readFile           *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
+	writeFile          *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
+	makeDir            *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
+	moveFile           *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
+	deleteFiles        *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
+	extractArchive     *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
+	createArchive      *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
+	createBackup       *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
+	restoreBackup      *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
+	readBackup         *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
+	deleteBackup       *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
 }
 
 // Ping calls hearthkeep.agent.v1.AgentService.Ping.
@@ -547,6 +572,16 @@ func (c *agentServiceClient) DownloadFile(ctx context.Context, req *connect.Requ
 // RunTask calls hearthkeep.agent.v1.AgentService.RunTask.
 func (c *agentServiceClient) RunTask(ctx context.Context, req *connect.Request[v1.RunTaskRequest]) (*connect.ServerStreamForClient[v1.RunTaskResponse], error) {
 	return c.runTask.CallServerStream(ctx, req)
+}
+
+// SendTaskInput calls hearthkeep.agent.v1.AgentService.SendTaskInput.
+func (c *agentServiceClient) SendTaskInput(ctx context.Context, req *connect.Request[v1.SendTaskInputRequest]) (*connect.Response[v1.SendTaskInputResponse], error) {
+	return c.sendTaskInput.CallUnary(ctx, req)
+}
+
+// RemoveSteamProfile calls hearthkeep.agent.v1.AgentService.RemoveSteamProfile.
+func (c *agentServiceClient) RemoveSteamProfile(ctx context.Context, req *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error) {
+	return c.removeSteamProfile.CallUnary(ctx, req)
 }
 
 // ListFiles calls hearthkeep.agent.v1.AgentService.ListFiles.
@@ -665,6 +700,11 @@ type AgentServiceHandler interface {
 	// RunTask runs a one-off command in a hardened container with the
 	// instance's data mounted (for example a mod loader's installer).
 	RunTask(context.Context, *connect.Request[v1.RunTaskRequest], *connect.ServerStream[v1.RunTaskResponse]) error
+	// SendTaskInput writes a line to the stdin of an instance's running task
+	// (one started with stdin set), for example a Steam Guard code.
+	SendTaskInput(context.Context, *connect.Request[v1.SendTaskInputRequest]) (*connect.Response[v1.SendTaskInputResponse], error)
+	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
+	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
 	// ReadFile streams a file in chunks.
@@ -819,6 +859,18 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("RunTask")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceSendTaskInputHandler := connect.NewUnaryHandler(
+		AgentServiceSendTaskInputProcedure,
+		svc.SendTaskInput,
+		connect.WithSchema(agentServiceMethods.ByName("SendTaskInput")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceRemoveSteamProfileHandler := connect.NewUnaryHandler(
+		AgentServiceRemoveSteamProfileProcedure,
+		svc.RemoveSteamProfile,
+		connect.WithSchema(agentServiceMethods.ByName("RemoveSteamProfile")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceListFilesHandler := connect.NewUnaryHandler(
 		AgentServiceListFilesProcedure,
 		svc.ListFiles,
@@ -939,6 +991,10 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceDownloadFileHandler.ServeHTTP(w, r)
 		case AgentServiceRunTaskProcedure:
 			agentServiceRunTaskHandler.ServeHTTP(w, r)
+		case AgentServiceSendTaskInputProcedure:
+			agentServiceSendTaskInputHandler.ServeHTTP(w, r)
+		case AgentServiceRemoveSteamProfileProcedure:
+			agentServiceRemoveSteamProfileHandler.ServeHTTP(w, r)
 		case AgentServiceListFilesProcedure:
 			agentServiceListFilesHandler.ServeHTTP(w, r)
 		case AgentServiceStatFileProcedure:
@@ -1052,6 +1108,14 @@ func (UnimplementedAgentServiceHandler) DownloadFile(context.Context, *connect.R
 
 func (UnimplementedAgentServiceHandler) RunTask(context.Context, *connect.Request[v1.RunTaskRequest], *connect.ServerStream[v1.RunTaskResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RunTask is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) SendTaskInput(context.Context, *connect.Request[v1.SendTaskInputRequest]) (*connect.Response[v1.SendTaskInputResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.SendTaskInput is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.RemoveSteamProfile is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {

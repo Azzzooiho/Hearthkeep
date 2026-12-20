@@ -69,6 +69,11 @@ service AgentService {
   // RunTask runs a one-off command in a hardened container with the
   // instance's data mounted (for example a mod loader's installer).
   rpc RunTask(RunTaskRequest) returns (stream RunTaskResponse) {}
+  // SendTaskInput writes a line to the stdin of an instance's running task
+  // (one started with stdin set), for example a Steam Guard code.
+  rpc SendTaskInput(SendTaskInputRequest) returns (SendTaskInputResponse) {}
+  // RemoveSteamProfile deletes a Steam profile folder (its cached login).
+  rpc RemoveSteamProfile(RemoveSteamProfileRequest) returns (RemoveSteamProfileResponse) {}
 
   // Files. Every path is relative to the instance's data directory and can
   // never leave it, through ".." or symbolic links.
@@ -205,6 +210,10 @@ message InstanceSpec {
   // players and finds LAN players by broadcast). Ports are not published:
   // the game binds them on the host directly.
   bool host_network = 10;
+  // cluster names a folder the node keeps for servers that share data
+  // (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
+  // and "_". Empty mounts nothing.
+  string cluster = 11;
 }
 
 message PrepareInstanceRequest {
@@ -409,6 +418,9 @@ message PullImageResponse {
   // Bytes done and total across layers, when Docker reports them.
   uint64 current = 2;
   uint64 total = 3;
+  // Set when the image is one of Hearthkeep's own, built on the node;
+  // status is then a line of build output.
+  bool building = 4;
 }
 
 message DownloadFileRequest {
@@ -435,7 +447,33 @@ message RunTaskRequest {
   string workdir = 5;
   int64 memory_bytes = 6;
   uint32 timeout_seconds = 7;
+  // steam_profile names a folder the agent keeps for one Steam login
+  // (SteamCMD and its cached credentials), mounted at /steam with HOME
+  // pointing there. Lowercase letters, digits and dashes.
+  string steam_profile = 8;
+  // stdin keeps the task's standard input open for SendTaskInput; output
+  // that waits for input without a newline (a prompt) is then sent after a
+  // short pause.
+  bool stdin = 9;
+  // redact lists text never to show in the output (a password).
+  repeated string redact = 10;
 }
+
+message SendTaskInputRequest {
+  string instance_id = 1;
+  // data is written followed by a newline.
+  string data = 2;
+  // redact adds text to hide from the task's output from now on.
+  repeated string redact = 3;
+}
+
+message SendTaskInputResponse {}
+
+message RemoveSteamProfileRequest {
+  string profile = 1;
+}
+
+message RemoveSteamProfileResponse {}
 
 message RunTaskResponse {
   // Output lines; the last message has done set.

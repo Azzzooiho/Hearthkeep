@@ -122,6 +122,46 @@ type Writer struct {
 	stream Stream
 	mu     sync.Mutex
 	part   []byte
+
+	// filter, when set, rewrites each line (to hide secrets).
+	filter func(string) string
+	// idle, when set, emits a partial line once no output arrives for this
+	// long, so prompts that wait for input without a newline are seen.
+	idle  time.Duration
+	timer *time.Timer
+}
+
+// SetFilter rewrites every line before it is stored, e.g. to hide a
+// password a program prints back.
+func (w *Writer) SetFilter(f func(string) string) {
+	w.mu.Lock()
+	w.filter = f
+	w.mu.Unlock()
+}
+
+// FlushWhenIdle emits a partial line after d without new output.
+func (w *Writer) FlushWhenIdle(d time.Duration) {
+	w.mu.Lock()
+	w.idle = d
+	w.mu.Unlock()
+}
+
+// armLocked (re)starts the idle timer; w.mu is held.
+func (w *Writer) armLocked() {
+	if w.idle <= 0 {
+		return
+	}
+	if len(w.part) == 0 {
+		if w.timer != nil {
+			w.timer.Stop()
+		}
+		return
+	}
+	if w.timer == nil {
+		w.timer = time.AfterFunc(w.idle, w.Flush)
+		return
+	}
+	w.timer.Reset(w.idle)
 }
 
 // NewWriter returns a writer that adds the lines it is given to buf.
@@ -155,6 +195,7 @@ func (w *Writer) Write(p []byte) (int, error) {
 		out = append(out, w.line(w.part))
 		w.part = w.part[:0]
 	}
+	w.armLocked()
 	w.buf.Add(out...)
 	return n, nil
 }
@@ -177,6 +218,9 @@ func (w *Writer) line(b []byte) Line {
 	}
 	if !utf8.ValidString(s) {
 		s = strings.ToValidUTF8(s, "\uFFFD")
+	}
+	if w.filter != nil {
+		s = w.filter(s)
 	}
 	return Line{Stream: w.stream, Text: s}
 }

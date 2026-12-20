@@ -83,6 +83,7 @@ export function TextFileEditor({
         {toolbar}
         <span className="text-xs text-muted tabular-nums">
           {formatBytes(file.data.file.size)} · changed {new Date(file.data.file.modifiedAt).toLocaleString()}
+          {encodingLabel(file.data.encoding) && ` · ${encodingLabel(file.data.encoding)}`}
         </span>
         <div className="ml-auto flex gap-2">
           <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={reload} disabled={save.isPending}>
@@ -134,4 +135,19 @@ export function TextFileEditor({
       </div>
     </div>
   )
+}
+
+/** Names a file's text encoding when it is not plain UTF-8. Saving keeps it. */
+function encodingLabel(enc?: string): string {
+  switch (enc) {
+    case 'utf8bom':
+      return 'UTF-8 with BOM'
+    case 'utf16le':
+    case 'utf16le-nobom':
+      return 'UTF-16 (kept when saving)'
+    case 'utf16be':
+      return 'UTF-16 BE (kept when saving)'
+    default:
+      return ''
+  }
 }

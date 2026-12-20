@@ -10,11 +10,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 	"unicode/utf8"
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -97,6 +99,9 @@ func (m *Manager) ListFiles(ctx context.Context, id, dir string) ([]FileInfo, er
 type TextFile struct {
 	Info    FileInfo
 	Content string
+	// Encoding is how the file is stored ("utf8", "utf16le", …); the editor
+	// works in UTF-8 and saving writes the file back in the same encoding.
+	Encoding string
 	// Hash identifies this version of the file; send it back when saving
 	// so edits made elsewhere in the meantime are not overwritten.
 	Hash string
@@ -119,10 +124,11 @@ func (m *Manager) ReadText(ctx context.Context, id, path string) (TextFile, erro
 	if info == nil {
 		return TextFile{}, ErrFileMissing
 	}
-	if bytes.IndexByte(data, 0) >= 0 || !utf8.Valid(data) {
+	enc, text, err := textenc.Detect(data)
+	if err != nil || bytes.IndexByte(text, 0) >= 0 || !utf8.Valid(text) {
 		return TextFile{}, ErrNotText
 	}
-	return TextFile{Info: fileInfo(info), Content: string(data), Hash: hashOf(data)}, nil
+	return TextFile{Info: fileInfo(info), Content: string(text), Encoding: string(enc), Hash: hashOf(data)}, nil
 }
 
 // WriteText saves a text file. With a non-empty expectHash the save fails
@@ -135,19 +141,53 @@ func (m *Manager) WriteText(ctx context.Context, id, path, content, expectHash s
 	if len(content) > MaxTextSize {
 		return "", fmt.Errorf("%w: the file is larger than %d MiB", ErrInvalid, MaxTextSize>>20)
 	}
-	if expectHash != "" {
-		cur, info, err := m.readFile(ctx, id, path)
-		if err != nil {
-			return "", fileErr(err)
-		}
-		if info == nil || hashOf(cur) != expectHash {
-			return "", ErrFileChanged
-		}
+	if err := m.checkLocked(ctx, id, path); err != nil {
+		return "", err
 	}
-	if err := m.writeFile(ctx, id, path, []byte(content)); err != nil {
+	cur, info, err := m.readFile(ctx, id, path)
+	if err != nil {
 		return "", fileErr(err)
 	}
-	return hashOf([]byte(content)), nil
+	if expectHash != "" && (info == nil || hashOf(cur) != expectHash) {
+		return "", ErrFileChanged
+	}
+	// Keep the file's encoding (UTF-16 for some games).
+	enc := textenc.UTF8
+	if info != nil {
+		if e, _, err := textenc.Detect(cur); err == nil {
+			enc = e
+		}
+	}
+	out := textenc.Encode(enc, []byte(content))
+	if err := m.writeFile(ctx, id, path, out); err != nil {
+		return "", fileErr(err)
+	}
+	return hashOf(out), nil
+}
+
+// checkLocked refuses to change a config file the game rewrites when it
+// stops, while it runs (see templates.ConfigFile.LockedWhileRunning).
+func (m *Manager) checkLocked(ctx context.Context, id, path string) error {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	t, err := m.Template(in)
+	if err != nil {
+		return nil // no template, nothing is locked
+	}
+	cf := t.ConfigFile(strings.TrimPrefix(path, "/"))
+	if cf == nil || !cf.LockedWhileRunning {
+		return nil
+	}
+	l := m.get(id)
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		return fmt.Errorf("%w: stop the server before editing %s; the game rewrites it when it stops", ErrState, cf.Path)
+	}
+	return nil
 }
 
 // StatFile describes one file.

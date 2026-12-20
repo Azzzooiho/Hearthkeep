@@ -134,7 +134,8 @@ type InstanceView struct {
 	RestartAt    *time.Time `json:"restartAt,omitempty"`
 	EULAAccepted bool       `json:"eulaAccepted"`
 	Ports        []PortView `json:"ports"`
-	// Installed describes what is installed: flavor, version, build, java.
+	// Installed describes what is installed: flavor, version, build, java,
+	// steamApp.
 	Installed   map[string]string `json:"installed"`
 	InstalledAt *time.Time        `json:"installedAt,omitempty"`
 	StartedAt   *time.Time        `json:"startedAt,omitempty"`
@@ -145,6 +146,9 @@ type InstanceView struct {
 	CreatedAt   time.Time         `json:"createdAt"`
 	// Permissions lists what the signed-in user may do on this server.
 	Permissions []string `json:"permissions"`
+	// Prompt is a question the install is waiting on, such as a Steam
+	// Guard code; answer it with answerInstancePrompt.
+	Prompt *PromptView `json:"prompt,omitempty"`
 }
 
 func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceView {
@@ -157,6 +161,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
+	}
+	if p := st.Prompt; p != nil {
+		v.Prompt = &PromptView{Kind: p.Kind, Message: p.Message, Since: p.Since}
 	}
 	if cur := current(ctx); cur != nil {
 		if set, err := s.perms(ctx, cur); err == nil {
@@ -176,7 +183,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		}
 		v.Ports = append(v.Ports, pv)
 	}
-	for _, k := range []string{"flavor", "version", "build", "java"} {
+	for _, k := range []string{"flavor", "version", "build", "java", "steamApp"} {
 		if val := in.Install[k]; val != "" {
 			v.Installed[k] = val
 		}
@@ -500,6 +507,9 @@ func (s *Server) registerInstances(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		if err := s.checkSteamChoice(cur, in.Body.TemplateID, nil, in.Body.Settings); err != nil {
+			return nil, err
+		}
 		inst, err := s.d.Instances.Create(ctx, instances.CreateInput{
 			Name: in.Body.Name, TemplateID: in.Body.TemplateID, Settings: in.Body.Settings, Ports: in.Body.Ports,
 			AcceptEULA: in.Body.AcceptEULA, Autostart: in.Body.Autostart, By: cur.User.Username,
@@ -655,7 +665,15 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "updateInstanceSettings", Method: http.MethodPut, Path: "/instances/{id}/settings",
 		Summary: "Change an instance's settings", Errors: []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *settingsInput) (*settingsSaveOutput, error) {
-		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
+		cur, _, err := s.authorize(ctx, in.ID, rbac.Settings)
+		if err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		if err := s.checkSteamChoice(cur, inst.TemplateID, inst.Settings, in.Body.Values); err != nil {
 			return nil, err
 		}
 		res, err := s.d.Instances.SaveSettings(ctx, in.ID, in.Body.Values)

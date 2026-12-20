@@ -92,6 +92,97 @@ func (s *Setting) Normalize(v any) (any, error) {
 		default:
 			return nil, fmt.Errorf("expected true or false, got %T", v)
 		}
+	case "float":
+		var f float64
+		switch x := v.(type) {
+		case float64:
+			f = x
+		case int:
+			f = float64(x)
+		case int64:
+			f = float64(x)
+		case json.Number:
+			n, err := x.Float64()
+			if err != nil {
+				return nil, errors.New("must be a number")
+			}
+			f = n
+		case string:
+			n, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
+			if err != nil {
+				return nil, errors.New("must be a number")
+			}
+			f = n
+		default:
+			return nil, fmt.Errorf("expected a number, got %T", v)
+		}
+		if math.IsNaN(f) || math.IsInf(f, 0) {
+			return nil, errors.New("must be a number")
+		}
+		if s.Min != nil && f < float64(*s.Min) {
+			return nil, fmt.Errorf("must be at least %d", *s.Min)
+		}
+		if s.Max != nil && f > float64(*s.Max) {
+			return nil, fmt.Errorf("must be at most %d", *s.Max)
+		}
+		return f, nil
+	case "multiselect":
+		var picked []string
+		switch x := v.(type) {
+		case nil:
+		case []string:
+			picked = x
+		case []any:
+			for _, e := range x {
+				str, ok := e.(string)
+				if !ok {
+					return nil, fmt.Errorf("expected a list of choices, got %T", e)
+				}
+				picked = append(picked, str)
+			}
+		case string:
+			for p := range strings.SplitSeq(x, ",") {
+				if p = strings.TrimSpace(p); p != "" {
+					picked = append(picked, p)
+				}
+			}
+		default:
+			return nil, fmt.Errorf("expected a list of choices, got %T", v)
+		}
+		for _, p := range picked {
+			if !slices.ContainsFunc(s.Options, func(o Option) bool { return o.Value == p }) {
+				return nil, fmt.Errorf("%q is not one of the choices", p)
+			}
+		}
+		// Keep the options' order and drop repeats.
+		out := []string{}
+		for _, o := range s.Options {
+			if slices.Contains(picked, o.Value) {
+				out = append(out, o.Value)
+			}
+		}
+		if s.Min != nil && int64(len(out)) < *s.Min {
+			return nil, fmt.Errorf("choose at least %d", *s.Min)
+		}
+		return out, nil
+	case "steamAccount":
+		// The ID of a Steam account saved in the panel, or "" for anonymous.
+		var str string
+		switch x := v.(type) {
+		case nil:
+		case string:
+			str = strings.TrimSpace(x)
+		case int, int64, float64, json.Number:
+			str = fmt.Sprint(x)
+		default:
+			return nil, fmt.Errorf("expected a Steam account, got %T", v)
+		}
+		if str != "" {
+			if n, err := strconv.ParseInt(str, 10, 64); err != nil || n <= 0 {
+				return nil, errors.New("not a Steam account")
+			}
+		}
+		return str, nil
 	}
 	return nil, fmt.Errorf("unknown type %q", s.Type)
 }
@@ -103,6 +194,10 @@ func Format(v any) string {
 		return strconv.FormatBool(x)
 	case int64:
 		return strconv.FormatInt(x, 10)
+	case float64:
+		return strconv.FormatFloat(x, 'f', -1, 64)
+	case []string:
+		return strings.Join(x, ",")
 	case nil:
 		return ""
 	default:
@@ -198,7 +293,19 @@ var funcs = template.FuncMap{
 		}
 		return v
 	},
-	"join":  func(sep string, v []string) string { return strings.Join(v, sep) },
+	"join": func(sep string, v any) string {
+		switch x := v.(type) {
+		case []string:
+			return strings.Join(x, sep)
+		case []any:
+			parts := make([]string, len(x))
+			for i, e := range x {
+				parts[i] = Format(e)
+			}
+			return strings.Join(parts, sep)
+		}
+		return Format(v)
+	},
 	"lower": strings.ToLower,
 }
 

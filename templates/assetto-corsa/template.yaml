@@ -3,9 +3,8 @@
 # Assetto Corsa with Kunos' official dedicated server (acServer), for race
 # weekends: practice, qualifying and race sessions.
 #
-# The server is not downloadable without a Steam account that owns the
-# game, so for now you upload it (SteamCMD with a Steam login, app 302550,
-# is planned for a later version of Hearthkeep).
+# The server is downloaded by SteamCMD with a saved Steam account that
+# owns the game (app 302550, Windows platform forced), or uploaded by you.
 #
 # Sources, checked 2026-12-19:
 # - The server_cfg.ini and entry_list.ini keys are the ones AssettoServer
@@ -16,6 +15,10 @@
 #   (the format AssettoServer copies from acServer).
 #
 # UNVERIFIED (no copy of the official server to test with here):
+# - Steam app 302550 ("Assetto Corsa Dedicated Server") and its layout:
+#   acServer, cfg/, content/ and system/ at the top of the download, the
+#   Linux binary included although the Windows platform is forced
+#   (community guides; steamdb could not be reached to check);
 # - that the server/ folder of a Windows AC install contains a Linux
 #   binary named acServer that runs on Debian without extra libraries;
 # - that acServer needs no console input and stops cleanly on SIGTERM;
@@ -27,10 +30,11 @@
 apiVersion: hearthkeep/v1
 id: assetto-corsa
 name: Assetto Corsa (official server)
-summary: Kunos' own server for race weekends. You upload it.
+summary: Kunos' own server for race weekends. Needs a Steam account that owns AC, or an upload.
 description: |
   The official Assetto Corsa dedicated server: practice, qualifying and race
-  sessions. It comes with the game on Windows, so you upload it from your
+  sessions. The panel downloads it with a Steam account that owns the game
+  (save it on the Steam accounts page first), or you upload it from your
   PC. For freeroam and traffic, use the AssettoServer template instead.
 category: Racing
 icon: car
@@ -38,11 +42,15 @@ requirements:
   minMemoryMiB: 256
   recommendedMemoryMiB: 512
 
-installer: manual
+installer: steamcmd
+steam:
+  app: 302550
+  platform: windows
+  accountSetting: steam_account
 
 upload:
   instructions: |
-    On your Windows PC, open Steam, right-click Assetto Corsa, choose
+    Without a Steam account in Settings, upload the server yourself. On your Windows PC, open Steam, right-click Assetto Corsa, choose
     Manage → Browse local files, and open the "server" folder. Run
     acServerManager.exe, set up your cars and track, and press "Pack" so
     the server gets the content data it needs. Then zip the whole "server"
@@ -206,6 +214,12 @@ configFiles:
     format: ini
 
 settings:
+  - key: steam_account
+    label: Steam account
+    group: Install
+    type: steamAccount
+    default: ""
+    help: An account that owns Assetto Corsa, used to download the server. Only administrators can choose one. Leave empty to upload the server files yourself.
   - key: memory
     label: Memory limit (MiB)
     group: Server

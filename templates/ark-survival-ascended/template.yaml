@@ -1,0 +1,259 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ARK: Survival Ascended dedicated server, run with GE-Proton.
+#
+# Sources (checked December 2026):
+# - mschnitzer/ark-survival-ascended-linux-container-image, commit 3c7a5850
+#   (August 2026): Steam app 2430930 with an anonymous login and the
+#   Windows platform; ShooterGame/Binaries/Win64/ArkAscendedServer.exe run
+#   with "proton run"; start line
+#   "TheIsland_WP?listen?Port=7777?RCONPort=27020?RCONEnabled=True
+#   -WinLiveMaxPlayers=50 -clusterid=… -ClusterDirOverride=… -mods=id,id";
+#   game port 7777/UDP, RCON 27020/TCP; the player limit only works as
+#   -WinLiveMaxPlayers; ServerAdminPassword belongs in GameUserSettings.ini
+#   [ServerSettings]; steamclient64.dll must be deleted or the server
+#   crashes (its issue #123); configs in
+#   ShooterGame/Saved/Config/WindowsServer/; "saveworld" and "serverchat"
+#   over RCON.
+# - cdp1337/ARKSurvivalAscended-Linux, commit 0faa18fa (July 2026):
+#   -ServerPlatform takes PC, PS5, XSX, WINGDK (Microsoft Store / Xbox app
+#   on Windows) or ALL, joined with "+"; ListPlayers replies "No Players
+#   Connected" or one line per player; SaveWorld before stopping; the log
+#   is ShooterGame/Saved/Logs/ShooterGame.log.
+# - Map names: ark.wiki.gg "Server configuration" page.
+#
+# UNVERIFIED:
+# - The ready line "Server has completed startup and is now advertising
+#   for join" (known from ARK: Survival Evolved). If it is wrong, the panel
+#   shows "Starting" although players can join.
+# - The ListPlayers line format "0. Name, ID".
+# - That "DoExit" over RCON stops the server cleanly (the sources stop the
+#   container instead, after SaveWorld). If it does not, the panel stops
+#   it after the timeout; the world was saved just before.
+apiVersion: hearthkeep/v1
+id: ark-survival-ascended
+name: "ARK: Survival Ascended"
+summary: Dinosaur survival with crossplay for PC, Xbox and PlayStation. Needs lots of memory.
+description: |
+  The ARK: Survival Ascended dedicated server, run with Proton. It needs a
+  lot of memory: about 12 GiB for one map, more with many players or mods,
+  and about 15 GB of disk. The download needs no Steam account.
+category: Survival
+icon: dinosaur
+requirements:
+  minMemoryMiB: 12288
+  recommendedMemoryMiB: 16384
+
+installer: steamcmd
+steam:
+  app: 2430930
+  platform: windows
+  remove:
+    # Crashes the server under Proton (see the sources above).
+    - ShooterGame/Binaries/Win64/steamclient64.dll
+
+runtime:
+  image: "hearthkeep/proton"
+  workdir: ShooterGame/Binaries/Win64
+  env:
+    # The proton image prints this log file in the console.
+    HK_LOG_FILE: /data/ShooterGame/Saved/Logs/ShooterGame.log
+  # Servers with the same cluster ID share a folder, so players can move
+  # their characters and dinosaurs between them.
+  cluster: "{{ .Settings.cluster_id }}"
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+
+console:
+  input: rcon
+
+ports:
+  - name: game
+    label: Game
+    protocol: udp
+    default: 7777
+    public: true
+    description: Players connect here. Forward it on your router.
+  - name: rcon
+    label: RCON
+    protocol: tcp
+    default: 27020
+    public: false
+    description: Only the panel uses it; it is not opened to the internet.
+
+secrets:
+  - name: admin
+    length: 20
+
+configFiles:
+  - path: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini
+    format: ini
+    # The server rewrites this file when it stops, so edits are only
+    # allowed while it is stopped.
+    lockedWhileRunning: true
+    managed:
+      ServerSettings.RCONEnabled: "True"
+      ServerSettings.RCONPort: "{{ .Ports.rcon }}"
+      ServerSettings.ServerAdminPassword: "{{ .Secrets.admin }}"
+  - path: ShooterGame/Saved/Config/WindowsServer/Game.ini
+    format: ini
+    lockedWhileRunning: true
+
+settings:
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 16384
+    min: 8192
+    max: 262144
+    help: ARK needs about 12 GiB for one map. Below that the server is likely to crash.
+  - key: map
+    label: Map
+    group: Server
+    type: enum
+    default: TheIsland_WP
+    options:
+      - {value: TheIsland_WP, label: The Island}
+      - {value: ScorchedEarth_WP, label: Scorched Earth}
+      - {value: TheCenter_WP, label: The Center}
+      - {value: Aberration_WP, label: Aberration}
+      - {value: Extinction_WP, label: Extinction}
+      - {value: Ragnarok_WP, label: Ragnarok}
+      - {value: Valguero_WP, label: Valguero}
+      - {value: Astraeos_WP, label: Astraeos}
+      - {value: LostColony_WP, label: Lost Colony}
+      - {value: Genesis_WP, label: Genesis}
+      - {value: BobsMissions_WP, label: Club ARK (needs mod 1005639)}
+  - key: session_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep ARK server
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: SessionSettings.SessionName}
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    help: Empty lets anyone join.
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.ServerPassword}
+  - key: max_players
+    label: Most players
+    group: Server
+    type: int
+    default: 20
+    min: 1
+    max: 200
+  - key: platforms
+    label: Who can join (crossplay)
+    group: Server
+    type: multiselect
+    default: [PC]
+    min: 1
+    options:
+      - {value: PC, label: PC (Steam)}
+      - {value: WINGDK, label: PC (Xbox app / Microsoft Store)}
+      - {value: XSX, label: Xbox}
+      - {value: PS5, label: PlayStation 5}
+    help: Players on the platforms you tick can join. Mods must support every platform you allow.
+  - key: mods
+    label: Mods (CurseForge IDs)
+    group: Mods
+    type: string
+    default: ""
+    pattern: '^[0-9]*(,[0-9]+)*$'
+    help: Project IDs from the mod's CurseForge page, separated by commas, e.g. 928708,929420. The server downloads them when it starts.
+  - key: cluster_id
+    label: Cluster ID
+    group: Cluster
+    type: string
+    default: ""
+    pattern: '^([A-Za-z0-9][A-Za-z0-9_-]{0,39})?$'
+    help: Give servers the same ID to let players travel between them. Use a hard-to-guess ID; empty means no cluster.
+  - key: difficulty
+    label: Difficulty (creature levels)
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 10
+    help: 1.0 gives wild creatures up to level 30; 5.0 up to level 150.
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.DifficultyOffset}
+  - key: xp_multiplier
+    label: Experience multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.XPMultiplier}
+  - key: taming_speed
+    label: Taming speed multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.TamingSpeedMultiplier}
+  - key: harvest_amount
+    label: Harvest amount multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.HarvestAmountMultiplier}
+  - key: pve
+    label: Players cannot hurt each other (PvE)
+    group: Gameplay
+    type: bool
+    default: false
+    target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.serverPVE}
+
+start:
+  command: >-
+    ArkAscendedServer.exe
+    "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?RCONPort={{ .Ports.rcon }}?RCONEnabled=True"
+    -WinLiveMaxPlayers={{ .Settings.max_players }}
+    {{ with .Settings.platforms }}-ServerPlatform={{ join "+" . }}{{ end }}
+    {{ with .Settings.mods }}-mods={{ . }}{{ end }}
+    {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster{{ end }}
+  requires:
+    - ShooterGame/Binaries/Win64/ArkAscendedServer.exe
+
+lifecycle:
+  ready: 'Server has completed startup and is now advertising for join'
+  stop:
+    before:
+      - SaveWorld
+    command: DoExit
+    timeoutSeconds: 180
+  save:
+    flush: SaveWorld
+  broadcast: 'ServerChat {{ .Message }}'
+
+backup:
+  exclude:
+    - .proton/
+    - .steam/
+    - .cache/
+    - ShooterGame/Saved/Logs/
+  # The game's own files: SteamCMD downloads them again.
+  program:
+    - Engine/
+    - ShooterGame/Binaries/
+    - ShooterGame/Content/
+    - ShooterGame/Plugins/
+    - steamapps/
+
+rcon:
+  port: rcon
+  secret: admin
+
+players:
+  command: ListPlayers
+  each: '^\d+\.\s*(?P<name>.+?),\s*\S+$'
+  maxSetting: max_players

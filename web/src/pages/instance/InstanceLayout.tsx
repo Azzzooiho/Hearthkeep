@@ -6,6 +6,7 @@ import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { ApiError } from '../../api/client'
 import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
+import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
@@ -64,13 +65,14 @@ export function InstanceLayout() {
         </div>
         {inst.state === 'installing' && (
           <Alert tone="info" title={inst.installedAt ? 'Updating the server software' : 'Installing the server software'}>
-            This usually takes under a minute.{' '}
+            This takes from a minute to an hour or more for big games.{' '}
             <Link to="/instances/$id/console" params={{ id }} className="font-medium text-accent underline">
               Follow the progress in the console
             </Link>
             .
           </Alert>
         )}
+        <SteamGuardPrompt inst={inst} />
         {inst.state === 'crashed' && <CrashAlert inst={inst} />}
         {inst.message && (inst.state === 'install_failed' || inst.state === 'new') && (
           <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>

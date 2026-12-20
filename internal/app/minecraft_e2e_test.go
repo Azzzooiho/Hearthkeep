@@ -46,6 +46,13 @@ func TestMinecraftEndToEnd(t *testing.T) {
 // when the environment variable gate is set.
 func newE2EPanel(t *testing.T, gate string) *testPanel {
 	t.Helper()
+	return newE2EPanelWith(t, gate, nil)
+}
+
+// newE2EPanelWith is newE2EPanel with a hook that can change the
+// configuration or write files before the panel starts.
+func newE2EPanelWith(t *testing.T, gate string, prepare func(cfg *config.Config)) *testPanel {
+	t.Helper()
 	if os.Getenv(gate) == "" {
 		t.Skip("set " + gate + "=1 to run")
 	}
@@ -58,6 +65,9 @@ func newE2EPanel(t *testing.T, gate string) *testPanel {
 	cfg.SecretKeyFile = filepath.Join(dir, "secret.key")
 	if err := cfg.Validate(); err != nil {
 		t.Fatal(err)
+	}
+	if prepare != nil {
+		prepare(&cfg)
 	}
 	logOut := io.Discard
 	if testing.Verbose() {

@@ -219,3 +219,102 @@ func TestUserTemplatesOverride(t *testing.T) {
 		t.Fatalf("override not applied: %q from %s", got.Summary, got.Source)
 	}
 }
+
+func TestFloatMultiselectAndSteamAccount(t *testing.T) {
+	one := int64(1)
+	f := &Setting{Key: "rate", Type: "float", Max: ptr(int64(100))}
+	if v, err := f.Normalize("1.5"); err != nil || v != 1.5 || Format(v) != "1.5" {
+		t.Fatalf("float: %v %v", v, err)
+	}
+	if _, err := f.Normalize("NaN"); err == nil {
+		t.Fatal("accepted NaN")
+	}
+	if _, err := f.Normalize(101); err == nil {
+		t.Fatal("accepted a value over the maximum")
+	}
+	m := &Setting{Key: "platforms", Type: "multiselect", Min: &one, Options: []Option{{Value: "PC"}, {Value: "XSX"}, {Value: "PS5"}, {Value: "WINGDK"}}}
+	v, err := m.Normalize([]any{"WINGDK", "PC", "PC"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := &Context{Settings: Values{"platforms": v}}
+	if out, err := Render(`{{ join "+" .Settings.platforms }}`, ctx); err != nil || out != "PC+WINGDK" {
+		t.Fatalf("join: %q %v", out, err)
+	}
+	if _, err := m.Normalize([]any{"N64"}); err == nil {
+		t.Fatal("accepted an unknown choice")
+	}
+	if _, err := m.Normalize([]any{}); err == nil {
+		t.Fatal("accepted fewer than the minimum")
+	}
+	if v, err := m.Normalize("PS5, XSX"); err != nil || Format(v) != "XSX,PS5" {
+		t.Fatalf("from text: %v %v", v, err)
+	}
+	s := &Setting{Key: "steam", Type: "steamAccount"}
+	for in, want := range map[any]string{"": "", "12": "12", float64(3): "3"} {
+		if v, err := s.Normalize(in); err != nil || v != want {
+			t.Fatalf("%v: %v %v", in, v, err)
+		}
+	}
+	for _, bad := range []any{"abc", "-1", "0"} {
+		if _, err := s.Normalize(bad); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+}
+
+func ptr[T any](v T) *T { return &v }
+
+func TestASARendering(t *testing.T) {
+	asa, ok := loadBuiltin(t).Get("ark-survival-ascended")
+	if !ok {
+		t.Fatal("ark-survival-ascended missing")
+	}
+	render := func(settings Values) []string {
+		t.Helper()
+		vals := asa.WithDefaults(settings)
+		for k, v := range settings {
+			n, err := asa.SettingByKey(k).Normalize(v)
+			if err != nil {
+				t.Fatalf("%s: %v", k, err)
+			}
+			vals[k] = n
+		}
+		line, err := Render(asa.Start.Command, &Context{Settings: vals, Ports: map[string]int{"game": 7777, "rcon": 27020}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		words, err := SplitWords(line)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return words
+	}
+	got := strings.Join(render(nil), " ")
+	if got != "ArkAscendedServer.exe TheIsland_WP?listen?Port=7777?RCONPort=27020?RCONEnabled=True -WinLiveMaxPlayers=20 -ServerPlatform=PC" {
+		t.Fatalf("defaults: %s", got)
+	}
+	got = strings.Join(render(Values{
+		"map": "Ragnarok_WP", "platforms": []any{"PS5", "PC", "XSX", "WINGDK"}, "mods": "928708,929420",
+		"cluster_id": "myCluster", "max_players": 50,
+	}), " ")
+	want := "ArkAscendedServer.exe Ragnarok_WP?listen?Port=7777?RCONPort=27020?RCONEnabled=True -WinLiveMaxPlayers=50 " +
+		"-ServerPlatform=PC+WINGDK+XSX+PS5 -mods=928708,929420 -clusterid=myCluster -ClusterDirOverride=/cluster"
+	if got != want {
+		t.Fatalf("got  %s\nwant %s", got, want)
+	}
+	cluster, err := Render(asa.Runtime.Cluster, &Context{Settings: Values{"cluster_id": "myCluster"}})
+	if err != nil || cluster != "myCluster" {
+		t.Fatalf("cluster %q %v", cluster, err)
+	}
+	if _, err := asa.SettingByKey("mods").Normalize("12,abc"); err == nil {
+		t.Fatal("bad mod list accepted")
+	}
+	re := regexp.MustCompile(asa.Players.Each)
+	if m := re.FindStringSubmatch("0. Rex Tamer, 0002a1b2c3d4"); m == nil || m[re.SubexpIndex("name")] != "Rex Tamer" {
+		t.Fatalf("player line: %v", m)
+	}
+	if re.MatchString("No Players Connected") {
+		t.Fatal("empty reply counted as a player")
+	}
+}

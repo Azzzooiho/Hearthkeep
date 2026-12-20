@@ -171,7 +171,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI

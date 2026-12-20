@@ -23,7 +23,7 @@ import (
 var (
 	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true}
+	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true, "steamcmd": true}
 )
 
 // Parse decodes and validates one template. Unknown fields are errors, so
@@ -66,8 +66,16 @@ func (t *Template) Validate() error {
 	if t.Runtime.Image == "" {
 		bad("runtime.image is required")
 	}
+	if t.Runtime.Cluster != "" {
+		if err := checkExpr(t.Runtime.Cluster); err != nil {
+			bad("runtime.cluster: %v", err)
+		}
+	}
 	if t.Runtime.Network != "" && t.Runtime.Network != NetworkHost {
 		bad("runtime.network must be empty or %q", NetworkHost)
+	}
+	if len(t.Lifecycle.Stop.Before) > 0 && t.Console.Input != "rcon" {
+		bad("lifecycle.stop.before needs console.input rcon")
 	}
 	switch t.Console.Input {
 	case "stdin", "none":
@@ -108,6 +116,9 @@ func (t *Template) Validate() error {
 			bad("config file path %q is invalid or repeated", f.Path)
 		}
 		files[f.Path] = true
+		if f.Encoding != "" && !slices.Contains(TextEncodings, f.Encoding) {
+			bad("config file %s: encoding %q is not supported (%s)", f.Path, f.Encoding, strings.Join(TextEncodings, ", "))
+		}
 		if !slices.Contains(ConfigFormats, f.Format) {
 			bad("config file %s: format %q is not supported (%s)", f.Path, f.Format, strings.Join(ConfigFormats, ", "))
 		}
@@ -131,8 +142,8 @@ func (t *Template) Validate() error {
 		}
 	}
 	if t.Upload != nil {
-		if t.Installer != "manual" {
-			bad("upload needs installer: manual")
+		if t.Installer != "manual" && t.Installer != "steamcmd" {
+			bad("upload needs installer: manual or steamcmd")
 		}
 		for _, p := range t.Upload.Requires {
 			if !safePath(p) {
@@ -142,6 +153,22 @@ func (t *Template) Validate() error {
 	}
 	if t.Installer == "manual" && t.Upload == nil {
 		bad("installer manual needs an upload section")
+	}
+	if (t.Installer == "steamcmd") != (t.Steam != nil) {
+		bad("installer steamcmd and the steam section go together")
+	}
+	if st := t.Steam; st != nil {
+		if st.App <= 0 {
+			bad("steam.app is required")
+		}
+		if st.Platform != "" && st.Platform != "windows" && st.Platform != "linux" {
+			bad("steam.platform must be windows or linux")
+		}
+		for _, p := range st.Remove {
+			if !safePath(p) {
+				bad("steam.remove path %q is invalid", p)
+			}
+		}
 	}
 
 	settings := map[string]*Setting{}
@@ -161,10 +188,10 @@ func (t *Template) Validate() error {
 			}
 		}
 		switch s.Type {
-		case "string", "text", "int", "bool":
-		case "enum":
+		case "string", "text", "int", "bool", "float", "steamAccount":
+		case "enum", "multiselect":
 			if len(s.Options) == 0 {
-				bad("setting %s: enum needs options", s.Key)
+				bad("setting %s: %s needs options", s.Key, s.Type)
 			}
 		default:
 			bad("setting %s: unknown type %q", s.Key, s.Type)
@@ -177,6 +204,14 @@ func (t *Template) Validate() error {
 		}
 		if s.Target != nil && !files[s.Target.File] {
 			bad("setting %s: target file %q is not in configFiles", s.Key, s.Target.File)
+		}
+	}
+	if st := t.Steam; st != nil {
+		if k := st.AccountSetting; k != "" && (settings[k] == nil || settings[k].Type != "steamAccount") {
+			bad("steam.accountSetting %q is not a steamAccount setting", k)
+		}
+		if k := st.BetaSetting; k != "" && settings[k] == nil {
+			bad("steam.betaSetting %q is not a setting", k)
 		}
 	}
 	for _, s := range t.Settings {
@@ -289,8 +324,20 @@ func (t *Template) Validate() error {
 			if t.RCON == nil {
 				bad("players.command needs an rcon section")
 			}
-			re, err := regexp.Compile(p.Pattern)
-			if err != nil {
+			if p.Each != "" {
+				re, err := regexp.Compile(p.Each)
+				if err != nil {
+					bad("players.each: %v", err)
+				} else if !slices.Contains(re.SubexpNames(), "name") {
+					bad("players.each needs a named group \"name\"")
+				}
+				if p.Pattern != "" {
+					bad("players: use pattern or each, not both")
+				}
+				if p.MaxSetting != "" && t.SettingByKey(p.MaxSetting) == nil {
+					bad("players.maxSetting %q is not a setting", p.MaxSetting)
+				}
+			} else if re, err := regexp.Compile(p.Pattern); err != nil {
 				bad("players.pattern: %v", err)
 			} else if !slices.Contains(re.SubexpNames(), "online") {
 				bad("players.pattern needs a named group \"online\"")
@@ -298,7 +345,18 @@ func (t *Template) Validate() error {
 		}
 		if p.Log != nil {
 			kinds++
+			if p.Log.Count != "" {
+				re, err := regexp.Compile(p.Log.Count)
+				if err != nil {
+					bad("players.log.count: %v", err)
+				} else if !slices.Contains(re.SubexpNames(), "online") {
+					bad("players.log.count needs a named group \"online\"")
+				}
+			}
 			for name, expr := range map[string]string{"join": p.Log.Join, "leave": p.Log.Leave} {
+				if expr == "" && p.Log.Count != "" {
+					continue
+				}
 				re, err := regexp.Compile(expr)
 				if err != nil {
 					bad("players.log.%s: %v", name, err)

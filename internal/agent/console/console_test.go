@@ -5,6 +5,7 @@ package console
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 func texts(ls []Line) string {
@@ -83,5 +84,33 @@ func TestSubscribersGetTimestamps(t *testing.T) {
 	}
 	if h := b.Recent(1); !h[0].Time.Equal(ls[0].Time) {
 		t.Fatalf("history and live times differ: %v %v", h[0].Time, ls[0].Time)
+	}
+}
+
+func TestWriterFlushesPromptsWhenIdleAndFilters(t *testing.T) {
+	buf := NewBuffer(10)
+	w := NewWriter(buf, Stdout)
+	w.FlushWhenIdle(20 * time.Millisecond)
+	w.SetFilter(func(s string) string { return strings.ReplaceAll(s, "hunter2", "******") })
+	_, _ = w.Write([]byte("login bob hunter2\nSteam Guard code:"))
+	hist, _, unsub := buf.Subscribe(10)
+	unsub()
+	if len(hist) != 1 || hist[0].Text != "login bob ******" {
+		t.Fatalf("before idle: %+v", hist)
+	}
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		hist, _, unsub = buf.Subscribe(10)
+		unsub()
+		if len(hist) == 2 {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("prompt never flushed: %+v", hist)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if hist[1].Text != "Steam Guard code:" {
+		t.Fatalf("prompt %q", hist[1].Text)
 	}
 }

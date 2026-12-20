@@ -124,6 +124,9 @@ type live struct {
 	restartAt    time.Time
 	restartGen   uint64
 	stopTypedAt  time.Time
+	// prompt is a question the install waits on; answer receives it.
+	prompt *Prompt
+	answer chan string
 }
 
 // LivePoint is a recent sample kept in memory for the live graph.
@@ -171,6 +174,8 @@ type Status struct {
 	CrashLoop bool
 	// RestartAt is when a crashed server is restarted automatically.
 	RestartAt *time.Time
+	// Prompt is a question the install is waiting on.
+	Prompt *Prompt
 }
 
 func running(rt *agentv1.InstanceRuntime) bool {
@@ -187,6 +192,10 @@ func (m *Manager) Status(in store.Instance) Status {
 		l = &live{rt: &agentv1.InstanceRuntime{State: agentv1.ContainerState_CONTAINER_STATE_ABSENT}}
 	}
 	st := Status{Busy: l.busy, Message: l.lastError}
+	if l.prompt != nil {
+		p := *l.prompt
+		st.Prompt = &p
+	}
 	rt := l.rt
 	if running(rt) && rt.GetStartedAtUnix() > 0 {
 		t := time.Unix(rt.GetStartedAtUnix(), 0)

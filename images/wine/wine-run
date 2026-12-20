@@ -1,0 +1,13 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Runs a Windows program with Wine and a virtual display:
+# wine-run Program.exe [arguments…]
+#
+# When HK_LOG_FILE names the program's log file (relative to the working
+# directory), its lines are copied to the console as they are written.
+set -eu
+if [ -n "${HK_LOG_FILE:-}" ]; then
+	mkdir -p "$(dirname "$HK_LOG_FILE")"
+	tail -n 0 -F "$HK_LOG_FILE" 2>/dev/null &
+fi
+exec xvfb-run -a wine "$@"

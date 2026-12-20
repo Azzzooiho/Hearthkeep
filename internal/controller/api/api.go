@@ -23,6 +23,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/free-amp/internal/secrets"
 	"github.com/azzzooiho/free-amp/internal/version"
 )
 
@@ -38,7 +39,9 @@ type Deps struct {
 	SetupToken auth.SetupToken
 	Agent      agentv1connect.AgentServiceClient
 	Instances  *instances.Manager
-	Scheduler  *scheduler.Scheduler
+	// Box seals saved Steam passwords.
+	Box       *secrets.Box
+	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
 	SFTP      *SFTPInfo
 	PublicURL string
@@ -95,6 +98,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerSchedules(api)
 	s.registerSFTP(api)
 	s.registerUsers(api)
+	s.registerSteam(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }

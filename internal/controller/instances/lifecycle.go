@@ -186,7 +186,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	ops := &installOps{m: m, id: in.ID, image: func(java int) (string, error) {
 		rc := renderContext(in, vals, sec)
 		rc.Install["java"] = strconv.Itoa(java)
-		return templates.Render(t.Runtime.Image, rc)
+		return renderImage(t, rc)
 	}}
 	var result map[string]string
 	switch t.Installer {
@@ -219,6 +219,12 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		}
 		ops.Log("Using AssettoServer " + v + ".")
 		result = map[string]string{"version": v}
+	case "steamcmd":
+		res, err := m.steamInstall(ctx, in, t, vals, ops)
+		if err != nil {
+			return err
+		}
+		result = res
 	case "manual":
 		// The user uploads the server files; nothing to download.
 		result = map[string]string{"version": "uploaded"}
@@ -233,7 +239,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	if t.Installer != "minecraft-java" {
 		rc := renderContext(in, vals, sec)
 		maps.Copy(rc.Install, result)
-		image, err := templates.Render(t.Runtime.Image, rc)
+		image, err := renderImage(t, rc)
 		if err != nil {
 			return fmt.Errorf("image: %w", err)
 		}
@@ -372,7 +378,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return err
 	}
 	rc := renderContext(in, vals, sec)
-	image, err := templates.Render(t.Runtime.Image, rc)
+	image, err := renderImage(t, rc)
 	if err != nil {
 		return fmt.Errorf("image: %w", err)
 	}
@@ -394,6 +400,13 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 			return fmt.Errorf("environment %s: %w", k, err)
 		}
 		env = append(env, k+"="+v)
+	}
+	cluster := ""
+	if t.Runtime.Cluster != "" {
+		if cluster, err = templates.Render(t.Runtime.Cluster, rc); err != nil {
+			return fmt.Errorf("cluster: %w", err)
+		}
+		cluster = strings.TrimSpace(cluster)
 	}
 	workdir := ""
 	if t.Runtime.Workdir != "" {
@@ -428,6 +441,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		MemoryBytes: t.MemoryLimitBytes(vals),
 		PidsLimit:   defaultPidsLimit,
 		HostNetwork: t.Runtime.Network == templates.NetworkHost,
+		Cluster:     cluster,
 	}}))
 	if err != nil {
 		return err
@@ -487,6 +501,11 @@ func (m *Manager) doStop(ctx context.Context, in store.Instance, t *templates.Te
 	timeout := stopTimeout(t)
 	m.panel(ctx, in.ID, "Stopping the server…")
 	cmd := t.Lifecycle.Stop.Command
+	for _, b := range t.Lifecycle.Stop.Before {
+		if _, err := m.rconTimeout(ctx, in, t, b, 60*time.Second); err != nil {
+			m.panel(ctx, in.ID, "Could not send "+b+" over RCON: "+err.Error())
+		}
+	}
 	if t.Console.Input == "rcon" && cmd != "" {
 		// The game reads commands over RCON only: send the stop command
 		// there and let the agent wait, sending SIGTERM if it times out.

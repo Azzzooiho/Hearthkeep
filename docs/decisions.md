@@ -271,3 +271,78 @@ are unpacked into `.hearthkeep/packs-<id>/` before being moved into place. Stayi
 server's folder keeps the same path confinement, quotas and permissions as every other file
 operation. Packs replace an installed pack with the same UUID; `.mcpack` files nested in an
 `.mcaddon` are unpacked too.
+
+## D38. Wine, Proton and SteamCMD images are built on the host
+The Windows-only servers need Wine (ACC) or Proton (ARK), and every Steam download needs
+SteamCMD. Instead of publishing images to a registry (which needs an account, a signing story and
+a release process before milestone 7), the Dockerfiles live in `images/`, are embedded in the
+binary, and the agent builds them the first time a server needs one. The tag is a hash of the
+build files (`hearthkeep/proton:<hash>`), so an upgrade that changes an image builds it again and
+templates can just say `hearthkeep/proton`. The cost is a few minutes and about 2 GB of downloads
+on first use, from Debian, Valve and GitHub. Proton is pinned to GE-Proton10-17 and checked
+against its published SHA-512; the SteamCMD bootstrap comes from Valve's CDN over HTTPS without a
+published checksum (it updates itself from Steam anyway).
+
+## D39. Debian's Wine instead of WineHQ's
+The Wine image uses Debian 12's own `wine`/`wine64` (8.0) rather than WineHQ's repository: one less
+signing key and repository to trust, and a smaller image. The community ACC images used a newer
+Wine; whether 8.0 runs the current `accServer.exe` is flagged UNVERIFIED in the image and the
+template. If it does not, switching to WineHQ is a change to `images/wine/Dockerfile` only.
+
+## D40. SteamCMD is driven through its prompt, not its command line
+Passing `+login user password` on SteamCMD's command line would put the password in the
+process list and in Docker's container settings. Instead the task's standard input stays open and
+the panel types each command at the `Steam>` prompt: the login with the password, then the Steam
+Guard code when Steam asks for one (the server page asks the person installing, and the install
+waits up to 10 minutes). The agent hides the password and the code from the console. Prompts end
+without a newline, so the agent passes on a partial line after half a second of silence.
+
+## D41. One SteamCMD folder per Steam login
+Each saved account (and "anonymous") gets `/var/lib/hearthkeep/steam/<login>/`, mounted as the
+task's home. SteamCMD keeps its own updates there, and the "remembered machine" token Steam issues
+after a Steam Guard code, so later updates of any server using that account neither download
+SteamCMD again nor ask for a code. Deleting the account deletes the folder. The folder is outside
+every server's folder, so file managers, SFTP and backups never see the token.
+
+## D42. Saved Steam accounts are chosen per server
+Steam accounts are saved once by an admin (password sealed with the panel key, bound to the
+account's row) and chosen in a server's settings. Only administrators may choose an account,
+because the account is theirs even though nobody sees the password; others with the `settings`
+permission can only clear the choice. A cloned server keeps its account (the admin chose it for
+the original).
+
+## D43. Config files the game rewrites are locked while it runs
+ACC and ARK write their config files when they stop, which would silently undo an edit made while
+they run. Templates mark such files `lockedWhileRunning`: the panel refuses setting changes and
+editor saves for them while the server runs, and says to stop it first. ACC's JSON files are
+UTF-16 LE; the panel reads any of UTF-8, UTF-8 with BOM and UTF-16, edits as UTF-8, and writes
+back in the file's own encoding.
+
+## D44. ARK clusters share a node folder
+ARK moves characters between servers through a shared folder. A template can name one with
+`runtime.cluster`; servers with the same name get the same `/var/lib/hearthkeep/clusters/<name>`
+mounted at `/cluster`. It lives outside the servers' folders, so deleting one server keeps the
+cluster's data, and it is not in backups (a later milestone can add it). Cluster IDs should be hard
+to guess, because ARK also uses them to find clusters across servers.
+
+## D45. Players counted from logs and line-per-player replies
+ACC only logs how many clients are online, and ARK's `ListPlayers` answers one line per player.
+Player tracking gained `players.log.count` (a regular expression with an `online` group) and
+`players.each` (a pattern matched against each line of an RCON reply).
+
+## D46. The official Assetto Corsa server can now be downloaded
+With Steam logins in place, `assetto-corsa` uses SteamCMD (app 302550) when a Steam account is
+chosen, and the uploaded files otherwise (replacing D35's upload-only).
+
+## D47. SteamCMD gets Docker's seccomp profile plus `socketcall`
+SteamCMD is a 32-bit program. 32-bit x86 programs make their network calls through the
+`socketcall` system call, which Docker's default seccomp profile does not allow (it allows only
+`socket`, whose arguments it can filter). In CI (Docker 29.4.2) SteamCMD therefore said "needs
+to be online to update" in every configuration except with seccomp turned off. SteamCMD tasks now
+run with a copy of Docker's default profile
+([moby/profiles](https://github.com/moby/profiles/blob/main/seccomp/default.json), Apache-2.0,
+copied December 2026) with `socketcall` added; everything else in that profile, and every other
+protection (no capabilities, non-root, read-only root), stays. The cost: a 32-bit program in a
+SteamCMD task can open socket types that Docker's filter would refuse, which widens the kernel
+surface it can reach a little. Game containers keep Docker's own default profile. The copy needs
+refreshing when Docker changes its profile.

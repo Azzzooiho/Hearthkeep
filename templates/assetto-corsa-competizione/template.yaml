@@ -1,0 +1,390 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Assetto Corsa Competizione dedicated server, run under Wine.
+#
+# Sources (checked December 2026):
+# - Steam app 1430110 is "Assetto Corsa Competizione Dedicated Server"; it
+#   needs a login with an account that owns ACC, and the Windows platform
+#   forced from Linux. Confirmed by SectorAlpha/AlphaGSM and
+#   FJurmanovic/acc-server-manager (commit fea9f9c6, March 2026).
+# - The download holds server/accServer.exe and server/cfg/*.json. The
+#   config files are UTF-16 LE with a byte order mark
+#   (acc-server-manager writes them that way).
+# - Keys of configuration.json, settings.json, event.json, eventRules.json
+#   and assistRules.json, and their defaults: the server admin manual, as
+#   repeated by fattylewis/assetto_corsa_competizione_server (commit
+#   3f4a82be, 2022).
+# - "ignorePrematureDisconnects" must be 0 under Wine: same source ("THIS
+#   MUST BE DISABLED WHEN THROUGH WINE").
+# - The log is server/log/server.log; "N client(s) online" lines give the
+#   player count (acc-server-manager's log tracking).
+#
+# UNVERIFIED:
+# - Default ports. The manual's defaults are 9231 for TCP and UDP; some
+#   community images use 9600/9601. Any free port works.
+# - The current track list (the community list predates the 2023 tracks).
+#   The setting accepts any track ID, so new tracks work if typed in.
+# - The car groups GT2, GTC and TCX, and the keys lanDiscovery and
+#   dumpLeaderboards, come from later server versions than the sources
+#   above.
+# - That Debian 12's Wine 8.0 runs the current accServer.exe (see
+#   images/wine/Dockerfile).
+# - The server has no line that says it is ready, so the panel calls it
+#   running as soon as it starts.
+apiVersion: hearthkeep/v1
+id: assetto-corsa-competizione
+name: Assetto Corsa Competizione
+summary: GT racing server. Needs a Steam account that owns ACC, or an upload.
+description: |
+  The official ACC dedicated server, run with Wine. The panel downloads it
+  with a Steam account that owns the game (save it on the Steam accounts
+  page first), or you upload the "server" folder from your PC.
+category: Racing
+icon: car
+requirements:
+  minMemoryMiB: 512
+  recommendedMemoryMiB: 1024
+
+installer: steamcmd
+steam:
+  app: 1430110
+  platform: windows
+  accountSetting: steam_account
+
+upload:
+  instructions: |
+    Without a Steam account in Settings, upload the server yourself. On
+    your Windows PC, open Steam, find "Assetto Corsa Competizione Dedicated
+    Server" under Tools, install it, then right-click it and choose
+    Manage → Browse local files. Zip the "server" folder, upload the zip on
+    the Files tab and extract it in the main folder, so that
+    server/accServer.exe exists.
+  requires:
+    - server/accServer.exe
+
+runtime:
+  image: "hearthkeep/wine"
+  workdir: server
+  env:
+    # The wine image prints this log file in the console.
+    HK_LOG_FILE: /data/server/log/server.log
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+
+console:
+  input: none
+
+ports:
+  - name: tcp
+    label: Game (TCP)
+    protocol: tcp
+    default: 9231
+    public: true
+    description: Players connect here. Forward it on your router, together with the UDP port.
+  - name: udp
+    label: Game (UDP)
+    protocol: udp
+    default: 9231
+    public: true
+    description: Car data during sessions. Forward it on your router too.
+
+secrets:
+  - name: admin
+    length: 16
+
+files:
+  - path: server/cfg/configuration.json
+    content: |
+      {
+          "udpPort": 9231,
+          "tcpPort": 9231,
+          "maxConnections": 85,
+          "lanDiscovery": 0,
+          "registerToLobby": 1,
+          "configVersion": 1
+      }
+  - path: server/cfg/settings.json
+    content: |
+      {
+          "serverName": "A Hearthkeep server",
+          "adminPassword": "",
+          "carGroup": "FreeForAll",
+          "trackMedalsRequirement": 0,
+          "safetyRatingRequirement": -1,
+          "racecraftRatingRequirement": -1,
+          "password": "",
+          "spectatorPassword": "",
+          "maxCarSlots": 30,
+          "dumpLeaderboards": 1,
+          "isRaceLocked": 1,
+          "randomizeTrackWhenEmpty": 0,
+          "allowAutoDQ": 0,
+          "shortFormationLap": 1,
+          "formationLapType": 3,
+          "ignorePrematureDisconnects": 0,
+          "configVersion": 1
+      }
+  - path: server/cfg/event.json
+    content: |
+      {
+          "track": "monza",
+          "preRaceWaitingTimeSeconds": 80,
+          "sessionOverTimeSeconds": 120,
+          "ambientTemp": 22,
+          "cloudLevel": 0.1,
+          "rain": 0.0,
+          "weatherRandomness": 1,
+          "postQualySeconds": 10,
+          "postRaceSeconds": 15,
+          "sessions": [
+              {
+                  "hourOfDay": 10,
+                  "dayOfWeekend": 2,
+                  "timeMultiplier": 1,
+                  "sessionType": "P",
+                  "sessionDurationMinutes": 10
+              },
+              {
+                  "hourOfDay": 17,
+                  "dayOfWeekend": 2,
+                  "timeMultiplier": 1,
+                  "sessionType": "Q",
+                  "sessionDurationMinutes": 10
+              },
+              {
+                  "hourOfDay": 16,
+                  "dayOfWeekend": 3,
+                  "timeMultiplier": 1,
+                  "sessionType": "R",
+                  "sessionDurationMinutes": 20
+              }
+          ],
+          "configVersion": 1
+      }
+
+configFiles:
+  - path: server/cfg/configuration.json
+    format: json
+    encoding: utf16le
+    # The server rewrites its files when it stops; edit them while it is stopped.
+    lockedWhileRunning: true
+    managed:
+      tcpPort: "{{ .Ports.tcp }}"
+      udpPort: "{{ .Ports.udp }}"
+  - path: server/cfg/settings.json
+    format: json
+    encoding: utf16le
+    lockedWhileRunning: true
+    managed:
+      adminPassword: "{{ .Secrets.admin }}"
+      # Needed under Wine (see the sources above).
+      ignorePrematureDisconnects: "0"
+  - path: server/cfg/event.json
+    format: json
+    encoding: utf16le
+    lockedWhileRunning: true
+
+settings:
+  - key: steam_account
+    label: Steam account
+    group: Install
+    type: steamAccount
+    default: ""
+    help: An account that owns ACC, used to download the server. Only administrators can choose one. Leave empty to upload the server files yourself.
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 1024
+    min: 512
+    max: 65536
+
+  - key: server_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep server
+    target: {file: server/cfg/settings.json, key: serverName}
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    help: Empty makes a public server. With a password, it is a private server.
+    target: {file: server/cfg/settings.json, key: password}
+  - key: spectator_password
+    label: Spectator password
+    group: Server
+    type: string
+    default: ""
+    help: Must differ from the join password.
+    advanced: true
+    target: {file: server/cfg/settings.json, key: spectatorPassword}
+  - key: register_to_lobby
+    label: Show in the public server list
+    group: Server
+    type: bool
+    default: true
+    target: {file: server/cfg/configuration.json, key: registerToLobby}
+  - key: max_connections
+    label: Most connections
+    group: Server
+    type: int
+    default: 85
+    min: 1
+    max: 200
+    help: Drivers and spectators together.
+    advanced: true
+    target: {file: server/cfg/configuration.json, key: maxConnections}
+  - key: car_slots
+    label: Car slots
+    group: Server
+    type: int
+    default: 30
+    min: 1
+    max: 105
+    help: Capped by the track's pit boxes, and at 30 on public servers.
+    target: {file: server/cfg/settings.json, key: maxCarSlots}
+
+  - key: car_group
+    label: Cars
+    group: Rules
+    type: enum
+    default: FreeForAll
+    options:
+      - {value: FreeForAll, label: Any car}
+      - {value: GT3, label: GT3}
+      - {value: GT4, label: GT4}
+      - {value: GT2, label: GT2}
+      - {value: GTC, label: GTC (Cup and Super Trofeo)}
+      - {value: TCX, label: TCX}
+    target: {file: server/cfg/settings.json, key: carGroup}
+  - key: track_medals
+    label: Track medals needed
+    group: Rules
+    type: int
+    default: 0
+    min: 0
+    max: 3
+    target: {file: server/cfg/settings.json, key: trackMedalsRequirement}
+  - key: safety_rating
+    label: Safety rating needed
+    group: Rules
+    type: int
+    default: -1
+    min: -1
+    max: 99
+    help: -1 lets anyone join.
+    target: {file: server/cfg/settings.json, key: safetyRatingRequirement}
+  - key: racecraft_rating
+    label: Racecraft rating needed
+    group: Rules
+    type: int
+    default: -1
+    min: -1
+    max: 99
+    help: -1 lets anyone join.
+    target: {file: server/cfg/settings.json, key: racecraftRatingRequirement}
+  - key: race_locked
+    label: No joining during the race
+    group: Rules
+    type: bool
+    default: true
+    target: {file: server/cfg/settings.json, key: isRaceLocked}
+  - key: auto_dq
+    label: Disqualify automatically
+    group: Rules
+    type: bool
+    default: false
+    help: Off gives a stop-and-go penalty instead, so an admin can review it.
+    target: {file: server/cfg/settings.json, key: allowAutoDQ}
+
+  - key: track
+    label: Track
+    group: Event
+    type: string
+    default: monza
+    pattern: '^[a-z0-9_]{2,40}$'
+    help: The track ID, e.g. monza, spa, nurburgring, silverstone, brands_hatch, suzuka, imola, kyalami, laguna_seca, mount_panorama, zandvoort.
+    target: {file: server/cfg/event.json, key: track}
+  - key: ambient_temp
+    label: Air temperature (°C)
+    group: Event
+    type: int
+    default: 22
+    min: 10
+    max: 40
+    target: {file: server/cfg/event.json, key: ambientTemp}
+  - key: cloud_level
+    label: Clouds (0 to 1)
+    group: Event
+    type: float
+    default: 0.1
+    min: 0
+    max: 1
+    target: {file: server/cfg/event.json, key: cloudLevel}
+  - key: rain
+    label: Rain (0 to 1)
+    group: Event
+    type: float
+    default: 0.0
+    min: 0
+    max: 1
+    target: {file: server/cfg/event.json, key: rain}
+  - key: weather_randomness
+    label: Weather changes (0 = fixed, 7 = wild)
+    group: Event
+    type: int
+    default: 1
+    min: 0
+    max: 7
+    target: {file: server/cfg/event.json, key: weatherRandomness}
+  - key: practice_minutes
+    label: Practice (minutes)
+    group: Event
+    type: int
+    default: 10
+    min: 1
+    max: 1440
+    target: {file: server/cfg/event.json, key: sessions.0.sessionDurationMinutes}
+  - key: qualify_minutes
+    label: Qualifying (minutes)
+    group: Event
+    type: int
+    default: 10
+    min: 1
+    max: 1440
+    target: {file: server/cfg/event.json, key: sessions.1.sessionDurationMinutes}
+  - key: race_minutes
+    label: Race (minutes)
+    group: Event
+    type: int
+    default: 20
+    min: 1
+    max: 1440
+    target: {file: server/cfg/event.json, key: sessions.2.sessionDurationMinutes}
+
+start:
+  command: accServer.exe
+  requires:
+    - server/accServer.exe
+
+lifecycle:
+  stop:
+    timeoutSeconds: 20
+
+backup:
+  exclude:
+    - .wine/
+    - .cache/
+    - server/log/
+  program:
+    - server/*.exe
+    - server/*.dll
+
+players:
+  log:
+    count: '(?P<online>\d+) client\(s\) online'
+    maxSetting: car_slots

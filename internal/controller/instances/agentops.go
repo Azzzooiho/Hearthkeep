@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
@@ -101,6 +103,17 @@ func (m *Manager) pullImage(ctx context.Context, id, image string) error {
 	last := time.Time{}
 	for stream.Receive() {
 		msg := stream.Msg()
+		if msg.GetBuilding() {
+			if !announced {
+				m.panel(ctx, id, fmt.Sprintf("Building the container image %s on this machine (only needed once; it can take several minutes)…", image))
+				announced = true
+			}
+			// Docker's build steps ("Step 2/5 : RUN …") show progress.
+			if st := msg.GetStatus(); strings.HasPrefix(st, "Step ") {
+				m.panel(ctx, id, "  "+truncate(st, 160))
+			}
+			continue
+		}
 		if !announced {
 			m.panel(ctx, id, fmt.Sprintf("Downloading the container image %s (only needed once)…", image))
 			announced = true
@@ -117,6 +130,13 @@ func (m *Manager) pullImage(ctx context.Context, id, image string) error {
 		m.panel(ctx, id, "Container image ready.")
 	}
 	return nil
+}
+
+func truncate(s string, n int) string {
+	if len(s) <= n {
+		return s
+	}
+	return s[:n] + "…"
 }
 
 func humanBytes(n uint64) string {
@@ -165,7 +185,12 @@ func (m *Manager) writeSeedFiles(ctx context.Context, id string, t *templates.Te
 		if ok {
 			continue
 		}
-		if err := m.writeFile(ctx, id, f.Path, []byte(f.Content)); err != nil {
+		data := []byte(f.Content)
+		if cf := t.ConfigFile(f.Path); cf != nil && cf.Encoding != "" {
+			// Written in the encoding the game expects (ACC: UTF-16).
+			data = textenc.Encode(textenc.Encoding(cf.Encoding), data)
+		}
+		if err := m.writeFile(ctx, id, f.Path, data); err != nil {
 			return fmt.Errorf("write %s: %w", f.Path, err)
 		}
 	}
