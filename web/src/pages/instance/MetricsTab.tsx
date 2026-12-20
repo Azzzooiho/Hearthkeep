@@ -113,7 +113,7 @@ export default function MetricsTab() {
         </Card>
       ) : (
         charts && (
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
               <CardTitle>CPU (100% = one core)</CardTitle>
               <Chart label="CPU use over time" times={charts.times} series={charts.cpu} format={pct} />

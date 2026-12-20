@@ -264,7 +264,7 @@ function Roles() {
         </Button>
       </div>
       {del.error && <Alert tone="critical">{del.error.message}</Alert>}
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {roles.data.map((r) => (
           <li key={r.id}>
             <Card className="h-full">

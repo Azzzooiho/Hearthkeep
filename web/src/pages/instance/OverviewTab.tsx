@@ -23,7 +23,7 @@ export function OverviewTab() {
   const running = inst.state === 'running'
   const memLimit = inst.usage?.memoryLimitBytes ?? 0
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
         <CardTitle>Status</CardTitle>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">

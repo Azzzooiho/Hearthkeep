@@ -63,7 +63,7 @@ export function InstanceList() {
     )
   }
   return (
-    <ul className="grid gap-3 lg:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       {data.map((inst) => (
         <li key={inst.id}>
           <InstanceCard inst={inst} />
@@ -86,7 +86,7 @@ function InstanceCard({ inst }: { inst: Instance }) {
           <span className="truncate font-medium">{inst.name}</span>
           <StateBadge inst={inst} />
         </div>
-        <p className="mt-0.5 truncate text-sm text-muted">
+        <p className="mt-0.5 text-sm break-words text-muted">
           {inst.templateName}
           {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
           {inst.installed?.version && ` ${inst.installed.version}`}

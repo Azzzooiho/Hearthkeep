@@ -34,7 +34,7 @@ export function NewInstancePage() {
       {data.length > 1 && (
         <Card>
           <CardTitle>Game</CardTitle>
-          <div role="radiogroup" aria-label="Game" className="grid gap-2 sm:grid-cols-2">
+          <div role="radiogroup" aria-label="Game" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {data.map((t) => (
               <button
                 key={t.id}
@@ -183,7 +183,7 @@ function CreateForm({ template: t }: { template: Template }) {
           <p className="mb-4 text-sm text-muted">
             Leave empty to use the default, or the next free port if another server already uses it.
           </p>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {t.ports.map((p) => (
               <Field
                 key={p.name}
