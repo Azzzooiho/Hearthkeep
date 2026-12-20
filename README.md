@@ -55,6 +55,12 @@ Get the setup token again at any time with:
 sudo hearthkeep setup-token
 ```
 
+Forgot your password? From a shell on the server:
+
+```bash
+echo 'a-new-long-password' | sudo -u hearthkeep hearthkeep reset-password admin
+```
+
 ### Uninstall
 
 ```bash
@@ -63,6 +69,14 @@ sudo apt remove hearthkeep
 
 This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them as well, run
 `sudo hearthkeep uninstall --delete-game-data` **before** removing the package.
+
+## Documentation
+
+- [Configuration](docs/configuration.md)
+- [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
+- [Proxmox notes](docs/proxmox.md)
+- [REST API](docs/api.md)
+- [Design decisions](docs/decisions.md)
 
 ## Security notes
 

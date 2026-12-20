@@ -1,0 +1,42 @@
+# Debian package definition, used by `make deb` and by goreleaser.
+name: hearthkeep
+arch: amd64
+platform: linux
+version: ${HEARTHKEEP_VERSION}
+version_schema: semver
+section: admin
+priority: optional
+maintainer: Hearthkeep contributors <https://github.com/azzzooiho/free-amp>
+description: |
+  Self-hosted game server control panel.
+  Runs game servers (Minecraft, ARK: Survival Ascended, Assetto Corsa and more)
+  in Docker containers, with a web UI for consoles, files, backups and users.
+homepage: https://github.com/azzzooiho/free-amp
+license: AGPL-3.0-or-later
+depends:
+  - adduser
+  - ca-certificates
+recommends:
+  - docker-ce | docker.io
+contents:
+  - src: ./bin/hearthkeep
+    dst: /usr/bin/hearthkeep
+    file_info:
+      mode: 0755
+  - src: ./packaging/systemd/hearthkeep.service
+    dst: /usr/lib/systemd/system/hearthkeep.service
+    file_info:
+      mode: 0644
+  - src: ./packaging/config.yaml
+    dst: /etc/hearthkeep/config.yaml
+    type: config|noreplace
+    file_info:
+      mode: 0640
+  - src: ./LICENSE
+    dst: /usr/share/doc/hearthkeep/copyright
+    file_info:
+      mode: 0644
+scripts:
+  postinstall: ./packaging/deb/postinst
+  preremove: ./packaging/deb/prerm
+  postremove: ./packaging/deb/postrm

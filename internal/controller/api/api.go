@@ -1,0 +1,185 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package api is the controller's versioned REST API (/api/v1). The web UI
+// uses only this API. The OpenAPI 3.1 description is generated from the Go
+// types and served at /api/v1/openapi.json.
+package api
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"strings"
+
+	"github.com/danielgtaylor/huma/v2"
+	"github.com/danielgtaylor/huma/v2/adapters/humachi"
+	"github.com/go-chi/chi/v5"
+
+	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/free-amp/internal/controller/httpx"
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/free-amp/internal/version"
+)
+
+// Prefix is where the API is mounted.
+const Prefix = "/api/v1"
+
+// Deps are the API's dependencies.
+type Deps struct {
+	Store      *store.Store
+	Sessions   *auth.Sessions
+	Hasher     *auth.Hasher
+	Limiter    *auth.LoginLimiter
+	SetupToken auth.SetupToken
+	Agent      agentv1connect.AgentServiceClient
+	PublicURL  string
+	Log        *slog.Logger
+}
+
+func init() {
+	// Our handlers always return non-nil slices, so arrays are never null.
+	// This keeps generated client types simple (T[] rather than T[] | null).
+	huma.DefaultArrayNullable = false
+}
+
+// Server holds the API handlers.
+type Server struct {
+	d Deps
+}
+
+// New builds the API. The returned handler expects to be mounted at Prefix
+// with httpx.Resolver middleware already applied.
+func New(d Deps) (http.Handler, huma.API) {
+	if d.Log == nil {
+		d.Log = slog.Default()
+	}
+	s := &Server{d: d}
+	r := chi.NewRouter()
+	r.Use(s.loadSession, s.csrf)
+
+	cfg := huma.DefaultConfig("Hearthkeep API", version.Version)
+	cfg.Info.Description = "REST API of the Hearthkeep game server panel. The web UI uses only this API.\n\n" +
+		"Browser clients authenticate with the `hk_session` cookie and must send the session's CSRF token " +
+		"in the `X-CSRF-Token` header on every POST, PUT, PATCH and DELETE request."
+	cfg.Info.License = &huma.License{Name: "AGPL-3.0-or-later", Identifier: "AGPL-3.0-or-later"}
+	cfg.Servers = []*huma.Server{{URL: Prefix}}
+	cfg.OpenAPIPath = "/openapi"
+	// The built-in docs page loads scripts from a CDN, which the panel's
+	// Content-Security-Policy forbids. Load openapi.json into any viewer instead.
+	cfg.DocsPath = ""
+	// Drop the $schema links Huma adds to responses: they clutter clients.
+	cfg.CreateHooks = nil
+	cfg.Components.SecuritySchemes = map[string]*huma.SecurityScheme{
+		"session": {Type: "apiKey", In: "cookie", Name: auth.CookieName},
+	}
+	api := humachi.New(r, cfg)
+
+	s.registerSystem(api)
+	s.registerAuth(api)
+	s.registerHost(api)
+	return r, api
+}
+
+type currentKey struct{}
+
+// current returns the authenticated session, or nil.
+func current(ctx context.Context) *auth.Current {
+	c, _ := ctx.Value(currentKey{}).(*auth.Current)
+	return c
+}
+
+func (s *Server) loadSession(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ck, err := r.Cookie(auth.CookieName)
+		if err == nil && ck.Value != "" {
+			cur, err := s.d.Sessions.Lookup(r.Context(), ck.Value, httpx.Info(r.Context()).IP)
+			if err == nil {
+				r = r.WithContext(context.WithValue(r.Context(), currentKey{}, cur))
+			} else if !errors.Is(err, auth.ErrNoSession) {
+				s.d.Log.Error("session lookup failed", "err", err)
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func isSafeMethod(m string) bool {
+	return m == http.MethodGet || m == http.MethodHead || m == http.MethodOptions
+}
+
+// csrf rejects cross-site state-changing requests. Three layers:
+//  1. Origin/Referer, when present, must match the panel's host.
+//  2. Bodies must be JSON, which cross-site forms cannot send without a
+//     CORS preflight (and we answer no preflights).
+//  3. With a session cookie, the X-CSRF-Token header must match the session.
+func (s *Server) csrf(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if isSafeMethod(r.Method) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		ri := httpx.Info(r.Context())
+		if !httpx.SameOrigin(r, ri, s.d.PublicURL) {
+			writeProblem(w, http.StatusForbidden, "cross-origin request refused")
+			return
+		}
+		if r.ContentLength != 0 {
+			ct := strings.ToLower(r.Header.Get("Content-Type"))
+			if !strings.HasPrefix(ct, "application/json") && !strings.HasPrefix(ct, "application/merge-patch+json") {
+				writeProblem(w, http.StatusUnsupportedMediaType, "request body must be JSON")
+				return
+			}
+		}
+		if cur := current(r.Context()); cur != nil && !auth.CheckCSRF(cur, r.Header.Get(auth.CSRFHeader)) {
+			writeProblem(w, http.StatusForbidden, "missing or invalid CSRF token")
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func writeProblem(w http.ResponseWriter, status int, detail string) {
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(status)
+	_ = json.NewEncoder(w).Encode(map[string]any{"title": http.StatusText(status), "status": status, "detail": detail})
+}
+
+// requireUser returns the session or a 401.
+func requireUser(ctx context.Context) (*auth.Current, error) {
+	if c := current(ctx); c != nil {
+		return c, nil
+	}
+	return nil, huma.Error401Unauthorized("sign in required")
+}
+
+// requireAdmin returns the session of an admin or a 401/403.
+func requireAdmin(ctx context.Context) (*auth.Current, error) {
+	c, err := requireUser(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !c.User.IsAdmin {
+		return nil, huma.Error403Forbidden("admin permission required")
+	}
+	return c, nil
+}
+
+var sessionSecurity = []map[string][]string{{"session": {}}}
+
+// audit records an action, logging (not failing) on database errors.
+func (s *Server) audit(ctx context.Context, action, target string, details map[string]any) {
+	e := store.AuditEntry{Action: action, Target: target, Details: details, IP: httpx.Info(ctx).IP}
+	if c := current(ctx); c != nil {
+		id := c.User.ID
+		e.UserID, e.Username = &id, c.User.Username
+	}
+	if u, ok := details["username"].(string); ok && e.Username == "" {
+		e.Username = u
+	}
+	if err := s.d.Store.Audit(ctx, e); err != nil {
+		s.d.Log.Error("audit write failed", "action", action, "err", err)
+	}
+}

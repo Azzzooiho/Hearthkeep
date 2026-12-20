@@ -1,0 +1,12 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-or-later
+set -e
+
+if [ "$1" = "remove" ] && [ -d /run/systemd/system ]; then
+    systemctl stop hearthkeep.service >/dev/null 2>&1 || true
+    systemctl disable hearthkeep.service >/dev/null 2>&1 || true
+    echo "hearthkeep: the panel is stopped. Game server containers were left as they are;" >&2
+    echo "hearthkeep: run 'hearthkeep uninstall' before removing the package to remove them." >&2
+fi
+
+exit 0

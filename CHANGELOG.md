@@ -12,4 +12,6 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   first-run setup wizard protected by a one-time setup token, argon2id password hashing,
   server-side sessions, CSRF protection, login rate limiting, OpenAPI-documented REST API,
   host checks (Docker, cgroup v2, Proxmox LXC detection), React web UI shell,
-  Debian package, systemd unit and install script.
+  Debian package with a sandboxed systemd unit, and an install script that sets up Docker CE.
+- `hearthkeep` CLI: `serve`, `setup-token`, `reset-password`, `uninstall [--delete-game-data]`,
+  `openapi`, `version`.

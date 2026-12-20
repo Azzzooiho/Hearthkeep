@@ -1,0 +1,205 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package hostinfo inspects the machine the agent runs on.
+package hostinfo
+
+import (
+	"bufio"
+	"bytes"
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/sys/unix"
+)
+
+// Info describes the host.
+type Info struct {
+	Hostname             string
+	OSName               string
+	OSID                 string
+	OSVersionID          string
+	Kernel               string
+	Arch                 string
+	CPUCount             int
+	MemoryTotalBytes     uint64
+	MemoryAvailableBytes uint64
+	Virtualization       string // kvm, lxc, none, ... ("unknown" if undetectable)
+	IsContainer          bool
+	CgroupVersion        string // v1, v2, unknown
+	DataDiskTotalBytes   uint64
+	DataDiskFreeBytes    uint64
+}
+
+// FS abstracts the files hostinfo reads, so tests can supply fakes.
+type FS interface {
+	ReadFile(name string) ([]byte, error)
+	Stat(name string) (os.FileInfo, error)
+}
+
+type osFS struct{}
+
+func (osFS) ReadFile(n string) ([]byte, error)  { return os.ReadFile(n) } //nolint:gosec // fixed /proc, /sys and /etc paths
+func (osFS) Stat(n string) (os.FileInfo, error) { return os.Stat(n) }
+
+// Collect gathers host information. dataDir is the directory whose disk
+// usage is reported (the panel's data root).
+func Collect(ctx context.Context, dataDir string) Info {
+	return collect(ctx, osFS{}, dataDir, detectVirtCommand)
+}
+
+func collect(ctx context.Context, fsys FS, dataDir string, detect func(context.Context) (string, bool)) Info {
+	var in Info
+	in.Hostname, _ = os.Hostname()
+	in.Arch = runtime.GOARCH
+	in.CPUCount = runtime.NumCPU()
+
+	if b, err := fsys.ReadFile("/etc/os-release"); err == nil {
+		kv := parseOSRelease(b)
+		in.OSName, in.OSID, in.OSVersionID = kv["PRETTY_NAME"], kv["ID"], kv["VERSION_ID"]
+	}
+	if b, err := fsys.ReadFile("/proc/sys/kernel/osrelease"); err == nil {
+		in.Kernel = strings.TrimSpace(string(b))
+	}
+	if b, err := fsys.ReadFile("/proc/meminfo"); err == nil {
+		in.MemoryTotalBytes, in.MemoryAvailableBytes = parseMeminfo(b)
+	}
+	in.Virtualization, in.IsContainer = detectVirt(ctx, fsys, detect)
+	in.CgroupVersion = cgroupVersion(fsys)
+	if dataDir != "" {
+		in.DataDiskTotalBytes, in.DataDiskFreeBytes = diskUsage(dataDir)
+	}
+	return in
+}
+
+func parseOSRelease(b []byte) map[string]string {
+	out := map[string]string{}
+	sc := bufio.NewScanner(bytes.NewReader(b))
+	for sc.Scan() {
+		line := strings.TrimSpace(sc.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, v, ok := strings.Cut(line, "=")
+		if !ok {
+			continue
+		}
+		if uq, err := strconv.Unquote(v); err == nil {
+			v = uq
+		} else {
+			v = strings.Trim(v, `'"`)
+		}
+		out[k] = v
+	}
+	return out
+}
+
+func parseMeminfo(b []byte) (total, avail uint64) {
+	sc := bufio.NewScanner(bytes.NewReader(b))
+	for sc.Scan() {
+		f := strings.Fields(sc.Text())
+		if len(f) < 2 {
+			continue
+		}
+		n, err := strconv.ParseUint(f[1], 10, 64)
+		if err != nil {
+			continue
+		}
+		switch f[0] {
+		case "MemTotal:":
+			total = n * 1024
+		case "MemAvailable:":
+			avail = n * 1024
+		}
+	}
+	return total, avail
+}
+
+// containerVirts are systemd-detect-virt answers that mean "OS container".
+var containerVirts = map[string]bool{
+	"lxc": true, "lxc-libvirt": true, "openvz": true, "docker": true, "podman": true,
+	"systemd-nspawn": true, "rkt": true, "wsl": true, "proot": true, "pouch": true, "container-other": true,
+}
+
+// detectVirt prefers systemd-detect-virt and falls back to files that are
+// readable without root.
+func detectVirt(ctx context.Context, fsys FS, detect func(context.Context) (string, bool)) (string, bool) {
+	if detect != nil {
+		if v, ok := detect(ctx); ok {
+			return v, containerVirts[v]
+		}
+	}
+	// systemd writes the container manager name here, e.g. "lxc".
+	if b, err := fsys.ReadFile("/run/systemd/container"); err == nil {
+		v := strings.TrimSpace(string(b))
+		if v != "" {
+			return v, true
+		}
+	}
+	if _, err := fsys.Stat("/.dockerenv"); err == nil {
+		return "docker", true
+	}
+	if b, err := fsys.ReadFile("/proc/1/environ"); err == nil {
+		for _, kv := range bytes.Split(b, []byte{0}) {
+			if v, ok := bytes.CutPrefix(kv, []byte("container=")); ok && len(v) > 0 {
+				return string(v), true
+			}
+		}
+	}
+	if b, err := fsys.ReadFile("/proc/cpuinfo"); err == nil {
+		if bytes.Contains(b, []byte(" hypervisor")) {
+			return "vm-other", false
+		}
+		return "none", false
+	}
+	return "unknown", false
+}
+
+func detectVirtCommand(ctx context.Context) (string, bool) {
+	path, err := exec.LookPath("systemd-detect-virt")
+	if err != nil {
+		return "", false
+	}
+	ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	// Ask about containers first: in an LXC guest inside a VM, the container
+	// is what matters for Docker.
+	out, _ := exec.CommandContext(ctx, path, "--container").Output() //nolint:gosec // path comes from LookPath
+	if v := strings.TrimSpace(string(out)); v != "" && v != "none" {
+		return v, true
+	}
+	out, _ = exec.CommandContext(ctx, path).Output() //nolint:gosec // path comes from LookPath; exits 1 with "none" on bare metal
+	if v := strings.TrimSpace(string(out)); v != "" {
+		return v, true
+	}
+	return "", false
+}
+
+func cgroupVersion(fsys FS) string {
+	if _, err := fsys.Stat("/sys/fs/cgroup/cgroup.controllers"); err == nil {
+		return "v2"
+	}
+	if _, err := fsys.Stat("/sys/fs/cgroup/memory"); err == nil {
+		return "v1"
+	}
+	return "unknown"
+}
+
+func diskUsage(dir string) (total, free uint64) {
+	// Walk up to the nearest existing directory (the data dir may not exist yet).
+	for d := dir; ; d = filepath.Dir(d) {
+		var st unix.Statfs_t
+		if err := unix.Statfs(d, &st); err == nil {
+			bs := uint64(st.Bsize) //nolint:gosec // block size is never negative
+			return st.Blocks * bs, st.Bavail * bs
+		}
+		if d == "/" || d == "." {
+			return 0, 0
+		}
+	}
+}

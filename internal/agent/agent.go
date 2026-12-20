@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package agent implements the node agent: everything that touches the
+// machine (Docker, files, metrics, SFTP). The controller reaches it only
+// through the Connect API in proto/hearthkeep/agent/v1.
+package agent
+
+import (
+	"context"
+	"log/slog"
+
+	"connectrpc.com/connect"
+
+	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
+	"github.com/azzzooiho/free-amp/internal/agent/hostinfo"
+	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/free-amp/internal/version"
+)
+
+// Options configures an Agent.
+type Options struct {
+	NodeID  string
+	DataDir string
+	Docker  *dockerx.Client
+	Log     *slog.Logger
+}
+
+// Agent serves agentv1connect.AgentServiceHandler.
+type Agent struct {
+	opts Options
+	// collectHost and dockerInfo are swappable for tests.
+	collectHost func(ctx context.Context, dataDir string) hostinfo.Info
+	dockerInfo  func(ctx context.Context) dockerx.Info
+}
+
+var _ agentv1connect.AgentServiceHandler = (*Agent)(nil)
+
+// New returns an agent.
+func New(opts Options) *Agent {
+	if opts.Log == nil {
+		opts.Log = slog.Default()
+	}
+	a := &Agent{opts: opts, collectHost: hostinfo.Collect}
+	a.dockerInfo = func(ctx context.Context) dockerx.Info {
+		if opts.Docker == nil {
+			return dockerx.Info{Error: "no Docker client configured"}
+		}
+		return opts.Docker.Info(ctx)
+	}
+	return a
+}
+
+// Ping implements AgentService.Ping.
+func (a *Agent) Ping(context.Context, *connect.Request[agentv1.PingRequest]) (*connect.Response[agentv1.PingResponse], error) {
+	return connect.NewResponse(&agentv1.PingResponse{NodeId: a.opts.NodeID, AgentVersion: version.Version}), nil
+}
+
+// GetHostInfo implements AgentService.GetHostInfo.
+func (a *Agent) GetHostInfo(ctx context.Context, _ *connect.Request[agentv1.GetHostInfoRequest]) (*connect.Response[agentv1.GetHostInfoResponse], error) {
+	h := a.collectHost(ctx, a.opts.DataDir)
+	d := a.dockerInfo(ctx)
+	return connect.NewResponse(&agentv1.GetHostInfoResponse{
+		Host: &agentv1.HostInfo{
+			Hostname:             h.Hostname,
+			OsName:               h.OSName,
+			OsId:                 h.OSID,
+			OsVersionId:          h.OSVersionID,
+			Kernel:               h.Kernel,
+			Arch:                 h.Arch,
+			CpuCount:             int32(h.CPUCount), //nolint:gosec // CPU counts fit in int32
+			MemoryTotalBytes:     h.MemoryTotalBytes,
+			MemoryAvailableBytes: h.MemoryAvailableBytes,
+			Virtualization:       h.Virtualization,
+			IsContainer:          h.IsContainer,
+			CgroupVersion:        h.CgroupVersion,
+			DataDiskTotalBytes:   h.DataDiskTotalBytes,
+			DataDiskFreeBytes:    h.DataDiskFreeBytes,
+		},
+		Docker: &agentv1.DockerInfo{
+			Reachable:         d.Reachable,
+			Error:             d.Error,
+			ServerVersion:     d.ServerVersion,
+			ApiVersion:        d.APIVersion,
+			StorageDriver:     d.StorageDriver,
+			CgroupDriver:      d.CgroupDriver,
+			CgroupVersion:     d.CgroupVersion,
+			Rootless:          d.Rootless,
+			ContainersRunning: int32(d.ContainersRunning), //nolint:gosec // container counts fit in int32
+		},
+		Warnings: Warnings(h, d),
+	}), nil
+}

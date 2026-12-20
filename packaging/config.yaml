@@ -1,0 +1,32 @@
+# Hearthkeep configuration. Restart after editing: sudo systemctl restart hearthkeep
+# Full reference: https://github.com/azzzooiho/free-amp/blob/main/docs/configuration.md
+
+# Game data, backups, database and Steam cache live here.
+data_dir: /var/lib/hearthkeep
+
+# 32-byte key that encrypts stored secrets (created at install, mode 0600).
+secret_key_file: /etc/hearthkeep/secret.key
+
+http:
+  # Address and port for the web panel. 0.0.0.0 = all interfaces.
+  # Examples: 192.168.1.10:8420 (one LAN address), 100.64.0.5:8420 (Tailscale only).
+  listen: 0.0.0.0:8420
+  # Or bind to the first IPv4 address of a network interface, e.g. eth0 or tailscale0.
+  # interface: tailscale0
+
+  # Reverse proxies whose X-Forwarded-* headers are trusted (IPs or CIDRs).
+  # Set this when running behind Caddy or nginx; see docs/reverse-proxy.md.
+  # trusted_proxies: [127.0.0.1]
+
+  # The URL people use to reach the panel, e.g. https://panel.example.com
+  # public_url: ""
+
+tls:
+  # none        plain HTTP (LAN, VPN, or behind a reverse proxy that does HTTPS)
+  # self-signed HTTPS with a generated certificate (browsers will warn)
+  # acme        automatic Let's Encrypt certificates (coming in a later release)
+  mode: none
+
+log:
+  format: json   # json or text
+  level: info    # debug, info, warn, error

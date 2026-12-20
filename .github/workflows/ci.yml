@@ -1,0 +1,150 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web UI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - run: npm run lint
+        working-directory: web
+      - run: npm test
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - uses: actions/upload-artifact@v7
+        with:
+          name: web-dist
+          path: web/dist
+          include-hidden-files: true
+          retention-days: 3
+
+  go:
+    name: Go
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install tools
+        run: |
+          make tools
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
+      - run: npm ci
+        working-directory: web
+      - name: Generated code is up to date
+        run: make check-generated
+      - name: buf lint
+        run: buf lint
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+      - name: Unit and integration tests
+        run: go test -race -count=1 ./...
+
+  package:
+    name: Debian package
+    needs: [web, go]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+      - run: make tools
+      - run: make build deb
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hearthkeep-deb
+          path: dist/*.deb
+          retention-days: 7
+
+  install-test:
+    name: Install on Debian ${{ matrix.debian }}
+    needs: package
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: hearthkeep-deb
+          path: dist
+      - name: Start a Debian ${{ matrix.debian }} container with systemd
+        run: |
+          docker run -d --name deb --privileged --cgroupns=host \
+            -v /sys/fs/cgroup:/sys/fs/cgroup:rw --tmpfs /run --tmpfs /run/lock \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v "$PWD/dist:/dist:ro" -v "$PWD/packaging/install.sh:/install.sh:ro" \
+            -p 8420:8420 jrei/systemd-debian:${{ matrix.debian }}
+          for i in $(seq 1 30); do
+            state=$(docker exec deb systemctl is-system-running 2>/dev/null || true)
+            case "$state" in running|degraded) break ;; esac
+            sleep 1
+          done
+          # Use the runner's Docker engine through a docker group matching the socket.
+          docker exec deb groupadd -g "$(stat -c %g /var/run/docker.sock)" docker
+      - name: Run install.sh with the built package
+        run: docker exec deb bash -c 'apt-get update -qq && bash /install.sh --deb /dist/*.deb --skip-docker'
+      - name: Complete first-run setup over the API
+        run: |
+          token=$(docker exec deb hearthkeep setup-token)
+          curl -fsS -c jar -H 'Content-Type: application/json' \
+            -d "{\"token\":\"$token\",\"username\":\"admin\",\"password\":\"ci-password-123\"}" \
+            http://127.0.0.1:8420/api/v1/setup
+          curl -fsS -b jar http://127.0.0.1:8420/api/v1/host | tee host.json
+          jq -e '.docker.reachable == true' host.json
+          curl -fsS http://127.0.0.1:8420/readyz
+      - name: Service logs
+        if: always()
+        run: docker exec deb journalctl -u hearthkeep --no-pager -n 100 || true
+
+  pr-title:
+    name: Conventional PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if ! printf '%s' "$TITLE" | grep -Eq '^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: .+'; then
+            echo "PR title must follow Conventional Commits, e.g. 'feat(templates): add Purpur resolver'"
+            exit 1
+          fi
