@@ -1,0 +1,299 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package templates
+
+import (
+	"bytes"
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"log/slog"
+	"os"
+	"path"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+	"text/template"
+
+	"gopkg.in/yaml.v3"
+)
+
+var (
+	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
+	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
+	installer = map[string]bool{"minecraft-java": true}
+)
+
+// Parse decodes and validates one template. Unknown fields are errors, so
+// typos are caught when the template loads rather than at runtime.
+func Parse(data []byte, source string) (*Template, error) {
+	dec := yaml.NewDecoder(bytes.NewReader(data))
+	dec.KnownFields(true)
+	var t Template
+	if err := dec.Decode(&t); err != nil {
+		if errors.Is(err, io.EOF) {
+			return nil, fmt.Errorf("%s: empty template", source)
+		}
+		return nil, fmt.Errorf("%s: %w", source, err)
+	}
+	t.Source = source
+	if err := t.Validate(); err != nil {
+		return nil, fmt.Errorf("%s: %w", source, err)
+	}
+	return &t, nil
+}
+
+// Validate checks a template for mistakes that would otherwise surface
+// only when an instance starts.
+func (t *Template) Validate() error {
+	var errs []error
+	bad := func(format string, args ...any) { errs = append(errs, fmt.Errorf(format, args...)) }
+
+	if t.APIVersion != APIVersion {
+		bad("apiVersion must be %q", APIVersion)
+	}
+	if !idRe.MatchString(t.ID) {
+		bad("id %q must be lowercase letters, digits and dashes", t.ID)
+	}
+	if t.Name == "" {
+		bad("name is required")
+	}
+	if !installer[t.Installer] {
+		bad("unknown installer %q", t.Installer)
+	}
+	if t.Runtime.Image == "" {
+		bad("runtime.image is required")
+	}
+	switch t.Console.Input {
+	case "stdin":
+	case "rcon":
+		if t.RCON == nil {
+			bad("console.input rcon needs an rcon section")
+		}
+	default:
+		bad("console.input must be stdin or rcon")
+	}
+
+	ports := map[string]bool{}
+	for _, p := range t.Ports {
+		if !keyRe.MatchString(p.Name) || ports[p.Name] {
+			bad("port name %q is invalid or repeated", p.Name)
+		}
+		ports[p.Name] = true
+		if p.Protocol != "tcp" && p.Protocol != "udp" {
+			bad("port %s: protocol must be tcp or udp", p.Name)
+		}
+		if p.Default < 1 || p.Default > 65535 {
+			bad("port %s: default %d out of range", p.Name, p.Default)
+		}
+	}
+	secrets := map[string]bool{}
+	for _, s := range t.Secrets {
+		if !keyRe.MatchString(s.Name) || secrets[s.Name] {
+			bad("secret name %q is invalid or repeated", s.Name)
+		}
+		secrets[s.Name] = true
+		if s.Length < 12 || s.Length > 128 {
+			bad("secret %s: length must be 12 to 128", s.Name)
+		}
+	}
+	files := map[string]bool{}
+	for _, f := range t.ConfigFiles {
+		if f.Path == "" || path.IsAbs(f.Path) || strings.Contains(f.Path, "..") || files[f.Path] {
+			bad("config file path %q is invalid or repeated", f.Path)
+		}
+		files[f.Path] = true
+		if f.Format != "properties" {
+			bad("config file %s: format %q is not supported (properties)", f.Path, f.Format)
+		}
+		for k, v := range f.Managed {
+			if err := checkExpr(v); err != nil {
+				bad("config file %s: managed %s: %v", f.Path, k, err)
+			}
+		}
+	}
+
+	settings := map[string]*Setting{}
+	for i := range t.Settings {
+		s := &t.Settings[i]
+		if !keyRe.MatchString(s.Key) || settings[s.Key] != nil {
+			bad("setting key %q is invalid or repeated", s.Key)
+			continue
+		}
+		settings[s.Key] = s
+		if s.Label == "" {
+			bad("setting %s: label is required", s.Key)
+		}
+		if s.Pattern != "" {
+			if _, err := regexp.Compile(s.Pattern); err != nil {
+				bad("setting %s: pattern: %v", s.Key, err)
+			}
+		}
+		switch s.Type {
+		case "string", "text", "int", "bool":
+		case "enum":
+			if len(s.Options) == 0 {
+				bad("setting %s: enum needs options", s.Key)
+			}
+		default:
+			bad("setting %s: unknown type %q", s.Key, s.Type)
+		}
+		def, err := s.Normalize(s.Default)
+		if err != nil {
+			bad("setting %s: default: %v", s.Key, err)
+		} else {
+			s.Default = def
+		}
+		if s.Target != nil && !files[s.Target.File] {
+			bad("setting %s: target file %q is not in configFiles", s.Key, s.Target.File)
+		}
+	}
+	for _, s := range t.Settings {
+		for k, vals := range s.When {
+			dep := settings[k]
+			if dep == nil {
+				bad("setting %s: when refers to unknown setting %q", s.Key, k)
+				continue
+			}
+			for _, v := range vals {
+				if _, err := dep.Normalize(v); err != nil {
+					bad("setting %s: when %s=%q: %v", s.Key, k, v, err)
+				}
+			}
+		}
+	}
+	if m := t.Runtime.Memory.Setting; m != "" {
+		if s := settings[m]; s == nil || s.Type != "int" {
+			bad("runtime.memory.setting %q must be an int setting", m)
+		}
+	}
+	if t.EULA != nil && (t.EULA.File == "" || t.EULA.Key == "" || t.EULA.URL == "") {
+		bad("eula needs url, file and key")
+	}
+	if err := checkExpr(t.Runtime.Image); err != nil {
+		bad("runtime.image: %v", err)
+	}
+	if t.Start.Command == "" {
+		bad("start.command is required")
+	} else if err := checkExpr(t.Start.Command); err != nil {
+		bad("start.command: %v", err)
+	}
+	if t.Lifecycle.Ready != "" {
+		if _, err := regexp.Compile(t.Lifecycle.Ready); err != nil {
+			bad("lifecycle.ready: %v", err)
+		}
+	}
+	if t.RCON != nil {
+		if !ports[t.RCON.Port] {
+			bad("rcon.port %q is not a template port", t.RCON.Port)
+		}
+		if !secrets[t.RCON.Secret] {
+			bad("rcon.secret %q is not a template secret", t.RCON.Secret)
+		}
+	}
+	if t.Players != nil {
+		if t.RCON == nil {
+			bad("players needs an rcon section")
+		}
+		re, err := regexp.Compile(t.Players.Pattern)
+		if err != nil {
+			bad("players.pattern: %v", err)
+		} else if !slices.Contains(re.SubexpNames(), "online") {
+			bad("players.pattern needs a named group \"online\"")
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func checkExpr(s string) error {
+	_, err := template.New("").Funcs(funcs).Option("missingkey=error").Parse(s)
+	return err
+}
+
+// Registry holds the available templates.
+type Registry struct {
+	byID map[string]*Template
+}
+
+// Load reads built-in templates from builtin (one directory per template
+// with a template.yaml) and then user templates from userDir, which can
+// add templates or replace built-in ones with the same ID. A broken user
+// template is logged and skipped; a broken built-in template is an error.
+func Load(builtin fs.FS, userDir string, log *slog.Logger) (*Registry, error) {
+	r := &Registry{byID: map[string]*Template{}}
+	if builtin != nil {
+		ents, err := fs.ReadDir(builtin, ".")
+		if err != nil {
+			return nil, err
+		}
+		for _, e := range ents {
+			if !e.IsDir() {
+				continue
+			}
+			data, err := fs.ReadFile(builtin, path.Join(e.Name(), "template.yaml"))
+			if err != nil {
+				continue
+			}
+			t, err := Parse(data, "built-in:"+e.Name())
+			if err != nil {
+				return nil, err
+			}
+			t.Source = "built-in"
+			r.byID[t.ID] = t
+		}
+	}
+	if userDir != "" {
+		ents, err := os.ReadDir(userDir)
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			log.Warn("cannot read user templates", "dir", userDir, "err", err)
+		}
+		for _, e := range ents {
+			var p string
+			switch {
+			case e.IsDir():
+				p = path.Join(userDir, e.Name(), "template.yaml")
+			case strings.HasSuffix(e.Name(), ".yaml"):
+				p = path.Join(userDir, e.Name())
+			default:
+				continue
+			}
+			data, err := os.ReadFile(p) //nolint:gosec // admin-controlled directory
+			if err != nil {
+				continue
+			}
+			t, err := Parse(data, p)
+			if err != nil {
+				log.Warn("skipping invalid user template", "err", err)
+				continue
+			}
+			if _, ok := r.byID[t.ID]; ok {
+				log.Info("user template replaces built-in template", "id", t.ID, "file", p)
+			}
+			r.byID[t.ID] = t
+		}
+	}
+	return r, nil
+}
+
+// Get returns a template by ID.
+func (r *Registry) Get(id string) (*Template, bool) {
+	t, ok := r.byID[id]
+	return t, ok
+}
+
+// All returns the templates sorted by category and name.
+func (r *Registry) All() []*Template {
+	out := make([]*Template, 0, len(r.byID))
+	for _, t := range r.byID {
+		out = append(out, t)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Category != out[j].Category {
+			return out[i].Category < out[j].Category
+		}
+		return out[i].Name < out[j].Name
+	})
+	return out
+}

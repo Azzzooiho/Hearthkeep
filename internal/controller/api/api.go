@@ -19,6 +19,7 @@ import (
 
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
+	"github.com/azzzooiho/free-amp/internal/controller/instances"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/free-amp/internal/version"
@@ -35,6 +36,7 @@ type Deps struct {
 	Limiter    *auth.LoginLimiter
 	SetupToken auth.SetupToken
 	Agent      agentv1connect.AgentServiceClient
+	Instances  *instances.Manager
 	PublicURL  string
 	Log        *slog.Logger
 }
@@ -80,6 +82,9 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerSystem(api)
 	s.registerAuth(api)
 	s.registerHost(api)
+	s.registerInstances(api)
+	s.registerFiles(api)
+	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }
 
@@ -128,7 +133,10 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 		}
 		if r.ContentLength != 0 {
 			ct := strings.ToLower(r.Header.Get("Content-Type"))
-			if !strings.HasPrefix(ct, "application/json") && !strings.HasPrefix(ct, "application/merge-patch+json") {
+			// Uploads are raw bytes. application/octet-stream is not a
+			// type cross-site forms can send, so layer 2 still holds.
+			upload := r.Method == http.MethodPut && IsUploadPath(r.URL.Path) && strings.HasPrefix(ct, "application/octet-stream")
+			if !upload && !strings.HasPrefix(ct, "application/json") && !strings.HasPrefix(ct, "application/merge-patch+json") {
 				writeProblem(w, http.StatusUnsupportedMediaType, "request body must be JSON")
 				return
 			}
@@ -139,6 +147,24 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// IsUploadPath reports whether a path is the file upload endpoint, which
+// takes raw bytes and larger bodies.
+func IsUploadPath(p string) bool {
+	return strings.HasPrefix(p, Prefix+"/instances/") && strings.HasSuffix(p, "/files/upload") ||
+		strings.HasPrefix(p, "/instances/") && strings.HasSuffix(p, "/files/upload")
+}
+
+// MaxBodyBytes is the request body limit for a path.
+func MaxBodyBytes(p string) int64 {
+	switch {
+	case IsUploadPath(p):
+		return instances.MaxUploadChunk
+	case strings.HasSuffix(p, "/files/text"):
+		return instances.MaxTextSize + 64<<10
+	}
+	return 1 << 20
 }
 
 func writeProblem(w http.ResponseWriter, status int, detail string) {

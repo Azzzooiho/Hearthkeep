@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package templates loads and validates game templates: declarative YAML
+// files that describe how to install, configure, start and stop a game
+// server. See docs/templates.md for the format.
+package templates
+
+// APIVersion is the only template format version so far.
+const APIVersion = "hearthkeep/v1"
+
+// Template describes one game.
+type Template struct {
+	APIVersion   string       `yaml:"apiVersion" json:"-"`
+	ID           string       `yaml:"id" json:"id"`
+	Name         string       `yaml:"name" json:"name"`
+	Summary      string       `yaml:"summary" json:"summary"`
+	Description  string       `yaml:"description" json:"description"`
+	Category     string       `yaml:"category" json:"category"`
+	Icon         string       `yaml:"icon" json:"icon"`
+	Requirements Requirements `yaml:"requirements" json:"requirements"`
+	EULA         *EULA        `yaml:"eula" json:"eula,omitempty"`
+	// Installer names a built-in installer (Go code) that resolves versions
+	// and downloads the server. Later milestones add declarative steps.
+	Installer   string       `yaml:"installer" json:"-"`
+	Runtime     Runtime      `yaml:"runtime" json:"-"`
+	Console     Console      `yaml:"console" json:"console"`
+	Ports       []Port       `yaml:"ports" json:"ports"`
+	Secrets     []Secret     `yaml:"secrets" json:"-"`
+	ConfigFiles []ConfigFile `yaml:"configFiles" json:"configFiles"`
+	Settings    []Setting    `yaml:"settings" json:"settings"`
+	Start       Start        `yaml:"start" json:"-"`
+	Lifecycle   Lifecycle    `yaml:"lifecycle" json:"-"`
+	RCON        *RCON        `yaml:"rcon" json:"-"`
+	Players     *Players     `yaml:"players" json:"-"`
+
+	// Source is where the template was loaded from ("built-in" or a path).
+	Source string `yaml:"-" json:"source"`
+}
+
+// Requirements are hints for the creation wizard.
+type Requirements struct {
+	MinMemoryMiB         int `yaml:"minMemoryMiB" json:"minMemoryMiB"`
+	RecommendedMemoryMiB int `yaml:"recommendedMemoryMiB" json:"recommendedMemoryMiB"`
+}
+
+// EULA is a licence the user must accept before installing. Accepting it
+// writes Key=Value into File (a properties file).
+type EULA struct {
+	Title string `yaml:"title" json:"title"`
+	URL   string `yaml:"url" json:"url"`
+	File  string `yaml:"file" json:"-"`
+	Key   string `yaml:"key" json:"-"`
+	Value string `yaml:"value" json:"-"`
+}
+
+// Runtime is the container the game runs in.
+type Runtime struct {
+	// Image is a template expression, e.g. "eclipse-temurin:{{ .Install.java }}-jre".
+	Image   string            `yaml:"image"`
+	Workdir string            `yaml:"workdir"`
+	Env     map[string]string `yaml:"env"`
+	Memory  MemoryRule        `yaml:"memory"`
+}
+
+// MemoryRule derives the container memory limit from a setting (in MiB):
+// limit = value + value*OverheadPercent/100 + OverheadMiB.
+type MemoryRule struct {
+	Setting         string `yaml:"setting"`
+	OverheadPercent int    `yaml:"overheadPercent"`
+	OverheadMiB     int    `yaml:"overheadMiB"`
+}
+
+// Console says how commands reach the game.
+type Console struct {
+	// Input is "stdin" or "rcon".
+	Input string `yaml:"input" json:"input"`
+}
+
+// Port is a network port the game listens on. Inside the container the
+// game listens on the same number as on the host.
+type Port struct {
+	Name     string `yaml:"name" json:"name"`
+	Label    string `yaml:"label" json:"label"`
+	Protocol string `yaml:"protocol" json:"protocol" enum:"tcp,udp"`
+	Default  int    `yaml:"default" json:"default"`
+	// Public ports are published on the host for players. Non-public ports
+	// (RCON, admin) are reachable only on the instance's private network.
+	Public      bool   `yaml:"public" json:"public"`
+	Description string `yaml:"description" json:"description"`
+}
+
+// Secret is a random value generated per instance (e.g. an RCON password),
+// stored encrypted and rendered into config files at start.
+type Secret struct {
+	Name   string `yaml:"name"`
+	Length int    `yaml:"length"`
+}
+
+// ConfigFile is a config file the panel understands.
+type ConfigFile struct {
+	Path   string `yaml:"path" json:"path"`
+	Format string `yaml:"format" json:"format"`
+	// Managed keys are rendered and written before every start.
+	Managed map[string]string `yaml:"managed" json:"managedKeys"`
+}
+
+// Setting is one field of the instance's settings form.
+type Setting struct {
+	Key     string   `yaml:"key" json:"key"`
+	Label   string   `yaml:"label" json:"label"`
+	Group   string   `yaml:"group" json:"group"`
+	Type    string   `yaml:"type" json:"type" enum:"string,text,int,bool,enum"`
+	Default any      `yaml:"default" json:"default"`
+	Help    string   `yaml:"help" json:"help,omitempty"`
+	Options []Option `yaml:"options" json:"options,omitempty"`
+	Min     *int64   `yaml:"min" json:"min,omitempty"`
+	Max     *int64   `yaml:"max" json:"max,omitempty"`
+	Pattern string   `yaml:"pattern" json:"pattern,omitempty"`
+	// Advanced settings are folded away in the form.
+	Advanced bool `yaml:"advanced" json:"advanced"`
+	// Reinstall settings take effect when the server is updated.
+	Reinstall bool `yaml:"reinstall" json:"reinstall"`
+	// When shows the setting only if other settings have one of the values.
+	When map[string][]string `yaml:"when" json:"when,omitempty"`
+	// Target stores the value in a config file instead of only in the panel.
+	Target *Target `yaml:"target" json:"target,omitempty"`
+}
+
+// Option is a choice of an enum setting.
+type Option struct {
+	Value string `yaml:"value" json:"value"`
+	Label string `yaml:"label" json:"label"`
+}
+
+// Target is a key in one of the template's config files.
+type Target struct {
+	File string `yaml:"file" json:"file"`
+	Key  string `yaml:"key" json:"key"`
+}
+
+// Start is how the game is launched.
+type Start struct {
+	// Command is a template expression split into words like a shell would
+	// (no shell runs it).
+	Command string `yaml:"command"`
+}
+
+// Lifecycle describes readiness and shutdown.
+type Lifecycle struct {
+	// Ready is a regular expression matched against console output; the
+	// instance is "running" once a line matches.
+	Ready string   `yaml:"ready"`
+	Stop  StopSpec `yaml:"stop"`
+}
+
+// StopSpec is how to stop the game cleanly.
+type StopSpec struct {
+	// Command is written to the console. Empty sends SIGTERM.
+	Command        string `yaml:"command"`
+	TimeoutSeconds int    `yaml:"timeoutSeconds"`
+}
+
+// RCON says how to reach the game's RCON server.
+type RCON struct {
+	// Port is the name of a template port.
+	Port string `yaml:"port"`
+	// Secret is the name of the secret holding the password.
+	Secret string `yaml:"secret"`
+}
+
+// Players says how to list online players over RCON.
+type Players struct {
+	Command string `yaml:"command"`
+	// Pattern has named groups "online", "max" and "names".
+	Pattern string `yaml:"pattern"`
+}
+
+// SettingByKey returns a setting.
+func (t *Template) SettingByKey(key string) *Setting {
+	for i := range t.Settings {
+		if t.Settings[i].Key == key {
+			return &t.Settings[i]
+		}
+	}
+	return nil
+}
+
+// PortByName returns a port.
+func (t *Template) PortByName(name string) *Port {
+	for i := range t.Ports {
+		if t.Ports[i].Name == name {
+			return &t.Ports[i]
+		}
+	}
+	return nil
+}
+
+// ConfigFileByPath returns a config file.
+func (t *Template) ConfigFileByPath(p string) *ConfigFile {
+	for i := range t.ConfigFiles {
+		if t.ConfigFiles[i].Path == p {
+			return &t.ConfigFiles[i]
+		}
+	}
+	return nil
+}

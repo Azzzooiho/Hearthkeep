@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { ArrowRight, Boxes, CheckCircle2, XCircle } from 'lucide-react'
+import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 import { hostQuery } from '../api/hooks'
 import { HostWarnings } from '../components/HostWarnings'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
 import { formatBytes, usedPercent } from '../lib/format'
+import { InstanceList, NewServerLink } from './InstancesPage'
 
 export function DashboardPage() {
   const { session } = useRouteContext({ from: '/app' })
@@ -16,16 +17,13 @@ export function DashboardPage() {
         <p className="text-sm text-muted">Welcome back, {session.user.username}.</p>
       </header>
 
-      <Card>
-        <CardTitle>Game servers</CardTitle>
-        <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border px-4 py-10 text-center">
-          <Boxes className="size-8 text-muted" aria-hidden />
-          <p className="font-medium">No game servers yet</p>
-          <p className="max-w-sm text-sm text-muted">
-            Creating game servers from templates (starting with Minecraft: Java Edition) arrives in the next release.
-          </p>
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Game servers</h2>
+          <NewServerLink />
         </div>
-      </Card>
+        <InstanceList />
+      </section>
 
       {session.user.isAdmin && <HostSummary />}
     </div>

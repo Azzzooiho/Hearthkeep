@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useQuery } from '@tanstack/react-query'
+import { useParams } from '@tanstack/react-router'
+import clsx from 'clsx'
+import { useMemo, useState } from 'react'
+import {
+  instanceQuery,
+  settingsQuery,
+  templatesQuery,
+  useSaveSettings,
+  versionsQuery,
+  type Setting,
+  type Template,
+} from '../../api/instances'
+import { ApiError } from '../../api/client'
+import { SelectField, SettingInput } from '../../components/forms'
+import { TextFileEditor } from '../../components/TextFileEditor'
+import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
+import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
+
+export function SettingsTab() {
+  const { id } = useParams({ from: '/app/instances/$id' })
+  const { data: inst } = useQuery(instanceQuery(id))
+  const templates = useQuery(templatesQuery)
+  const [mode, setMode] = useState<'form' | 'raw'>('form')
+  const template = templates.data?.find((t) => t.id === inst?.templateId)
+  if (templates.isPending || !inst) return <Spinner label="Loading settings" />
+  if (!template) return <Alert tone="critical">The template {inst.templateId} is not available.</Alert>
+  return (
+    <div className="flex flex-col gap-4">
+      {template.configFiles.length > 0 && (
+        <div role="tablist" aria-label="Settings view" className="inline-flex w-fit rounded-lg border border-border bg-surface p-1">
+          {(['form', 'raw'] as const).map((m) => (
+            <button
+              key={m}
+              role="tab"
+              type="button"
+              aria-selected={mode === m}
+              onClick={() => setMode(m)}
+              className={clsx(
+                'min-h-9 rounded-md px-4 text-sm font-medium',
+                mode === m ? 'bg-surface-2 text-fg' : 'text-muted hover:text-fg',
+              )}
+            >
+              {m === 'form' ? 'Form' : 'Config files'}
+            </button>
+          ))}
+        </div>
+      )}
+      {mode === 'form' ? <SettingsForm id={id} template={template} /> : <RawFiles id={id} template={template} />}
+    </div>
+  )
+}
+
+function SettingsForm({ id, template: t }: { id: string; template: Template }) {
+  // Re-read the files every time the form is shown, so edits made in the
+  // config file view (or over SFTP) appear here.
+  const settings = useQuery({ ...settingsQuery(id), refetchOnMount: 'always' })
+  const save = useSaveSettings(id)
+  const [edits, setEdits] = useState<Record<string, unknown>>({})
+  const [result, setResult] = useState<{ restart: boolean; update: boolean } | null>(null)
+  const flavorEdit = edits.flavor ?? settings.data?.values.flavor
+  const versions = useQuery({ ...versionsQuery(t.id, String(flavorEdit ?? '')), enabled: t.hasVersions && !!settings.data })
+
+  const values = useMemo(() => ({ ...(settings.data?.values ?? {}), ...edits }), [settings.data, edits])
+  const visible = t.settings.filter((s) => settingVisible(s, values))
+  const errors = useMemo(() => {
+    const e: Record<string, string> = {}
+    for (const s of visible) {
+      if (!(s.key in edits)) continue
+      const m = validateSetting(s, edits[s.key])
+      if (m) e[s.key] = m
+    }
+    return e
+  }, [visible, edits])
+
+  if (settings.isPending) return <Spinner label="Reading config files" />
+  if (settings.error) return <Alert tone="critical">{settings.error.message}</Alert>
+
+  const changed = Object.keys(edits).filter((k) => String(edits[k]) !== String(settings.data.values[k]))
+  const fieldErr = (key: string) => {
+    if (errors[key]) return errors[key]
+    const p = save.error instanceof ApiError ? save.error.problem : undefined
+    return p?.errors?.find((x) => x.location === `body.values.${key}` || x.location === `body.settings.${key}`)?.message
+  }
+
+  const submit = () => {
+    if (Object.keys(errors).length) return
+    const body = Object.fromEntries(
+      changed.map((k) => [k, coerceValue(t.settings.find((s) => s.key === k) as Setting, edits[k])]),
+    )
+    setResult(null)
+    save.mutate(body, {
+      onSuccess: (r) => {
+        setEdits({})
+        setResult({ restart: r.restartRequired, update: r.updateRequired })
+      },
+    })
+  }
+
+  const fileErrors = Object.entries(settings.data.fileErrors ?? {})
+  return (
+    <div className="flex flex-col gap-4">
+      {fileErrors.map(([f, msg]) => (
+        <Alert key={f} tone="warning" title={`Could not read ${f}`}>
+          {msg} Settings stored there show their defaults.
+        </Alert>
+      ))}
+      {groupSettings(visible).map(([group, items]) => {
+        const basic = items.filter((s) => !s.advanced)
+        const adv = items.filter((s) => s.advanced)
+        return (
+          <Card key={group}>
+            <CardTitle>{group}</CardTitle>
+            <div className="flex flex-col gap-4">
+              {basic.map((s) => (
+                <SettingInput
+                  key={s.key}
+                  setting={s}
+                  value={values[s.key]}
+                  onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
+                  error={fieldErr(s.key)}
+                  options={s.key === 'version' && versions.data ? ['latest', ...versions.data.slice(0, 200)] : undefined}
+                  extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                />
+              ))}
+              {adv.length > 0 && (
+                <details>
+                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted">
+                    Advanced
+                  </summary>
+                  <div className="flex flex-col gap-4 pt-2">
+                    {adv.map((s) => (
+                      <SettingInput
+                        key={s.key}
+                        setting={s}
+                        value={values[s.key]}
+                        onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
+                        error={fieldErr(s.key)}
+                        extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                      />
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          </Card>
+        )
+      })}
+      <div className="sticky bottom-0 z-10 -mx-3 flex flex-col gap-2 border-t border-border bg-bg/95 px-3 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+        {save.error && <Alert tone="critical">{save.error.message}</Alert>}
+        {result && (
+          <Alert tone={result.restart || result.update ? 'warning' : 'info'}>
+            Saved.
+            {result.restart && ' Restart the server for the changes to take effect.'}
+            {result.update && ' Use Update to install the new server type or version.'}
+          </Alert>
+        )}
+        <div className="flex items-center justify-end gap-2">
+          <span className="mr-auto text-sm text-muted">
+            {changed.length ? `${changed.length} unsaved change${changed.length > 1 ? 's' : ''}` : 'No changes'}
+          </span>
+          <Button variant="ghost" onClick={() => setEdits({})} disabled={!changed.length || save.isPending}>
+            Discard
+          </Button>
+          <Button onClick={submit} loading={save.isPending} disabled={!changed.length || Object.keys(errors).length > 0}>
+            Save
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function RawFiles({ id, template: t }: { id: string; template: Template }) {
+  const [path, setPath] = useState(t.configFiles[0]?.path ?? '')
+  const file = t.configFiles.find((f) => f.path === path)
+  const managed = file?.managedKeys ?? []
+  return (
+    <Card>
+      <TextFileEditor
+        key={path}
+        id={id}
+        path={path}
+        toolbar={
+          t.configFiles.length > 1 ? (
+            <div className="w-56">
+              <SelectField
+                label="File"
+                value={path}
+                onChange={(e) => setPath(e.target.value)}
+                options={t.configFiles.map((f) => ({ value: f.path, label: f.path }))}
+              />
+            </div>
+          ) : (
+            <span className="font-mono text-sm">{path}</span>
+          )
+        }
+        notice={
+          managed.length > 0 && (
+            <Alert tone="info">
+              The panel sets {managed.map((k, i) => (
+                <span key={k}>
+                  {i > 0 && ', '}
+                  <code className="font-mono">{k}</code>
+                </span>
+              ))}{' '}
+              before every start; edits to those lines are overwritten. Everything else you write here is kept, and the
+              Form view shows it.
+            </Alert>
+          )
+        }
+      />
+    </Card>
+  )
+}

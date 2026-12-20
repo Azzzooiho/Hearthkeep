@@ -1,0 +1,492 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package instances
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"connectrpc.com/connect"
+
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+)
+
+// Intervals of the background loops.
+const (
+	statsInterval   = 5 * time.Second
+	playersInterval = 30 * time.Second
+	rollupInterval  = time.Hour
+	// recentPoints is how many live samples are kept (10 minutes at 5 s).
+	recentPoints = 120
+)
+
+// Run starts background work and blocks until ctx is cancelled. Game
+// servers keep running when the panel stops.
+func (m *Manager) Run(ctx context.Context) {
+	m.mu.Lock()
+	m.ctx = ctx
+	m.mu.Unlock()
+	if n, err := m.d.Store.ResetInterruptedInstalls(ctx); err != nil {
+		m.d.Log.Error("reset interrupted installs", "err", err)
+	} else if n > 0 {
+		m.d.Log.Warn("installs were interrupted by a panel restart", "count", n)
+	}
+	go m.watchLoop(ctx)
+	go m.statsLoop(ctx)
+	go m.playersLoop(ctx)
+	go m.rollupLoop(ctx)
+	go m.autostart(ctx)
+	<-ctx.Done()
+}
+
+// sync loads the state of every container from the agent.
+func (m *Manager) sync(ctx context.Context) error {
+	res, err := m.d.Agent.ListInstances(ctx, connect.NewRequest(&agentv1.ListInstancesRequest{}))
+	if err != nil {
+		return err
+	}
+	seen := map[string]bool{}
+	for _, rt := range res.Msg.GetInstances() {
+		seen[rt.GetInstanceId()] = true
+		m.setRuntime(rt, false)
+	}
+	m.mu.Lock()
+	var gone []*agentv1.InstanceRuntime
+	for id, l := range m.live {
+		if !seen[id] && l.rt.GetState() != agentv1.ContainerState_CONTAINER_STATE_ABSENT {
+			gone = append(gone, &agentv1.InstanceRuntime{InstanceId: id, State: agentv1.ContainerState_CONTAINER_STATE_ABSENT})
+		}
+	}
+	m.mu.Unlock()
+	for _, rt := range gone {
+		m.setRuntime(rt, false)
+	}
+	return nil
+}
+
+func (m *Manager) watchLoop(ctx context.Context) {
+	backoff := time.Second
+	for ctx.Err() == nil {
+		err := m.watchOnce(ctx)
+		if ctx.Err() != nil {
+			return
+		}
+		m.d.Log.Warn("instance watch ended; retrying", "err", err, "in", backoff)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(backoff):
+		}
+		backoff = min(backoff*2, 30*time.Second)
+	}
+}
+
+func (m *Manager) watchOnce(ctx context.Context) error {
+	stream, err := m.d.Agent.WatchInstances(ctx, connect.NewRequest(&agentv1.WatchInstancesRequest{}))
+	if err != nil {
+		return err
+	}
+	defer func() { _ = stream.Close() }()
+	// Subscribe first, then sync, so no event falls between the two.
+	if err := m.sync(ctx); err != nil {
+		return err
+	}
+	for stream.Receive() {
+		if rt := stream.Msg().GetRuntime(); rt != nil {
+			m.setRuntime(rt, false)
+		}
+	}
+	if err := stream.Err(); err != nil {
+		return err
+	}
+	return errors.New("stream closed")
+}
+
+// setRuntime records what the agent reports and reacts to changes:
+// a container that started gets a console monitor (for ready detection),
+// one that stopped unexpectedly is reported as a crash.
+func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
+	if rt == nil {
+		return
+	}
+	id := rt.GetInstanceId()
+	l := m.get(id)
+	m.mu.Lock()
+	prev := l.rt
+	l.rt = rt
+	wasRunning := running(prev)
+	nowRunning := running(rt)
+	newRun := nowRunning && (!wasRunning || prev.GetContainerId() != rt.GetContainerId() || prev.GetStartedAtUnix() != rt.GetStartedAtUnix())
+	busy := l.busy
+	if newRun {
+		l.ready = false
+		l.players = nil
+		l.usage = nil
+		if l.stopMonitor != nil {
+			l.stopMonitor()
+		}
+		mctx, cancel := context.WithCancel(m.ctx) // m.mu is held
+		l.stopMonitor = cancel
+		go m.monitor(mctx, id, rt.GetStartedAtUnix())
+	}
+	if !nowRunning {
+		l.ready = false
+		l.players = nil
+		l.usage = nil
+		if l.stopMonitor != nil {
+			l.stopMonitor()
+			l.stopMonitor = nil
+		}
+	}
+	m.mu.Unlock()
+
+	if wasRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED && busy != opStopping && busy != opRestarting {
+		m.onUnexpectedExit(id, rt)
+	}
+}
+
+func (m *Manager) onUnexpectedExit(id string, rt *agentv1.InstanceRuntime) {
+	ctx := context.WithoutCancel(m.bg())
+	in, err := m.d.Store.Instance(ctx, id)
+	if err != nil || !in.WantRunning {
+		return
+	}
+	msg := crashMessage(rt)
+	m.panel(ctx, id, msg)
+	m.d.Log.Warn("instance stopped unexpectedly", "instance", id, "exit_code", rt.GetExitCode(), "oom", rt.GetOomKilled())
+	_ = m.d.Store.Audit(ctx, store.AuditEntry{
+		Username: "system", Action: "instance.crashed", Target: "instance:" + id,
+		Details: map[string]any{"exit_code": rt.GetExitCode(), "oom_killed": rt.GetOomKilled()},
+	})
+}
+
+// monitor follows a run's console to see when the game is ready.
+func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
+	in, err := m.d.Store.Instance(ctx, id)
+	if err != nil {
+		return
+	}
+	t, err := m.Template(in)
+	if err != nil || t.Lifecycle.Ready == "" {
+		m.markReady(id, startedAt)
+		return
+	}
+	re := compiled(t.Lifecycle.Ready)
+	since := startedAt * 1000
+	backoff := time.Second
+	for ctx.Err() == nil {
+		stream, err := m.d.Agent.AttachConsole(ctx, connect.NewRequest(&agentv1.AttachConsoleRequest{InstanceId: id, History: 2000}))
+		if err == nil {
+			for stream.Receive() {
+				for _, line := range stream.Msg().GetLines() {
+					if line.GetTimeUnixMs() < since || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_PANEL || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_STDIN {
+						continue
+					}
+					if re.MatchString(line.GetText()) {
+						_ = stream.Close()
+						m.markReady(id, startedAt)
+						return
+					}
+				}
+			}
+			_ = stream.Close()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(backoff):
+		}
+		backoff = min(backoff*2, 10*time.Second)
+	}
+}
+
+func (m *Manager) markReady(id string, startedAt int64) {
+	l := m.get(id)
+	m.mu.Lock()
+	if !running(l.rt) || l.rt.GetStartedAtUnix() != startedAt || l.ready {
+		m.mu.Unlock()
+		return
+	}
+	l.ready = true
+	m.mu.Unlock()
+	m.d.Log.Info("instance ready", "instance", id)
+	go m.refreshPlayers(m.bg(), id)
+}
+
+// autostart starts instances marked for it, a few seconds apart, once the
+// first sync is done. Instances that are already running are left alone.
+func (m *Manager) autostart(ctx context.Context) {
+	for range 30 {
+		if m.sync(ctx) == nil {
+			break
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+	}
+	all, err := m.d.Store.Instances(ctx)
+	if err != nil {
+		m.d.Log.Error("autostart", "err", err)
+		return
+	}
+	for _, in := range all {
+		if !in.Autostart || in.InstallState != store.InstallInstalled {
+			continue
+		}
+		l := m.get(in.ID)
+		m.mu.Lock()
+		r := running(l.rt)
+		m.mu.Unlock()
+		if r {
+			continue
+		}
+		if err := m.Start(ctx, in.ID); err != nil {
+			m.d.Log.Warn("autostart failed", "instance", in.ID, "err", err)
+			continue
+		}
+		m.d.Log.Info("autostarted instance", "instance", in.ID)
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(5 * time.Second):
+		}
+	}
+}
+
+// ---- resource usage and metrics ----
+
+type minuteBucket struct {
+	minute     int64
+	n          int
+	cpuSum     float64
+	cpuMax     float64
+	memSum     float64
+	memMax     uint64
+	playersMax *int
+}
+
+func (b *minuteBucket) point() store.MetricPoint {
+	p := store.MetricPoint{TS: b.minute * 60, CPUMax: b.cpuMax, MemMax: int64(b.memMax)} //nolint:gosec // memory fits int64
+	if b.n > 0 {
+		p.CPUAvg = b.cpuSum / float64(b.n)
+		p.MemAvg = int64(b.memSum / float64(b.n))
+	}
+	if b.playersMax != nil {
+		v := int64(*b.playersMax)
+		p.PlayersMax = &v
+	}
+	return p
+}
+
+func (m *Manager) statsLoop(ctx context.Context) {
+	t := time.NewTicker(statsInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		res, err := m.d.Agent.GetStats(ctx, connect.NewRequest(&agentv1.GetStatsRequest{}))
+		if err != nil {
+			continue
+		}
+		var flush []struct {
+			id string
+			p  store.MetricPoint
+		}
+		m.mu.Lock()
+		for _, s := range res.Msg.GetStats() {
+			l, ok := m.live[s.GetInstanceId()]
+			if !ok || !running(l.rt) {
+				continue
+			}
+			at := time.UnixMilli(s.GetTimeUnixMs())
+			l.usage = &Usage{CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes(), MemoryLimit: s.GetMemoryLimitBytes(), At: at}
+			pt := LivePoint{At: at, CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes()}
+			if l.players != nil && l.ready {
+				n := l.players.Online
+				pt.Players = &n
+			}
+			l.recent = append(l.recent, pt)
+			if len(l.recent) > recentPoints {
+				l.recent = l.recent[len(l.recent)-recentPoints:]
+			}
+			minute := at.Unix() / 60
+			if l.bucket != nil && l.bucket.minute != minute {
+				flush = append(flush, struct {
+					id string
+					p  store.MetricPoint
+				}{s.GetInstanceId(), l.bucket.point()})
+				l.bucket = nil
+			}
+			if l.bucket == nil {
+				l.bucket = &minuteBucket{minute: minute}
+			}
+			b := l.bucket
+			b.n++
+			b.cpuSum += s.GetCpuPercent()
+			b.cpuMax = max(b.cpuMax, s.GetCpuPercent())
+			b.memSum += float64(s.GetMemoryBytes())
+			b.memMax = max(b.memMax, s.GetMemoryBytes())
+			if pt.Players != nil && (b.playersMax == nil || *pt.Players > *b.playersMax) {
+				v := *pt.Players
+				b.playersMax = &v
+			}
+		}
+		m.mu.Unlock()
+		for _, f := range flush {
+			if err := m.d.Store.AddMinuteMetrics(ctx, f.id, []store.MetricPoint{f.p}); err != nil {
+				m.d.Log.Warn("store metrics", "instance", f.id, "err", err)
+			}
+		}
+	}
+}
+
+func (m *Manager) rollupLoop(ctx context.Context) {
+	t := time.NewTicker(rollupInterval)
+	defer t.Stop()
+	for {
+		if err := m.d.Store.RollupMetrics(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			m.d.Log.Warn("metrics rollup", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+	}
+}
+
+// Recent returns the live samples of the last few minutes.
+func (m *Manager) Recent(id string) []LivePoint {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	l := m.live[id]
+	if l == nil {
+		return []LivePoint{}
+	}
+	out := make([]LivePoint, len(l.recent))
+	copy(out, l.recent)
+	return out
+}
+
+// Metrics returns stored samples between from and to.
+func (m *Manager) Metrics(ctx context.Context, id string, from, to time.Time) ([]store.MetricPoint, error) {
+	hourly := to.Sub(from) > 48*time.Hour
+	return m.d.Store.Metrics(ctx, id, from.Unix(), to.Unix(), hourly)
+}
+
+// ---- players ----
+
+func (m *Manager) playersLoop(ctx context.Context) {
+	t := time.NewTicker(playersInterval)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		m.mu.Lock()
+		var ids []string
+		for id, l := range m.live {
+			if running(l.rt) && l.ready {
+				ids = append(ids, id)
+			}
+		}
+		m.mu.Unlock()
+		for _, id := range ids {
+			m.refreshPlayers(ctx, id)
+		}
+	}
+}
+
+// refreshPlayers reads the player list over RCON.
+func (m *Manager) refreshPlayers(ctx context.Context, id string) {
+	in, err := m.d.Store.Instance(ctx, id)
+	if err != nil {
+		return
+	}
+	t, err := m.Template(in)
+	if err != nil || t.Players == nil || t.RCON == nil {
+		return
+	}
+	out, err := m.rcon(ctx, in, t, t.Players.Command)
+	if err != nil {
+		m.d.Log.Debug("player list", "instance", id, "err", err)
+		return
+	}
+	p, ok := parsePlayers(compiled(t.Players.Pattern), out)
+	if !ok {
+		m.d.Log.Debug("player list did not match the template pattern", "instance", id, "output", out)
+		return
+	}
+	p.At = time.Now()
+	l := m.get(id)
+	m.mu.Lock()
+	l.players = &p
+	m.mu.Unlock()
+}
+
+// parsePlayers reads a player list with the template's pattern, whose
+// named groups are "online", "max" and "names" (comma separated).
+func parsePlayers(re interface {
+	FindStringSubmatch(string) []string
+	SubexpIndex(string) int
+}, out string) (Players, bool) {
+	match := re.FindStringSubmatch(strings.TrimSpace(out))
+	if match == nil {
+		return Players{}, false
+	}
+	group := func(name string) string {
+		if i := re.SubexpIndex(name); i >= 0 && i < len(match) {
+			return strings.TrimSpace(match[i])
+		}
+		return ""
+	}
+	p := Players{Names: []string{}}
+	p.Online, _ = strconv.Atoi(group("online"))
+	p.Max, _ = strconv.Atoi(group("max"))
+	for _, n := range strings.Split(group("names"), ",") {
+		if n = strings.TrimSpace(n); n != "" {
+			p.Names = append(p.Names, n)
+		}
+	}
+	return p, true
+}
+
+// rcon runs a command over the instance's RCON connection.
+func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Template, cmd string) (string, error) {
+	if t.RCON == nil {
+		return "", errors.New("this game has no RCON")
+	}
+	var port int
+	for _, p := range in.Ports {
+		if p.Name == t.RCON.Port {
+			port = p.Port
+		}
+	}
+	if port == 0 {
+		return "", fmt.Errorf("the instance has no %q port", t.RCON.Port)
+	}
+	sec, err := m.openSecrets(in)
+	if err != nil {
+		return "", err
+	}
+	res, err := m.d.Agent.RconCommand(ctx, connect.NewRequest(&agentv1.RconCommandRequest{
+		InstanceId: in.ID, Port: uint32(port), Password: sec[t.RCON.Secret], Command: cmd, TimeoutSeconds: 10, //nolint:gosec // validated range
+	}))
+	if err != nil {
+		return "", err
+	}
+	return res.Msg.GetOutput(), nil
+}

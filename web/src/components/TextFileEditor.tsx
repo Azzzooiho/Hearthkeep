@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { RotateCcw, Save } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { ApiError } from '../api/client'
+import { textFileQuery, useSaveTextFile } from '../api/instances'
+import { formatBytes } from '../lib/format'
+import { Alert, Button, Spinner } from './ui'
+
+const CodeEditor = lazy(() => import('./CodeEditor'))
+
+/** Open, edit and save one text file, detecting changes made elsewhere. */
+export function TextFileEditor({
+  id,
+  path,
+  toolbar,
+  notice,
+  onSaved,
+}: {
+  id: string
+  path: string
+  toolbar?: ReactNode
+  notice?: ReactNode
+  onSaved?: () => void
+}) {
+  const qc = useQueryClient()
+  const file = useQuery(textFileQuery(id, path))
+  const save = useSaveTextFile(id)
+  // Edits belong to the copy they were made on: when the server's copy is
+  // reloaded (or replaced after a save) the editor shows it again.
+  const [draft, setDraft] = useState<{ src: unknown; text: string } | null>(null)
+  const [saved, setSaved] = useState(false)
+  const text = draft && draft.src === file.data ? draft.text : (file.data?.content ?? null)
+  const dirty = file.data !== undefined && text !== file.data.content
+
+  // Warn before leaving the page with unsaved edits.
+  useEffect(() => {
+    if (!dirty) return
+    const h = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', h)
+    return () => window.removeEventListener('beforeunload', h)
+  }, [dirty])
+
+  const conflict = save.error instanceof ApiError && save.error.status === 409
+
+  const doSave = (overwrite = false) => {
+    if (text === null || !dirty || !file.data) return
+    setSaved(false)
+    save.mutate(
+      { path, content: text, hash: overwrite ? '' : file.data.hash },
+      {
+        onSuccess: (r) => {
+          // The saved text is now the server's copy.
+          qc.setQueryData(textFileQuery(id, path).queryKey, (old) => (old ? { ...old, content: text, hash: r.hash } : old))
+          setSaved(true)
+          onSaved?.()
+        },
+      },
+    )
+  }
+
+  const reload = () => {
+    save.reset()
+    void qc.invalidateQueries({ queryKey: textFileQuery(id, path).queryKey })
+  }
+
+  if (file.isPending) return <Spinner label={`Opening ${path}`} />
+  if (file.error) {
+    const missing = file.error instanceof ApiError && file.error.status === 404
+    return (
+      <Alert tone={missing ? 'info' : 'critical'} title={missing ? `${path} does not exist yet` : `Could not open ${path}`}>
+        {missing ? 'It is created when the server is installed or first started.' : file.error.message}
+      </Alert>
+    )
+  }
+
+  return (
+    <div className="flex min-h-0 flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-2">
+        {toolbar}
+        <span className="text-xs text-muted tabular-nums">
+          {formatBytes(file.data.file.size)} · changed {new Date(file.data.file.modifiedAt).toLocaleString()}
+        </span>
+        <div className="ml-auto flex gap-2">
+          <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={reload} disabled={save.isPending}>
+            Reload
+          </Button>
+          <Button icon={<Save className="size-4" />} onClick={() => doSave()} loading={save.isPending} disabled={!dirty}>
+            Save
+          </Button>
+        </div>
+      </div>
+      {notice}
+      {conflict && (
+        <Alert tone="warning" title="The file changed since you opened it">
+          <p>Something else (the server, SFTP or another browser tab) wrote to it.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={reload}>
+              Discard my edits and reload
+            </Button>
+            <Button variant="danger" onClick={() => doSave(true)}>
+              Overwrite with my version
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {save.error && !conflict && <Alert tone="critical">{save.error.message}</Alert>}
+      {saved && !dirty && !save.error && (
+        <p role="status" className="text-sm text-ok">
+          Saved.
+        </p>
+      )}
+      <div className="h-[60vh] min-h-72 overflow-hidden rounded-lg border border-border">
+        <Suspense fallback={<Spinner label="Loading the editor" />}>
+          {text !== null && (
+            <CodeEditor
+              path={path}
+              value={text}
+              onChange={(v) => {
+                if (v === text) return
+                setSaved(false)
+                setDraft({ src: file.data, text: v })
+              }}
+              onSave={() => doSave()}
+            />
+          )}
+        </Suspense>
+      </div>
+    </div>
+  )
+}

@@ -1,0 +1,651 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package instances
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"connectrpc.com/connect"
+
+	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+)
+
+// Operation names, shown as "busy".
+const (
+	opInstalling = "installing"
+	opStarting   = "starting"
+	opStopping   = "stopping"
+	opRestarting = "restarting"
+	opCloning    = "cloning"
+	opDeleting   = "deleting"
+)
+
+// defaultPidsLimit bounds processes per game container.
+const defaultPidsLimit = 4096
+
+// CreateInput is what the creation wizard sends.
+type CreateInput struct {
+	Name       string
+	TemplateID string
+	Settings   map[string]any
+	// Ports maps template port names to host ports; missing ones are
+	// picked automatically.
+	Ports      map[string]int
+	AcceptEULA bool
+	Autostart  bool
+	// By is the username of whoever creates the instance.
+	By string
+}
+
+func validName(name string) (string, error) {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > 64 || strings.ContainsAny(name, "\r\n\t") {
+		return "", fmt.Errorf("%w: the name must be 1 to 64 characters on one line", ErrInvalid)
+	}
+	return name, nil
+}
+
+// Create stores a new instance and starts installing it.
+func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, error) {
+	name, err := validName(ci.Name)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	t, ok := m.d.Templates.Get(ci.TemplateID)
+	if !ok {
+		return store.Instance{}, fmt.Errorf("%w %q", ErrUnknownTemplate, ci.TemplateID)
+	}
+	if t.EULA != nil && !ci.AcceptEULA {
+		return store.Instance{}, ErrEULARequired
+	}
+	vals, err := t.Apply(t.WithDefaults(nil), ci.Settings)
+	if err != nil {
+		return store.Instance{}, errors.Join(ErrInvalid, err)
+	}
+	ports, err := m.allocatePorts(ctx, t, ci.Ports)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	in := store.Instance{
+		ID: newID(), Name: name, TemplateID: t.ID, NodeID: "local",
+		Settings: vals, Install: map[string]string{}, InstallState: store.InstallNew,
+		Autostart: ci.Autostart, Ports: ports,
+	}
+	if t.EULA != nil {
+		now := time.Now()
+		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, ci.By
+	}
+	sec := map[string]string{}
+	for _, s := range t.Secrets {
+		sec[s.Name] = randomString(s.Length)
+	}
+	if in.SecretsEnc, err = m.sealSecrets(in.ID, sec); err != nil {
+		return store.Instance{}, err
+	}
+	if _, err := m.d.Agent.PrepareInstance(ctx, connect.NewRequest(&agentv1.PrepareInstanceRequest{InstanceId: in.ID})); err != nil {
+		return store.Instance{}, fmt.Errorf("%w: prepare data directory: %w", ErrAgent, err)
+	}
+	if err := m.d.Store.CreateInstance(ctx, in); err != nil {
+		if errors.Is(err, store.ErrPortInUse) {
+			return store.Instance{}, fmt.Errorf("%w: %w", ErrPortConflict, err)
+		}
+		return store.Instance{}, err
+	}
+	m.d.Log.Info("instance created", "instance", in.ID, "template", t.ID, "by", ci.By)
+	if err := m.Install(ctx, in.ID); err != nil {
+		m.d.Log.Warn("could not start install", "instance", in.ID, "err", err)
+	}
+	return m.Get(ctx, in.ID)
+}
+
+// Install installs the instance or, when it is installed, updates it to
+// the version its settings ask for. The instance must be stopped. The
+// install runs in the background; progress goes to the console.
+func (m *Manager) Install(ctx context.Context, id string) error {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	t, err := m.Template(in)
+	if err != nil {
+		return err
+	}
+	l, err := m.claim(id, opInstalling)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		m.release(l, "")
+		return fmt.Errorf("%w: stop the server before updating it", ErrState)
+	}
+	wasInstalled := in.InstallState == store.InstallInstalled
+	if err := m.d.Store.SetInstallState(ctx, id, store.Installing, ""); err != nil {
+		m.release(l, "")
+		return err
+	}
+	jobCtx, cancel := context.WithCancel(m.bg())
+	m.mu.Lock()
+	l.cancelJob = cancel
+	m.mu.Unlock()
+	go func() {
+		defer cancel()
+		err := m.runInstall(jobCtx, in, t)
+		ctx := context.WithoutCancel(jobCtx)
+		if err == nil {
+			m.release(l, "")
+			return
+		}
+		msg := err.Error()
+		if errors.Is(err, context.Canceled) {
+			msg = "The install was cancelled."
+		}
+		m.panel(ctx, id, "Install failed: "+msg)
+		m.d.Log.Warn("install failed", "instance", id, "err", err)
+		state := store.InstallFailed
+		if wasInstalled {
+			state = store.InstallInstalled
+			msg = "The update failed: " + msg
+		}
+		if serr := m.d.Store.SetInstallState(ctx, id, state, msg); serr != nil {
+			m.d.Log.Error("record install failure", "instance", id, "err", serr)
+		}
+		m.release(l, msg)
+	}()
+	return nil
+}
+
+func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *templates.Template) error {
+	vals := t.WithDefaults(in.Settings)
+	sec, err := m.ensureSecrets(ctx, &in, t)
+	if err != nil {
+		return err
+	}
+	ops := &installOps{m: m, id: in.ID, image: func(java int) (string, error) {
+		rc := renderContext(in, vals, sec)
+		rc.Install["java"] = strconv.Itoa(java)
+		return templates.Render(t.Runtime.Image, rc)
+	}}
+	var result map[string]string
+	switch t.Installer {
+	case "minecraft-java":
+		res, err := minecraft.Install(ctx, m.d.Minecraft, ops, minecraft.Request{
+			Flavor:        templates.Format(vals["flavor"]),
+			Version:       templates.Format(vals["version"]),
+			LoaderVersion: templates.Format(vals["loader_version"]),
+		})
+		if err != nil {
+			return err
+		}
+		result = res
+	default:
+		return fmt.Errorf("unknown installer %q", t.Installer)
+	}
+	for i := range t.Settings {
+		if s := &t.Settings[i]; s.Reinstall {
+			result[requestedPrefix+s.Key] = templates.Format(vals[s.Key])
+		}
+	}
+	in.Install = result
+	// A first install writes every file-backed setting so the game starts
+	// with what the wizard chose; an update keeps the files as they are.
+	firstInstall := in.InstalledAt == nil
+	if err := m.writeConfig(ctx, in, t, vals, sec, firstInstall); err != nil {
+		return err
+	}
+	if err := m.d.Store.SetInstalled(ctx, in.ID, result); err != nil {
+		return err
+	}
+	m.panel(ctx, in.ID, "Ready to start.")
+	return nil
+}
+
+// Start starts an installed instance. Checks that can fail fast happen
+// before it returns; the rest (image download, container start) continues
+// in the background.
+func (m *Manager) Start(ctx context.Context, id string) error {
+	return m.startOp(ctx, id, opStarting)
+}
+
+func (m *Manager) startOp(ctx context.Context, id, op string) error {
+	in, t, err := m.startable(ctx, id)
+	if err != nil {
+		return err
+	}
+	l, err := m.claim(id, op)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		m.release(l, "")
+		return fmt.Errorf("%w: the server is already running", ErrState)
+	}
+	if err := m.checkStartPorts(ctx, in); err != nil {
+		m.release(l, "")
+		return err
+	}
+	jobCtx, cancel := context.WithCancel(m.bg())
+	m.mu.Lock()
+	l.cancelJob = cancel
+	m.mu.Unlock()
+	go func() {
+		defer cancel()
+		m.finishStart(jobCtx, l, in, t)
+	}()
+	return nil
+}
+
+func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *templates.Template, error) {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return in, nil, err
+	}
+	t, err := m.Template(in)
+	if err != nil {
+		return in, nil, err
+	}
+	if in.InstallState != store.InstallInstalled {
+		return in, nil, fmt.Errorf("%w: install the server first", ErrState)
+	}
+	if t.EULA != nil && in.EULAAcceptedAt == nil {
+		return in, nil, ErrEULARequired
+	}
+	return in, t, nil
+}
+
+func (m *Manager) finishStart(ctx context.Context, l *live, in store.Instance, t *templates.Template) {
+	err := m.doStart(ctx, in, t)
+	if err == nil {
+		m.release(l, "")
+		return
+	}
+	msg := err.Error()
+	m.panel(ctx, in.ID, "Could not start the server: "+msg)
+	m.d.Log.Warn("start failed", "instance", in.ID, "err", err)
+	if serr := m.d.Store.SetWantRunning(context.WithoutCancel(ctx), in.ID, false); serr != nil {
+		m.d.Log.Error("record start failure", "instance", in.ID, "err", serr)
+	}
+	m.release(l, "Could not start the server: "+msg)
+}
+
+func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.Template) error {
+	vals := t.WithDefaults(in.Settings)
+	sec, err := m.ensureSecrets(ctx, &in, t)
+	if err != nil {
+		return err
+	}
+	rc := renderContext(in, vals, sec)
+	image, err := templates.Render(t.Runtime.Image, rc)
+	if err != nil {
+		return fmt.Errorf("image: %w", err)
+	}
+	cmdline, err := templates.Render(t.Start.Command, rc)
+	if err != nil {
+		return fmt.Errorf("start command: %w", err)
+	}
+	cmd, err := templates.SplitWords(cmdline)
+	if err != nil {
+		return fmt.Errorf("start command: %w", err)
+	}
+	if len(cmd) == 0 {
+		return errors.New("the start command is empty")
+	}
+	var env []string
+	for k, expr := range t.Runtime.Env {
+		v, err := templates.Render(expr, rc)
+		if err != nil {
+			return fmt.Errorf("environment %s: %w", k, err)
+		}
+		env = append(env, k+"="+v)
+	}
+	workdir := ""
+	if t.Runtime.Workdir != "" {
+		workdir = "/data/" + strings.TrimPrefix(t.Runtime.Workdir, "/")
+	}
+	var ports []*agentv1.PortBinding
+	for _, p := range in.Ports {
+		b := &agentv1.PortBinding{Name: p.Name, Protocol: protoOf(p.Protocol), ContainerPort: uint32(p.Port)} //nolint:gosec // validated range
+		if p.Public {
+			b.HostPort = uint32(p.Port) //nolint:gosec // validated range
+		}
+		ports = append(ports, b)
+	}
+
+	if err := m.pullImage(ctx, in.ID, image); err != nil {
+		return err
+	}
+	if err := m.writeConfig(ctx, in, t, vals, sec, false); err != nil {
+		return err
+	}
+	if err := m.d.Store.SetWantRunning(ctx, in.ID, true); err != nil {
+		return err
+	}
+	m.panel(ctx, in.ID, "Starting the server…")
+	res, err := m.d.Agent.StartInstance(ctx, connect.NewRequest(&agentv1.StartInstanceRequest{Spec: &agentv1.InstanceSpec{
+		InstanceId:  in.ID,
+		Image:       image,
+		Command:     cmd,
+		Env:         env,
+		Workdir:     workdir,
+		Ports:       ports,
+		MemoryBytes: t.MemoryLimitBytes(vals),
+		PidsLimit:   defaultPidsLimit,
+	}}))
+	if err != nil {
+		return err
+	}
+	m.setRuntime(res.Msg.GetRuntime(), true)
+	return nil
+}
+
+// Stop stops a running instance gracefully, killing it if it does not stop
+// within the template's timeout.
+func (m *Manager) Stop(ctx context.Context, id string) error {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return err
+	}
+	t, err := m.Template(in)
+	if err != nil {
+		return err
+	}
+	l, err := m.claim(id, opStopping)
+	if err != nil {
+		return err
+	}
+	if err := m.d.Store.SetWantRunning(ctx, id, false); err != nil {
+		m.release(l, "")
+		return err
+	}
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if !isRunning {
+		m.release(l, "")
+		return nil
+	}
+	go func() {
+		ctx := m.bg()
+		err := m.doStop(ctx, in, t)
+		msg := ""
+		if err != nil {
+			msg = "Could not stop the server: " + err.Error()
+			m.panel(ctx, id, msg)
+		}
+		m.release(l, msg)
+	}()
+	return nil
+}
+
+func stopTimeout(t *templates.Template) time.Duration {
+	if t.Lifecycle.Stop.TimeoutSeconds > 0 {
+		return time.Duration(t.Lifecycle.Stop.TimeoutSeconds) * time.Second
+	}
+	return 60 * time.Second
+}
+
+func (m *Manager) doStop(ctx context.Context, in store.Instance, t *templates.Template) error {
+	timeout := stopTimeout(t)
+	m.panel(ctx, in.ID, "Stopping the server…")
+	cmd := t.Lifecycle.Stop.Command
+	if t.Console.Input == "rcon" && cmd != "" {
+		// The game reads commands over RCON only: send the stop command
+		// there and let the agent wait, sending SIGTERM if it times out.
+		if _, err := m.rcon(ctx, in, t, cmd); err != nil {
+			m.panel(ctx, in.ID, "Could not send the stop command over RCON: "+err.Error())
+		}
+		cmd = ""
+		if m.waitStopped(ctx, in.ID, timeout) {
+			return nil
+		}
+	}
+	res, err := m.d.Agent.StopInstance(ctx, connect.NewRequest(&agentv1.StopInstanceRequest{
+		InstanceId: in.ID, StopCommand: cmd, TimeoutSeconds: uint32(timeout / time.Second), //nolint:gosec // small
+	}))
+	if err != nil {
+		return err
+	}
+	m.setRuntime(res.Msg.GetRuntime(), false)
+	return nil
+}
+
+// waitStopped polls until the instance's container is no longer running.
+func (m *Manager) waitStopped(ctx context.Context, id string, timeout time.Duration) bool {
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		l := m.get(id)
+		m.mu.Lock()
+		r := running(l.rt)
+		m.mu.Unlock()
+		if !r {
+			return true
+		}
+		select {
+		case <-ctx.Done():
+			return false
+		case <-time.After(time.Second):
+		}
+	}
+	return false
+}
+
+// Restart stops the instance if it runs, then starts it.
+func (m *Manager) Restart(ctx context.Context, id string) error {
+	in, t, err := m.startable(ctx, id)
+	if err != nil {
+		return err
+	}
+	l, err := m.claim(id, opRestarting)
+	if err != nil {
+		return err
+	}
+	go func() {
+		ctx := m.bg()
+		m.mu.Lock()
+		isRunning := running(l.rt)
+		m.mu.Unlock()
+		if isRunning {
+			if err := m.doStop(ctx, in, t); err != nil {
+				msg := "Could not stop the server: " + err.Error()
+				m.panel(ctx, id, msg)
+				m.release(l, msg)
+				return
+			}
+		}
+		if err := m.checkStartPorts(ctx, in); err != nil {
+			m.panel(ctx, id, err.Error())
+			m.release(l, err.Error())
+			return
+		}
+		m.finishStart(ctx, l, in, t)
+	}()
+	return nil
+}
+
+// Kill stops the instance immediately, without saving. It also cancels a
+// running install or start.
+func (m *Manager) Kill(ctx context.Context, id string) error {
+	if _, err := m.Get(ctx, id); err != nil {
+		return err
+	}
+	if err := m.d.Store.SetWantRunning(ctx, id, false); err != nil {
+		return err
+	}
+	l := m.get(id)
+	m.mu.Lock()
+	if l.cancelJob != nil && l.busy != opStopping {
+		l.cancelJob()
+	}
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if !isRunning {
+		return nil
+	}
+	m.panel(ctx, id, "Killing the server (the world is not saved)…")
+	if _, err := m.d.Agent.KillInstance(ctx, connect.NewRequest(&agentv1.KillInstanceRequest{InstanceId: id})); err != nil && !isNotFound(err) {
+		return fmt.Errorf("%w: %w", ErrAgent, err)
+	}
+	return nil
+}
+
+// Delete removes a stopped instance, its container and its files.
+func (m *Manager) Delete(ctx context.Context, id string) error {
+	if _, err := m.Get(ctx, id); err != nil {
+		return err
+	}
+	l := m.get(id)
+	m.mu.Lock()
+	if l.busy == opInstalling && l.cancelJob != nil {
+		l.cancelJob()
+	}
+	m.mu.Unlock()
+	// Give a cancelled install a moment to finish.
+	for i := 0; i < 50; i++ {
+		m.mu.Lock()
+		b := l.busy
+		m.mu.Unlock()
+		if b != opInstalling {
+			break
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
+	l, err := m.claim(id, opDeleting)
+	if err != nil {
+		return err
+	}
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		m.release(l, "")
+		return fmt.Errorf("%w: stop the server before deleting it", ErrState)
+	}
+	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true})); err != nil && !isNotFound(err) {
+		m.release(l, "")
+		return fmt.Errorf("%w: remove container and files: %w", ErrAgent, err)
+	}
+	if err := m.d.Store.DeleteInstance(ctx, id); err != nil && !errors.Is(err, store.ErrNotFound) {
+		m.release(l, "")
+		return err
+	}
+	m.mu.Lock()
+	if l.stopMonitor != nil {
+		l.stopMonitor()
+	}
+	delete(m.live, id)
+	m.mu.Unlock()
+	m.d.Log.Info("instance deleted", "instance", id)
+	return nil
+}
+
+// Clone copies a stopped instance's files and settings into a new instance
+// with its own ports and secrets.
+func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instance, error) {
+	src, err := m.Get(ctx, id)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	t, err := m.Template(src)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	if name == "" {
+		name = src.Name + " (copy)"
+	}
+	if name, err = validName(name); err != nil {
+		return store.Instance{}, err
+	}
+	if src.InstallState == store.Installing {
+		return store.Instance{}, fmt.Errorf("%w: wait for the install to finish", ErrBusy)
+	}
+	l, err := m.claim(id, opCloning)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	defer m.release(l, "")
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		return store.Instance{}, fmt.Errorf("%w: stop the server before cloning it, so its files are consistent", ErrState)
+	}
+	ports, err := m.allocatePorts(ctx, t, nil)
+	if err != nil {
+		return store.Instance{}, err
+	}
+	in := src
+	in.ID, in.Name, in.Ports = newID(), name, ports
+	in.WantRunning, in.Autostart = false, false
+	if src.EULAAcceptedAt != nil {
+		now := time.Now()
+		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by
+	}
+	sec := map[string]string{}
+	for _, s := range t.Secrets {
+		sec[s.Name] = randomString(s.Length)
+	}
+	if in.SecretsEnc, err = m.sealSecrets(in.ID, sec); err != nil {
+		return store.Instance{}, err
+	}
+	if err := m.d.Store.CreateInstance(ctx, in); err != nil {
+		return store.Instance{}, err
+	}
+	cleanup := func() {
+		c := context.WithoutCancel(ctx)
+		_, _ = m.d.Agent.RemoveInstance(c, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: in.ID, DeleteData: true}))
+		_ = m.d.Store.DeleteInstance(c, in.ID)
+	}
+	if _, err := m.d.Agent.CopyInstanceData(ctx, connect.NewRequest(&agentv1.CopyInstanceDataRequest{
+		SourceInstanceId: src.ID, TargetInstanceId: in.ID,
+	})); err != nil {
+		cleanup()
+		return store.Instance{}, fmt.Errorf("%w: copy files: %w", ErrAgent, err)
+	}
+	// Point the copy's config files at its own ports and secrets.
+	if in.InstallState == store.InstallInstalled {
+		if err := m.writeConfig(ctx, in, t, t.WithDefaults(in.Settings), sec, false); err != nil {
+			cleanup()
+			return store.Instance{}, err
+		}
+	}
+	m.d.Log.Info("instance cloned", "instance", in.ID, "from", src.ID, "by", by)
+	return m.Get(ctx, in.ID)
+}
+
+// Rename changes an instance's display name.
+func (m *Manager) Rename(ctx context.Context, id, name string) error {
+	name, err := validName(name)
+	if err != nil {
+		return err
+	}
+	if err := m.d.Store.RenameInstance(ctx, id, name); errors.Is(err, store.ErrNotFound) {
+		return ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	return nil
+}
+
+// SetAutostart changes whether the instance starts with the panel.
+func (m *Manager) SetAutostart(ctx context.Context, id string, on bool) error {
+	if err := m.d.Store.SetAutostart(ctx, id, on); errors.Is(err, store.ErrNotFound) {
+		return ErrNotFound
+	} else if err != nil {
+		return err
+	}
+	return nil
+}

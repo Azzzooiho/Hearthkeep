@@ -1,0 +1,271 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package instances
+
+import (
+	"context"
+	"fmt"
+	"sort"
+	"strings"
+
+	"connectrpc.com/connect"
+
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+)
+
+// Port numbers the panel hands out. Ports below 1024 need privileges the
+// game containers do not have.
+const (
+	minPort = 1024
+	maxPort = 65535
+)
+
+// PortConflict describes one port that cannot be used.
+type PortConflict struct {
+	Name     string
+	Port     int
+	Protocol string
+	// UsedBy is the ID of the instance that has the port, or "" when
+	// another program on the host is listening on it.
+	UsedBy string
+}
+
+// PortConflictError lists conflicting ports.
+type PortConflictError struct{ Conflicts []PortConflict }
+
+func (e *PortConflictError) Error() string {
+	parts := make([]string, len(e.Conflicts))
+	for i, c := range e.Conflicts {
+		who := "another program on the host"
+		if c.UsedBy != "" {
+			who = "instance " + c.UsedBy
+		}
+		parts[i] = fmt.Sprintf("%d/%s (%s) is used by %s", c.Port, c.Protocol, c.Name, who)
+	}
+	return "port conflict: " + strings.Join(parts, "; ")
+}
+
+func (e *PortConflictError) Unwrap() error { return ErrPortConflict }
+
+func protoOf(p string) agentv1.Protocol {
+	if p == "udp" {
+		return agentv1.Protocol_PROTOCOL_UDP
+	}
+	return agentv1.Protocol_PROTOCOL_TCP
+}
+
+func portKey(port int, proto string) string { return fmt.Sprintf("%d/%s", port, proto) }
+
+// hostBusy asks the agent which of the given public ports something on the
+// host is listening on.
+func (m *Manager) hostBusy(ctx context.Context, ports []store.Port) (map[string]bool, error) {
+	var req []*agentv1.PortBinding
+	for _, p := range ports {
+		if p.Public {
+			req = append(req, &agentv1.PortBinding{Name: p.Name, Protocol: protoOf(p.Protocol), HostPort: uint32(p.Port), ContainerPort: uint32(p.Port)}) //nolint:gosec // validated range
+		}
+	}
+	out := map[string]bool{}
+	if len(req) == 0 {
+		return out, nil
+	}
+	res, err := m.d.Agent.CheckPorts(ctx, connect.NewRequest(&agentv1.CheckPortsRequest{Ports: req}))
+	if err != nil {
+		return nil, fmt.Errorf("%w: check ports: %w", ErrAgent, err)
+	}
+	for _, b := range res.Msg.GetInUse() {
+		proto := "tcp"
+		if b.GetProtocol() == agentv1.Protocol_PROTOCOL_UDP {
+			proto = "udp"
+		}
+		out[portKey(int(b.GetHostPort()), proto)] = true
+	}
+	return out, nil
+}
+
+// allocatePorts picks ports for a new instance. Requested ports are used
+// as given and fail on conflict; others start at the template default and
+// move up past ports that are taken.
+func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requested map[string]int) ([]store.Port, error) {
+	for name := range requested {
+		if t.PortByName(name) == nil {
+			return nil, fmt.Errorf("%w: the template has no port %q", ErrInvalid, name)
+		}
+	}
+	taken, err := m.d.Store.PublicPorts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	used := map[string]bool{} // within this instance
+	var out []store.Port
+	var conflicts []PortConflict
+	// Requested ports first so automatic ones avoid them.
+	order := make([]templates.Port, len(t.Ports))
+	copy(order, t.Ports)
+	sort.SliceStable(order, func(i, j int) bool { return requested[order[i].Name] > 0 && requested[order[j].Name] == 0 })
+	for _, tp := range order {
+		want, explicit := requested[tp.Name]
+		explicit = explicit && want > 0
+		if !explicit {
+			want = tp.Default
+		}
+		if want < minPort || want > maxPort {
+			return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
+		}
+		for p := want; ; p++ {
+			if p > maxPort {
+				return nil, fmt.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
+			}
+			key := portKey(p, tp.Protocol)
+			owner, isTaken := taken[key]
+			busy := used[key] || (tp.Public && isTaken)
+			if busy && explicit {
+				conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol, UsedBy: owner})
+				break
+			}
+			if busy {
+				continue
+			}
+			if tp.Public {
+				hb, err := m.hostBusy(ctx, []store.Port{{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: true}})
+				if err != nil {
+					return nil, err
+				}
+				if hb[key] {
+					if explicit {
+						conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol})
+						break
+					}
+					continue
+				}
+			}
+			used[key] = true
+			out = append(out, store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: tp.Public})
+			break
+		}
+	}
+	if len(conflicts) > 0 {
+		return nil, &PortConflictError{Conflicts: conflicts}
+	}
+	// Keep the template's order.
+	sort.SliceStable(out, func(i, j int) bool { return portIndex(t, out[i].Name) < portIndex(t, out[j].Name) })
+	return out, nil
+}
+
+func portIndex(t *templates.Template, name string) int {
+	for i, p := range t.Ports {
+		if p.Name == name {
+			return i
+		}
+	}
+	return len(t.Ports)
+}
+
+// checkStartPorts reports conflicts for an instance's public ports before
+// it starts.
+func (m *Manager) checkStartPorts(ctx context.Context, in store.Instance) error {
+	busy, err := m.hostBusy(ctx, in.Ports)
+	if err != nil {
+		return err
+	}
+	var conflicts []PortConflict
+	for _, p := range in.Ports {
+		if p.Public && busy[portKey(p.Port, p.Protocol)] {
+			conflicts = append(conflicts, PortConflict{Name: p.Name, Port: p.Port, Protocol: p.Protocol, UsedBy: m.runningOwner(p)})
+		}
+	}
+	if len(conflicts) > 0 {
+		return &PortConflictError{Conflicts: conflicts}
+	}
+	return nil
+}
+
+// runningOwner finds a running instance that publishes the same port
+// (possible when ports were edited by hand in the database).
+func (m *Manager) runningOwner(p store.Port) string {
+	all, err := m.d.Store.Instances(context.Background())
+	if err != nil {
+		return ""
+	}
+	for _, in := range all {
+		for _, q := range in.Ports {
+			if q.Public && q.Port == p.Port && q.Protocol == p.Protocol {
+				l := m.get(in.ID)
+				m.mu.Lock()
+				r := running(l.rt)
+				m.mu.Unlock()
+				if r {
+					return in.ID
+				}
+			}
+		}
+	}
+	return ""
+}
+
+// SetPorts changes an instance's ports. The instance must be stopped.
+func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int) ([]store.Port, error) {
+	in, err := m.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	t, err := m.Template(in)
+	if err != nil {
+		return nil, err
+	}
+	l, err := m.claim(id, "configuring")
+	if err != nil {
+		return nil, err
+	}
+	defer m.release(l, "")
+	m.mu.Lock()
+	isRunning := running(l.rt)
+	m.mu.Unlock()
+	if isRunning {
+		return nil, fmt.Errorf("%w: stop the server before changing its ports", ErrState)
+	}
+	taken, err := m.d.Store.PublicPorts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	cur := map[string]store.Port{}
+	for _, p := range in.Ports {
+		cur[p.Name] = p
+	}
+	used := map[string]bool{}
+	var out []store.Port
+	var conflicts []PortConflict
+	for _, tp := range t.Ports {
+		p, ok := cur[tp.Name]
+		if !ok {
+			p = store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: tp.Default, Public: tp.Public}
+		}
+		if v, ok := ports[tp.Name]; ok {
+			if v < minPort || v > maxPort {
+				return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
+			}
+			p.Port = v
+		}
+		p.Public, p.Protocol = tp.Public, tp.Protocol
+		key := portKey(p.Port, p.Protocol)
+		if owner := taken[key]; used[key] || (p.Public && owner != "" && owner != id) {
+			conflicts = append(conflicts, PortConflict{Name: p.Name, Port: p.Port, Protocol: p.Protocol, UsedBy: owner})
+		}
+		used[key] = true
+		out = append(out, p)
+	}
+	for name := range ports {
+		if t.PortByName(name) == nil {
+			return nil, fmt.Errorf("%w: the template has no port %q", ErrInvalid, name)
+		}
+	}
+	if len(conflicts) > 0 {
+		return nil, &PortConflictError{Conflicts: conflicts}
+	}
+	if err := m.d.Store.SetPorts(ctx, id, out); err != nil {
+		return nil, err
+	}
+	return out, nil
+}

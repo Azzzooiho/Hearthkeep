@@ -7,6 +7,7 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -34,6 +35,9 @@ type Info struct {
 	CgroupVersion        string // v1, v2, unknown
 	DataDiskTotalBytes   uint64
 	DataDiskFreeBytes    uint64
+	// IPAddresses of up interfaces, without loopback, link-local and
+	// container bridges.
+	IPAddresses []string
 }
 
 // FS abstracts the files hostinfo reads, so tests can supply fakes.
@@ -74,7 +78,48 @@ func collect(ctx context.Context, fsys FS, dataDir string, detect func(context.C
 	if dataDir != "" {
 		in.DataDiskTotalBytes, in.DataDiskFreeBytes = diskUsage(dataDir)
 	}
+	in.IPAddresses = ipAddresses()
 	return in
+}
+
+// ipAddresses lists the node's addresses that players or a router could
+// reach: IPv4 first, without loopback, link-local and Docker bridges.
+func ipAddresses() []string {
+	ifs, err := net.Interfaces()
+	if err != nil {
+		return nil
+	}
+	var v4, v6 []string
+	for _, ifc := range ifs {
+		if ifc.Flags&net.FlagUp == 0 || ifc.Flags&net.FlagLoopback != 0 || isBridge(ifc.Name) {
+			continue
+		}
+		addrs, err := ifc.Addrs()
+		if err != nil {
+			continue
+		}
+		for _, a := range addrs {
+			ipn, ok := a.(*net.IPNet)
+			if !ok || ipn.IP.IsLinkLocalUnicast() || ipn.IP.IsLoopback() {
+				continue
+			}
+			if ipn.IP.To4() != nil {
+				v4 = append(v4, ipn.IP.String())
+			} else {
+				v6 = append(v6, ipn.IP.String())
+			}
+		}
+	}
+	return append(v4, v6...)
+}
+
+func isBridge(name string) bool {
+	for _, p := range []string{"docker", "br-", "veth", "virbr", "cni", "flannel"} {
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func parseOSRelease(b []byte) map[string]string {

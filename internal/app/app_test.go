@@ -20,6 +20,7 @@ import (
 
 	"github.com/azzzooiho/free-amp/internal/config"
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 )
 
 type testPanel struct {
@@ -41,7 +42,13 @@ func newPanel(t *testing.T, ui fs.FS) *testPanel {
 	}
 	log := slog.New(slog.NewTextHandler(io.Discard, nil))
 	cheap := auth.NewHasher(auth.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4)
-	a, err := New(context.Background(), cfg, log, Options{UI: ui, Hasher: cheap, NoDocker: true})
+	// Version lookups go nowhere: tests must not reach the real services.
+	nowhere := "http://127.0.0.1:1"
+	mc := &minecraft.Resolver{Client: http.DefaultClient, EP: minecraft.Endpoints{
+		MojangManifest: nowhere + "/manifest", Paper: nowhere, Purpur: nowhere, Fabric: nowhere,
+		ForgePromos: nowhere, ForgeMaven: nowhere, NeoForgeMaven: nowhere,
+	}}
+	a, err := New(context.Background(), cfg, log, Options{UI: ui, Hasher: cheap, NoDocker: true, Minecraft: mc})
 	if err != nil {
 		t.Fatal(err)
 	}

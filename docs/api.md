@@ -25,3 +25,85 @@ curl -b jar http://panel:8420/api/v1/host
 ```
 
 Personal API tokens for scripts are planned for a later milestone.
+
+## Game servers
+
+Everything below needs an administrator session in milestone 2; per-server permissions arrive
+with users and roles. The OpenAPI document lists every field.
+
+| Method and path | What it does |
+|---|---|
+| `GET /templates`, `GET /templates/{id}/versions?flavor=` | Available games, and the versions a server type offers (newest first) |
+| `GET /instances`, `POST /instances` | List servers; create one (installing starts at once) |
+| `GET`, `PATCH`, `DELETE /instances/{id}` | Read, rename or toggle autostart, delete with all files |
+| `POST /instances/{id}/actions/{action}` | `start`, `stop`, `restart`, `kill`, `install` (also updates) |
+| `POST /instances/{id}/clone` | Copy a stopped server with all files, on new ports |
+| `GET`, `PUT /instances/{id}/settings` | Setting values, read from the config files; `PUT` sends only changed keys |
+| `PUT /instances/{id}/ports` | Change host ports (server stopped) |
+| `GET /instances/{id}/network` | Ports, the host's LAN addresses and forwarding notes |
+| `GET /instances/{id}/players` | Online players over RCON |
+| `GET /instances/{id}/metrics?range=1h` | CPU, memory and players: 5-second samples for the last 10 minutes, then per minute (up to 24 h) or per hour |
+| `POST /instances/{id}/command` | Send one console command |
+
+Conflicts (the server is busy, running, or a port is taken) return `409`; invalid settings return
+`422` with one error per field in `errors[].location`, e.g. `body.settings.memory`.
+
+### Files
+
+All paths are relative to the server's data directory. A path that would leave it, through `..`
+or a symbolic link, is refused; symbolic links are listed but never followed.
+
+| Method and path | What it does |
+|---|---|
+| `GET /instances/{id}/files?path=` | List a directory |
+| `GET`, `PUT /instances/{id}/files/text?path=` | Read or write a UTF-8 text file up to 4 MiB. Send back the `hash` you read to get `409` if the file changed meanwhile |
+| `GET /instances/{id}/files/download?path=` | Download a file |
+| `PUT /instances/{id}/files/upload?path=&offset=&final=` | Upload in chunks (see below) |
+| `POST /instances/{id}/files/mkdir`, `move`, `delete` | Folders, rename/move, delete (recursive) |
+| `POST /instances/{id}/files/extract`, `compress` | Unpack `.zip`, `.jar`, `.mrpack`, `.tar`, `.tar.gz`; create a `.zip` |
+
+Uploads are the one exception to "JSON bodies only": the body is raw bytes with
+`Content-Type: application/octet-stream`, at most 8 MiB per request, still with the
+`X-CSRF-Token` header. Send chunks in order with `offset` set to the bytes sent so far and
+`final=true` on the last one. The file appears under its name only after the last chunk.
+
+```bash
+split -b 4M world.zip part.
+offset=0
+for p in part.*; do
+  final=false; [ "$p" = "$(ls part.* | tail -1)" ] && final=true
+  curl -b jar -H "X-CSRF-Token: $CSRF" -H 'Content-Type: application/octet-stream' \
+    -X PUT --data-binary @"$p" \
+    "http://panel:8420/api/v1/instances/$ID/files/upload?path=world.zip&offset=$offset&final=$final"
+  offset=$((offset + $(stat -c %s "$p")))
+done
+```
+
+### Console WebSocket
+
+`GET /api/v1/instances/{id}/console` upgrades to a WebSocket. It needs an administrator session
+cookie and an `Origin` header from the panel's own address (browsers send it; other sites are
+refused).
+
+The server sends JSON messages:
+
+```json
+{"type": "lines", "lines": [{"t": 1766130000000, "s": "stdout", "x": "Done (2.4s)! For help, type \"help\""}]}
+{"type": "instance", "instance": { "id": "…", "state": "running", "…": "…" }}
+{"type": "error", "message": "…"}
+```
+
+- `t` is Unix milliseconds. `s` is `stdout`, `stderr`, `stdin` (a command sent from the panel)
+  or `panel` (a message from the panel itself, such as install progress).
+- The first `lines` message after connecting replays recent history (up to 1000 lines); on a
+  reconnect, replace what you show rather than appending.
+- `instance` is sent whenever the server's state changes.
+
+The client sends:
+
+```json
+{"type": "command", "line": "say Hello"}
+```
+
+Commands go to the game's console (or over RCON, depending on the template) and appear back as a
+`stdin` line.

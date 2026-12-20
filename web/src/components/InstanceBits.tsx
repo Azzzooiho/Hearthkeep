@@ -1,0 +1,126 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import clsx from 'clsx'
+import { Download, Play, RotateCw, Square, Zap } from 'lucide-react'
+import { useState } from 'react'
+import { type Action, type Instance, useInstanceAction } from '../api/instances'
+import { availableActions, stateInfo, type StateTone } from '../lib/instances'
+import { ConfirmDialog } from './Dialog'
+import { Alert, Button } from './ui'
+
+const toneClass: Record<StateTone, string> = {
+  ok: 'bg-ok/15 text-ok',
+  busy: 'bg-info/15 text-info',
+  idle: 'bg-surface-2 text-muted',
+  bad: 'bg-danger/15 text-danger',
+}
+
+const dotClass: Record<StateTone, string> = {
+  ok: 'bg-ok',
+  busy: 'bg-info animate-pulse',
+  idle: 'bg-muted',
+  bad: 'bg-danger',
+}
+
+export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> }) {
+  const info = stateInfo[inst.state] ?? { label: inst.state, tone: 'idle' as const }
+  // "running" but not yet answering: the ready line has not appeared.
+  return (
+    <span
+      className={clsx(
+        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        toneClass[info.tone],
+      )}
+    >
+      <span className={clsx('size-1.5 rounded-full', dotClass[info.tone])} aria-hidden />
+      {info.label}
+      {inst.busy && inst.busy !== inst.state && <span className="font-normal opacity-80">· {inst.busy}</span>}
+    </span>
+  )
+}
+
+/** Start/stop/restart/kill and install, with confirmation for the rough ones. */
+export function PowerControls({ inst, compact }: { inst: Instance; compact?: boolean }) {
+  const act = useInstanceAction(inst.id)
+  const [confirm, setConfirm] = useState<Action | null>(null)
+  const can = availableActions(inst)
+  const run = (a: Action) =>
+    act.mutate(a, {
+      onSuccess: () => setConfirm(null),
+    })
+  const pending = (a: Action) => act.isPending && act.variables === a
+  const installed = !!inst.installedAt
+  const live = inst.state === 'running' || inst.state === 'starting' || inst.state === 'stopping'
+  const size = compact ? 'px-3' : ''
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap gap-2">
+        {inst.state === 'installing' && !installed ? (
+          <Button loading disabled className={size}>
+            Installing
+          </Button>
+        ) : inst.state === 'new' || inst.state === 'install_failed' ? (
+          <Button icon={<Download className="size-4" />} onClick={() => run('install')} loading={pending('install')} disabled={!can.install} className={size}>
+            Install
+          </Button>
+        ) : (
+          <>
+            {!live && (
+              <Button icon={<Play className="size-4" />} onClick={() => run('start')} loading={pending('start')} disabled={!can.start} className={size}>
+                Start
+              </Button>
+            )}
+            {live && (
+              <>
+                <Button variant="secondary" icon={<Square className="size-4" />} onClick={() => run('stop')} loading={pending('stop') || inst.state === 'stopping'} disabled={!can.stop} className={size}>
+                  Stop
+                </Button>
+                <Button variant="secondary" icon={<RotateCw className="size-4" />} onClick={() => run('restart')} loading={pending('restart')} disabled={!can.restart} className={size}>
+                  Restart
+                </Button>
+              </>
+            )}
+            {!compact && live && (
+              <Button variant="ghost" icon={<Zap className="size-4" />} onClick={() => setConfirm('kill')} disabled={!can.kill}>
+                Kill
+              </Button>
+            )}
+            {!compact && !live && installed && (
+              <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => setConfirm('install')} disabled={!can.install}>
+                Update
+              </Button>
+            )}
+          </>
+        )}
+      </div>
+      {act.error && !confirm && <Alert tone="critical">{act.error.message}</Alert>}
+      <ConfirmDialog
+        open={confirm === 'kill'}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => run('kill')}
+        title="Kill the server?"
+        confirmLabel="Kill"
+        danger
+        pending={pending('kill')}
+        error={confirm ? act.error?.message : undefined}
+      >
+        <p>The server process is stopped at once, without saving. Players lose anything since the last autosave.</p>
+        <p className="text-muted">Use Stop for a clean shutdown; Kill is for a server that no longer responds.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirm === 'install'}
+        onClose={() => setConfirm(null)}
+        onConfirm={() => run('install')}
+        title="Update the server?"
+        confirmLabel="Update"
+        pending={pending('install')}
+        error={confirm ? act.error?.message : undefined}
+      >
+        <p>
+          The server software is downloaded again for the version in Settings. Worlds and config files are kept. If the
+          download fails, the current install stays in place.
+        </p>
+        <p className="text-muted">Back up first if you change to an older version: worlds may not load in it.</p>
+      </ConfirmDialog>
+    </div>
+  )
+}

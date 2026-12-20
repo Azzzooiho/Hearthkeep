@@ -1,0 +1,726 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package api
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"net/http"
+	"sort"
+	"time"
+
+	"github.com/danielgtaylor/huma/v2"
+
+	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
+)
+
+// ---- views ----
+
+// TemplateView is a game template as the creation wizard needs it.
+type TemplateView struct {
+	ID           string                 `json:"id"`
+	Name         string                 `json:"name"`
+	Summary      string                 `json:"summary"`
+	Description  string                 `json:"description"`
+	Category     string                 `json:"category"`
+	Icon         string                 `json:"icon"`
+	Source       string                 `json:"source" doc:"\"built-in\" or the file the template was loaded from"`
+	Requirements templates.Requirements `json:"requirements"`
+	EULA         *EULAView              `json:"eula,omitempty"`
+	Console      templates.Console      `json:"console"`
+	Ports        []templates.Port       `json:"ports"`
+	ConfigFiles  []ConfigFileView       `json:"configFiles"`
+	Settings     []templates.Setting    `json:"settings"`
+	// HasVersions says GET /templates/{id}/versions lists versions.
+	HasVersions bool `json:"hasVersions"`
+}
+
+// EULAView is a licence the user must accept.
+type EULAView struct {
+	Title string `json:"title"`
+	URL   string `json:"url"`
+}
+
+// ConfigFileView is a config file the panel understands.
+type ConfigFileView struct {
+	Path        string   `json:"path"`
+	Format      string   `json:"format"`
+	ManagedKeys []string `json:"managedKeys" doc:"Keys the panel sets before every start; edits to them are overwritten"`
+}
+
+func templateView(t *templates.Template) TemplateView {
+	v := TemplateView{
+		ID: t.ID, Name: t.Name, Summary: t.Summary, Description: t.Description, Category: t.Category, Icon: t.Icon,
+		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
+		Ports: t.Ports, Settings: t.Settings, ConfigFiles: []ConfigFileView{},
+		HasVersions: t.Installer == "minecraft-java",
+	}
+	if v.Ports == nil {
+		v.Ports = []templates.Port{}
+	}
+	if v.Settings == nil {
+		v.Settings = []templates.Setting{}
+	}
+	if t.EULA != nil {
+		v.EULA = &EULAView{Title: t.EULA.Title, URL: t.EULA.URL}
+	}
+	for _, cf := range t.ConfigFiles {
+		keys := make([]string, 0, len(cf.Managed))
+		for k := range cf.Managed {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		v.ConfigFiles = append(v.ConfigFiles, ConfigFileView{Path: cf.Path, Format: cf.Format, ManagedKeys: keys})
+	}
+	return v
+}
+
+// PortView is one of an instance's ports.
+type PortView struct {
+	Name     string `json:"name"`
+	Label    string `json:"label"`
+	Protocol string `json:"protocol" enum:"tcp,udp"`
+	Port     int    `json:"port"`
+	Public   bool   `json:"public" doc:"Published on the host for players; others are reachable only by the panel"`
+}
+
+// PlayersView is the last player list.
+type PlayersView struct {
+	Online int       `json:"online"`
+	Max    int       `json:"max"`
+	Names  []string  `json:"names"`
+	At     time.Time `json:"at"`
+}
+
+// UsageView is the latest resource usage.
+type UsageView struct {
+	CPUPercent       float64 `json:"cpuPercent" doc:"100 = one CPU core"`
+	MemoryBytes      uint64  `json:"memoryBytes"`
+	MemoryLimitBytes uint64  `json:"memoryLimitBytes"`
+}
+
+// InstanceView is an instance and its current state.
+type InstanceView struct {
+	ID           string     `json:"id"`
+	Name         string     `json:"name"`
+	TemplateID   string     `json:"templateId"`
+	TemplateName string     `json:"templateName"`
+	State        string     `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
+	Message      string     `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
+	Busy         string     `json:"busy,omitempty" doc:"The operation in progress, if any"`
+	Autostart    bool       `json:"autostart"`
+	EULAAccepted bool       `json:"eulaAccepted"`
+	Ports        []PortView `json:"ports"`
+	// Installed describes what is installed: flavor, version, build, java.
+	Installed   map[string]string `json:"installed"`
+	InstalledAt *time.Time        `json:"installedAt,omitempty"`
+	StartedAt   *time.Time        `json:"startedAt,omitempty"`
+	ExitCode    *int              `json:"exitCode,omitempty"`
+	OOMKilled   bool              `json:"oomKilled"`
+	Players     *PlayersView      `json:"players,omitempty"`
+	Usage       *UsageView        `json:"usage,omitempty"`
+	CreatedAt   time.Time         `json:"createdAt"`
+}
+
+func (s *Server) instanceView(in store.Instance) InstanceView {
+	m := s.d.Instances
+	st := m.Status(in)
+	v := InstanceView{
+		ID: in.ID, Name: in.Name, TemplateID: in.TemplateID, TemplateName: in.TemplateID,
+		State: string(st.State), Message: st.Message, Busy: st.Busy, Autostart: in.Autostart,
+		EULAAccepted: in.EULAAcceptedAt != nil, Ports: []PortView{}, Installed: map[string]string{},
+		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
+		CreatedAt: in.CreatedAt,
+	}
+	t, _ := m.Templates().Get(in.TemplateID)
+	if t != nil {
+		v.TemplateName = t.Name
+	}
+	for _, p := range in.Ports {
+		pv := PortView{Name: p.Name, Label: p.Name, Protocol: p.Protocol, Port: p.Port, Public: p.Public}
+		if t != nil {
+			if tp := t.PortByName(p.Name); tp != nil && tp.Label != "" {
+				pv.Label = tp.Label
+			}
+		}
+		v.Ports = append(v.Ports, pv)
+	}
+	for _, k := range []string{"flavor", "version", "build", "java"} {
+		if val := in.Install[k]; val != "" {
+			v.Installed[k] = val
+		}
+	}
+	if p := st.Players; p != nil {
+		v.Players = &PlayersView{Online: p.Online, Max: p.Max, Names: p.Names, At: p.At}
+	}
+	if u := st.Usage; u != nil {
+		v.Usage = &UsageView{CPUPercent: u.CPUPercent, MemoryBytes: u.MemoryBytes, MemoryLimitBytes: u.MemoryLimit}
+	}
+	return v
+}
+
+// instErr maps manager errors to HTTP errors.
+func (s *Server) instErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	var pc *instances.PortConflictError
+	var fe *templates.FieldError
+	switch {
+	case errors.As(err, &pc):
+		details := make([]error, len(pc.Conflicts))
+		for i, c := range pc.Conflicts {
+			who := "another program on the host"
+			if c.UsedBy != "" {
+				who = "instance " + c.UsedBy
+			}
+			details[i] = &huma.ErrorDetail{
+				Message:  fmt.Sprintf("port %d/%s is used by %s", c.Port, c.Protocol, who),
+				Location: "body.ports." + c.Name, Value: c.Port,
+			}
+		}
+		return huma.Error409Conflict("A port is already in use. Pick another port.", details...)
+	case errors.As(err, &fe):
+		var details []error
+		for _, e := range unwrapAll(err) {
+			if errors.As(e, &fe) {
+				details = append(details, &huma.ErrorDetail{Message: fe.Err.Error(), Location: "body.settings." + fe.Key})
+			}
+		}
+		return huma.Error422UnprocessableEntity("Some settings are not valid.", details...)
+	case errors.Is(err, instances.ErrNotFound):
+		return huma.Error404NotFound("instance not found")
+	case errors.Is(err, instances.ErrFileMissing):
+		return huma.Error404NotFound("file not found")
+	case errors.Is(err, instances.ErrFileChanged):
+		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict):
+		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrEULARequired),
+		errors.Is(err, instances.ErrUnknownTemplate), errors.Is(err, instances.ErrNotText):
+		return huma.Error422UnprocessableEntity(err.Error())
+	case errors.Is(err, instances.ErrAgent):
+		s.d.Log.Error("agent error", "err", err)
+		return huma.Error502BadGateway(err.Error())
+	case errors.Is(err, context.Canceled):
+		return huma.NewError(499, "request cancelled")
+	}
+	s.d.Log.Error("instance operation failed", "err", err)
+	return huma.Error500InternalServerError("internal error")
+}
+
+func unwrapAll(err error) []error {
+	if j, ok := err.(interface{ Unwrap() []error }); ok {
+		var out []error
+		for _, e := range j.Unwrap() {
+			out = append(out, unwrapAll(e)...)
+		}
+		return out
+	}
+	return []error{err}
+}
+
+// ---- inputs and outputs ----
+
+type idPath struct {
+	ID string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+}
+
+type instanceOutput struct {
+	Body InstanceView
+}
+
+type instanceListOutput struct {
+	Body struct {
+		Instances []InstanceView `json:"instances"`
+	}
+}
+
+type templateListOutput struct {
+	Body struct {
+		Templates []TemplateView `json:"templates"`
+	}
+}
+
+type versionsInput struct {
+	ID     string `path:"id"`
+	Flavor string `query:"flavor" doc:"Server type, for templates that have several"`
+}
+
+type versionsOutput struct {
+	Body struct {
+		Versions []string `json:"versions" doc:"Newest first"`
+	}
+}
+
+type createInput struct {
+	Body struct {
+		Name       string         `json:"name" minLength:"1" maxLength:"64"`
+		TemplateID string         `json:"templateId"`
+		Settings   map[string]any `json:"settings,omitempty" doc:"Setting values by key; missing ones use the template default"`
+		Ports      map[string]int `json:"ports,omitempty" doc:"Host ports by template port name; missing ones are picked automatically"`
+		AcceptEULA bool           `json:"acceptEula,omitempty" doc:"Required when the template has a licence"`
+		Autostart  bool           `json:"autostart,omitempty"`
+	}
+}
+
+type createdOutput struct {
+	Location string `header:"Location"`
+	Body     InstanceView
+}
+
+type patchInput struct {
+	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Body struct {
+		Name      *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
+		Autostart *bool   `json:"autostart,omitempty"`
+	}
+}
+
+type actionInput struct {
+	ID     string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Action string `path:"action" enum:"start,stop,restart,kill,install"`
+}
+
+type cloneInput struct {
+	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Body struct {
+		Name string `json:"name,omitempty" maxLength:"64"`
+	}
+}
+
+type settingsOutput struct {
+	Body struct {
+		Values     map[string]any    `json:"values"`
+		FileErrors map[string]string `json:"fileErrors" doc:"Config files that could not be read, with the reason"`
+	}
+}
+
+type settingsInput struct {
+	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Body struct {
+		Values map[string]any `json:"values" doc:"Changed setting values by key"`
+	}
+}
+
+type settingsSaveOutput struct {
+	Body struct {
+		Values          map[string]any `json:"values"`
+		RestartRequired bool           `json:"restartRequired" doc:"The server is running and reads its settings at start"`
+		UpdateRequired  bool           `json:"updateRequired" doc:"A setting that needs an update (e.g. version) changed"`
+	}
+}
+
+type portsInput struct {
+	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Body struct {
+		Ports map[string]int `json:"ports" doc:"Host ports by template port name"`
+	}
+}
+
+type commandInput struct {
+	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Body struct {
+		Line string `json:"line" minLength:"1" maxLength:"4096"`
+	}
+}
+
+// NetworkView helps the admin make the server reachable.
+type NetworkView struct {
+	Ports     []PortView `json:"ports"`
+	Addresses []string   `json:"addresses" doc:"The host's LAN addresses: forward the public ports to one of these on your router"`
+	Notes     []string   `json:"notes"`
+}
+
+var networkNotes = []string{
+	"Players on your network connect to one of the addresses above and the game port.",
+	"To play over the internet, forward the public ports on your router to this machine's address.",
+	"Docker opens published ports on this machine itself, bypassing ufw and similar firewalls on the VM. " +
+		"If the Proxmox firewall is enabled for this VM, allow the ports there.",
+	"Ports that are not public (such as RCON) are never reachable from outside: only the panel uses them.",
+}
+
+type networkOutput struct {
+	Body NetworkView
+}
+
+type playersOutput struct {
+	Body struct {
+		Players *PlayersView `json:"players" doc:"null while the server is not running or the list is unknown"`
+	}
+}
+
+type metricsInput struct {
+	ID    string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Range string `query:"range" enum:"1h,6h,24h,7d,30d" default:"1h"`
+}
+
+// LivePointView is a recent sample (every 5 seconds).
+type LivePointView struct {
+	At          time.Time `json:"at"`
+	CPUPercent  float64   `json:"cpuPercent"`
+	MemoryBytes uint64    `json:"memoryBytes"`
+	Players     *int      `json:"players,omitempty"`
+}
+
+// MetricPointView is an aggregated sample (per minute or per hour).
+type MetricPointView struct {
+	At         time.Time `json:"at"`
+	CPUAvg     float64   `json:"cpuAvg"`
+	CPUMax     float64   `json:"cpuMax"`
+	MemoryAvg  int64     `json:"memoryAvg"`
+	MemoryMax  int64     `json:"memoryMax"`
+	PlayersMax *int64    `json:"playersMax,omitempty"`
+}
+
+type metricsOutput struct {
+	Body struct {
+		Live       []LivePointView   `json:"live" doc:"The last 10 minutes, every 5 seconds"`
+		Points     []MetricPointView `json:"points"`
+		Resolution string            `json:"resolution" enum:"minute,hour"`
+	}
+}
+
+// ---- handlers ----
+
+func (s *Server) registerInstances(api huma.API) {
+	tags := []string{"Instances"}
+	reg := func(op huma.Operation) huma.Operation {
+		op.Security = sessionSecurity
+		if op.Tags == nil {
+			op.Tags = tags
+		}
+		return op
+	}
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "listTemplates", Method: http.MethodGet, Path: "/templates",
+		Summary: "List game templates", Tags: []string{"Templates"}, Errors: []int{401, 403},
+	}), func(ctx context.Context, _ *struct{}) (*templateListOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		out := &templateListOutput{}
+		out.Body.Templates = []TemplateView{}
+		for _, t := range s.d.Instances.Templates().All() {
+			out.Body.Templates = append(out.Body.Templates, templateView(t))
+		}
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "listTemplateVersions", Method: http.MethodGet, Path: "/templates/{id}/versions",
+		Summary: "List versions a template can install", Tags: []string{"Templates"}, Errors: []int{401, 403, 404, 502},
+	}), func(ctx context.Context, in *versionsInput) (*versionsOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		t, ok := s.d.Instances.Templates().Get(in.ID)
+		if !ok || t.Installer != "minecraft-java" {
+			return nil, huma.Error404NotFound("this template has no version list")
+		}
+		vs, err := s.d.Instances.Minecraft().Versions(ctx, in.Flavor)
+		if err != nil {
+			s.d.Log.Warn("version lookup failed", "template", in.ID, "flavor", in.Flavor, "err", err)
+			return nil, huma.Error502BadGateway("could not get the version list: " + err.Error())
+		}
+		out := &versionsOutput{}
+		out.Body.Versions = append([]string{}, vs...)
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "listInstances", Method: http.MethodGet, Path: "/instances",
+		Summary: "List instances", Errors: []int{401, 403},
+	}), func(ctx context.Context, _ *struct{}) (*instanceListOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		all, err := s.d.Instances.List(ctx)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		out := &instanceListOutput{}
+		out.Body.Instances = []InstanceView{}
+		for _, in := range all {
+			out.Body.Instances = append(out.Body.Instances, s.instanceView(in))
+		}
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "createInstance", Method: http.MethodPost, Path: "/instances", DefaultStatus: http.StatusCreated,
+		Summary:     "Create an instance",
+		Description: "Creates the instance and starts installing it. Follow progress in the console or by polling the instance.",
+		Errors:      []int{401, 403, 409, 422, 502},
+	}), func(ctx context.Context, in *createInput) (*createdOutput, error) {
+		cur, err := requireAdmin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Create(ctx, instances.CreateInput{
+			Name: in.Body.Name, TemplateID: in.Body.TemplateID, Settings: in.Body.Settings, Ports: in.Body.Ports,
+			AcceptEULA: in.Body.AcceptEULA, Autostart: in.Body.Autostart, By: cur.User.Username,
+		})
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.create", "instance:"+inst.ID, map[string]any{"name": inst.Name, "template": inst.TemplateID, "eula_accepted": in.Body.AcceptEULA})
+		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getInstance", Method: http.MethodGet, Path: "/instances/{id}",
+		Summary: "Get an instance", Errors: []int{401, 403, 404},
+	}), func(ctx context.Context, in *idPath) (*instanceOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		return &instanceOutput{Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "updateInstance", Method: http.MethodPatch, Path: "/instances/{id}",
+		Summary: "Rename an instance or change autostart", Errors: []int{401, 403, 404, 422},
+	}), func(ctx context.Context, in *patchInput) (*instanceOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		if in.Body.Name != nil {
+			if err := s.d.Instances.Rename(ctx, in.ID, *in.Body.Name); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
+		if in.Body.Autostart != nil {
+			if err := s.d.Instances.SetAutostart(ctx, in.ID, *in.Body.Autostart); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart})
+		return &instanceOutput{Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "deleteInstance", Method: http.MethodDelete, Path: "/instances/{id}", DefaultStatus: http.StatusNoContent,
+		Summary: "Delete a stopped instance and all its files", Errors: []int{401, 403, 404, 409, 502},
+	}), func(ctx context.Context, in *idPath) (*struct{}, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		if err := s.d.Instances.Delete(ctx, in.ID); err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.delete", "instance:"+in.ID, map[string]any{"name": inst.Name})
+		return nil, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "instanceAction", Method: http.MethodPost, Path: "/instances/{id}/actions/{action}", DefaultStatus: http.StatusAccepted,
+		Summary: "Start, stop, restart, kill or install/update an instance",
+		Description: "Returns once the action has begun. start, stop, restart and install continue in the background: " +
+			"watch the instance's state or console.",
+		Errors: []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *actionInput) (*instanceOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		m := s.d.Instances
+		var err error
+		switch in.Action {
+		case "start":
+			err = m.Start(ctx, in.ID)
+		case "stop":
+			err = m.Stop(ctx, in.ID)
+		case "restart":
+			err = m.Restart(ctx, in.ID)
+		case "kill":
+			err = m.Kill(ctx, in.ID)
+		case "install":
+			err = m.Install(ctx, in.ID)
+		}
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance."+in.Action, "instance:"+in.ID, nil)
+		inst, err := m.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		return &instanceOutput{Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "cloneInstance", Method: http.MethodPost, Path: "/instances/{id}/clone", DefaultStatus: http.StatusCreated,
+		Summary: "Copy a stopped instance, with its own ports", Errors: []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *cloneInput) (*createdOutput, error) {
+		cur, err := requireAdmin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Clone(ctx, in.ID, in.Body.Name, cur.User.Username)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.clone", "instance:"+inst.ID, map[string]any{"from": in.ID, "name": inst.Name})
+		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getInstanceSettings", Method: http.MethodGet, Path: "/instances/{id}/settings",
+		Summary:     "Get an instance's settings",
+		Description: "Settings stored in config files are read from the files, so changes made by hand show up here.",
+		Errors:      []int{401, 403, 404, 502},
+	}), func(ctx context.Context, in *idPath) (*settingsOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		v, err := s.d.Instances.Settings(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		out := &settingsOutput{}
+		out.Body.Values, out.Body.FileErrors = v.Values, v.FileErrors
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "updateInstanceSettings", Method: http.MethodPut, Path: "/instances/{id}/settings",
+		Summary: "Change an instance's settings", Errors: []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *settingsInput) (*settingsSaveOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		res, err := s.d.Instances.SaveSettings(ctx, in.ID, in.Body.Values)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		keys := make([]string, 0, len(in.Body.Values))
+		for k := range in.Body.Values {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		s.audit(ctx, "instance.settings", "instance:"+in.ID, map[string]any{"keys": keys})
+		out := &settingsSaveOutput{}
+		out.Body.Values, out.Body.RestartRequired, out.Body.UpdateRequired = res.Values, res.RestartRequired, res.UpdateRequired
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "updateInstancePorts", Method: http.MethodPut, Path: "/instances/{id}/ports",
+		Summary: "Change a stopped instance's ports", Errors: []int{401, 403, 404, 409, 422},
+	}), func(ctx context.Context, in *portsInput) (*instanceOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		if _, err := s.d.Instances.SetPorts(ctx, in.ID, in.Body.Ports); err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.ports", "instance:"+in.ID, map[string]any{"ports": in.Body.Ports})
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		return &instanceOutput{Body: s.instanceView(inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getInstanceNetwork", Method: http.MethodGet, Path: "/instances/{id}/network",
+		Summary: "How to make the server reachable: ports and host addresses", Errors: []int{401, 403, 404},
+	}), func(ctx context.Context, in *idPath) (*networkOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		inst, err := s.d.Instances.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		v := s.instanceView(inst)
+		return &networkOutput{Body: NetworkView{Ports: v.Ports, Addresses: s.d.Instances.HostAddresses(ctx), Notes: networkNotes}}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getInstancePlayers", Method: http.MethodGet, Path: "/instances/{id}/players",
+		Summary: "Players online, as last read from the server", Errors: []int{401, 403, 404},
+	}), func(ctx context.Context, in *idPath) (*playersOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		if _, err := s.d.Instances.Get(ctx, in.ID); err != nil {
+			return nil, s.instErr(err)
+		}
+		out := &playersOutput{}
+		if p := s.d.Instances.Players(in.ID); p != nil {
+			out.Body.Players = &PlayersView{Online: p.Online, Max: p.Max, Names: p.Names, At: p.At}
+		}
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getInstanceMetrics", Method: http.MethodGet, Path: "/instances/{id}/metrics",
+		Summary: "CPU, memory and player history", Errors: []int{401, 403, 404},
+	}), func(ctx context.Context, in *metricsInput) (*metricsOutput, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		if _, err := s.d.Instances.Get(ctx, in.ID); err != nil {
+			return nil, s.instErr(err)
+		}
+		ranges := map[string]time.Duration{"1h": time.Hour, "6h": 6 * time.Hour, "24h": 24 * time.Hour, "7d": 7 * 24 * time.Hour, "30d": 30 * 24 * time.Hour}
+		d := ranges[in.Range]
+		if d == 0 {
+			d = time.Hour
+		}
+		now := time.Now()
+		pts, err := s.d.Instances.Metrics(ctx, in.ID, now.Add(-d), now)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		out := &metricsOutput{}
+		out.Body.Resolution = "minute"
+		if d > 48*time.Hour {
+			out.Body.Resolution = "hour"
+		}
+		out.Body.Live = []LivePointView{}
+		for _, p := range s.d.Instances.Recent(in.ID) {
+			out.Body.Live = append(out.Body.Live, LivePointView{At: p.At, CPUPercent: p.CPUPercent, MemoryBytes: p.MemoryBytes, Players: p.Players})
+		}
+		out.Body.Points = []MetricPointView{}
+		for _, p := range pts {
+			out.Body.Points = append(out.Body.Points, MetricPointView{
+				At: time.Unix(p.TS, 0), CPUAvg: p.CPUAvg, CPUMax: p.CPUMax, MemoryAvg: p.MemAvg, MemoryMax: p.MemMax, PlayersMax: p.PlayersMax,
+			})
+		}
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "sendInstanceCommand", Method: http.MethodPost, Path: "/instances/{id}/command", DefaultStatus: http.StatusNoContent,
+		Summary:     "Send a console command",
+		Description: "The command's output appears in the console. The console WebSocket can send commands too.",
+		Errors:      []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *commandInput) (*struct{}, error) {
+		if _, err := requireAdmin(ctx); err != nil {
+			return nil, err
+		}
+		if err := s.d.Instances.SendCommand(ctx, in.ID, in.Body.Line); err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.command", "instance:"+in.ID, map[string]any{"command": in.Body.Line})
+		return nil, nil
+	})
+}

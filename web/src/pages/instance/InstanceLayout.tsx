@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { useQuery } from '@tanstack/react-query'
+import { Link, Outlet, useParams } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
+import { instanceQuery } from '../../api/instances'
+import { ApiError } from '../../api/client'
+import { PowerControls, StateBadge } from '../../components/InstanceBits'
+import { Alert, Spinner } from '../../components/ui'
+
+const tabs = [
+  { to: '/instances/$id', label: 'Overview', exact: true },
+  { to: '/instances/$id/console', label: 'Console' },
+  { to: '/instances/$id/files', label: 'Files' },
+  { to: '/instances/$id/settings', label: 'Settings' },
+  { to: '/instances/$id/metrics', label: 'Metrics' },
+  { to: '/instances/$id/network', label: 'Network' },
+] as const
+
+export function InstanceLayout() {
+  const { id } = useParams({ from: '/app/instances/$id' })
+  const { data: inst, isPending, error } = useQuery(instanceQuery(id))
+  if (isPending) return <Spinner label="Loading the server" />
+  if (error) {
+    return (
+      <div className="flex flex-col gap-3">
+        <BackLink />
+        <Alert tone="critical" title={error instanceof ApiError && error.status === 404 ? 'Server not found' : 'Could not load the server'}>
+          {error.message}
+        </Alert>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      <header className="flex flex-col gap-3">
+        <BackLink />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="truncate text-2xl font-semibold tracking-tight">{inst.name}</h1>
+              <StateBadge inst={inst} />
+            </div>
+            <p className="text-sm text-muted">
+              {inst.templateName}
+              {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
+              {inst.installed?.version && ` ${inst.installed.version}`}
+            </p>
+          </div>
+          <PowerControls inst={inst} />
+        </div>
+        {inst.state === 'installing' && (
+          <Alert tone="info" title={inst.installedAt ? 'Updating the server software' : 'Installing the server software'}>
+            This usually takes under a minute.{' '}
+            <Link to="/instances/$id/console" params={{ id }} className="font-medium text-accent underline">
+              Follow the progress in the console
+            </Link>
+            .
+          </Alert>
+        )}
+        {inst.message && (inst.state === 'install_failed' || inst.state === 'crashed' || inst.state === 'new') && (
+          <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>
+        )}
+      </header>
+      <nav aria-label="Server sections" className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0">
+        <ul className="flex min-w-max gap-1">
+          {tabs.map((t) => (
+            <li key={t.to}>
+              <Link
+                to={t.to}
+                params={{ id }}
+                activeOptions={{ exact: 'exact' in t }}
+                className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
+                activeProps={{ className: '!border-accent !text-fg' }}
+              >
+                {t.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <Outlet />
+    </div>
+  )
+}
+
+function BackLink() {
+  return (
+    <Link to="/instances" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted hover:text-fg">
+      <ArrowLeft className="size-4" aria-hidden /> Game servers
+    </Link>
+  )
+}

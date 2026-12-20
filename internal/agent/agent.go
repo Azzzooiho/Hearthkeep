@@ -22,8 +22,10 @@ import (
 type Options struct {
 	NodeID  string
 	DataDir string
-	Docker  *dockerx.Client
-	Log     *slog.Logger
+	// InstancesDir holds one data directory per instance.
+	InstancesDir string
+	Docker       *dockerx.Client
+	Log          *slog.Logger
 }
 
 // Agent serves agentv1connect.AgentServiceHandler.
@@ -32,6 +34,8 @@ type Agent struct {
 	// collectHost and dockerInfo are swappable for tests.
 	collectHost func(ctx context.Context, dataDir string) hostinfo.Info
 	dockerInfo  func(ctx context.Context) dockerx.Info
+	// rt is nil when no Docker client is configured (some tests).
+	rt *Runtime
 }
 
 var _ agentv1connect.AgentServiceHandler = (*Agent)(nil)
@@ -42,6 +46,9 @@ func New(opts Options) *Agent {
 		opts.Log = slog.Default()
 	}
 	a := &Agent{opts: opts, collectHost: hostinfo.Collect}
+	if opts.Docker != nil {
+		a.rt = NewRuntime(opts.Docker.API(), opts.InstancesDir, opts.NodeID, opts.Log)
+	}
 	a.dockerInfo = func(ctx context.Context) dockerx.Info {
 		if opts.Docker == nil {
 			return dockerx.Info{Error: "no Docker client configured"}
@@ -49,6 +56,14 @@ func New(opts Options) *Agent {
 		return opts.Docker.Info(ctx)
 	}
 	return a
+}
+
+// Run adopts running game containers and follows Docker events until ctx
+// ends.
+func (a *Agent) Run(ctx context.Context) {
+	if a.rt != nil {
+		a.rt.Run(ctx)
+	}
 }
 
 // Ping implements AgentService.Ping.
@@ -76,6 +91,7 @@ func (a *Agent) GetHostInfo(ctx context.Context, _ *connect.Request[agentv1.GetH
 			CgroupVersion:        h.CgroupVersion,
 			DataDiskTotalBytes:   h.DataDiskTotalBytes,
 			DataDiskFreeBytes:    h.DataDiskFreeBytes,
+			IpAddresses:          h.IPAddresses,
 		},
 		Docker: &agentv1.DockerInfo{
 			Reachable:         d.Reachable,

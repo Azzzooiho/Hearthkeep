@@ -11,6 +11,11 @@ export function setCsrfToken(token: string) {
   csrfToken = token
 }
 
+/** The CSRF header for requests made without the API client (uploads). */
+export function csrfHeader(): Record<string, string> {
+  return csrfToken ? { 'X-CSRF-Token': csrfToken } : {}
+}
+
 const unauthorizedListeners = new Set<() => void>()
 
 /** Subscribe to 401 responses (the session ended). */

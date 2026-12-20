@@ -4,6 +4,7 @@ import {
   createRootRouteWithContext,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   Outlet,
   redirect,
   type RouterHistory,
@@ -12,7 +13,15 @@ import { sessionQuery, statusQuery } from './api/hooks'
 import { AppShell } from './components/AppShell'
 import { DashboardPage } from './pages/DashboardPage'
 import { HostPage } from './pages/HostPage'
+import { InstancesPage } from './pages/InstancesPage'
+import { ConsoleTab } from './pages/instance/ConsoleTab'
+import { FilesTab } from './pages/instance/FilesTab'
+import { InstanceLayout } from './pages/instance/InstanceLayout'
+import { NetworkTab } from './pages/instance/NetworkTab'
+import { OverviewTab } from './pages/instance/OverviewTab'
+import { SettingsTab } from './pages/instance/SettingsTab'
 import { LoginPage } from './pages/LoginPage'
+import { NewInstancePage } from './pages/NewInstancePage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SetupPage } from './pages/SetupPage'
 
@@ -81,7 +90,62 @@ const hostRoute = createRoute({
   component: HostPage,
 })
 
-const routeTree = rootRoute.addChildren([setupRoute, loginRoute, appRoute.addChildren([dashboardRoute, hostRoute])])
+const instancesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/instances',
+  component: InstancesPage,
+})
+
+const newInstanceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/instances/new',
+  component: NewInstancePage,
+})
+
+const instanceRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/instances/$id',
+  component: InstanceLayout,
+})
+
+export interface FilesSearch {
+  path?: string
+  edit?: string
+}
+
+const filesRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/files',
+  validateSearch: (s: Record<string, unknown>): FilesSearch => ({
+    ...(typeof s.path === 'string' && s.path ? { path: s.path } : {}),
+    ...(typeof s.edit === 'string' && s.edit ? { edit: s.edit } : {}),
+  }),
+  component: FilesTab,
+})
+
+const routeTree = rootRoute.addChildren([
+  setupRoute,
+  loginRoute,
+  appRoute.addChildren([
+    dashboardRoute,
+    hostRoute,
+    instancesRoute,
+    newInstanceRoute,
+    instanceRoute.addChildren([
+      createRoute({ getParentRoute: () => instanceRoute, path: '/', component: OverviewTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/console', component: ConsoleTab }),
+      filesRoute,
+      createRoute({ getParentRoute: () => instanceRoute, path: '/settings', component: SettingsTab }),
+      // uPlot is only loaded when someone opens the graphs.
+      createRoute({
+        getParentRoute: () => instanceRoute,
+        path: '/metrics',
+        component: lazyRouteComponent(() => import('./pages/instance/MetricsTab')),
+      }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/network', component: NetworkTab }),
+    ]),
+  ]),
+])
 
 export function makeRouter(queryClient: QueryClient, history?: RouterHistory) {
   return createRouter({

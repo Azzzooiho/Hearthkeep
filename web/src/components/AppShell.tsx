@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { LayoutDashboard, LogOut, Menu, Server, X } from 'lucide-react'
+import { Boxes, LayoutDashboard, LogOut, Menu, Server, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
+  { to: '/instances', label: 'Game servers', icon: Boxes, adminOnly: false },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
 ] as const
 
