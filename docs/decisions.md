@@ -377,3 +377,39 @@ The Content-Security-Policy allows images from `cdn.modrinth.com`, `hangarcdn.pa
 Loading them tells those sites the viewer's IP address, which the panel's own downloads already
 do for the server. Scripts, styles and connections stay same-origin.
 
+## D52. Two-step login is TOTP with recovery codes, and the policy is a gate
+TOTP (RFC 6238: SHA-1, 6 digits, 30 seconds, one step either side) works with every common
+authenticator app and needs no outside service. The secret is sealed with the panel key like
+Steam passwords; the last used time step is stored so a code cannot be replayed. Recovery codes
+are random, single-use and stored as SHA-256 hashes (they have enough entropy that a slow hash
+adds nothing). Wrong codes count toward the same per-account and per-IP sign-in limit as wrong
+passwords. The "who must use it" policy is enforced by middleware: a signed-in user who is
+required to enrol but has not may use only `/api/v1/auth/...` and `/api/v1/status` until they
+do, and SFTP refuses them. Turning the requirement on needs the admin's own two-step login, so
+it cannot lock the only admin out; `hearthkeep reset-2fa` is the shell fallback. WebAuthn
+(security keys, passkeys) would be stronger; it is left for later because it needs HTTPS and a
+stable domain, which many home installs do not have.
+
+## D53. Let's Encrypt through autocert, not certmagic
+`golang.org/x/crypto/acme/autocert` is maintained with the crypto module we already use, so it
+adds one small dependency (`golang.org/x/net`) instead of certmagic's tree. It answers
+TLS-ALPN-01 on the HTTPS port and HTTP-01 on port 80 when that port is free, which covers a
+panel on port 443 with or without port 80 forwarded. It does not do DNS challenges, so a panel
+that is not reachable from the internet (LAN or VPN only) cannot get a Let's Encrypt
+certificate this way; those installs should use self-signed certificates or a reverse proxy.
+
+## D54. Updates: a daily check and the same install command, not an apt repository
+A signed apt repository would make updates arrive with system updates, but needs a signing key
+that the maintainer must keep safe and that every install must trust forever. For now the panel
+asks GitHub's releases API once a day (`updates.check`, on by default, sends only the version in
+the User-Agent) and shows admins a banner; re-running `install.sh` downloads the newest `.deb`,
+checks its SHA-256 against the release's `checksums.txt`, and installs it over the old one.
+Prereleases use `~` in the Debian version so they sort before the final release. Releases carry
+GitHub build provenance attestations, so anyone can check that a `.deb` was built by this
+repository's workflow (`gh attestation verify`).
+
+## D55. Activity log is kept for a year
+The audit table grows with every action; it is pruned to one year during housekeeping. That is
+long enough to investigate a break-in noticed late, and keeps the database small on a home
+server.
+

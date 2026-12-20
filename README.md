@@ -7,14 +7,21 @@ declarative template, so you can add new games without touching the core. It giv
 that works on your phone, with a live console, file manager, config editor, backups, scheduler,
 mod manager and per-server permissions for your friends.
 
-> **Status: pre-alpha (milestone 3 of 7).** Minecraft: Java Edition servers run end to end, with
-> backups, scheduled tasks, auto-restart, accounts for friends and SFTP. More games arrive in
-> milestones 4 and 5. See the [roadmap](#roadmap).
+> **Status: first release candidate.** All seven milestones are built and tested in CI, but
+> Hearthkeep has not yet been run by many people on real machines. Expect rough edges, and
+> keep backups of anything you care about.
+
+![A Minecraft server in Hearthkeep](docs/screenshots/server.png)
+
+<p>
+  <img src="docs/screenshots/phone-servers.png" alt="The server list on a phone" width="240">
+  <img src="docs/screenshots/security.png" alt="Two-step login policy and activity log" width="520">
+</p>
 
 > Hearthkeep is an independent open-source project. It is **not affiliated with, endorsed by or
 > derived from CubeCoders or AMP**.
 
-## Features (v1 target)
+## Features
 
 - One Docker container per server instance, with non-root containers, dropped capabilities and per-instance CPU/RAM limits
 - Declarative game templates (YAML), loadable from the repo or your own directory
@@ -26,7 +33,7 @@ mod manager and per-server permissions for your friends.
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
 
-## Supported games (planned for v1)
+## Supported games
 
 | Game | Runtime | Milestone |
 |---|---|---|
@@ -107,7 +114,14 @@ Hearthkeep controls Docker, and access to the Docker socket is equivalent to roo
 Treat the panel like an SSH login:
 
 - Prefer reaching it over a VPN (e.g. Tailscale) or LAN. If you expose it to the internet, use
-  HTTPS and turn on 2FA for every account.
+  HTTPS (built-in Let's Encrypt or a reverse proxy) and require two-step login for everyone on
+  the Security page.
+- Two-step login uses 6-digit codes from an authenticator app (TOTP), with 10 one-time recovery
+  codes. A code can be used only once, and wrong codes count toward the same sign-in limit as
+  wrong passwords. Secrets are stored encrypted; recovery codes are stored only as hashes. Lost
+  both? `sudo hearthkeep reset-2fa <user>` on the server turns it off for that account.
+- The Security page's activity log records sign-ins (including failed ones), account and
+  permission changes and every action on servers, with the IP address. Entries are kept for a year.
 - Game containers never get the Docker socket, run as an unprivileged user and drop all
   capabilities.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
@@ -121,8 +135,8 @@ Treat the panel like an SSH login:
   not used).
 - SFTP (port 2022) uses panel passwords and the same login throttling, gives no shell, and
   only shows the servers each user may open. It listens on the web panel's address; only
-  forward it on your router if you really need it. Until 2FA arrives, an account's password
-  is all SFTP asks for.
+  forward it on your router if you really need it. Accounts with two-step login are asked for a
+  code too (your SFTP app shows a second prompt).
 - Backups contain everything in the server's folder, including the RCON password; they are
   stored readable only by the panel's user. Anyone with the `backups` permission can download
   them.
@@ -156,6 +170,8 @@ Treat the panel like an SSH login:
   from its own config file (`GameUserSettings.ini`, `settings.json`). ARK cluster folders
   (`/var/lib/hearthkeep/clusters`) are shared by every server with the same cluster ID; use a
   hard-to-guess ID.
+- Once a day the panel asks GitHub's public API whether a newer release exists (`updates.check`).
+  The request carries only the panel's version. Nothing is downloaded or installed by itself.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 
@@ -166,10 +182,12 @@ See [docs/decisions.md](docs/decisions.md) for the reasoning behind these choice
 1. Skeleton: auth, first-run wizard, database, controller/agent split, Docker integration, packaging
 2. Minecraft Java end to end (template system, console, metrics, file manager, config editor)
 3. Backups, scheduler, auto-restart, users/permissions, SFTP
-4. Minecraft Bedrock and Assetto Corsa ← *current*
+4. Minecraft Bedrock and Assetto Corsa
 5. ACC (Wine) and ARK: Survival Ascended (Proton, crossplay)
 6. Mod/plugin manager
-7. Hardening and release (ACME, 2FA, audit log UI, apt repository, docs)
+7. Hardening and release (Let's Encrypt, two-step login, activity log, update check, docs)
+
+All seven are done. Next: feedback from real installs, then a 1.0 release.
 
 ## Licence
 
