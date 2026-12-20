@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -36,6 +37,7 @@ type Config struct {
 	// SecretKeyFile holds the 32-byte key that encrypts secrets at rest.
 	SecretKeyFile string    `yaml:"secret_key_file"`
 	HTTP          HTTP      `yaml:"http"`
+	SFTP          SFTP      `yaml:"sftp"`
 	TLS           TLS       `yaml:"tls"`
 	Log           Log       `yaml:"log"`
 	Docker        Docker    `yaml:"docker"`
@@ -58,6 +60,15 @@ type HTTP struct {
 	PublicURL string `yaml:"public_url"`
 
 	trusted []netip.Prefix
+}
+
+// SFTP configures the built-in SFTP server for game server files.
+type SFTP struct {
+	// Enabled turns the SFTP server on (default true).
+	Enabled bool `yaml:"enabled"`
+	// Listen is host:port. With no host (the default ":2022") it listens
+	// on the same address as the web panel.
+	Listen string `yaml:"listen"`
 }
 
 // TLS configures HTTPS on the panel's own listener.
@@ -95,6 +106,7 @@ func Default() Config {
 		DataDir:       "/var/lib/hearthkeep",
 		SecretKeyFile: "/etc/hearthkeep/secret.key",
 		HTTP:          HTTP{Listen: "0.0.0.0:8420"},
+		SFTP:          SFTP{Enabled: true, Listen: ":2022"},
 		TLS:           TLS{Mode: TLSNone},
 		Log:           Log{Format: "json", Level: "info"},
 	}
@@ -124,6 +136,9 @@ func Load(path string) (Config, error) {
 	if v := os.Getenv("HEARTHKEEP_LISTEN"); v != "" {
 		cfg.HTTP.Listen = v
 	}
+	if v := os.Getenv("HEARTHKEEP_SFTP_LISTEN"); v != "" {
+		cfg.SFTP.Listen = v
+	}
 	if v := os.Getenv("HEARTHKEEP_SECRET_KEY_FILE"); v != "" {
 		cfg.SecretKeyFile = v
 	}
@@ -144,6 +159,11 @@ func (c *Config) Validate() error {
 	}
 	if _, _, err := net.SplitHostPort(c.HTTP.Listen); err != nil {
 		errs = append(errs, fmt.Errorf("http.listen must be host:port: %w", err))
+	}
+	if c.SFTP.Enabled {
+		if _, port, err := net.SplitHostPort(c.SFTP.Listen); err != nil || port == "" {
+			errs = append(errs, fmt.Errorf("sftp.listen must be host:port or :port, got %q", c.SFTP.Listen))
+		}
 	}
 	c.HTTP.trusted = nil
 	for _, p := range c.HTTP.TrustedProxies {
@@ -208,6 +228,35 @@ func (c Config) BackupsDir() string { return filepath.Join(c.DataDir, "backups")
 
 // TLSDir holds self-signed and ACME certificates.
 func (c Config) TLSDir() string { return filepath.Join(c.DataDir, "tls") }
+
+// SFTPHostKeyFile holds the SFTP server's host key.
+func (c Config) SFTPHostKeyFile() string {
+	return filepath.Join(c.DataDir, "sftp", "ssh_host_ed25519_key")
+}
+
+// ResolveSFTPListen returns the SFTP address to bind: sftp.listen, with the
+// web panel's address when it names no host.
+func (c Config) ResolveSFTPListen() (string, error) {
+	host, port, err := net.SplitHostPort(c.SFTP.Listen)
+	if err != nil {
+		return "", err
+	}
+	if host == "" {
+		web, err := c.ResolveListen()
+		if err != nil {
+			return "", err
+		}
+		host, _, _ = net.SplitHostPort(web)
+	}
+	return net.JoinHostPort(host, port), nil
+}
+
+// SFTPPort is the SFTP server's port.
+func (c Config) SFTPPort() int {
+	_, port, _ := net.SplitHostPort(c.SFTP.Listen)
+	n, _ := strconv.Atoi(port)
+	return n
+}
 
 // ResolveListen returns the address to bind, applying HTTP.Interface.
 func (c Config) ResolveListen() (string, error) {

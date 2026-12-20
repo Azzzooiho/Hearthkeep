@@ -7,8 +7,9 @@ declarative template, so you can add new games without touching the core. It giv
 that works on your phone, with a live console, file manager, config editor, backups, scheduler,
 mod manager and per-server permissions for your friends.
 
-> **Status: pre-alpha (milestone 1 of 7).** The skeleton runs: install, first-run setup, login,
-> host checks. Game servers arrive in milestone 2. See the [roadmap](#roadmap).
+> **Status: pre-alpha (milestone 3 of 7).** Minecraft: Java Edition servers run end to end, with
+> backups, scheduled tasks, auto-restart, accounts for friends and SFTP. More games arrive in
+> milestones 4 and 5. See the [roadmap](#roadmap).
 
 > Hearthkeep is an independent open-source project. It is **not affiliated with, endorsed by or
 > derived from CubeCoders or AMP**.
@@ -96,6 +97,15 @@ Treat the panel like an SSH login:
   (SHA-256) are also checked against the checksum their API publishes; Purpur, Fabric, Forge and
   NeoForge rely on HTTPS alone, because their APIs publish no checksum we can use (Purpur's MD5 is
   not used).
+- SFTP (port 2022) uses panel passwords and the same login throttling, gives no shell, and
+  only shows the servers each user may open. It listens on the web panel's address; only
+  forward it on your router if you really need it. Until 2FA arrives, an account's password
+  is all SFTP asks for.
+- Backups contain everything in the server's folder, including the RCON password; they are
+  stored readable only by the panel's user. Anyone with the `backups` permission can download
+  them.
+- Permissions are per server. Give friends a role on their server rather than administrator:
+  an administrator can do everything, including deleting every server and managing accounts.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 
@@ -103,9 +113,9 @@ See [docs/decisions.md](docs/decisions.md) for the reasoning behind these choice
 
 ## Roadmap
 
-1. Skeleton: auth, first-run wizard, database, controller/agent split, Docker integration, packaging ← *current*
+1. Skeleton: auth, first-run wizard, database, controller/agent split, Docker integration, packaging
 2. Minecraft Java end to end (template system, console, metrics, file manager, config editor)
-3. Backups, scheduler, auto-restart, users/permissions, SFTP
+3. Backups, scheduler, auto-restart, users/permissions, SFTP ← *current*
 4. Minecraft Bedrock and Assetto Corsa
 5. ACC (Wine) and ARK: Survival Ascended (Proton, crossplay)
 6. Mod/plugin manager

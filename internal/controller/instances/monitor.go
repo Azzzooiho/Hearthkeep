@@ -37,6 +37,7 @@ func (m *Manager) Run(ctx context.Context) {
 	} else if n > 0 {
 		m.d.Log.Warn("installs were interrupted by a panel restart", "count", n)
 	}
+	m.cleanInterruptedBackups(ctx)
 	go m.watchLoop(ctx)
 	go m.statsLoop(ctx)
 	go m.playersLoop(ctx)
@@ -151,21 +152,6 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 	}
 }
 
-func (m *Manager) onUnexpectedExit(id string, rt *agentv1.InstanceRuntime) {
-	ctx := context.WithoutCancel(m.bg())
-	in, err := m.d.Store.Instance(ctx, id)
-	if err != nil || !in.WantRunning {
-		return
-	}
-	msg := crashMessage(rt)
-	m.panel(ctx, id, msg)
-	m.d.Log.Warn("instance stopped unexpectedly", "instance", id, "exit_code", rt.GetExitCode(), "oom", rt.GetOomKilled())
-	_ = m.d.Store.Audit(ctx, store.AuditEntry{
-		Username: "system", Action: "instance.crashed", Target: "instance:" + id,
-		Details: map[string]any{"exit_code": rt.GetExitCode(), "oom_killed": rt.GetOomKilled()},
-	})
-}
-
 // monitor follows a run's console to see when the game is ready.
 func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	in, err := m.d.Store.Instance(ctx, id)
@@ -219,7 +205,7 @@ func (m *Manager) markReady(id string, startedAt int64) {
 	go m.refreshPlayers(m.bg(), id)
 }
 
-// autostart starts instances marked for it, a few seconds apart, once the
+// autostart starts instances marked for it one after another, once the
 // first sync is done. Instances that are already running are left alone.
 func (m *Manager) autostart(ctx context.Context) {
 	for range 30 {
@@ -241,6 +227,10 @@ func (m *Manager) autostart(ctx context.Context) {
 		if !in.Autostart || in.InstallState != store.InstallInstalled {
 			continue
 		}
+		if in.CrashLoopAt != nil {
+			m.d.Log.Warn("not autostarting a crash-looping instance", "instance", in.ID)
+			continue
+		}
 		l := m.get(in.ID)
 		m.mu.Lock()
 		r := running(l.rt)
@@ -253,10 +243,13 @@ func (m *Manager) autostart(ctx context.Context) {
 			continue
 		}
 		m.d.Log.Info("autostarted instance", "instance", in.ID)
+		// One at a time: wait for it to be ready (or give up waiting), so
+		// servers do not all load their worlds at once.
+		m.waitReady(ctx, in.ID, m.policy.AutostartGap)
 		select {
 		case <-ctx.Done():
 			return
-		case <-time.After(5 * time.Second):
+		case <-time.After(2 * time.Second):
 		}
 	}
 }
@@ -466,6 +459,11 @@ func parsePlayers(re interface {
 
 // rcon runs a command over the instance's RCON connection.
 func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Template, cmd string) (string, error) {
+	return m.rconTimeout(ctx, in, t, cmd, 10*time.Second)
+}
+
+// rconTimeout sends an RCON command and waits up to timeout for the reply.
+func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templates.Template, cmd string, timeout time.Duration) (string, error) {
 	if t.RCON == nil {
 		return "", errors.New("this game has no RCON")
 	}
@@ -483,7 +481,7 @@ func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Temp
 		return "", err
 	}
 	res, err := m.d.Agent.RconCommand(ctx, connect.NewRequest(&agentv1.RconCommandRequest{
-		InstanceId: in.ID, Port: uint32(port), Password: sec[t.RCON.Secret], Command: cmd, TimeoutSeconds: 10, //nolint:gosec // validated range
+		InstanceId: in.ID, Port: uint32(port), Password: sec[t.RCON.Secret], Command: cmd, TimeoutSeconds: uint32(timeout / time.Second), //nolint:gosec // small
 	}))
 	if err != nil {
 		return "", err

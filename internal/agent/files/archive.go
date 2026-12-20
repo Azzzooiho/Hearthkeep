@@ -167,6 +167,19 @@ func (d *Dir) extractZip(f io.ReaderAt, size int64, dest string, lim Limits) (St
 	return c.stats, nil
 }
 
+// ExtractTar unpacks an uncompressed tar stream into dest, with the same
+// rules as Extract.
+func (d *Dir) ExtractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
+	dst, err := Clean(dest)
+	if err != nil {
+		return Stats{}, err
+	}
+	if err := d.root.MkdirAll(dst, 0o755); err != nil {
+		return Stats{}, err
+	}
+	return d.extractTar(r, dst, lim)
+}
+
 func (d *Dir) extractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
 	tr := tar.NewReader(r)
 	c := &counter{lim: lim}

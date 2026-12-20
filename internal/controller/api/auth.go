@@ -34,6 +34,9 @@ type SessionBody struct {
 	User      UserView `json:"user"`
 	CSRFToken string   `json:"csrfToken" doc:"Send this in the X-CSRF-Token header on state-changing requests."`
 	Version   string   `json:"version" doc:"Panel version."`
+	// Permissions the user holds on every server, and panel-wide ones such
+	// as instances.create. Per-server permissions are on each server.
+	Permissions []string `json:"permissions"`
 }
 
 type sessionOutput struct {
@@ -117,7 +120,7 @@ func (s *Server) registerAuth(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &sessionOutput{Body: SessionBody{User: userView(c.User), CSRFToken: c.CSRFToken, Version: version.Version}}, nil
+		return &sessionOutput{Body: s.sessionBody(ctx, c.User, c.CSRFToken)}, nil
 	})
 }
 
@@ -133,7 +136,7 @@ func (s *Server) startSession(ctx context.Context, u store.User) (*sessionOutput
 	}
 	return &sessionOutput{
 		SetCookie: s.d.Sessions.Cookie(id, ri.Secure).String(),
-		Body:      SessionBody{User: userView(u), CSRFToken: csrf, Version: version.Version},
+		Body:      s.sessionBody(ctx, u, csrf),
 	}, nil
 }
 
@@ -235,4 +238,16 @@ func (s *Server) logout(ctx context.Context, _ *struct{}) (*logoutOutput, error)
 		s.audit(ctx, "auth.logout", "", nil)
 	}
 	return &logoutOutput{SetCookie: auth.ClearCookie(ri.Secure).String()}, nil
+}
+
+func (s *Server) sessionBody(ctx context.Context, u store.User, csrf string) SessionBody {
+	b := SessionBody{User: userView(u), CSRFToken: csrf, Version: version.Version, Permissions: []string{}}
+	// Not the cached set: at sign-in the request has no session yet.
+	set, err := s.perms(context.WithValue(ctx, permKey{}, (*permCache)(nil)), &auth.Current{User: u})
+	if err != nil {
+		s.d.Log.Error("could not load permissions", "user", u.Username, "err", err)
+		return b
+	}
+	b.Permissions = permStrings(set.Panel())
+	return b
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/rbac"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
 )
@@ -104,14 +105,21 @@ type UsageView struct {
 
 // InstanceView is an instance and its current state.
 type InstanceView struct {
-	ID           string     `json:"id"`
-	Name         string     `json:"name"`
-	TemplateID   string     `json:"templateId"`
-	TemplateName string     `json:"templateName"`
-	State        string     `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
-	Message      string     `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
-	Busy         string     `json:"busy,omitempty" doc:"The operation in progress, if any"`
-	Autostart    bool       `json:"autostart"`
+	ID           string `json:"id"`
+	Name         string `json:"name"`
+	TemplateID   string `json:"templateId"`
+	TemplateName string `json:"templateName"`
+	State        string `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
+	Message      string `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
+	Busy         string `json:"busy,omitempty" doc:"The operation in progress, if any"`
+	Autostart    bool   `json:"autostart"`
+	// RestartOnCrash restarts the server after a crash.
+	RestartOnCrash bool `json:"restartOnCrash"`
+	// CrashLoop is set when the server crashed too often to be restarted;
+	// starting it by hand clears it.
+	CrashLoop bool `json:"crashLoop"`
+	// RestartAt is when a crashed server restarts automatically.
+	RestartAt    *time.Time `json:"restartAt,omitempty"`
 	EULAAccepted bool       `json:"eulaAccepted"`
 	Ports        []PortView `json:"ports"`
 	// Installed describes what is installed: flavor, version, build, java.
@@ -123,9 +131,11 @@ type InstanceView struct {
 	Players     *PlayersView      `json:"players,omitempty"`
 	Usage       *UsageView        `json:"usage,omitempty"`
 	CreatedAt   time.Time         `json:"createdAt"`
+	// Permissions lists what the signed-in user may do on this server.
+	Permissions []string `json:"permissions"`
 }
 
-func (s *Server) instanceView(in store.Instance) InstanceView {
+func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceView {
 	m := s.d.Instances
 	st := m.Status(in)
 	v := InstanceView{
@@ -133,7 +143,13 @@ func (s *Server) instanceView(in store.Instance) InstanceView {
 		State: string(st.State), Message: st.Message, Busy: st.Busy, Autostart: in.Autostart,
 		EULAAccepted: in.EULAAcceptedAt != nil, Ports: []PortView{}, Installed: map[string]string{},
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
-		CreatedAt: in.CreatedAt,
+		CreatedAt: in.CreatedAt, Permissions: []string{},
+		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
+	}
+	if cur := current(ctx); cur != nil {
+		if set, err := s.perms(ctx, cur); err == nil {
+			v.Permissions = permStrings(set.On(in.ID))
+		}
 	}
 	t, _ := m.Templates().Get(in.TemplateID)
 	if t != nil {
@@ -193,6 +209,8 @@ func (s *Server) instErr(err error) error {
 		return huma.Error422UnprocessableEntity("Some settings are not valid.", details...)
 	case errors.Is(err, instances.ErrNotFound):
 		return huma.Error404NotFound("instance not found")
+	case errors.Is(err, instances.ErrBackupNotFound):
+		return huma.Error404NotFound("backup not found")
 	case errors.Is(err, instances.ErrFileMissing):
 		return huma.Error404NotFound("file not found")
 	case errors.Is(err, instances.ErrFileChanged):
@@ -275,8 +293,9 @@ type createdOutput struct {
 type patchInput struct {
 	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
 	Body struct {
-		Name      *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
-		Autostart *bool   `json:"autostart,omitempty"`
+		Name           *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
+		Autostart      *bool   `json:"autostart,omitempty"`
+		RestartOnCrash *bool   `json:"restartOnCrash,omitempty" doc:"Restart the server after a crash, waiting longer each time."`
 	}
 }
 
@@ -400,7 +419,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "listTemplates", Method: http.MethodGet, Path: "/templates",
 		Summary: "List game templates", Tags: []string{"Templates"}, Errors: []int{401, 403},
 	}), func(ctx context.Context, _ *struct{}) (*templateListOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, err := requireUser(ctx); err != nil {
 			return nil, err
 		}
 		out := &templateListOutput{}
@@ -415,7 +434,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "listTemplateVersions", Method: http.MethodGet, Path: "/templates/{id}/versions",
 		Summary: "List versions a template can install", Tags: []string{"Templates"}, Errors: []int{401, 403, 404, 502},
 	}), func(ctx context.Context, in *versionsInput) (*versionsOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, err := requireUser(ctx); err != nil {
 			return nil, err
 		}
 		t, ok := s.d.Instances.Templates().Get(in.ID)
@@ -436,7 +455,12 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "listInstances", Method: http.MethodGet, Path: "/instances",
 		Summary: "List instances", Errors: []int{401, 403},
 	}), func(ctx context.Context, _ *struct{}) (*instanceListOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		cur, err := requireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		set, err := s.perms(ctx, cur)
+		if err != nil {
 			return nil, err
 		}
 		all, err := s.d.Instances.List(ctx)
@@ -446,7 +470,10 @@ func (s *Server) registerInstances(api huma.API) {
 		out := &instanceListOutput{}
 		out.Body.Instances = []InstanceView{}
 		for _, in := range all {
-			out.Body.Instances = append(out.Body.Instances, s.instanceView(in))
+			if !set.Can(in.ID, rbac.View) {
+				continue
+			}
+			out.Body.Instances = append(out.Body.Instances, s.instanceView(ctx, in))
 		}
 		return out, nil
 	})
@@ -457,7 +484,7 @@ func (s *Server) registerInstances(api huma.API) {
 		Description: "Creates the instance and starts installing it. Follow progress in the console or by polling the instance.",
 		Errors:      []int{401, 403, 409, 422, 502},
 	}), func(ctx context.Context, in *createInput) (*createdOutput, error) {
-		cur, err := requireAdmin(ctx)
+		cur, set, err := s.authorizeGlobal(ctx, rbac.CreateInstances)
 		if err != nil {
 			return nil, err
 		}
@@ -469,28 +496,29 @@ func (s *Server) registerInstances(api huma.API) {
 			return nil, s.instErr(err)
 		}
 		s.audit(ctx, "instance.create", "instance:"+inst.ID, map[string]any{"name": inst.Name, "template": inst.TemplateID, "eula_accepted": in.Body.AcceptEULA})
-		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(inst)}, nil
+		s.grantCreator(ctx, cur, set, inst.ID)
+		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "getInstance", Method: http.MethodGet, Path: "/instances/{id}",
 		Summary: "Get an instance", Errors: []int{401, 403, 404},
 	}), func(ctx context.Context, in *idPath) (*instanceOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
 			return nil, err
 		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		return &instanceOutput{Body: s.instanceView(inst)}, nil
+		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "updateInstance", Method: http.MethodPatch, Path: "/instances/{id}",
 		Summary: "Rename an instance or change autostart", Errors: []int{401, 403, 404, 422},
 	}), func(ctx context.Context, in *patchInput) (*instanceOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.InstanceManage); err != nil {
 			return nil, err
 		}
 		if in.Body.Name != nil {
@@ -503,19 +531,24 @@ func (s *Server) registerInstances(api huma.API) {
 				return nil, s.instErr(err)
 			}
 		}
+		if in.Body.RestartOnCrash != nil {
+			if err := s.d.Instances.SetRestartOnCrash(ctx, in.ID, *in.Body.RestartOnCrash); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart})
-		return &instanceOutput{Body: s.instanceView(inst)}, nil
+		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart, "restart_on_crash": inst.RestartOnCrash})
+		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "deleteInstance", Method: http.MethodDelete, Path: "/instances/{id}", DefaultStatus: http.StatusNoContent,
 		Summary: "Delete a stopped instance and all its files", Errors: []int{401, 403, 404, 409, 502},
 	}), func(ctx context.Context, in *idPath) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.InstanceManage); err != nil {
 			return nil, err
 		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
@@ -536,7 +569,11 @@ func (s *Server) registerInstances(api huma.API) {
 			"watch the instance's state or console.",
 		Errors: []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *actionInput) (*instanceOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		need := rbac.Power
+		if in.Action == "install" {
+			need = rbac.InstanceManage
+		}
+		if _, _, err := s.authorize(ctx, in.ID, need); err != nil {
 			return nil, err
 		}
 		m := s.d.Instances
@@ -561,23 +598,27 @@ func (s *Server) registerInstances(api huma.API) {
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		return &instanceOutput{Body: s.instanceView(inst)}, nil
+		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "cloneInstance", Method: http.MethodPost, Path: "/instances/{id}/clone", DefaultStatus: http.StatusCreated,
 		Summary: "Copy a stopped instance, with its own ports", Errors: []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *cloneInput) (*createdOutput, error) {
-		cur, err := requireAdmin(ctx)
+		cur, set, err := s.authorize(ctx, in.ID, rbac.InstanceManage)
 		if err != nil {
 			return nil, err
+		}
+		if !set.Can("", rbac.CreateInstances) {
+			return nil, huma.Error403Forbidden("you do not have the " + string(rbac.CreateInstances) + " permission")
 		}
 		inst, err := s.d.Instances.Clone(ctx, in.ID, in.Body.Name, cur.User.Username)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
 		s.audit(ctx, "instance.clone", "instance:"+inst.ID, map[string]any{"from": in.ID, "name": inst.Name})
-		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(inst)}, nil
+		s.grantCreator(ctx, cur, set, inst.ID)
+		return &createdOutput{Location: Prefix + "/instances/" + inst.ID, Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
@@ -586,7 +627,7 @@ func (s *Server) registerInstances(api huma.API) {
 		Description: "Settings stored in config files are read from the files, so changes made by hand show up here.",
 		Errors:      []int{401, 403, 404, 502},
 	}), func(ctx context.Context, in *idPath) (*settingsOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
 			return nil, err
 		}
 		v, err := s.d.Instances.Settings(ctx, in.ID)
@@ -602,7 +643,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "updateInstanceSettings", Method: http.MethodPut, Path: "/instances/{id}/settings",
 		Summary: "Change an instance's settings", Errors: []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *settingsInput) (*settingsSaveOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
 			return nil, err
 		}
 		res, err := s.d.Instances.SaveSettings(ctx, in.ID, in.Body.Values)
@@ -624,7 +665,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "updateInstancePorts", Method: http.MethodPut, Path: "/instances/{id}/ports",
 		Summary: "Change a stopped instance's ports", Errors: []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *portsInput) (*instanceOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
 			return nil, err
 		}
 		if _, err := s.d.Instances.SetPorts(ctx, in.ID, in.Body.Ports); err != nil {
@@ -635,21 +676,21 @@ func (s *Server) registerInstances(api huma.API) {
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		return &instanceOutput{Body: s.instanceView(inst)}, nil
+		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "getInstanceNetwork", Method: http.MethodGet, Path: "/instances/{id}/network",
 		Summary: "How to make the server reachable: ports and host addresses", Errors: []int{401, 403, 404},
 	}), func(ctx context.Context, in *idPath) (*networkOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
 			return nil, err
 		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		v := s.instanceView(inst)
+		v := s.instanceView(ctx, inst)
 		return &networkOutput{Body: NetworkView{Ports: v.Ports, Addresses: s.d.Instances.HostAddresses(ctx), Notes: networkNotes}}, nil
 	})
 
@@ -657,7 +698,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "getInstancePlayers", Method: http.MethodGet, Path: "/instances/{id}/players",
 		Summary: "Players online, as last read from the server", Errors: []int{401, 403, 404},
 	}), func(ctx context.Context, in *idPath) (*playersOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
 			return nil, err
 		}
 		if _, err := s.d.Instances.Get(ctx, in.ID); err != nil {
@@ -674,7 +715,7 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "getInstanceMetrics", Method: http.MethodGet, Path: "/instances/{id}/metrics",
 		Summary: "CPU, memory and player history", Errors: []int{401, 403, 404},
 	}), func(ctx context.Context, in *metricsInput) (*metricsOutput, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
 			return nil, err
 		}
 		if _, err := s.d.Instances.Get(ctx, in.ID); err != nil {
@@ -714,7 +755,7 @@ func (s *Server) registerInstances(api huma.API) {
 		Description: "The command's output appears in the console. The console WebSocket can send commands too.",
 		Errors:      []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *commandInput) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.ConsoleWrite); err != nil {
 			return nil, err
 		}
 		if err := s.d.Instances.SendCommand(ctx, in.ID, in.Body.Line); err != nil {

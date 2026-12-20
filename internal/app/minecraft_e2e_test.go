@@ -142,6 +142,33 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 		t.Fatalf("command: %d %v", code, body)
 	}
 
+	// A backup of the running server: save-off, save-all flush, copy, save-on.
+	if code, body, _ = p.do("POST", base+"/backups", map[string]any{"note": "e2e"}, nil); code != 202 {
+		t.Fatalf("backup: %d %v", code, body)
+	}
+	backupID := body["id"].(string)
+	deadline = time.Now().Add(5 * time.Minute)
+	for {
+		_, body, _ = p.do("GET", base+"/backups", nil, nil)
+		bs := body["backups"].([]any)
+		b := bs[0].(map[string]any)
+		if b["status"] == "ok" {
+			if b["files"].(float64) < 10 || b["size"].(float64) <= 0 {
+				t.Fatalf("backup looks empty: %v", b)
+			}
+			t.Logf("backup: %v files, %v bytes compressed to %v", b["files"], b["bytes"], b["size"])
+			break
+		}
+		if b["status"] == "failed" || time.Now().After(deadline) {
+			t.Fatalf("backup did not finish: %v", b)
+		}
+		time.Sleep(time.Second)
+	}
+	// The server keeps running and accepts commands after the backup.
+	if code, body, _ = p.do("POST", base+"/command", map[string]any{"line": "say still here"}, nil); code != 204 {
+		t.Fatalf("command after backup: %d %v", code, body)
+	}
+
 	if code, body, _ = p.do("POST", base+"/actions/stop", nil, nil); code != 202 {
 		t.Fatalf("stop: %d %v", code, body)
 	}
@@ -153,6 +180,19 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	code, body, _ = p.do("GET", base+"/files?path=world", nil, nil)
 	if code != 200 || !strings.Contains(strings.Join(entryNames(body), ","), "level.dat") {
 		t.Fatalf("world not saved: %d %v", code, body)
+	}
+
+	// Restoring the backup brings the world back.
+	if code, body, _ = p.do("POST", base+"/files/delete", map[string]any{"paths": []string{"world"}}, nil); code != 204 {
+		t.Fatalf("delete world: %d %v", code, body)
+	}
+	if code, body, _ = p.do("POST", base+"/backups/"+backupID+"/restore", map[string]any{"safetyBackup": false}, nil); code != 202 {
+		t.Fatalf("restore: %d %v", code, body)
+	}
+	wait("restore", 5*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" && b["busy"] == nil })
+	code, body, _ = p.do("GET", base+"/files?path=world", nil, nil)
+	if code != 200 || !strings.Contains(strings.Join(entryNames(body), ","), "level.dat") {
+		t.Fatalf("world not restored: %d %v", code, body)
 	}
 }
 

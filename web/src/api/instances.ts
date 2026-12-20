@@ -120,7 +120,7 @@ export function useInstanceAction(id: string) {
 export function usePatchInstance(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { name?: string; autostart?: boolean }) =>
+    mutationFn: async (body: { name?: string; autostart?: boolean; restartOnCrash?: boolean }) =>
       unwrap(await api.PATCH('/instances/{id}', { params: { path: { id } }, body })),
     onSuccess: (inst) => {
       qc.setQueryData(instanceQuery(id).queryKey, inst)
@@ -273,3 +273,9 @@ export async function uploadFile(
 export function downloadUrl(id: string, path: string): string {
   return `/api/v1/instances/${encodeURIComponent(id)}/files/download?${new URLSearchParams({ path })}`
 }
+
+export const sftpQuery = queryOptions({
+  queryKey: ['sftp'],
+  queryFn: async () => unwrap(await api.GET('/sftp')),
+  staleTime: 10 * 60_000,
+})

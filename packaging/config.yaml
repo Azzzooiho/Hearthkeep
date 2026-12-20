@@ -27,6 +27,12 @@ tls:
   # acme        automatic Let's Encrypt certificates (coming in a later release)
   mode: none
 
+sftp:
+  # Built-in SFTP for game server files; sign in with your panel account.
+  enabled: true
+  # Without a host, SFTP uses the same address as the web panel.
+  listen: ":2022"
+
 log:
   format: json   # json or text
   level: info    # debug, info, warn, error

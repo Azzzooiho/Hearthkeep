@@ -20,6 +20,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/free-amp/internal/version"
@@ -37,8 +38,11 @@ type Deps struct {
 	SetupToken auth.SetupToken
 	Agent      agentv1connect.AgentServiceClient
 	Instances  *instances.Manager
-	PublicURL  string
-	Log        *slog.Logger
+	Scheduler  *scheduler.Scheduler
+	// SFTP describes the SFTP server; nil when it is turned off.
+	SFTP      *SFTPInfo
+	PublicURL string
+	Log       *slog.Logger
 }
 
 func init() {
@@ -84,6 +88,10 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerHost(api)
 	s.registerInstances(api)
 	s.registerFiles(api)
+	s.registerBackups(api)
+	s.registerSchedules(api)
+	s.registerSFTP(api)
+	s.registerUsers(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }
@@ -102,7 +110,7 @@ func (s *Server) loadSession(next http.Handler) http.Handler {
 		if err == nil && ck.Value != "" {
 			cur, err := s.d.Sessions.Lookup(r.Context(), ck.Value, httpx.Info(r.Context()).IP)
 			if err == nil {
-				r = r.WithContext(context.WithValue(r.Context(), currentKey{}, cur))
+				r = r.WithContext(withPermCache(context.WithValue(r.Context(), currentKey{}, cur)))
 			} else if !errors.Is(err, auth.ErrNoSession) {
 				s.d.Log.Error("session lookup failed", "err", err)
 			}

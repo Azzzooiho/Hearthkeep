@@ -30,6 +30,7 @@ type Template struct {
 	Settings    []Setting    `yaml:"settings" json:"settings"`
 	Start       Start        `yaml:"start" json:"-"`
 	Lifecycle   Lifecycle    `yaml:"lifecycle" json:"-"`
+	Backup      BackupSpec   `yaml:"backup" json:"-"`
 	RCON        *RCON        `yaml:"rcon" json:"-"`
 	Players     *Players     `yaml:"players" json:"-"`
 
@@ -151,6 +152,30 @@ type Lifecycle struct {
 	// instance is "running" once a line matches.
 	Ready string   `yaml:"ready"`
 	Stop  StopSpec `yaml:"stop"`
+	// Save makes the files on disk consistent for a backup of a running
+	// server. Without it, running servers are backed up as they are.
+	Save *SaveSpec `yaml:"save"`
+	// Broadcast is a console command that shows a message to players, with
+	// {{ .Message }} for the text. Used for restart countdowns.
+	Broadcast string `yaml:"broadcast"`
+}
+
+// SaveSpec holds console commands run around a backup of a running server:
+// Disable stops autosaving, Flush writes everything to disk, Enable turns
+// autosaving back on (also when the backup fails). Over RCON each command
+// returns when done; over stdin the panel waits FlushSeconds after Flush.
+type SaveSpec struct {
+	Disable      string `yaml:"disable"`
+	Flush        string `yaml:"flush"`
+	Enable       string `yaml:"enable"`
+	FlushSeconds int    `yaml:"flushSeconds"`
+}
+
+// BackupSpec says what a backup leaves out.
+type BackupSpec struct {
+	// Exclude lists paths relative to the data folder; a trailing "/"
+	// marks a folder. Globs (path.Match) are allowed.
+	Exclude []string `yaml:"exclude"`
 }
 
 // StopSpec is how to stop the game cleanly.

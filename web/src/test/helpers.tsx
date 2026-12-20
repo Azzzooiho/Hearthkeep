@@ -33,7 +33,18 @@ export function renderAt(path: string) {
   return router
 }
 
-export const admin = { user: { id: 1, username: 'admin', isAdmin: true }, csrfToken: 'csrf-1', version: 'dev' }
+/** Every server permission, as an admin has them. */
+export const allPerms = [
+  'backups', 'console.read', 'console.write', 'files.read', 'files.write', 'instance.manage', 'instance.view', 'power',
+  'schedule', 'settings',
+]
+
+export const admin = {
+  user: { id: 1, username: 'admin', isAdmin: true },
+  csrfToken: 'csrf-1',
+  version: 'dev',
+  permissions: [...allPerms, 'instances.create'],
+}
 export const host = {
   host: {
     hostname: 'vm', osName: 'Debian GNU/Linux 12 (bookworm)', osId: 'debian', osVersionId: '12', kernel: '6.1', arch: 'amd64',
@@ -42,4 +53,31 @@ export const host = {
   },
   docker: { reachable: true, serverVersion: '29.1.0', rootless: false, containersRunning: 0 },
   warnings: [{ code: 'proxmox_lxc', severity: 'warning', message: 'Docker inside LXC needs nesting enabled.' }],
+}
+
+/** A WebSocket the test drives by hand. */
+export class FakeSocket {
+  static last: FakeSocket | null = null
+  static OPEN = 1
+  readyState = 0
+  sent: string[] = []
+  onopen: (() => void) | null = null
+  onmessage: ((e: { data: string }) => void) | null = null
+  onclose: (() => void) | null = null
+  constructor(public url: string) {
+    FakeSocket.last = this
+  }
+  send(d: string) {
+    this.sent.push(d)
+  }
+  close() {
+    this.readyState = 3
+  }
+  open() {
+    this.readyState = 1
+    this.onopen?.()
+  }
+  push(m: unknown) {
+    this.onmessage?.({ data: JSON.stringify(m) })
+  }
 }

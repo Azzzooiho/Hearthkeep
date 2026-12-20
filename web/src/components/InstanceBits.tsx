@@ -4,6 +4,8 @@ import { Download, Play, RotateCw, Square, Zap } from 'lucide-react'
 import { useState } from 'react'
 import { type Action, type Instance, useInstanceAction } from '../api/instances'
 import { availableActions, stateInfo, type StateTone } from '../lib/instances'
+import { useNow } from '../lib/useNow'
+import { can as allowed } from '../lib/permissions'
 import { ConfirmDialog } from './Dialog'
 import { Alert, Button } from './ui'
 
@@ -38,11 +40,32 @@ export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> })
   )
 }
 
+/** Why a server is down, and when it comes back on its own. */
+export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLoop' | 'restartAt'> }) {
+  const now = useNow(1000)
+  const left = inst.restartAt ? Math.max(0, Math.ceil((Date.parse(inst.restartAt) - now) / 1000)) : null
+  return (
+    <Alert tone="critical" title={inst.crashLoop ? 'The server keeps crashing' : 'The server crashed'}>
+      {inst.message}
+      {left !== null && <> Restarting {left > 0 ? `in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}` : 'now'}…</>}
+    </Alert>
+  )
+}
+
 /** Start/stop/restart/kill and install, with confirmation for the rough ones. */
 export function PowerControls({ inst, compact }: { inst: Instance; compact?: boolean }) {
   const act = useInstanceAction(inst.id)
   const [confirm, setConfirm] = useState<Action | null>(null)
-  const can = availableActions(inst)
+  const avail = availableActions(inst)
+  const power = allowed(inst, 'power')
+  const manage = allowed(inst, 'instance.manage')
+  const can = {
+    start: power && avail.start,
+    stop: power && avail.stop,
+    restart: power && avail.restart,
+    kill: power && avail.kill,
+    install: manage && avail.install,
+  }
   const run = (a: Action) =>
     act.mutate(a, {
       onSuccess: () => setConfirm(null),
@@ -51,6 +74,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
   const installed = !!inst.installedAt
   const live = inst.state === 'running' || inst.state === 'starting' || inst.state === 'stopping'
   const size = compact ? 'px-3' : ''
+  if (!power && !manage) return null
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap gap-2">
@@ -59,17 +83,18 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
             Installing
           </Button>
         ) : inst.state === 'new' || inst.state === 'install_failed' ? (
+          manage &&
           <Button icon={<Download className="size-4" />} onClick={() => run('install')} loading={pending('install')} disabled={!can.install} className={size}>
             Install
           </Button>
         ) : (
           <>
-            {!live && (
+            {!live && power && (
               <Button icon={<Play className="size-4" />} onClick={() => run('start')} loading={pending('start')} disabled={!can.start} className={size}>
                 Start
               </Button>
             )}
-            {live && (
+            {live && power && (
               <>
                 <Button variant="secondary" icon={<Square className="size-4" />} onClick={() => run('stop')} loading={pending('stop') || inst.state === 'stopping'} disabled={!can.stop} className={size}>
                   Stop
@@ -79,12 +104,12 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 </Button>
               </>
             )}
-            {!compact && live && (
+            {!compact && live && power && (
               <Button variant="ghost" icon={<Zap className="size-4" />} onClick={() => setConfirm('kill')} disabled={!can.kill}>
                 Kill
               </Button>
             )}
-            {!compact && !live && installed && (
+            {!compact && !live && installed && manage && (
               <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => setConfirm('install')} disabled={!can.install}>
                 Update
               </Button>

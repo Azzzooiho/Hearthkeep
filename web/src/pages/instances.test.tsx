@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { admin, host, json, mockApi, renderAt } from '../test/helpers'
+import { admin, allPerms, FakeSocket, host, json, mockApi, renderAt } from '../test/helpers'
 
 const template = {
   id: 'minecraft-java',
@@ -52,6 +52,7 @@ const instance = (over: Record<string, unknown> = {}) => ({
   installedAt: '2026-12-01T10:00:00Z',
   oomKilled: false,
   createdAt: '2026-12-01T09:00:00Z',
+  permissions: allPerms,
   ...over,
 })
 
@@ -66,32 +67,6 @@ const base = {
 }
 
 /** A WebSocket stand-in the test drives by hand. */
-class FakeSocket {
-  static last: FakeSocket | null = null
-  static OPEN = 1
-  readyState = 0
-  sent: string[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((e: { data: string }) => void) | null = null
-  onclose: (() => void) | null = null
-  constructor(public url: string) {
-    FakeSocket.last = this
-  }
-  send(d: string) {
-    this.sent.push(d)
-  }
-  close() {
-    this.readyState = 3
-  }
-  open() {
-    this.readyState = 1
-    this.onopen?.()
-  }
-  push(m: unknown) {
-    this.onmessage?.({ data: JSON.stringify(m) })
-  }
-}
-
 test('the wizard asks for the EULA, then creates the server and opens it', async () => {
   let body: Record<string, unknown> = {}
   mockApi({

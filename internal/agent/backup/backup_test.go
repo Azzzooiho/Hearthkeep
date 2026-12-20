@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package backup
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
+
+func write(t *testing.T, root, rel, content string, mode os.FileMode) {
+	t.Helper()
+	p := filepath.Join(root, rel)
+	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(content), mode); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCreateAndRestore(t *testing.T) {
+	base := t.TempDir()
+	data := filepath.Join(base, "inst")
+	write(t, data, "server.properties", "motd=hi\n", 0o644)
+	write(t, data, "world/level.dat", "level", 0o644)
+	write(t, data, "start.sh", "#!/bin/sh\n", 0o755)
+	write(t, data, "logs/latest.log", "noise", 0o644)
+	write(t, data, "world/session.lock", "x", 0o644)
+	if err := os.MkdirAll(filepath.Join(data, "empty"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("/etc/passwd", filepath.Join(data, "link")); err != nil {
+		t.Fatal(err)
+	}
+
+	archive := filepath.Join(base, "backups", "inst", "b1"+Ext)
+	res, err := Create(archive, os.DirFS(data), []string{"logs/", "*/session.lock"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Files != 3 || res.Size == 0 || len(res.SHA256) != 64 {
+		t.Fatalf("result: %+v", res)
+	}
+	if _, err := os.Stat(archive + ".part"); !os.IsNotExist(err) {
+		t.Fatal("temporary file left behind")
+	}
+
+	// Change the server, then restore.
+	write(t, data, "server.properties", "motd=changed\n", 0o644)
+	write(t, data, "new-file", "added later", 0o644)
+	st, err := Restore(archive, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Files != 3 {
+		t.Fatalf("restored %d files", st.Files)
+	}
+	if b, _ := os.ReadFile(filepath.Join(data, "server.properties")); string(b) != "motd=hi\n" {
+		t.Fatalf("server.properties: %q", b)
+	}
+	for _, gone := range []string{"new-file", "logs", "link", "world/session.lock"} {
+		if _, err := os.Lstat(filepath.Join(data, gone)); !os.IsNotExist(err) {
+			t.Errorf("%s exists after restore", gone)
+		}
+	}
+	if fi, err := os.Stat(filepath.Join(data, "start.sh")); err != nil || fi.Mode()&0o111 == 0 {
+		t.Errorf("start.sh lost its executable bit: %v %v", fi, err)
+	}
+	if fi, err := os.Stat(filepath.Join(data, "empty")); err != nil || !fi.IsDir() {
+		t.Errorf("empty folder not restored")
+	}
+	entries, _ := os.ReadDir(base)
+	for _, e := range entries {
+		if e.Name() != "inst" && e.Name() != "backups" {
+			t.Errorf("left behind: %s", e.Name())
+		}
+	}
+}
+
+func TestRestoreOfBrokenArchiveKeepsData(t *testing.T) {
+	base := t.TempDir()
+	data := filepath.Join(base, "inst")
+	write(t, data, "keep.txt", "precious", 0o644)
+	bad := filepath.Join(base, "bad"+Ext)
+	if err := os.WriteFile(bad, []byte("not zstd"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Restore(bad, data); err == nil {
+		t.Fatal("broken archive restored")
+	}
+	if b, _ := os.ReadFile(filepath.Join(data, "keep.txt")); string(b) != "precious" {
+		t.Fatal("data lost after a failed restore")
+	}
+}
+
+func TestExcluded(t *testing.T) {
+	cases := map[string]bool{
+		"logs": true, "logs/latest.log": false, "cache": true, "world/session.lock": true,
+		"world": false, "server.jar": false,
+	}
+	pats := []string{"logs/", "cache/", "*/session.lock"}
+	for p, want := range cases {
+		if got := excluded(p, pats); got != want {
+			t.Errorf("%s: %v, want %v", p, got, want)
+		}
+	}
+}

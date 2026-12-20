@@ -158,3 +158,56 @@ CPU, memory and player counts are sampled every 5 s and kept in memory for 10 mi
 averages and peaks go to SQLite for 7 days and hourly rollups for 90 days. That covers the graphs
 a small panel needs without a time-series database. Docker's stats stream provides CPU and memory;
 players come from RCON every 30 s while the server runs.
+
+## D25. Permissions: roles, per-server grants, invites
+A role is a named set of permissions; a grant gives a user a role on one server or on all of
+them. Administrators bypass grants. Four built-in roles (Viewer, Operator, Manager, Server
+creator) cover the common cases and custom roles cover the rest. A user who cannot see a server
+gets `404`, not `403`, so server IDs do not leak. Invites are single-use links (the database
+keeps only a SHA-256 of the token) that expire after 7 days by default (at most 30), optionally
+with a role on one server; deleting the server deletes its open invites. Disabling a user ends
+their sessions at once.
+
+## D26. Crash supervisor in the panel, not Docker
+Docker's restart policy is off: it would restart forever and hide crashes. Any exit the panel did
+not ask for counts as a crash, whatever the exit code, because games exit with 0 after a fatal
+error as often as not. The panel waits 10 s, then doubles up to 5 min; 3 crashes within 10
+minutes is a crash loop, which stops the restarts and shows a warning until someone starts the
+server. A run of 10 minutes resets the streak. If a backup or install is still running when the
+restart is due, the restart waits until it is done. Servers marked "start with the panel" start one
+after another, each waiting (up to a limit) for the previous one to be ready.
+
+## D27. Backups: tar + zstd, written atomically, kept by count and by day
+Archives are written by the agent to `<data_dir>/backups/<server>/` as `.part`, synced, then
+renamed, with mode 0600 because they contain the RCON password. Pure Go (`archive/tar` +
+`klauspost/compress/zstd`), so no host tools are needed. While a server runs, the template's save
+hooks pause autosave and flush the world first (`save-off`, `save-all flush`, then `save-on` even
+if the archive fails), so the copy is consistent. Retention keeps the newest N (default 7) plus
+the newest backup of each of the last D days (default 7); pinned backups are never removed, and a
+failed backup is kept only until a newer one succeeds. A restore needs the server stopped, can
+take a safety backup first, swaps directories so a failed restore leaves the old files, and then
+re-applies the panel's own ports and RCON password, since the archive may come from an older
+setup. An update first takes a backup and does not start if that fails.
+
+## D28. Scheduler in the panel with countdown warnings
+Tasks use 5-field cron in the host's time zone (`@daily`-style names too; `@every` is refused so
+schedules stay readable). They are checked once a minute; runs missed while the panel was down
+are skipped rather than run late, because a restart at the wrong time is worse than none.
+Creating, editing or running a task needs the `schedule` permission *and* the permission for its
+action (e.g. `power` for a restart, `console.write` for a command), so scheduling never grants
+more than the user already has. Restarts, stops and updates can warn players in game at a chosen
+lead time and at the fixed points that follow (60, 30, 15, 10, 5, 3, 2 and 1 minutes, 30 and 10 seconds);
+cancelling a run during its countdown aborts it. "Only when empty" skips the task when players are
+online *or* when the player count cannot be read, so an unreadable count never kicks anyone.
+
+## D29. Built-in SFTP with panel accounts
+An in-process SSH server (`x/crypto/ssh` + `pkg/sftp`) on port 2022 means no OpenSSH users,
+keys or `sshd` configuration on the host. Users sign in with their panel username and password,
+through the same login throttling as the web panel, and each attempt is audited. The root shows
+one folder per server the user may read (`files.read`), writable only with `files.write`;
+access is re-checked every few seconds, so a revoked grant takes effect during an open session.
+Every operation goes through `os.Root`, symbolic links cannot be created or followed out, and
+`chmod` is ignored. Only the `sftp` subsystem is offered: no shell, exec or port forwarding.
+Without a host in `sftp.listen`, SFTP binds to the same address as the web panel, so a panel
+reachable only over a VPN keeps SFTP there too. When 2FA arrives (milestone 7), password-only
+SFTP would bypass it; SFTP will then need an app password or an SSH key for accounts with 2FA.

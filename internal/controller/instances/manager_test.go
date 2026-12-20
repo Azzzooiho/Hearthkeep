@@ -48,19 +48,30 @@ type fakeAgent struct {
 	readyLine string
 	// startErr makes StartInstance fail.
 	startErr error
+	// starts counts StartInstance calls per instance.
+	starts map[string]int
+	// rcons records RCON commands other than "list", per instance.
+	rcons map[string][]string
+	// backupsDir is where the embedded agent keeps backups.
+	backupsDir string
+	// backupErr makes CreateBackup fail.
+	backupErr error
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
-	dir := t.TempDir()
+	dir, bdir := t.TempDir(), t.TempDir()
 	return &fakeAgent{
-		Agent:     agent.New(agent.Options{NodeID: "local", DataDir: dir, InstancesDir: dir, Log: slog.New(slog.DiscardHandler)}),
-		dir:       dir,
-		rts:       map[string]*agentv1.InstanceRuntime{},
-		specs:     map[string]*agentv1.InstanceSpec{},
-		console:   map[string][]*agentv1.ConsoleLine{},
-		inputs:    map[string][]string{},
-		subs:      map[string][]chan []*agentv1.ConsoleLine{},
-		readyLine: `[12:00:00] [Server thread/INFO]: Done (3.210s)! For help, type "help"`,
+		Agent:      agent.New(agent.Options{NodeID: "local", DataDir: dir, InstancesDir: dir, BackupsDir: bdir, Log: slog.New(slog.DiscardHandler)}),
+		dir:        dir,
+		backupsDir: bdir,
+		rcons:      map[string][]string{},
+		rts:        map[string]*agentv1.InstanceRuntime{},
+		specs:      map[string]*agentv1.InstanceSpec{},
+		console:    map[string][]*agentv1.ConsoleLine{},
+		inputs:     map[string][]string{},
+		starts:     map[string]int{},
+		subs:       map[string][]chan []*agentv1.ConsoleLine{},
+		readyLine:  `[12:00:00] [Server thread/INFO]: Done (3.210s)! For help, type "help"`,
 	}
 }
 
@@ -104,6 +115,7 @@ func (f *fakeAgent) StartInstance(_ context.Context, req *connect.Request[agentv
 	}
 	spec := req.Msg.GetSpec()
 	id := spec.GetInstanceId()
+	f.starts[id]++
 	rt := &agentv1.InstanceRuntime{InstanceId: id, State: agentv1.ContainerState_CONTAINER_STATE_RUNNING,
 		ContainerId: "c-" + id, StartedAtUnix: time.Now().Unix(), Image: spec.GetImage(), IpAddress: "127.0.0.1"}
 	f.rts[id] = rt
@@ -149,6 +161,9 @@ func (f *fakeAgent) RemoveInstance(_ context.Context, req *connect.Request[agent
 	delete(f.rts, req.Msg.GetInstanceId())
 	if req.Msg.GetDeleteData() {
 		_ = os.RemoveAll(filepath.Join(f.dir, req.Msg.GetInstanceId()))
+	}
+	if req.Msg.GetDeleteBackups() {
+		_ = os.RemoveAll(filepath.Join(f.backupsDir, req.Msg.GetInstanceId()))
 	}
 	return connect.NewResponse(&agentv1.RemoveInstanceResponse{}), nil
 }
@@ -229,7 +244,20 @@ func (f *fakeAgent) RconCommand(_ context.Context, req *connect.Request[agentv1.
 	if req.Msg.GetCommand() == "list" {
 		return connect.NewResponse(&agentv1.RconCommandResponse{Output: "There are 2 of a max of 20 players online: Alex, Steve"}), nil
 	}
+	f.mu.Lock()
+	f.rcons[req.Msg.GetInstanceId()] = append(f.rcons[req.Msg.GetInstanceId()], req.Msg.GetCommand())
+	f.mu.Unlock()
 	return connect.NewResponse(&agentv1.RconCommandResponse{}), nil
+}
+
+func (f *fakeAgent) CreateBackup(ctx context.Context, req *connect.Request[agentv1.CreateBackupRequest]) (*connect.Response[agentv1.CreateBackupResponse], error) {
+	f.mu.Lock()
+	err := f.backupErr
+	f.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
+	return f.Agent.CreateBackup(ctx, req)
 }
 
 func (f *fakeAgent) GetStats(context.Context, *connect.Request[agentv1.GetStatsRequest]) (*connect.Response[agentv1.GetStatsResponse], error) {
@@ -247,7 +275,7 @@ type harness struct {
 	store *store.Store
 }
 
-func newHarness(t *testing.T) *harness {
+func newHarness(t *testing.T, opts ...func(*Deps)) *harness {
 	t.Helper()
 	ctx, cancel := context.WithCancel(context.Background())
 	d, err := db.Open(ctx, filepath.Join(t.TempDir(), "t.db"), nil)
@@ -270,7 +298,11 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := New(Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), Log: slog.New(slog.DiscardHandler)})
+	deps := Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), Log: slog.New(slog.DiscardHandler)}
+	for _, o := range opts {
+		o(&deps)
+	}
+	m := New(deps)
 	go m.Run(ctx)
 	eventually(t, "manager running", func() bool { return m.bg() == ctx })
 	return &harness{m: m, agent: fa, store: st}

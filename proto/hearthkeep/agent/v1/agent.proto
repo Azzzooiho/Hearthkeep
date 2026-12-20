@@ -85,6 +85,17 @@ service AgentService {
   rpc ExtractArchive(ExtractArchiveRequest) returns (ExtractArchiveResponse) {}
   // CreateArchive packs files and directories into a .zip file.
   rpc CreateArchive(CreateArchiveRequest) returns (CreateArchiveResponse) {}
+
+  // Backups are zstd-compressed tar archives of an instance's data folder,
+  // kept outside it. The controller makes sure the server is in a fit
+  // state (saving paused, or stopped for a restore).
+  rpc CreateBackup(CreateBackupRequest) returns (CreateBackupResponse) {}
+  // RestoreBackup replaces the data folder with a backup's content. A
+  // failed restore leaves the folder as it was.
+  rpc RestoreBackup(RestoreBackupRequest) returns (RestoreBackupResponse) {}
+  // ReadBackup streams a backup archive; the first message has its size.
+  rpc ReadBackup(ReadBackupRequest) returns (stream ReadBackupResponse) {}
+  rpc DeleteBackup(DeleteBackupRequest) returns (DeleteBackupResponse) {}
 }
 
 message PingRequest {}
@@ -229,6 +240,8 @@ message KillInstanceResponse {}
 message RemoveInstanceRequest {
   string instance_id = 1;
   bool delete_data = 2;
+  // Also delete the instance's backups.
+  bool delete_backups = 3;
 }
 
 message RemoveInstanceResponse {}
@@ -513,3 +526,48 @@ message CreateArchiveResponse {
   uint64 files = 1;
   uint64 bytes = 2;
 }
+
+message CreateBackupRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+  // Paths to leave out, relative to the data folder. "dir/" leaves out a
+  // folder; other patterns use path.Match syntax.
+  repeated string exclude = 3;
+}
+
+message CreateBackupResponse {
+  uint64 files = 1;
+  // Uncompressed bytes of the files.
+  uint64 bytes = 2;
+  // Size of the archive.
+  uint64 size = 3;
+  string sha256 = 4;
+}
+
+message RestoreBackupRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+}
+
+message RestoreBackupResponse {
+  uint64 files = 1;
+  uint64 bytes = 2;
+}
+
+message ReadBackupRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+}
+
+message ReadBackupResponse {
+  bytes data = 1;
+  // Set in the first message only.
+  uint64 size = 2;
+}
+
+message DeleteBackupRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+}
+
+message DeleteBackupResponse {}

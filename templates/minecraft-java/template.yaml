@@ -268,6 +268,25 @@ lifecycle:
   stop:
     command: stop
     timeoutSeconds: 120
+  # Backups of a running server, as itzg/docker-mc-backup does it
+  # (scripts/opt/backup-loop.sh, do_backup, checked December 2026): over
+  # RCON "save-off", then "save-all flush" (the reply comes once the
+  # worlds are written), copy the files, then "save-on" even if the copy
+  # failed. Commands: https://minecraft.wiki/w/Commands/save
+  save:
+    disable: save-off
+    flush: save-all flush
+    enable: save-on
+  # https://minecraft.wiki/w/Commands/say
+  broadcast: 'say {{ .Message }}'
+
+backup:
+  # Logs and crash reports are not needed to restore a server. The server
+  # jar and libraries are kept so a restore runs without a download.
+  exclude:
+    - logs/
+    - crash-reports/
+    - cache/
 
 rcon:
   port: rcon

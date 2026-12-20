@@ -16,12 +16,15 @@ export function TextFileEditor({
   toolbar,
   notice,
   onSaved,
+  readOnly,
 }: {
   id: string
   path: string
   toolbar?: ReactNode
   notice?: ReactNode
   onSaved?: () => void
+  /** Show the file without letting it be changed. */
+  readOnly?: boolean
 }) {
   const qc = useQueryClient()
   const file = useQuery(textFileQuery(id, path))
@@ -44,7 +47,7 @@ export function TextFileEditor({
   const conflict = save.error instanceof ApiError && save.error.status === 409
 
   const doSave = (overwrite = false) => {
-    if (text === null || !dirty || !file.data) return
+    if (readOnly || text === null || !dirty || !file.data) return
     setSaved(false)
     save.mutate(
       { path, content: text, hash: overwrite ? '' : file.data.hash },
@@ -85,9 +88,11 @@ export function TextFileEditor({
           <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={reload} disabled={save.isPending}>
             Reload
           </Button>
-          <Button icon={<Save className="size-4" />} onClick={() => doSave()} loading={save.isPending} disabled={!dirty}>
-            Save
-          </Button>
+          {!readOnly && (
+            <Button icon={<Save className="size-4" />} onClick={() => doSave()} loading={save.isPending} disabled={!dirty}>
+              Save
+            </Button>
+          )}
         </div>
       </div>
       {notice}
@@ -122,6 +127,7 @@ export function TextFileEditor({
                 setDraft({ src: file.data, text: v })
               }}
               onSave={() => doSave()}
+              readOnly={readOnly}
             />
           )}
         </Suspense>

@@ -11,6 +11,7 @@ import {
   FileText,
   Folder,
   FolderPlus,
+  HardDriveUpload,
   Link2,
   MoreHorizontal,
   PackageOpen,
@@ -19,27 +20,82 @@ import {
   Upload,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { downloadUrl, filesQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import { downloadUrl, filesQuery, instanceQuery, sftpQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { isArchive, joinPath, looksLikeText, parentPath } from '../../lib/instances'
+import { can } from '../../lib/permissions'
 
 export function FilesTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { path = '', edit } = useSearch({ from: '/app/instances/$id/files' })
-  if (edit) return <EditView id={id} path={edit} />
-  return <Browser id={id} dir={path} />
+  const { data: inst } = useQuery(instanceQuery(id))
+  const writable = can(inst, 'files.write')
+  if (edit) return <EditView id={id} path={edit} writable={writable} />
+  return (
+    <div className="flex flex-col gap-4">
+      <Browser id={id} dir={path} writable={writable} />
+      {inst && <SFTPCard serverName={inst.name} writable={writable} />}
+    </div>
+  )
 }
 
-function EditView({ id, path }: { id: string; path: string }) {
+/** How to reach these files with an SFTP app such as FileZilla. */
+function SFTPCard({ serverName, writable }: { serverName: string; writable: boolean }) {
+  const { data } = useQuery(sftpQuery)
+  if (!data) return null
+  return (
+    <Card>
+      <details>
+        <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
+          <HardDriveUpload className="size-4" aria-hidden /> Use an app like FileZilla or WinSCP
+        </summary>
+        {!data.enabled ? (
+          <p className="mt-2 text-sm text-muted">SFTP is turned off on this panel. An administrator can turn it on in the panel’s config file.</p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-3 text-sm">
+            <p>
+              Handy for big uploads such as worlds and mod packs. Make a new connection in the app with these details,
+              choosing <strong>SFTP</strong> as the protocol:
+            </p>
+            <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
+              <dt className="text-muted">Host</dt>
+              <dd>
+                <CopyLine text={window.location.hostname} label="Copy host" />
+              </dd>
+              <dt className="text-muted">Port</dt>
+              <dd className="font-mono">{data.port}</dd>
+              <dt className="text-muted">Username</dt>
+              <dd className="font-mono">{data.username}</dd>
+              <dt className="text-muted">Password</dt>
+              <dd>Your panel password</dd>
+            </dl>
+            <p>
+              You’ll see a folder called <strong>{serverName}</strong>, with a folder for each other server you can use.
+              {!writable && ' You can download files here but not change them.'}
+            </p>
+            <p className="text-muted">
+              The first time, the app asks whether to trust this server. Say yes if it shows this fingerprint:
+            </p>
+            <CopyLine text={data.fingerprint} label="Copy fingerprint" />
+          </div>
+        )}
+      </details>
+    </Card>
+  )
+}
+
+function EditView({ id, path, writable }: { id: string; path: string; writable: boolean }) {
   const navigate = useNavigate()
   return (
     <Card>
       <TextFileEditor
         id={id}
         path={path}
+        readOnly={!writable}
         toolbar={
           <>
             <Button
@@ -71,7 +127,7 @@ interface UploadState {
   total: number
 }
 
-function Browser({ id, dir }: { id: string; dir: string }) {
+function Browser({ id, dir, writable }: { id: string; dir: string; writable: boolean }) {
   const navigate = useNavigate()
   const list = useQuery(filesQuery(id, dir))
   const ops = useFileOps(id)
@@ -167,7 +223,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
           ))}
         </nav>
         <div className="flex flex-wrap gap-2">
-          {selected.size > 0 ? (
+          {!writable ? null : selected.size > 0 ? (
             <>
               <Button variant="secondary" icon={<Archive className="size-4" />} onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}>
                 Zip ({selected.size})
@@ -226,6 +282,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
           <thead className="sr-only sm:not-sr-only">
             <tr className="border-b border-border text-left text-xs text-muted">
               <th className="w-12 p-2 pl-3">
+                {writable && (
                 <input
                   type="checkbox"
                   aria-label="Select all"
@@ -233,6 +290,7 @@ function Browser({ id, dir }: { id: string; dir: string }) {
                   onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
                   className="size-4 accent-[var(--hk-accent)]"
                 />
+                )}
               </th>
               <th className="p-2 font-medium">Name</th>
               <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">Size</th>
@@ -266,13 +324,15 @@ function Browser({ id, dir }: { id: string; dir: string }) {
               return (
                 <tr key={e.path} className={clsx('border-b border-border/60', selected.has(e.path) && 'bg-accent/5')}>
                   <td className="p-2 pl-3">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select ${e.name}`}
-                      checked={selected.has(e.path)}
-                      onChange={() => toggle(e.path)}
-                      className="size-4 accent-[var(--hk-accent)]"
-                    />
+                    {writable && (
+                      <input
+                        type="checkbox"
+                        aria-label={`Select ${e.name}`}
+                        checked={selected.has(e.path)}
+                        onChange={() => toggle(e.path)}
+                        className="size-4 accent-[var(--hk-accent)]"
+                      />
+                    )}
                   </td>
                   <td className="p-0">
                     <button
@@ -297,12 +357,12 @@ function Browser({ id, dir }: { id: string; dir: string }) {
                       <RowMenu
                         onClose={() => setMenu(null)}
                         items={[
-                          !e.isDir && canOpen && { label: 'Edit', icon: Pencil, onClick: () => open(e) },
+                          !e.isDir && canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
                           !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
-                          isArchive(e.name) && { label: 'Extract here', icon: PackageOpen, onClick: () => start({ kind: 'extract', entry: e }, dir) },
-                          { label: 'Rename or move', icon: Pencil, onClick: () => start({ kind: 'rename', entry: e }, e.path) },
-                          { label: 'Zip', icon: Archive, onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`) },
-                          { label: 'Delete', icon: Trash2, danger: true, onClick: () => start({ kind: 'delete', paths: [e.path] }) },
+                          writable && isArchive(e.name) && { label: 'Extract here', icon: PackageOpen, onClick: () => start({ kind: 'extract', entry: e }, dir) },
+                          writable && { label: 'Rename or move', icon: Pencil, onClick: () => start({ kind: 'rename', entry: e }, e.path) },
+                          writable && { label: 'Zip', icon: Archive, onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`) },
+                          writable && { label: 'Delete', icon: Trash2, danger: true, onClick: () => start({ kind: 'delete', paths: [e.path] }) },
                         ]}
                       />
                     )}

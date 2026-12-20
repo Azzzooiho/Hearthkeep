@@ -174,6 +174,12 @@ func (s *Store) DeleteUserSessions(ctx context.Context, userID int64) error {
 	return err
 }
 
+// DeleteOtherSessions signs a user out everywhere but one session.
+func (s *Store) DeleteOtherSessions(ctx context.Context, userID int64, keep []byte) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM sessions WHERE user_id = ? AND id_hash != ?`, userID, keep)
+	return err
+}
+
 // DeleteExpiredSessions removes sessions past their absolute expiry or idle
 // for longer than idle.
 func (s *Store) DeleteExpiredSessions(ctx context.Context, idle time.Duration) (int64, error) {

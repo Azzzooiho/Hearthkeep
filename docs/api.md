@@ -28,8 +28,10 @@ Personal API tokens for scripts are planned for a later milestone.
 
 ## Game servers
 
-Everything below needs an administrator session in milestone 2; per-server permissions arrive
-with users and roles. The OpenAPI document lists every field.
+Each endpoint needs a permission on the server (see [Users and permissions](#users-and-permissions));
+administrators have all of them. A server you cannot see answers `404`; one you can see but not
+change answers `403`. The OpenAPI document lists every field, and `GET /instances/{id}` returns
+your `permissions` on that server.
 
 | Method and path | What it does |
 |---|---|
@@ -81,8 +83,8 @@ done
 
 ### Console WebSocket
 
-`GET /api/v1/instances/{id}/console` upgrades to a WebSocket. It needs an administrator session
-cookie and an `Origin` header from the panel's own address (browsers send it; other sites are
+`GET /api/v1/instances/{id}/console` upgrades to a WebSocket. It needs a session cookie with the
+`console.read` permission (sending commands needs `console.write`) and an `Origin` header from the panel's own address (browsers send it; other sites are
 refused).
 
 The server sends JSON messages:
@@ -107,3 +109,59 @@ The client sends:
 
 Commands go to the game's console (or over RCON, depending on the template) and appear back as a
 `stdin` line.
+
+### Backups
+
+Needs the `backups` permission. Archives are `.tar.zst`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /instances/{id}/backups` | Backups (newest first) and the retention settings |
+| `POST /instances/{id}/backups` | Start a backup, `{"note": "…"}`; returns `202` and the server, which shows `busy: "backing up"` |
+| `PUT /instances/{id}/backups/retention` | `{"keepLast": 7, "keepDaily": 7}` |
+| `PATCH /instances/{id}/backups/{backupId}` | `{"pinned": true}` keeps a backup out of retention |
+| `DELETE /instances/{id}/backups/{backupId}` | Delete one backup |
+| `POST /instances/{id}/backups/{backupId}/restore` | Restore (server stopped); `{"safetyBackup": true}` backs up the current files first |
+| `GET /instances/{id}/backups/{backupId}/download` | Download the archive |
+
+### Scheduled tasks
+
+Needs the `schedule` permission plus the permission for the task's action: `power` for
+`restart`, `stop` and `start`, `backups` for `backup`, `console.write` for `command`,
+`instance.manage` for `update`, and only `instance.view` for `update-check`.
+
+| Method and path | What it does |
+|---|---|
+| `GET /instances/{id}/schedules` | Tasks with their last and next runs, the host's time zone, and whether the game can warn players |
+| `GET /schedule-preview?cron=` | Check a cron expression and get its next run times |
+| `POST /instances/{id}/schedules`, `PUT`, `DELETE …/{scheduleId}` | Create, change or delete a task |
+| `POST /instances/{id}/schedules/{scheduleId}/run`, `…/cancel` | Run now (`409` if already running); cancel a running task, e.g. during its countdown |
+
+```json
+{"name": "Nightly restart", "cron": "0 4 * * *", "action": "restart", "enabled": true,
+ "warnMinutes": 5, "onlyWhenEmpty": false}
+```
+
+## Users and permissions
+
+Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.read`,
+`files.write`, `backups`, `schedule`, `settings`, `instance.manage`, and `instances.create`
+(create new servers; only meaningful in a grant for all servers).
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /permissions`, `GET /roles` | Signed in | Permission names; roles with their permissions |
+| `POST /roles`, `PUT`, `DELETE /roles/{roleId}` | Admin | Custom roles (built-in roles cannot be changed) |
+| `GET /users`, `PATCH`, `DELETE /users/{userId}` | Admin | Accounts; make admin, disable (ends their sessions), delete |
+| `PUT /users/{userId}/password` | Admin | Set someone's password |
+| `POST /users/{userId}/grants`, `DELETE /grants/{grantId}` | Admin | Give a role on one server (`instanceId`) or on all |
+| `GET /instances/{id}/grants` | Admin | Who has access to one server |
+| `GET`, `POST /invites`, `DELETE /invites/{inviteId}` | Admin | Invite links: single use, 7 days by default (`expiresInHours`, at most 720) |
+| `GET /invite/{token}`, `POST /invite/{token}/accept` | Anyone with the link | See an invite; create the account |
+| `PUT /auth/password` | Signed in | Change your own password |
+
+## SFTP
+
+`GET /sftp` returns `{"enabled", "port", "fingerprint", "username"}` for the signed-in user.
+Connect with any SFTP client using your panel username and password; see
+[Configuration](configuration.md#sftp).
