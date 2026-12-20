@@ -22,7 +22,7 @@ set -euo pipefail
 
 REPO="azzzooiho/hearthkeep"
 DEB_FILE=""
-VERSION=""
+HK_VERSION=""
 SKIP_DOCKER=0
 FORCE=0
 WORKDIR=""
@@ -36,7 +36,7 @@ parse_args() {
   while [ $# -gt 0 ]; do
     case "$1" in
       --deb) DEB_FILE="${2:?--deb needs a file}"; shift 2 ;;
-      --version) VERSION="${2:?--version needs a value}"; VERSION="${VERSION#v}"; shift 2 ;;
+      --version) HK_VERSION="${2:?--version needs a value}"; HK_VERSION="${HK_VERSION#v}"; shift 2 ;;
       --skip-docker) SKIP_DOCKER=1; shift ;;
       --force) FORCE=1; shift ;;   # also reinstalls the same version
       -h|--help) sed -n '2,20p' "$0" 2>/dev/null || true; exit 0 ;;
@@ -49,16 +49,20 @@ check_system() {
   [ "$(id -u)" -eq 0 ] || die "run this script as root (use sudo)"
   [ "$(uname -m)" = "x86_64" ] || die "Hearthkeep supports x86_64 (amd64) hosts only"
   [ -r /etc/os-release ] || die "cannot read /etc/os-release"
+  # Read os-release in a subshell: it defines VERSION, NAME and others that
+  # would overwrite this script's own variables.
+  local os_info
   # shellcheck disable=SC1091
-  . /etc/os-release
-  OS_ID="${ID:-}"
-  OS_VERSION="${VERSION_ID:-}"
-  OS_CODENAME="${VERSION_CODENAME:-}"
+  os_info="$(. /etc/os-release; printf '%s\n%s\n%s\n%s' "${ID:-}" "${VERSION_ID:-}" "${VERSION_CODENAME:-}" "${PRETTY_NAME:-this OS}")"
+  OS_ID="$(sed -n 1p <<<"$os_info")"
+  OS_VERSION="$(sed -n 2p <<<"$os_info")"
+  OS_CODENAME="$(sed -n 3p <<<"$os_info")"
+  OS_NAME="$(sed -n 4p <<<"$os_info")"
   if [ "$OS_ID" != "debian" ] || { [ "$OS_VERSION" != "12" ] && [ "$OS_VERSION" != "13" ]; }; then
     if [ "$FORCE" -eq 1 ]; then
-      warn "${PRETTY_NAME:-this OS} is not tested; continuing because of --force"
+      warn "$OS_NAME is not tested; continuing because of --force"
     else
-      die "${PRETTY_NAME:-this OS} is not supported (Debian 12 or 13 required). Use --force to try anyway."
+      die "$OS_NAME is not supported (Debian 12 or 13 required). Use --force to try anyway."
     fi
   fi
   command -v systemctl >/dev/null || die "systemd is required"
@@ -110,8 +114,8 @@ download_deb() {
   apt-get update -qq
   apt_install ca-certificates curl >/dev/null
   local api="https://api.github.com/repos/${REPO}/releases/latest"
-  if [ -n "$VERSION" ]; then
-    api="https://api.github.com/repos/${REPO}/releases/tags/v${VERSION}"
+  if [ -n "$HK_VERSION" ]; then
+    api="https://api.github.com/repos/${REPO}/releases/tags/v${HK_VERSION}"
   fi
   say "Looking up the Hearthkeep release"
   local json
@@ -207,4 +211,5 @@ main() {
   print_summary
 }
 
-main "$@"
+# Tests source this file with HK_INSTALL_SOURCED=1 to call single functions.
+[ "${HK_INSTALL_SOURCED:-}" = 1 ] || main "$@"

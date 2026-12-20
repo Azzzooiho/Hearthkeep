@@ -152,6 +152,12 @@ jobs:
           done
           # Use the runner's Docker engine through a docker group matching the socket.
           docker exec deb groupadd -g "$(stat -c %g /var/run/docker.sock)" docker
+      - name: install.sh reads the OS without overwriting its own settings
+        run: |
+          docker exec deb bash -c 'set -eu; HK_INSTALL_SOURCED=1; . /install.sh; check_system
+            test "$OS_ID $OS_VERSION" = "debian ${{ matrix.debian }}"
+            test -z "$HK_VERSION"
+            echo "ok: $OS_NAME"'
       - name: Run install.sh with the built package
         run: docker exec deb bash -c 'apt-get update -qq && bash /install.sh --deb /dist/*.deb --skip-docker'
       - name: Complete first-run setup over the API
