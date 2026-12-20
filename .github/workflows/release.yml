@@ -1,12 +1,25 @@
 name: Release
 
-# Push a tag like v1.0.0 (or v1.1.0-rc.1 for a test release) to publish.
-# Before tagging, rename "## [Unreleased]" in CHANGELOG.md to
+# Two ways to publish:
+#  - On GitHub: Actions -> Release -> Run workflow, type the version
+#    (e.g. 1.0.0). It builds main and creates the tag v1.0.0.
+#  - Push a tag like v1.0.0 (or v1.1.0-rc.1 for a test release).
+# First rename "## [Unreleased]" in CHANGELOG.md to
 # "## [1.0.0] - YYYY-MM-DD": that section becomes the release notes.
 
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish, without the v (e.g. 1.0.0)"
+        required: true
+        type: string
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -28,11 +41,22 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
-      - name: Check the tag
+      - name: Check the version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "tag $GITHUB_REF_NAME is not vX.Y.Z"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            [ "$GITHUB_REF" = refs/heads/main ] || { echo "run the release from main"; exit 1; }
+            VERSION="${INPUT_VERSION#v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || { echo "version $VERSION is not X.Y.Z"; exit 1; }
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "v$VERSION already exists"; exit 1
+          fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
           # Debian sorts "~" before the release, so 1.0.0~rc.1 < 1.0.0.
           echo "DEB_VERSION=${VERSION/-/\~}" >> "$GITHUB_ENV"
       - run: make tools
@@ -73,7 +97,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          args=(--title "Hearthkeep $GITHUB_REF_NAME")
+          # --target creates the tag on this commit when it does not exist yet.
+          args=(--title "Hearthkeep $TAG" --target "$GITHUB_SHA")
           case "$VERSION" in *-*) args+=(--prerelease) ;; esac
           if [ -s dist/notes.md ]; then args+=(--notes-file dist/notes.md); else args+=(--generate-notes); fi
-          gh release create "$GITHUB_REF_NAME" dist/*.deb dist/hearthkeep_*_linux_amd64 dist/checksums.txt "${args[@]}"
+          gh release create "$TAG" dist/*.deb dist/hearthkeep_*_linux_amd64 dist/checksums.txt "${args[@]}"
