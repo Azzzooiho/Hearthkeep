@@ -91,6 +91,28 @@ jobs:
         run: make test-e2e-bedrock OFFLINE=1
       - name: Run a real AssettoServer
         run: make test-e2e-assettoserver
+      - name: "TEMPORARY: find which container option stops SteamCMD"
+        continue-on-error: true
+        run: |
+          docker version --format '{{.Server.Version}}'
+          docker build -q -t hk-diag-steamcmd images/steamcmd
+          docker network create hk-diag-net >/dev/null
+          try() {
+            d=$(mktemp -d); chmod 777 "$d"
+            echo "=== $1"
+            shift
+            timeout 120 docker run --rm -i -v "$d:/steam" "$@" hk-diag-steamcmd +quit </dev/null 2>&1 | grep -E "online|Loading Steam API|Update complete|Steam>|rror" | head -5 || true
+          }
+          try "plain"
+          try "non-root" --user 1001:1001
+          try "read-only root" --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m
+          try "cap-drop ALL" --cap-drop ALL
+          try "no-new-privileges" --security-opt no-new-privileges:true
+          try "own network" --network hk-diag-net
+          try "init" --init
+          try "pids limit" --pids-limit 4096
+          try "everything" --user 1001:1001 --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m --cap-drop ALL --security-opt no-new-privileges:true --network hk-diag-net --init --pids-limit 4096 --memory 2g --memory-swap 2g
+          try "everything, seccomp unconfined" --user 1001:1001 --read-only --tmpfs /tmp:rw,exec,nosuid,nodev,size=512m --cap-drop ALL --security-opt no-new-privileges:true --network hk-diag-net --init --pids-limit 4096 --memory 2g --memory-swap 2g --security-opt seccomp=unconfined
       - name: Download a real Steam app with SteamCMD
         run: make test-e2e-steam
       - name: Build the Wine and Proton images and run Windows programs
