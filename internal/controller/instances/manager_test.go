@@ -56,6 +56,8 @@ type fakeAgent struct {
 	backupsDir string
 	// backupErr makes CreateBackup fail.
 	backupErr error
+	// onInput, when set, answers console input; it runs with mu held.
+	onInput func(id, line string)
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
@@ -237,6 +239,9 @@ func (f *fakeAgent) SendInput(_ context.Context, req *connect.Request[agentv1.Se
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.inputs[req.Msg.GetInstanceId()] = append(f.inputs[req.Msg.GetInstanceId()], req.Msg.GetLine())
+	if f.onInput != nil {
+		f.onInput(req.Msg.GetInstanceId(), req.Msg.GetLine())
+	}
 	return connect.NewResponse(&agentv1.SendInputResponse{}), nil
 }
 

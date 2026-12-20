@@ -19,6 +19,24 @@ import (
 type Limits struct {
 	MaxFiles int64
 	MaxBytes int64
+	// Keep lists paths, relative to the destination, that are not
+	// overwritten when they already exist.
+	Keep []string
+	keep map[string]bool
+}
+
+// withKeep resolves Keep against the destination.
+func (l Limits) withKeep(dest string) Limits {
+	if len(l.Keep) == 0 {
+		return l
+	}
+	l.keep = map[string]bool{}
+	for _, k := range l.Keep {
+		if c, err := Clean(k); err == nil && c != "." {
+			l.keep[path.Join(dest, c)] = true
+		}
+	}
+	return l
 }
 
 // DefaultLimits allow large modpacks and worlds but stop runaway archives.
@@ -33,7 +51,8 @@ type Stats struct {
 	Bytes int64
 }
 
-// Extract unpacks a .zip, .jar, .mrpack, .tar, .tar.gz or .tgz file into
+// Extract unpacks a .zip (also .jar, .mrpack and Bedrock's .mcpack,
+// .mcaddon and .mcworld), .tar, .tar.gz or .tgz file into
 // dest. Entries that would land outside dest, symbolic links and device
 // files are skipped.
 func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
@@ -48,6 +67,7 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 	if err := d.root.MkdirAll(dst, 0o755); err != nil {
 		return Stats{}, err
 	}
+	lim = lim.withKeep(dst)
 	f, err := d.root.Open(a)
 	if err != nil {
 		return Stats{}, err
@@ -59,7 +79,8 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 	}
 	lower := strings.ToLower(a)
 	switch {
-	case strings.HasSuffix(lower, ".zip"), strings.HasSuffix(lower, ".jar"), strings.HasSuffix(lower, ".mrpack"):
+	case strings.HasSuffix(lower, ".zip"), strings.HasSuffix(lower, ".jar"), strings.HasSuffix(lower, ".mrpack"),
+		strings.HasSuffix(lower, ".mcpack"), strings.HasSuffix(lower, ".mcaddon"), strings.HasSuffix(lower, ".mcworld"):
 		return d.extractZip(f, fi.Size(), dst, lim)
 	case strings.HasSuffix(lower, ".tar"):
 		return d.extractTar(f, dst, lim)
@@ -99,6 +120,11 @@ func (c *counter) file() error {
 }
 
 func (d *Dir) writeEntry(p string, r io.Reader, mode fs.FileMode, c *counter) error {
+	if c.lim.keep[p] {
+		if _, err := d.root.Lstat(p); err == nil {
+			return nil
+		}
+	}
 	if err := c.file(); err != nil {
 		return err
 	}

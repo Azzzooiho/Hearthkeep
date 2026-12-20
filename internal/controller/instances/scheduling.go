@@ -68,14 +68,28 @@ func (m *Manager) CheckUpdate(ctx context.Context, id string) (UpdateInfo, error
 	if err != nil {
 		return UpdateInfo{}, err
 	}
-	if t.Installer != "minecraft-java" || m.d.Minecraft == nil {
-		return UpdateInfo{}, ErrNoUpdateCheck
-	}
-	if in.InstallState != store.InstallInstalled {
+	if in.InstallState != store.InstallInstalled && HasVersions(t) {
 		return UpdateInfo{}, fmt.Errorf("%w: the server is not installed", ErrState)
 	}
 	vals := t.WithDefaults(in.Settings)
 	str := func(k string) string { s, _ := vals[k].(string); return s }
+	simple := func(latest string, err error) (UpdateInfo, error) {
+		if err != nil {
+			return UpdateInfo{}, fmt.Errorf("%w: %w", ErrAgent, err)
+		}
+		info := UpdateInfo{Current: in.Install["version"], Latest: latest}
+		info.Available = info.Current != info.Latest
+		return info, nil
+	}
+	switch {
+	case t.Installer == "minecraft-bedrock" && m.d.Bedrock != nil:
+		v, _, err := m.d.Bedrock.Resolve(ctx, str("version"))
+		return simple(v, err)
+	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
+		return simple(m.d.AssettoServer.Resolve(ctx, str("version")))
+	case t.Installer != "minecraft-java" || m.d.Minecraft == nil:
+		return UpdateInfo{}, ErrNoUpdateCheck
+	}
 	res, err := m.d.Minecraft.Resolve(ctx, str("flavor"), str("version"), str("loader_version"))
 	if err != nil {
 		return UpdateInfo{}, fmt.Errorf("%w: %w", ErrAgent, err)

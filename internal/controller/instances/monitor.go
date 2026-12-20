@@ -4,8 +4,11 @@ package instances
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -152,18 +155,33 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 	}
 }
 
-// monitor follows a run's console to see when the game is ready.
+// monitor follows a run's console to see when the game is ready and, for
+// games that log joins and leaves, who is online.
 func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	in, err := m.d.Store.Instance(ctx, id)
 	if err != nil {
 		return
 	}
 	t, err := m.Template(in)
-	if err != nil || t.Lifecycle.Ready == "" {
-		m.markReady(id, startedAt)
+	if err != nil {
 		return
 	}
-	re := compiled(t.Lifecycle.Ready)
+	var ready *regexp.Regexp
+	var pl *playerLog
+	if t.Players != nil && t.Players.Log != nil {
+		pl = newPlayerLog(t, in.Settings)
+	}
+	if t.Lifecycle.Ready == "" {
+		m.markReady(id, startedAt)
+		if pl != nil {
+			m.setPlayers(id, pl.players())
+		}
+	} else {
+		ready = compiled(t.Lifecycle.Ready)
+	}
+	if ready == nil && pl == nil {
+		return
+	}
 	since := startedAt * 1000
 	backoff := time.Second
 	for ctx.Err() == nil {
@@ -174,14 +192,33 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 					if line.GetTimeUnixMs() < since || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_PANEL || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_STDIN {
 						continue
 					}
-					if re.MatchString(line.GetText()) {
-						_ = stream.Close()
+					// After a reconnect the history repeats: skip what was seen.
+					since = line.GetTimeUnixMs()
+					if ready != nil && ready.MatchString(line.GetText()) {
+						ready = nil
 						m.markReady(id, startedAt)
-						return
+						if pl != nil {
+							m.setPlayers(id, pl.players())
+						}
 					}
+					if pl != nil {
+						if j := pl.line(line.GetText()); j != nil {
+							m.setPlayers(id, pl.players())
+							if j.joined {
+								if err := m.d.Store.RecordPlayer(ctx, id, j.name, j.id, time.Now()); err != nil {
+									m.d.Log.Debug("record player", "instance", id, "err", err)
+								}
+							}
+						}
+					}
+				}
+				if ready == nil && pl == nil {
+					_ = stream.Close()
+					return
 				}
 			}
 			_ = stream.Close()
+			since++ // the last line was handled
 		}
 		select {
 		case <-ctx.Done():
@@ -190,6 +227,63 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 		}
 		backoff = min(backoff*2, 10*time.Second)
 	}
+}
+
+// playerLog tracks who is online from join and leave lines.
+type playerLog struct {
+	join, leave *regexp.Regexp
+	max         int
+	online      []string
+}
+
+type playerEvent struct {
+	name, id string
+	joined   bool
+}
+
+func newPlayerLog(t *templates.Template, settings templates.Values) *playerLog {
+	pl := &playerLog{join: compiled(t.Players.Log.Join), leave: compiled(t.Players.Log.Leave), online: []string{}}
+	if k := t.Players.Log.MaxSetting; k != "" {
+		if n, err := strconv.Atoi(templates.Format(t.WithDefaults(settings)[k])); err == nil {
+			pl.max = n
+		}
+	}
+	return pl
+}
+
+func group(re *regexp.Regexp, m []string, name string) string {
+	if i := re.SubexpIndex(name); i >= 0 && i < len(m) {
+		return strings.TrimSpace(m[i])
+	}
+	return ""
+}
+
+// line handles one console line and returns the event it was, if any.
+func (p *playerLog) line(text string) *playerEvent {
+	if m := p.join.FindStringSubmatch(text); m != nil {
+		ev := &playerEvent{name: group(p.join, m, "name"), id: group(p.join, m, "id"), joined: true}
+		if ev.name != "" && !slices.Contains(p.online, ev.name) {
+			p.online = append(p.online, ev.name)
+		}
+		return ev
+	}
+	if m := p.leave.FindStringSubmatch(text); m != nil {
+		ev := &playerEvent{name: group(p.leave, m, "name"), id: group(p.leave, m, "id")}
+		p.online = slices.DeleteFunc(p.online, func(n string) bool { return n == ev.name })
+		return ev
+	}
+	return nil
+}
+
+func (p *playerLog) players() Players {
+	return Players{Online: len(p.online), Max: p.max, Names: slices.Clone(p.online), At: time.Now()}
+}
+
+func (m *Manager) setPlayers(id string, p Players) {
+	l := m.get(id)
+	m.mu.Lock()
+	l.players = &p
+	m.mu.Unlock()
 }
 
 func (m *Manager) markReady(id string, startedAt int64) {
@@ -403,31 +497,87 @@ func (m *Manager) playersLoop(ctx context.Context) {
 	}
 }
 
-// refreshPlayers reads the player list over RCON.
+// refreshPlayers reads the player list over RCON or HTTP. Games that log
+// joins and leaves are followed by monitor instead.
 func (m *Manager) refreshPlayers(ctx context.Context, id string) {
 	in, err := m.d.Store.Instance(ctx, id)
 	if err != nil {
 		return
 	}
 	t, err := m.Template(in)
-	if err != nil || t.Players == nil || t.RCON == nil {
+	if err != nil || t.Players == nil {
 		return
 	}
-	out, err := m.rcon(ctx, in, t, t.Players.Command)
-	if err != nil {
-		m.d.Log.Debug("player list", "instance", id, "err", err)
-		return
-	}
-	p, ok := parsePlayers(compiled(t.Players.Pattern), out)
-	if !ok {
-		m.d.Log.Debug("player list did not match the template pattern", "instance", id, "output", out)
+	var p Players
+	switch {
+	case t.Players.HTTP != nil:
+		p, err = m.httpPlayers(ctx, in, t.Players.HTTP)
+		if err != nil {
+			m.d.Log.Debug("player count", "instance", id, "err", err)
+			return
+		}
+	case t.Players.Command != "" && t.RCON != nil:
+		out, err := m.rcon(ctx, in, t, t.Players.Command)
+		if err != nil {
+			m.d.Log.Debug("player list", "instance", id, "err", err)
+			return
+		}
+		var ok bool
+		p, ok = parsePlayers(compiled(t.Players.Pattern), out)
+		if !ok {
+			m.d.Log.Debug("player list did not match the template pattern", "instance", id, "output", out)
+			return
+		}
+	default:
 		return
 	}
 	p.At = time.Now()
-	l := m.get(id)
-	m.mu.Lock()
-	l.players = &p
-	m.mu.Unlock()
+	m.setPlayers(id, p)
+}
+
+// httpPlayers reads the player count from a JSON status page.
+func (m *Manager) httpPlayers(ctx context.Context, in store.Instance, h *templates.PlayersHTTP) (Players, error) {
+	var port int
+	for _, p := range in.Ports {
+		if p.Name == h.Port {
+			port = p.Port
+		}
+	}
+	if port == 0 {
+		return Players{}, fmt.Errorf("the instance has no %q port", h.Port)
+	}
+	res, err := m.d.Agent.HTTPGet(ctx, connect.NewRequest(&agentv1.HTTPGetRequest{InstanceId: in.ID, Port: uint32(port), Path: h.Path})) //nolint:gosec // validated range
+	if err != nil {
+		return Players{}, err
+	}
+	if res.Msg.GetStatus() != 200 {
+		return Players{}, fmt.Errorf("HTTP %d", res.Msg.GetStatus())
+	}
+	return parseHTTPPlayers(res.Msg.GetBody(), h.Online, h.Max)
+}
+
+// parseHTTPPlayers reads two number fields of a JSON object.
+func parseHTTPPlayers(body []byte, online, maxField string) (Players, error) {
+	var obj map[string]json.RawMessage
+	if err := json.Unmarshal(body, &obj); err != nil {
+		return Players{}, err
+	}
+	num := func(k string) (int, bool) {
+		var n float64
+		if raw, ok := obj[k]; ok && json.Unmarshal(raw, &n) == nil {
+			return int(n), true
+		}
+		return 0, false
+	}
+	p := Players{Names: []string{}}
+	var ok bool
+	if p.Online, ok = num(online); !ok {
+		return Players{}, fmt.Errorf("no number field %q", online)
+	}
+	if maxField != "" {
+		p.Max, _ = num(maxField)
+	}
+	return p, nil
 }
 
 // parsePlayers reads a player list with the template's pattern, whose

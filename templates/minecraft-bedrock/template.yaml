@@ -1,0 +1,287 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Minecraft: Bedrock Edition dedicated server (Mojang's bedrock_server).
+#
+# Sources, checked 2026-12-19:
+# - Download links: https://net-secondary.web.minecraft-services.net/api/v1.0/download/links
+#   (serverBedrockLinux / serverBedrockPreviewLinux), the API minecraft.net's
+#   download page uses. See internal/controller/installers/bedrock.
+# - bedrock_server_how_to.html inside bedrock-server-1.26.71.1.zip: the
+#   server.properties keys below, server-port (TCP signaling, default 19132),
+#   server-udp-ports (default: the same number as server-port),
+#   server-public-ip, LAN discovery on UDP 7551, allowlist.json,
+#   permissions.json, keys/server_identity_key.pem, and the
+#   "save hold / save query / save resume" backup commands.
+# - itzg/docker-minecraft-bedrock-server (commit ee5ce18): LD_LIBRARY_PATH=.
+#   and the "Server started." ready line.
+# - Log lines "Player connected: <name>, xuid: <id>" and
+#   "Player disconnected: <name>, xuid: <id>, pfid: <id>": the how-to and
+#   the itzg image's player tracking.
+#
+# - The "save query" reply, checked against the real 1.26.71.1 server by
+#   internal/app/bedrock_e2e_test.go: "Data saved. Files are now ready to be
+#   copied." then one line of "path:length, ..." relative to worlds/.
+# - The server signs in to Microsoft's Minecraft services at start; in
+#   online mode it stops after a minute when it cannot reach them.
+apiVersion: hearthkeep/v1
+id: minecraft-bedrock
+name: "Minecraft: Bedrock Edition"
+summary: For players on Windows, consoles, phones and tablets.
+description: |
+  The version of Minecraft on Xbox, PlayStation, Switch, phones, tablets and
+  the Windows Minecraft app. Mojang's own server, no mods; behaviour and
+  resource packs work. Players need a Microsoft account.
+category: Minecraft
+icon: pickaxe
+requirements:
+  minMemoryMiB: 1024
+  recommendedMemoryMiB: 2048
+
+eula:
+  title: Minecraft End User License Agreement and Privacy Policy
+  url: https://minecraft.net/terms
+
+installer: minecraft-bedrock
+
+runtime:
+  # bedrock_server needs only libc, but it signs in to Xbox services over
+  # HTTPS with OpenSSL and reads CA certificates from /etc/ssl. This is the
+  # Docker official Debian image with ca-certificates and curl added.
+  image: "buildpack-deps:bookworm-curl"
+  env:
+    LD_LIBRARY_PATH: "."
+  # The host's network: Bedrock tells players which addresses to use, and
+  # behind Docker's private network those would be unreachable. Consoles
+  # also find LAN games by broadcast, which needs the host's network.
+  network: host
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+
+console:
+  input: stdin
+
+ports:
+  - name: game
+    label: Game (connection setup)
+    protocol: tcp
+    default: 19132
+    public: true
+    description: Players' games contact this port first. Forward it on your router to play over the internet.
+  - name: game_udp
+    label: Game (gameplay)
+    protocol: udp
+    default: 19132
+    public: true
+    description: The game itself. Forward it on your router too.
+
+configFiles:
+  - path: server.properties
+    format: properties
+    managed:
+      server-port: "{{ .Ports.game }}"
+      server-udp-ports: "{{ .Ports.game_udp }}"
+      server-public-ip: "{{ .Settings.public_ip }}"
+
+settings:
+  - key: version
+    label: Bedrock version
+    group: Server
+    type: string
+    default: latest
+    reinstall: true
+    pattern: '^(latest|preview|[0-9][0-9.]*)$'
+    help: '"latest", "preview" for the test version, or a number such as 1.26.71.1. Players need the same version.'
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 2048
+    min: 512
+    max: 262144
+    help: The server is stopped by the system if it uses more than this.
+  - key: public_ip
+    label: Public IP address
+    group: Server
+    type: string
+    default: ""
+    pattern: '^([0-9]{1,3}(\.[0-9]{1,3}){3})?$'
+    help: Your internet address (search "what is my IP"). Needed for friends outside your home; leave empty for home network only.
+
+  - key: server_name
+    label: Server name
+    group: Game
+    type: string
+    default: A Hearthkeep server
+    target: {file: server.properties, key: server-name}
+  - key: max_players
+    label: Max players
+    group: Game
+    type: int
+    default: 10
+    min: 1
+    max: 200
+    target: {file: server.properties, key: max-players}
+  - key: gamemode
+    label: Game mode
+    group: Game
+    type: enum
+    default: survival
+    options:
+      - {value: survival, label: Survival}
+      - {value: creative, label: Creative}
+      - {value: adventure, label: Adventure}
+    target: {file: server.properties, key: gamemode}
+  - key: difficulty
+    label: Difficulty
+    group: Game
+    type: enum
+    default: easy
+    options:
+      - {value: peaceful, label: Peaceful}
+      - {value: easy, label: Easy}
+      - {value: normal, label: Normal}
+      - {value: hard, label: Hard}
+    target: {file: server.properties, key: difficulty}
+  - key: allow_cheats
+    label: Allow cheats (commands)
+    group: Game
+    type: bool
+    default: false
+    target: {file: server.properties, key: allow-cheats}
+  - key: allow_list
+    label: Allow list
+    group: Game
+    type: bool
+    default: false
+    help: Only players on the allow list can join. Manage it on the Players tab.
+    target: {file: server.properties, key: allow-list}
+  - key: online_mode
+    label: Check accounts with Xbox (online mode)
+    group: Game
+    type: bool
+    default: true
+    advanced: true
+    target: {file: server.properties, key: online-mode}
+  - key: default_permission
+    label: Permission for new players
+    group: Game
+    type: enum
+    default: member
+    options:
+      - {value: visitor, label: Visitor (look only)}
+      - {value: member, label: Member (play)}
+      - {value: operator, label: Operator (commands)}
+    target: {file: server.properties, key: default-player-permission-level}
+  - key: view_distance
+    label: View distance (chunks)
+    group: Game
+    type: int
+    default: 32
+    min: 5
+    max: 96
+    target: {file: server.properties, key: view-distance}
+  - key: tick_distance
+    label: Simulation distance (chunks)
+    group: Game
+    type: int
+    default: 4
+    min: 4
+    max: 12
+    advanced: true
+    target: {file: server.properties, key: tick-distance}
+  - key: idle_timeout
+    label: Kick idle players after (minutes, 0 = never)
+    group: Game
+    type: int
+    default: 30
+    min: 0
+    max: 10000
+    advanced: true
+    target: {file: server.properties, key: player-idle-timeout}
+  - key: texturepack_required
+    label: Players must use the server's packs
+    group: Game
+    type: bool
+    default: false
+    advanced: true
+    target: {file: server.properties, key: texturepack-required}
+
+  - key: level_name
+    label: World folder
+    group: World
+    type: string
+    default: Bedrock level
+    pattern: '^[A-Za-z0-9_\-. ]{1,64}$'
+    help: The folder under worlds/. A new name starts a new world.
+    target: {file: server.properties, key: level-name}
+  - key: level_seed
+    label: Seed
+    group: World
+    type: string
+    default: ""
+    help: Only used when the world is first created.
+    target: {file: server.properties, key: level-seed}
+
+access:
+  allowlist:
+    path: allowlist.json
+    reload: allowlist reload
+  permissions:
+    path: permissions.json
+    reload: permission reload
+  levels: [visitor, member, operator]
+
+packs:
+  behaviorDir: behavior_packs
+  resourceDir: resource_packs
+  worldsDir: worlds
+  worldSetting: level_name
+
+start:
+  command: "{{ .Install.launch }}"
+
+lifecycle:
+  ready: 'Server started\.'
+  stop:
+    command: stop
+    timeoutSeconds: 60
+  save:
+    disable: save hold
+    enable: save resume
+    query:
+      command: save query
+      ready: 'Data saved\. Files are now ready to be copied\.'
+      dir: worlds
+      timeoutSeconds: 120
+  broadcast: 'say {{ .Message }}'
+
+backup:
+  exclude:
+    - .hearthkeep/
+  # Mojang's own files from the download (about 330 MB): left out of
+  # backups and kept as they are on restore. Your own packs have other
+  # folder names and are backed up.
+  program:
+    - bedrock_server
+    - bedrock_server_how_to.html
+    - release-notes.txt
+    - definitions/
+    - config/
+    - data/
+    - behavior_packs/vanilla*/
+    - behavior_packs/chemistry*/
+    - behavior_packs/editor*/
+    - behavior_packs/experimental_*/
+    - behavior_packs/offhand_parity/
+    - behavior_packs/server_*/
+    - resource_packs/vanilla*/
+    - resource_packs/chemistry*/
+    - resource_packs/editor/
+
+players:
+  log:
+    join: 'Player connected: (?P<name>.+?), xuid: (?P<id>\d*)'
+    leave: 'Player disconnected: (?P<name>.+?), xuid: (?P<id>\d*)'
+    maxSetting: max_players

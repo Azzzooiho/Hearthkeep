@@ -27,6 +27,9 @@ import { SetupPage } from './pages/SetupPage'
 import { AccessTab } from './pages/instance/AccessTab'
 import { BackupsTab } from './pages/instance/BackupsTab'
 import { ScheduleTab } from './pages/instance/ScheduleTab'
+import { PlayersTab } from './pages/instance/PlayersTab'
+import { PacksTab } from './pages/instance/PacksTab'
+import { RacingTab } from './pages/instance/RacingTab'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { UsersPage } from './pages/UsersPage'
@@ -176,6 +179,9 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/schedule', component: ScheduleTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/network', component: NetworkTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/racing', component: RacingTab }),
     ]),
   ]),
 ])

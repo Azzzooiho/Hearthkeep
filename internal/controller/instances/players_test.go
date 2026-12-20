@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package instances
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
+)
+
+func TestPlayerLog(t *testing.T) {
+	tpl := &templates.Template{Players: &templates.Players{Log: &templates.PlayersLog{
+		Join:  `Player connected: (?P<name>[^,]+), xuid: (?P<id>\d*)`,
+		Leave: `Player disconnected: (?P<name>[^,]+), xuid: (?P<id>\d*)`,
+	}}}
+	pl := newPlayerLog(tpl, nil)
+	if ev := pl.line("[INFO] Server started."); ev != nil {
+		t.Fatalf("unrelated line gave %+v", ev)
+	}
+	ev := pl.line("[2026-12-19 INFO] Player connected: Steve Two, xuid: 2535")
+	if ev == nil || !ev.joined || ev.name != "Steve Two" || ev.id != "2535" {
+		t.Fatalf("join: %+v", ev)
+	}
+	pl.line("Player connected: Alex, xuid: 1")
+	pl.line("Player connected: Alex, xuid: 1") // a repeat is not a second player
+	if p := pl.players(); p.Online != 2 || strings.Join(p.Names, ",") != "Steve Two,Alex" {
+		t.Fatalf("online: %+v", p)
+	}
+	ev = pl.line("Player disconnected: Steve Two, xuid: 2535, pfid: x")
+	if ev == nil || ev.joined {
+		t.Fatalf("leave: %+v", ev)
+	}
+	if p := pl.players(); p.Online != 1 || p.Names[0] != "Alex" {
+		t.Fatalf("after leave: %+v", p)
+	}
+}
+
+func TestParseHTTPPlayers(t *testing.T) {
+	p, err := parseHTTPPlayers([]byte(`{"clients":3,"maxclients":24,"track":"imola"}`), "clients", "maxclients")
+	if err != nil || p.Online != 3 || p.Max != 24 {
+		t.Fatalf("got %+v, %v", p, err)
+	}
+	if _, err := parseHTTPPlayers([]byte(`{"track":"imola"}`), "clients", ""); err == nil {
+		t.Error("a missing count must be an error")
+	}
+	if _, err := parseHTTPPlayers([]byte(`<html>`), "clients", ""); err == nil {
+		t.Error("non-JSON must be an error")
+	}
+}

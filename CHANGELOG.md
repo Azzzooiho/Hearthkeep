@@ -45,3 +45,12 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   online", run now and cancel.
 - Built-in SFTP server on port 2022 using panel accounts, with one folder per server the user
   may open.
+- Minecraft: Bedrock Edition servers: official downloads, allow list and permissions editors,
+  behavior and resource packs (`.mcpack`, `.mcaddon`, `.mcworld`) attached to the world, backups
+  while the server runs (`save hold` / `save query` / `save resume`), and players read from the
+  console.
+- Assetto Corsa: AssettoServer (downloaded automatically) and the official server (uploaded by
+  you), car and track upload from zip files, a grid (entry list) editor, players from the
+  server's status page, and admin commands over RCON.
+- Templates: INI and YAML config files, host networking, seeded files, upload instructions,
+  program files left out of backups, players from the console log or an HTTP page.

@@ -292,7 +292,9 @@ func toRuntime(id string, c container.InspectResponse) *agentv1.InstanceRuntime 
 		r.ExitCode = int32(s.ExitCode) //nolint:gosec // exit codes are small
 		r.OomKilled = s.OOMKilled
 	}
-	if c.NetworkSettings != nil {
+	if c.HostConfig != nil && c.HostConfig.NetworkMode.IsHost() {
+		r.IpAddress = "127.0.0.1"
+	} else if c.NetworkSettings != nil {
 		if ep := c.NetworkSettings.Networks[networkName(id)]; ep != nil && ep.IPAddress.IsValid() {
 			r.IpAddress = ep.IPAddress.String()
 		}
@@ -484,13 +486,19 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 	if err := rt.ensureImage(ctx, spec.GetImage()); err != nil {
 		return nil, err
 	}
-	if err := rt.ensureNetwork(ctx, id); err != nil {
-		return nil, err
+	host := spec.GetHostNetwork()
+	if !host {
+		if err := rt.ensureNetwork(ctx, id); err != nil {
+			return nil, err
+		}
 	}
 
 	exposed := network.PortSet{}
 	bindings := network.PortMap{}
 	for _, p := range spec.GetPorts() {
+		if host {
+			break // the game binds its ports on the host itself
+		}
 		port, err := network.ParsePort(fmt.Sprintf("%d/%s", p.GetContainerPort(), protoName(p.GetProtocol())))
 		if err != nil {
 			return nil, fmt.Errorf("port %s: %w", p.GetName(), err)
@@ -507,6 +515,9 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 	}
 	hc := rt.hardenedHost(id, dataDir, spec.GetMemoryBytes(), spec.GetNanoCpus(), spec.GetPidsLimit())
 	hc.PortBindings = bindings
+	if host {
+		hc.NetworkMode = container.NetworkMode(network.NetworkHost)
+	}
 	cfg := &container.Config{
 		Image:        spec.GetImage(),
 		Cmd:          spec.GetCommand(),

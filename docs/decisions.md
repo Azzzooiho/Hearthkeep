@@ -211,3 +211,63 @@ Every operation goes through `os.Root`, symbolic links cannot be created or foll
 Without a host in `sftp.listen`, SFTP binds to the same address as the web panel, so a panel
 reachable only over a VPN keeps SFTP there too. When 2FA arrives (milestone 7), password-only
 SFTP would bypass it; SFTP will then need an app password or an SSH key for accounts with 2FA.
+
+## D30. Bedrock uses the host's network
+Bedrock tells players which addresses to connect to, and consoles find LAN games by broadcast;
+behind Docker's private network both break. So the Bedrock template sets `runtime.network: host`.
+**Cost:** the container shares the host's network namespace, so it can reach services that listen
+only on `127.0.0.1` of the VM (including the panel itself) and its ports are not isolated by
+Docker. It still runs as the panel's user with no capabilities, `no-new-privileges` and a
+read-only root filesystem, and it has no Docker socket. The port allocator still reserves its
+ports so other servers do not collide. Prefer a dedicated VM if you also run sensitive services
+on localhost. Only built-in or trusted templates should set `network: host`.
+
+## D31. Bedrock: official download, CA certificates in the image
+The version list and download links come from Mojang's links API
+(`net-secondary.web.minecraft-services.net`), with a browser-like user agent because the API
+refuses some others. The server (1.26.x) uses the system's CA certificates for its own HTTPS
+calls, so the image is `buildpack-deps:bookworm-curl` rather than a bare `debian:bookworm-slim`.
+In online mode the server must reach Minecraft services; if it cannot, it says so and exits
+after about a minute, which the panel shows as a crash.
+
+## D32. Hot backups for Bedrock: `save hold` / `save query` / `save resume`
+Bedrock keeps writing while it runs, and its world is a LevelDB that is only safe to copy at the
+lengths the server reports. The template's `save.query` sends `save query` until the server
+prints that files are ready, then reads the list of files and byte lengths that follows. The
+backup copies exactly those files, truncated to those lengths, then sends `save resume` (even if
+the archive fails). This was checked against a real 1.26 server: the list follows the line
+"Data saved. Files are now ready to be copied." with paths relative to `worlds/`.
+
+## D33. Program files are left out of backups and kept on restore
+`backup.program` lists the files and folders the installer puts there (the Bedrock binary, its
+vanilla packs and definitions). They are skipped when backing up, which takes a typical Bedrock
+backup from about 335 MB to about 35 KB, and kept in place when restoring, so a restore never
+mixes an old binary with new data. They come back from the installer on the next update.
+
+## D34. Player lists without RCON
+Not every game has RCON. A template can now read players from the console log (join and leave
+regular expressions, with the limit from a setting) or from an HTTP status page on a private
+port (AssettoServer's `/INFO`). The panel remembers names it has seen (`players_seen`) so the
+allow list editor can suggest them.
+
+## D35. Assetto Corsa: two templates, official server upload-only for now
+`assetto-corsa-assettoserver` downloads AssettoServer from its GitHub releases (native Linux, no
+Steam account). `assetto-corsa` runs Kunos' `acServer`, which needs a Steam account that owns the
+game to download; logging in to SteamCMD (with Steam Guard) arrives in milestone 5, so until then
+you upload the `server` folder from your own game install. The official template lists the facts
+I could not test without a copy of the server as `UNVERIFIED` in its comments. Both templates
+share the content upload (cars and tracks from zip files) and the entry list editor, which also
+keeps `CARS` and `MAX_CLIENTS` in `server_cfg.ini` in step with the grid.
+
+## D36. RCON: stop waiting for the end marker after one second
+Our RCON client sends an empty marker packet after each command to know when a long reply has
+ended. AssettoServer never answers that marker. After the first reply arrives, the client now
+waits at most one second for the marker and then returns what it has, so commands no longer
+time out on servers like that; Minecraft still answers the marker and is unaffected.
+
+## D37. Packs and content are staged inside the server's folder
+Uploads go through the normal file manager into `.hearthkeep/uploads/` in the server's folder, and
+are unpacked into `.hearthkeep/packs-<id>/` before being moved into place. Staying inside the
+server's folder keeps the same path confinement, quotas and permissions as every other file
+operation. Packs replace an installed pack with the same UUID; `.mcpack` files nested in an
+`.mcaddon` are unpacked too.

@@ -175,3 +175,122 @@ Every instance runs in its own container, created from `runtime.image` with:
 
 So images must work as an arbitrary non-root user with a read-only root filesystem, writing only
 to `/data` and `/tmp`.
+
+## More template sections
+
+These sections are optional. The Bedrock and Assetto Corsa templates in `templates/` use them;
+read those files for complete, working examples.
+
+### Networking: `runtime.network`
+
+`network: host` runs the container in the host's network instead of its own bridge network.
+Ports are then not published by Docker; the game listens directly on the host. Use it only when
+the game cannot work otherwise (Bedrock must announce its real address and answer LAN
+broadcasts), because the container can then reach everything that listens on the host's
+`127.0.0.1`. See decision D30.
+
+### Console: `console.input`
+
+`stdin` (commands are typed into the game's console), `rcon` (commands go over RCON) or `none`
+(the server takes no commands; the console only shows output).
+
+### Files the panel writes once: `files`
+
+```yaml
+files:
+  - path: cfg/server_cfg.ini    # written only if the file does not exist yet
+    content: |
+      [SERVER]
+      NAME=My server
+```
+
+### Program the user uploads: `upload`
+
+For servers the panel cannot download. The instructions are shown on the server's overview, and
+the server does not start until every path in `requires` exists.
+
+```yaml
+upload:
+  instructions: |
+    Copy the "server" folder from your game install into this server's files.
+  requires: [acServer]
+```
+
+### Players
+
+Besides RCON (`command` + `pattern`), players can come from the console or a status page:
+
+```yaml
+players:
+  log:                          # regular expressions with a (?P<name>…) group
+    join: 'Player connected: (?P<name>[^,]+), xuid: (?P<xuid>\d+)'
+    leave: 'Player disconnected: (?P<name>[^,]+)'
+    maxSetting: max_players     # the setting that holds the player limit
+# or
+  http:
+    port: http                  # a port name from `ports`
+    path: /INFO
+    online: clients             # JSON keys for the counts
+    max: maxclients
+```
+
+### Backups while running: `lifecycle.save.query` and `backup.program`
+
+`save.disable` / `save.enable` pause and resume saving. With `query`, the panel sends the command
+until a line matches `ready`, then reads the next line as `path:length, path:length, …`
+(relative to `dir`) and copies exactly those files at those lengths.
+
+```yaml
+lifecycle:
+  save:
+    disable: save hold
+    enable: save resume
+    query:
+      command: save query
+      ready: 'Data saved\. Files are now ready to be copied\.'
+      dir: worlds
+      timeoutSeconds: 60
+backup:
+  program: [bedrock_server, definitions/]   # left out of backups, kept on restore
+```
+
+### Player lists: `access`
+
+Shows the Players tab with an allow list and/or a permissions list stored in JSON files. If
+`reload` is set, the panel sends that console command after saving, while the server runs.
+
+```yaml
+access:
+  allowlist: { path: allowlist.json, reload: allowlist reload }
+  permissions: { path: permissions.json, reload: permission reload }
+  levels: [visitor, member, operator]
+```
+
+### Add-on packs: `packs`
+
+Shows the Packs tab. Uploaded `.mcpack`, `.mcaddon` and `.mcworld` files are unpacked into the
+two pack folders and attached to the world named by the `worldSetting` setting.
+
+```yaml
+packs:
+  behaviorDir: behavior_packs
+  resourceDir: resource_packs
+  worldsDir: worlds
+  worldSetting: level_name
+```
+
+### Cars, tracks and the grid: `content` and `entryList`
+
+`content.dir` is where uploaded zip files of cars and tracks are unpacked (`cars/<id>/`,
+`tracks/<id>/`). `entryList` turns on the grid editor; saving it also updates the car list and
+the player limit in the server config.
+
+```yaml
+content:
+  dir: content
+entryList:
+  path: cfg/entry_list.ini
+  serverConfig: cfg/server_cfg.ini
+  carsKey: SERVER.CARS
+  maxClientsKey: SERVER.MAX_CLIENTS
+```

@@ -10,7 +10,9 @@ import (
 	"maps"
 	"time"
 
+	"github.com/azzzooiho/free-amp/internal/configfmt/ini"
 	"github.com/azzzooiho/free-amp/internal/configfmt/properties"
+	"github.com/azzzooiho/free-amp/internal/configfmt/yamlkv"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
 )
@@ -38,21 +40,42 @@ func renderContext(in store.Instance, vals templates.Values, sec map[string]stri
 	}
 }
 
+// configDoc is a parsed config file that keeps what it does not change.
+type configDoc interface {
+	Get(key string) (string, bool)
+	Set(key, value string)
+	Bytes() []byte
+}
+
 // configEdit is a pending change to one config file.
 type configEdit struct {
-	file *properties.File
+	file configDoc
 	orig []byte
 }
 
-func (m *Manager) loadConfig(ctx context.Context, id string, cf *templates.ConfigFile) (*configEdit, error) {
-	if cf.Format != "properties" {
-		return nil, fmt.Errorf("config format %q is not supported yet", cf.Format)
+// parseConfig parses a config file in one of templates.ConfigFormats.
+func parseConfig(format string, data []byte) (configDoc, error) {
+	switch format {
+	case "properties":
+		return properties.Parse(data), nil
+	case "ini":
+		return ini.Parse(data), nil
+	case "yaml":
+		return yamlkv.Parse(data), nil
 	}
+	return nil, fmt.Errorf("config format %q is not supported", format)
+}
+
+func (m *Manager) loadConfig(ctx context.Context, id string, cf *templates.ConfigFile) (*configEdit, error) {
 	data, _, err := m.readFile(ctx, id, cf.Path)
 	if err != nil {
 		return nil, fmt.Errorf("read %s: %w", cf.Path, err)
 	}
-	return &configEdit{file: properties.Parse(data), orig: data}, nil
+	doc, err := parseConfig(cf.Format, data)
+	if err != nil {
+		return nil, err
+	}
+	return &configEdit{file: doc, orig: data}, nil
 }
 
 func (m *Manager) saveConfig(ctx context.Context, id, path string, e *configEdit) error {

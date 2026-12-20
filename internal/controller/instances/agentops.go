@@ -12,7 +12,9 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -137,7 +139,38 @@ type installOps struct {
 	image func(java int) (string, error)
 }
 
-var _ minecraft.Ops = (*installOps)(nil)
+var (
+	_ minecraft.Ops = (*installOps)(nil)
+	_ bedrock.Ops   = (*installOps)(nil)
+)
+
+func (o *installOps) Extract(ctx context.Context, archive, dest string, keep []string) error {
+	_, err := o.m.d.Agent.ExtractArchive(ctx, connect.NewRequest(&agentv1.ExtractArchiveRequest{
+		InstanceId: o.id, Path: archive, Destination: dest, Keep: keep,
+	}))
+	return err
+}
+
+func (o *installOps) WriteFile(ctx context.Context, path string, data []byte) error {
+	return o.m.writeFile(ctx, o.id, path, data)
+}
+
+// writeSeedFiles writes the template's default files that do not exist.
+func (m *Manager) writeSeedFiles(ctx context.Context, id string, t *templates.Template) error {
+	for _, f := range t.Files {
+		ok, err := m.exists(ctx, id, f.Path)
+		if err != nil {
+			return err
+		}
+		if ok {
+			continue
+		}
+		if err := m.writeFile(ctx, id, f.Path, []byte(f.Content)); err != nil {
+			return fmt.Errorf("write %s: %w", f.Path, err)
+		}
+	}
+	return nil
+}
 
 func (o *installOps) Log(msg string) { o.m.panel(o.m.bg(), o.id, msg) }
 

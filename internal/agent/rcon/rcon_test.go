@@ -18,6 +18,12 @@ import (
 // packets with "Unknown request", splits long output into 4096-byte
 // packets and drops the connection when packets arrive together.
 func fakeServer(t *testing.T, password string, source bool) string {
+	return fakeServerStyle(t, password, source, false)
+}
+
+// fakeServerStyle with silent set behaves like AssettoServer: Source
+// framing, but type-0 packets get no answer at all.
+func fakeServerStyle(t *testing.T, password string, source, silent bool) string {
 	t.Helper()
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
@@ -30,7 +36,7 @@ func fakeServer(t *testing.T, password string, source bool) string {
 			if err != nil {
 				return
 			}
-			go serve(conn, password, source)
+			go serve(conn, password, source, silent)
 		}
 	}()
 	return ln.Addr().String()
@@ -45,7 +51,7 @@ func send(w io.Writer, id, typ int32, body string) {
 	_, _ = w.Write(buf)
 }
 
-func serve(conn net.Conn, password string, source bool) {
+func serve(conn net.Conn, password string, source, silent bool) {
 	defer func() { _ = conn.Close() }()
 	r := bufio.NewReader(conn)
 	authed := false
@@ -96,6 +102,7 @@ func serve(conn net.Conn, password string, source bool) {
 				out = out[4096:]
 			}
 			send(conn, id, typeResponseValue, out)
+		case typ == typeResponseValue && silent:
 		case typ == typeResponseValue:
 			if source {
 				send(conn, id, typeResponseValue, "")
@@ -143,5 +150,17 @@ func TestWrongPassword(t *testing.T) {
 	addr := fakeServer(t, "pw", false)
 	if _, err := Dial(context.Background(), addr, "nope"); !errors.Is(err, ErrAuth) {
 		t.Fatalf("got %v, want ErrAuth", err)
+	}
+}
+
+func TestServerThatIgnoresTheEndMarker(t *testing.T) {
+	addr := fakeServerStyle(t, "pw", true, true)
+	start := time.Now()
+	out, err := Run(context.Background(), addr, "pw", "say hi")
+	if err != nil || !strings.Contains(out, "Alex") {
+		t.Fatalf("got %q, %v", out, err)
+	}
+	if d := time.Since(start); d > 3*time.Second {
+		t.Fatalf("took %s", d)
 	}
 }

@@ -6,6 +6,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -13,6 +15,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
@@ -197,8 +200,46 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 			return err
 		}
 		result = res
+	case "minecraft-bedrock":
+		if m.d.Bedrock == nil {
+			return errors.New("the Bedrock installer is not available")
+		}
+		res, err := bedrock.Install(ctx, m.d.Bedrock, ops, templates.Format(vals["version"]))
+		if err != nil {
+			return err
+		}
+		result = res
+	case "assettoserver":
+		if m.d.AssettoServer == nil {
+			return errors.New("the AssettoServer installer is not available")
+		}
+		v, err := m.d.AssettoServer.Resolve(ctx, templates.Format(vals["version"]))
+		if err != nil {
+			return err
+		}
+		ops.Log("Using AssettoServer " + v + ".")
+		result = map[string]string{"version": v}
+	case "manual":
+		// The user uploads the server files; nothing to download.
+		result = map[string]string{"version": "uploaded"}
 	default:
 		return fmt.Errorf("unknown installer %q", t.Installer)
+	}
+	if err := m.writeSeedFiles(ctx, in.ID, t); err != nil {
+		return err
+	}
+	// Fetch the container image now, so a missing image shows up here
+	// rather than at the first start.
+	if t.Installer != "minecraft-java" {
+		rc := renderContext(in, vals, sec)
+		maps.Copy(rc.Install, result)
+		image, err := templates.Render(t.Runtime.Image, rc)
+		if err != nil {
+			return fmt.Errorf("image: %w", err)
+		}
+		if err := m.pullImage(ctx, in.ID, image); err != nil {
+			return err
+		}
 	}
 	for i := range t.Settings {
 		if s := &t.Settings[i]; s.Reinstall {
@@ -280,7 +321,33 @@ func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *te
 	if t.EULA != nil && in.EULAAcceptedAt == nil {
 		return in, nil, ErrEULARequired
 	}
+	if err := m.checkRequired(ctx, in.ID, t); err != nil {
+		return in, nil, err
+	}
 	return in, t, nil
+}
+
+// checkRequired makes sure files the game needs to start are there, such
+// as server files the user uploads.
+func (m *Manager) checkRequired(ctx context.Context, id string, t *templates.Template) error {
+	req := slices.Clone(t.Start.Requires)
+	if t.Upload != nil {
+		req = append(req, t.Upload.Requires...)
+	}
+	var missing []string
+	for _, p := range req {
+		ok, err := m.exists(ctx, id, p)
+		if err != nil {
+			return err
+		}
+		if !ok && !slices.Contains(missing, p) {
+			missing = append(missing, p)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("%w: upload the server files first (missing: %s)", ErrState, strings.Join(missing, ", "))
+	}
+	return nil
 }
 
 func (m *Manager) finishStart(ctx context.Context, l *live, in store.Instance, t *templates.Template) {
@@ -360,6 +427,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		Ports:       ports,
 		MemoryBytes: t.MemoryLimitBytes(vals),
 		PidsLimit:   defaultPidsLimit,
+		HostNetwork: t.Runtime.Network == templates.NetworkHost,
 	}}))
 	if err != nil {
 		return err

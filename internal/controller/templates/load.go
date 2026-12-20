@@ -23,7 +23,7 @@ import (
 var (
 	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	installer = map[string]bool{"minecraft-java": true}
+	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true}
 )
 
 // Parse decodes and validates one template. Unknown fields are errors, so
@@ -66,14 +66,17 @@ func (t *Template) Validate() error {
 	if t.Runtime.Image == "" {
 		bad("runtime.image is required")
 	}
+	if t.Runtime.Network != "" && t.Runtime.Network != NetworkHost {
+		bad("runtime.network must be empty or %q", NetworkHost)
+	}
 	switch t.Console.Input {
-	case "stdin":
+	case "stdin", "none":
 	case "rcon":
 		if t.RCON == nil {
 			bad("console.input rcon needs an rcon section")
 		}
 	default:
-		bad("console.input must be stdin or rcon")
+		bad("console.input must be stdin, rcon or none")
 	}
 
 	ports := map[string]bool{}
@@ -105,14 +108,40 @@ func (t *Template) Validate() error {
 			bad("config file path %q is invalid or repeated", f.Path)
 		}
 		files[f.Path] = true
-		if f.Format != "properties" {
-			bad("config file %s: format %q is not supported (properties)", f.Path, f.Format)
+		if !slices.Contains(ConfigFormats, f.Format) {
+			bad("config file %s: format %q is not supported (%s)", f.Path, f.Format, strings.Join(ConfigFormats, ", "))
 		}
 		for k, v := range f.Managed {
 			if err := checkExpr(v); err != nil {
 				bad("config file %s: managed %s: %v", f.Path, k, err)
 			}
 		}
+	}
+	safePath := func(p string) bool {
+		return p != "" && !path.IsAbs(p) && !strings.Contains(p, "..") && path.Clean(p) == p
+	}
+	for _, f := range t.Files {
+		if !safePath(f.Path) {
+			bad("file path %q is invalid", f.Path)
+		}
+	}
+	for _, p := range t.Start.Requires {
+		if !safePath(p) {
+			bad("start.requires path %q is invalid", p)
+		}
+	}
+	if t.Upload != nil {
+		if t.Installer != "manual" {
+			bad("upload needs installer: manual")
+		}
+		for _, p := range t.Upload.Requires {
+			if !safePath(p) {
+				bad("upload.requires path %q is invalid", p)
+			}
+		}
+	}
+	if t.Installer == "manual" && t.Upload == nil {
+		bad("installer manual needs an upload section")
 	}
 
 	settings := map[string]*Setting{}
@@ -169,8 +198,8 @@ func (t *Template) Validate() error {
 			bad("runtime.memory.setting %q must be an int setting", m)
 		}
 	}
-	if t.EULA != nil && (t.EULA.File == "" || t.EULA.Key == "" || t.EULA.URL == "") {
-		bad("eula needs url, file and key")
+	if t.EULA != nil && (t.EULA.URL == "" || (t.EULA.File == "") != (t.EULA.Key == "")) {
+		bad("eula needs url, and file and key together (or neither, when the game keeps no record)")
 	}
 	if err := checkExpr(t.Runtime.Image); err != nil {
 		bad("runtime.image: %v", err)
@@ -185,15 +214,59 @@ func (t *Template) Validate() error {
 			bad("lifecycle.ready: %v", err)
 		}
 	}
-	if s := t.Lifecycle.Save; s != nil && s.Flush == "" {
-		bad("lifecycle.save.flush is required")
+	if s := t.Lifecycle.Save; s != nil {
+		switch q := s.Query; {
+		case q == nil && s.Flush == "":
+			bad("lifecycle.save needs flush or query")
+		case q != nil:
+			if q.Command == "" || q.Ready == "" || s.Disable == "" || s.Enable == "" {
+				bad("lifecycle.save.query needs command and ready, and save needs disable and enable")
+			}
+			if _, err := regexp.Compile(q.Ready); err != nil {
+				bad("lifecycle.save.query.ready: %v", err)
+			}
+			if c := path.Clean(q.Dir); q.Dir == "" || path.IsAbs(q.Dir) || c == "." || strings.HasPrefix(c, "..") {
+				bad("lifecycle.save.query.dir %q is invalid", q.Dir)
+			}
+		}
 	}
 	if b := t.Lifecycle.Broadcast; b != "" {
 		if err := checkExpr(b); err != nil {
 			bad("lifecycle.broadcast: %v", err)
 		}
 	}
-	for _, e := range t.Backup.Exclude {
+	if a := t.Access; a != nil {
+		for _, f := range []*AccessFile{a.Allowlist, a.Permissions} {
+			if f != nil && !safeRel(f.Path) {
+				bad("access file %q is invalid", f.Path)
+			}
+		}
+		if a.Permissions != nil && len(a.Levels) == 0 {
+			bad("access.levels is required with access.permissions")
+		}
+	}
+	if pk := t.Packs; pk != nil {
+		for _, d := range []string{pk.BehaviorDir, pk.ResourceDir, pk.WorldsDir} {
+			if !safeRel(d) {
+				bad("packs folder %q is invalid", d)
+			}
+		}
+		if t.SettingByKey(pk.WorldSetting) == nil {
+			bad("packs.worldSetting %q is not a setting", pk.WorldSetting)
+		}
+	}
+	if c := t.Content; c != nil && !safeRel(c.Dir) {
+		bad("content.dir %q is invalid", c.Dir)
+	}
+	if e := t.EntryList; e != nil {
+		if !safeRel(e.Path) || (e.ServerConfig != "" && !safeRel(e.ServerConfig)) {
+			bad("entryList paths are invalid")
+		}
+		if (e.CarsKey != "" || e.MaxClientsKey != "") && e.ServerConfig == "" {
+			bad("entryList.serverConfig is required with carsKey or maxClientsKey")
+		}
+	}
+	for _, e := range t.Backup.Skipped() {
 		c := strings.TrimSuffix(e, "/")
 		if c == "" || path.IsAbs(c) || strings.Contains(c, "..") {
 			bad("backup.exclude %q is invalid", e)
@@ -209,15 +282,45 @@ func (t *Template) Validate() error {
 			bad("rcon.secret %q is not a template secret", t.RCON.Secret)
 		}
 	}
-	if t.Players != nil {
-		if t.RCON == nil {
-			bad("players needs an rcon section")
+	if p := t.Players; p != nil {
+		kinds := 0
+		if p.Command != "" {
+			kinds++
+			if t.RCON == nil {
+				bad("players.command needs an rcon section")
+			}
+			re, err := regexp.Compile(p.Pattern)
+			if err != nil {
+				bad("players.pattern: %v", err)
+			} else if !slices.Contains(re.SubexpNames(), "online") {
+				bad("players.pattern needs a named group \"online\"")
+			}
 		}
-		re, err := regexp.Compile(t.Players.Pattern)
-		if err != nil {
-			bad("players.pattern: %v", err)
-		} else if !slices.Contains(re.SubexpNames(), "online") {
-			bad("players.pattern needs a named group \"online\"")
+		if p.Log != nil {
+			kinds++
+			for name, expr := range map[string]string{"join": p.Log.Join, "leave": p.Log.Leave} {
+				re, err := regexp.Compile(expr)
+				if err != nil {
+					bad("players.log.%s: %v", name, err)
+				} else if !slices.Contains(re.SubexpNames(), "name") {
+					bad("players.log.%s needs a named group \"name\"", name)
+				}
+			}
+			if p.Log.MaxSetting != "" && t.SettingByKey(p.Log.MaxSetting) == nil {
+				bad("players.log.maxSetting %q is not a setting", p.Log.MaxSetting)
+			}
+		}
+		if p.HTTP != nil {
+			kinds++
+			if !ports[p.HTTP.Port] {
+				bad("players.http.port %q is not a template port", p.HTTP.Port)
+			}
+			if !strings.HasPrefix(p.HTTP.Path, "/") || p.HTTP.Online == "" {
+				bad("players.http needs a path starting with / and an online field")
+			}
+		}
+		if kinds != 1 {
+			bad("players needs exactly one of command (RCON), log or http")
 		}
 	}
 	return errors.Join(errs...)
@@ -312,4 +415,10 @@ func (r *Registry) All() []*Template {
 		return out[i].Name < out[j].Name
 	})
 	return out
+}
+
+// safeRel reports whether p is a clean path inside the data folder.
+func safeRel(p string) bool {
+	c := path.Clean(p)
+	return p != "" && !path.IsAbs(p) && c != "." && c != ".." && !strings.HasPrefix(c, "../")
 }

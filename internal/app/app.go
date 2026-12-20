@@ -32,6 +32,8 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/api"
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
+	"github.com/azzzooiho/free-amp/internal/controller/installers/assettoserver"
+	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
@@ -78,6 +80,9 @@ type Options struct {
 	NoDocker bool
 	// Minecraft overrides the Minecraft version resolver.
 	Minecraft *minecraft.Resolver
+	// Bedrock and AssettoServer override the version resolvers likewise.
+	Bedrock       *bedrock.Resolver
+	AssettoServer *assettoserver.Resolver
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -127,8 +132,15 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if resolver == nil {
 		resolver = minecraft.NewResolver()
 	}
+	if opts.Bedrock == nil {
+		opts.Bedrock = bedrock.NewResolver()
+	}
+	if opts.AssettoServer == nil {
+		opts.AssettoServer = assettoserver.NewResolver()
+	}
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
+		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
 		Log: log.With("component", "instances"),
 	})
 	a.Scheduler = scheduler.New(scheduler.Deps{

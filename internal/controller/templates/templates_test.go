@@ -38,6 +38,13 @@ func TestBuiltinTemplatesLoad(t *testing.T) {
 	if len(r.All()) == 0 {
 		t.Fatal("All is empty")
 	}
+	be, ok := r.Get("minecraft-bedrock")
+	if !ok {
+		t.Fatal("minecraft-bedrock missing")
+	}
+	if be.Runtime.Network != NetworkHost || be.Lifecycle.Save == nil || be.Lifecycle.Save.Query == nil || be.Players == nil || be.Players.Log == nil || be.RCON != nil {
+		t.Fatal("bedrock sections wrong")
+	}
 }
 
 func TestMinecraftRendering(t *testing.T) {

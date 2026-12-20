@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"connectrpc.com/connect"
@@ -349,6 +351,51 @@ func (a *Agent) RconCommand(ctx context.Context, req *connect.Request[agentv1.Rc
 	return connect.NewResponse(&agentv1.RconCommandResponse{Output: out}), nil
 }
 
+// maxHTTPBody bounds what HTTPGet reads from a game.
+const maxHTTPBody = 1 << 20
+
+// HTTPGet implements AgentService.HTTPGet. It only talks to the instance's
+// own address, so it cannot be used to reach other hosts.
+func (a *Agent) HTTPGet(ctx context.Context, req *connect.Request[agentv1.HTTPGetRequest]) (*connect.Response[agentv1.HTTPGetResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	m := req.Msg
+	if !strings.HasPrefix(m.GetPath(), "/") || strings.ContainsAny(m.GetPath(), " \r\n#") {
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("path must start with / and contain no spaces"))
+	}
+	addr, err := rt.Address(ctx, m.GetInstanceId(), m.GetPort())
+	if err != nil {
+		return nil, connect.NewError(connect.CodeFailedPrecondition, err)
+	}
+	timeout := time.Duration(m.GetTimeoutSeconds()) * time.Second
+	if timeout <= 0 {
+		timeout = 5 * time.Second
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	hreq, err := http.NewRequestWithContext(ctx, http.MethodGet, "http://"+addr+m.GetPath(), nil)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, err)
+	}
+	// No proxy and no redirects: the request must reach the game itself.
+	cl := &http.Client{
+		Transport:     &http.Transport{Proxy: nil, DisableKeepAlives: true},
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	res, err := cl.Do(hreq)
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, err)
+	}
+	defer func() { _ = res.Body.Close() }()
+	body, err := io.ReadAll(io.LimitReader(res.Body, maxHTTPBody))
+	if err != nil {
+		return nil, connect.NewError(connect.CodeUnavailable, err)
+	}
+	return connect.NewResponse(&agentv1.HTTPGetResponse{Status: int32(res.StatusCode), Body: body}), nil //nolint:gosec // HTTP status codes are small
+}
+
 // ---- install helpers ----
 
 // PullImage implements AgentService.PullImage.
@@ -574,7 +621,9 @@ func (a *Agent) ExtractArchive(_ context.Context, req *connect.Request[agentv1.E
 		return nil, err
 	}
 	defer func() { _ = d.Close() }()
-	st, err := d.Extract(req.Msg.GetPath(), req.Msg.GetDestination(), files.DefaultLimits)
+	lim := files.DefaultLimits
+	lim.Keep = req.Msg.GetKeep()
+	st, err := d.Extract(req.Msg.GetPath(), req.Msg.GetDestination(), lim)
 	if err != nil {
 		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, fs.ErrNotExist) {
 			return nil, rpcErr(err)

@@ -5,6 +5,8 @@
 // server. See docs/templates.md for the format.
 package templates
 
+import "slices"
+
 // APIVersion is the only template format version so far.
 const APIVersion = "hearthkeep/v1"
 
@@ -27,12 +29,27 @@ type Template struct {
 	Ports       []Port       `yaml:"ports" json:"ports"`
 	Secrets     []Secret     `yaml:"secrets" json:"-"`
 	ConfigFiles []ConfigFile `yaml:"configFiles" json:"configFiles"`
-	Settings    []Setting    `yaml:"settings" json:"settings"`
-	Start       Start        `yaml:"start" json:"-"`
-	Lifecycle   Lifecycle    `yaml:"lifecycle" json:"-"`
-	Backup      BackupSpec   `yaml:"backup" json:"-"`
-	RCON        *RCON        `yaml:"rcon" json:"-"`
-	Players     *Players     `yaml:"players" json:"-"`
+	// Files are written at install when they do not exist yet, e.g. a
+	// game's default config files.
+	Files []SeedFile `yaml:"files" json:"-"`
+	// Upload, for games whose server files the user uploads (no public
+	// download), says what to upload.
+	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
+	// Access describes the game's allow list and permission files, edited
+	// on the Players tab.
+	Access *Access `yaml:"access" json:"access,omitempty"`
+	// Packs, for Bedrock: where add-on packs go and which world uses them.
+	Packs *Packs `yaml:"packs" json:"packs,omitempty"`
+	// Content, for racing games: where cars and tracks are uploaded.
+	Content *Content `yaml:"content" json:"content,omitempty"`
+	// EntryList, for Assetto Corsa: the grid of cars, edited on its own tab.
+	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
+	Settings  []Setting  `yaml:"settings" json:"settings"`
+	Start     Start      `yaml:"start" json:"-"`
+	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
+	Backup    BackupSpec `yaml:"backup" json:"-"`
+	RCON      *RCON      `yaml:"rcon" json:"-"`
+	Players   *Players   `yaml:"players" json:"-"`
 
 	// Source is where the template was loaded from ("built-in" or a path).
 	Source string `yaml:"-" json:"source"`
@@ -61,7 +78,14 @@ type Runtime struct {
 	Workdir string            `yaml:"workdir"`
 	Env     map[string]string `yaml:"env"`
 	Memory  MemoryRule        `yaml:"memory"`
+	// Network is "" for a private network per server (the default) or
+	// "host" to share the host's network: for games that advertise the
+	// host's addresses to players or find LAN players by broadcast.
+	Network string `yaml:"network" json:"network,omitempty"`
 }
+
+// NetworkHost is Runtime.Network for games on the host's network.
+const NetworkHost = "host"
 
 // MemoryRule derives the container memory limit from a setting (in MiB):
 // limit = value + value*OverheadPercent/100 + OverheadMiB.
@@ -73,8 +97,8 @@ type MemoryRule struct {
 
 // Console says how commands reach the game.
 type Console struct {
-	// Input is "stdin" or "rcon".
-	Input string `yaml:"input" json:"input"`
+	// Input is "stdin", "rcon", or "none" for games without a console.
+	Input string `yaml:"input" json:"input" enum:"stdin,rcon,none"`
 }
 
 // Port is a network port the game listens on. Inside the container the
@@ -96,6 +120,11 @@ type Secret struct {
 	Name   string `yaml:"name"`
 	Length int    `yaml:"length"`
 }
+
+// ConfigFormats are the config file formats the panel can edit:
+// "properties" (Java .properties), "ini" (keys as "SECTION.KEY") and
+// "yaml" (top-level scalar keys only).
+var ConfigFormats = []string{"properties", "ini", "yaml"}
 
 // ConfigFile is a config file the panel understands.
 type ConfigFile struct {
@@ -144,6 +173,23 @@ type Start struct {
 	// Command is a template expression split into words like a shell would
 	// (no shell runs it).
 	Command string `yaml:"command"`
+	// Requires lists files that must exist before the server can start,
+	// such as an uploaded server binary.
+	Requires []string `yaml:"requires"`
+}
+
+// SeedFile is a file written at install if it is missing.
+type SeedFile struct {
+	Path    string `yaml:"path"`
+	Content string `yaml:"content"`
+}
+
+// Upload describes server files the user provides.
+type Upload struct {
+	// Instructions explain where to find the files, in plain words.
+	Instructions string `yaml:"instructions" json:"instructions"`
+	// Requires lists the files that must be there (also checked at start).
+	Requires []string `yaml:"requires" json:"requires"`
 }
 
 // Lifecycle describes readiness and shutdown.
@@ -169,6 +215,21 @@ type SaveSpec struct {
 	Flush        string `yaml:"flush"`
 	Enable       string `yaml:"enable"`
 	FlushSeconds int    `yaml:"flushSeconds"`
+	// Query, for games that hold saving instead of flushing (Bedrock), asks
+	// the game which files to copy and how much of each.
+	Query *SaveQuery `yaml:"query"`
+}
+
+// SaveQuery describes a "which files may I copy now?" console command. The
+// panel sends Command until a line matches Ready; the next line lists
+// "path:length" pairs separated by ", ", relative to Dir. Only those files,
+// cut to those lengths, are copied from Dir; the rest of the data folder is
+// copied as usual.
+type SaveQuery struct {
+	Command        string `yaml:"command"`
+	Ready          string `yaml:"ready"`
+	Dir            string `yaml:"dir"`
+	TimeoutSeconds int    `yaml:"timeoutSeconds"`
 }
 
 // BackupSpec says what a backup leaves out.
@@ -176,7 +237,14 @@ type BackupSpec struct {
 	// Exclude lists paths relative to the data folder; a trailing "/"
 	// marks a folder. Globs (path.Match) are allowed.
 	Exclude []string `yaml:"exclude"`
+	// Program lists the game's own files that the installer puts back
+	// (same pattern rules as Exclude). Backups leave them out, and a
+	// restore keeps the current ones, so backups stay small.
+	Program []string `yaml:"program"`
 }
+
+// Skipped is everything a backup leaves out.
+func (b BackupSpec) Skipped() []string { return append(slices.Clone(b.Exclude), b.Program...) }
 
 // StopSpec is how to stop the game cleanly.
 type StopSpec struct {
@@ -193,11 +261,34 @@ type RCON struct {
 	Secret string `yaml:"secret"`
 }
 
-// Players says how to list online players over RCON.
+// Players says how the panel learns who is online, in one of three ways:
+// an RCON command (Command and Pattern), the console log (Log), or a
+// status page over HTTP (HTTP).
 type Players struct {
 	Command string `yaml:"command"`
 	// Pattern has named groups "online", "max" and "names".
 	Pattern string `yaml:"pattern"`
+
+	Log  *PlayersLog  `yaml:"log"`
+	HTTP *PlayersHTTP `yaml:"http"`
+}
+
+// PlayersLog follows join and leave lines in the console. Both patterns
+// have a named group "name" and may have "id" (an account ID).
+type PlayersLog struct {
+	Join  string `yaml:"join"`
+	Leave string `yaml:"leave"`
+	// MaxSetting names the setting holding the player limit.
+	MaxSetting string `yaml:"maxSetting"`
+}
+
+// PlayersHTTP reads a JSON status page from a game port.
+type PlayersHTTP struct {
+	Port string `yaml:"port"`
+	Path string `yaml:"path"`
+	// Online and Max are top-level number fields of the JSON object.
+	Online string `yaml:"online"`
+	Max    string `yaml:"max"`
 }
 
 // SettingByKey returns a setting.
@@ -228,4 +319,46 @@ func (t *Template) ConfigFileByPath(p string) *ConfigFile {
 		}
 	}
 	return nil
+}
+
+// Access names the files that say who may join and what they may do, in
+// Bedrock's JSON formats: an allow list of {name, xuid,
+// ignoresPlayerLimit} and permissions of {permission, xuid}.
+type Access struct {
+	Allowlist   *AccessFile `yaml:"allowlist" json:"allowlist,omitempty"`
+	Permissions *AccessFile `yaml:"permissions" json:"permissions,omitempty"`
+	// Levels are the permission values, lowest first.
+	Levels []string `yaml:"levels" json:"levels,omitempty"`
+}
+
+// AccessFile is one access file and the console command that makes a
+// running server read it again.
+type AccessFile struct {
+	Path   string `yaml:"path" json:"-"`
+	Reload string `yaml:"reload" json:"-"`
+}
+
+// Packs describes Bedrock-style behaviour and resource packs: folders with
+// a manifest.json, attached to a world by its world_*_packs.json files.
+type Packs struct {
+	BehaviorDir string `yaml:"behaviorDir" json:"-"`
+	ResourceDir string `yaml:"resourceDir" json:"-"`
+	WorldsDir   string `yaml:"worldsDir" json:"-"`
+	// WorldSetting is the setting that holds the world's folder name.
+	WorldSetting string `yaml:"worldSetting" json:"-"`
+}
+
+// Content is a folder of Assetto Corsa style content: cars/<car>/ with
+// skins/<skin>/, and tracks/<track>/ with optional layout folders.
+type Content struct {
+	Dir string `yaml:"dir" json:"-"`
+}
+
+// EntryList is an Assetto Corsa entry_list.ini ([CAR_n] sections). Saving
+// it also sets the server config's car list and player limit, when named.
+type EntryList struct {
+	Path          string `yaml:"path" json:"-"`
+	ServerConfig  string `yaml:"serverConfig" json:"-"`
+	CarsKey       string `yaml:"carsKey" json:"-"`
+	MaxClientsKey string `yaml:"maxClientsKey" json:"-"`
 }

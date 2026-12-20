@@ -51,9 +51,33 @@ func excluded(p string, patterns []string) bool {
 	return false
 }
 
+// Options say what goes into an archive.
+type Options struct {
+	// Exclude lists paths to leave out (see excluded).
+	Exclude []string
+	// Exact lists files with the length to archive, for games that say
+	// which files make a consistent copy while they keep running
+	// (Minecraft Bedrock's "save query"). Inside ExactDirs only these files
+	// are archived, each cut to its length.
+	Exact     map[string]int64
+	ExactDirs []string
+}
+
+// inExactDir reports whether p is inside one of the exact folders.
+func (o Options) inExactDir(p string) bool {
+	for _, d := range o.ExactDirs {
+		d = strings.TrimSuffix(d, "/")
+		if p == d || strings.HasPrefix(p, d+"/") {
+			return true
+		}
+	}
+	return false
+}
+
 // Write archives fsys into w. Symbolic links and special files are
 // skipped, as everywhere else in the panel.
-func Write(w io.Writer, fsys fs.FS, exclude []string) (Result, error) {
+func Write(w io.Writer, fsys fs.FS, opt Options) (Result, error) {
+	exclude := opt.Exclude
 	var res Result
 	zw, err := zstd.NewWriter(w, zstd.WithEncoderLevel(zstd.SpeedDefault))
 	if err != nil {
@@ -86,6 +110,13 @@ func Write(w io.Writer, fsys fs.FS, exclude []string) (Result, error) {
 		h, err := tar.FileInfoHeader(fi, "")
 		if err != nil {
 			return err
+		}
+		if !e.IsDir() && opt.inExactDir(p) {
+			n, ok := opt.Exact[p]
+			if !ok {
+				return nil
+			}
+			h.Size = n
 		}
 		h.Name = p
 		h.Uid, h.Gid, h.Uname, h.Gname = 0, 0, "", ""
@@ -140,7 +171,7 @@ func (zeros) Read(p []byte) (int, error) {
 
 // Create writes the archive of fsys to file, via a temporary name, and
 // returns its size and SHA-256.
-func Create(file string, fsys fs.FS, exclude []string) (Result, error) {
+func Create(file string, fsys fs.FS, opt Options) (Result, error) {
 	if err := os.MkdirAll(filepath.Dir(file), 0o750); err != nil {
 		return Result{}, err
 	}
@@ -156,7 +187,7 @@ func Create(file string, fsys fs.FS, exclude []string) (Result, error) {
 	}
 	h := sha256.New()
 	cw := &countWriter{w: io.MultiWriter(out, h)}
-	res, err := Write(cw, fsys, exclude)
+	res, err := Write(cw, fsys, opt)
 	if err != nil {
 		return fail(err)
 	}
@@ -187,8 +218,11 @@ func (c *countWriter) Write(p []byte) (int, error) {
 
 // Restore replaces dataDir with the archive's content. It unpacks into a
 // sibling folder first and swaps the two only when that worked, so a
-// failed restore leaves the server as it was. The server must be stopped.
-func Restore(file, dataDir string) (files.Stats, error) {
+// failed restore leaves the server as it was. Current paths that match
+// keep (patterns as in Options.Exclude, i.e. what backups leave out) are
+// moved into the restored folder unless the archive has them. The server
+// must be stopped.
+func Restore(file, dataDir string, keep []string) (files.Stats, error) {
 	in, err := os.Open(file) //nolint:gosec // path built by the agent from validated IDs
 	if err != nil {
 		return files.Stats{}, err
@@ -222,6 +256,10 @@ func Restore(file, dataDir string) (files.Stats, error) {
 		_ = os.RemoveAll(staging)
 		return st, fmt.Errorf("unpack: %w", err)
 	}
+	if err := carryOver(dataDir, staging, keep); err != nil {
+		_ = os.RemoveAll(staging)
+		return st, fmt.Errorf("keep files left out of backups: %w", err)
+	}
 	if err := os.Rename(dataDir, old); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		_ = os.RemoveAll(staging)
 		return st, err
@@ -236,4 +274,42 @@ func Restore(file, dataDir string) (files.Stats, error) {
 		return st, fmt.Errorf("restored, but could not remove the previous files: %w", err)
 	}
 	return st, nil
+}
+
+// carryOver moves paths matching keep from the current data folder into
+// the restored one, where the archive did not bring them. Folders that
+// exist on both sides are merged.
+func carryOver(dataDir, staging string, keep []string) error {
+	if len(keep) == 0 {
+		return nil
+	}
+	err := fs.WalkDir(os.DirFS(dataDir), ".", func(p string, e fs.DirEntry, err error) error {
+		if err != nil {
+			if errors.Is(err, fs.ErrNotExist) && p == "." {
+				return fs.SkipAll
+			}
+			return err
+		}
+		if p == "." || !excluded(p, keep) {
+			return nil
+		}
+		dst := filepath.Join(staging, filepath.FromSlash(p))
+		if _, err := os.Lstat(dst); err == nil {
+			// The archive has it (or a parent was moved already).
+			return nil
+		} else if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(dst), 0o750); err != nil {
+			return err
+		}
+		if err := os.Rename(filepath.Join(dataDir, filepath.FromSlash(p)), dst); err != nil {
+			return err
+		}
+		if e.IsDir() {
+			return fs.SkipDir
+		}
+		return nil
+	})
+	return err
 }

@@ -14,6 +14,7 @@ const template = {
   requirements: { minMemoryMiB: 1024, recommendedMemoryMiB: 4096 },
   eula: { title: 'Minecraft EULA', url: 'https://aka.ms/MinecraftEULA' },
   console: { input: 'stdin' },
+  features: { playerAccess: false, packs: false, entryList: false, content: false },
   ports: [
     { name: 'game', label: 'Game', protocol: 'tcp', default: 25565, public: true, description: '' },
     { name: 'rcon', label: 'RCON', protocol: 'tcp', default: 25575, public: false, description: '' },

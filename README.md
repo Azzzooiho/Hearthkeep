@@ -106,6 +106,14 @@ Treat the panel like an SSH login:
   them.
 - Permissions are per server. Give friends a role on their server rather than administrator:
   an administrator can do everything, including deleting every server and managing accounts.
+- Minecraft Bedrock servers use the host's network (Bedrock needs it to tell players the right
+  address). Such a server can reach services that listen only on the VM's `127.0.0.1`, such as the
+  panel itself. It still runs without root or capabilities. Avoid running other sensitive
+  services on the same VM.
+- Assetto Corsa: the admin password of an AssettoServer server is stored encrypted, but the game
+  needs it in plain text in `cfg/server_cfg.ini` (it is also the RCON password), like Minecraft's
+  RCON password. RCON stays on a private port that is not published. The official server is
+  something you upload yourself; Hearthkeep runs whatever binary is in that folder.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 
@@ -115,8 +123,8 @@ See [docs/decisions.md](docs/decisions.md) for the reasoning behind these choice
 
 1. Skeleton: auth, first-run wizard, database, controller/agent split, Docker integration, packaging
 2. Minecraft Java end to end (template system, console, metrics, file manager, config editor)
-3. Backups, scheduler, auto-restart, users/permissions, SFTP ← *current*
-4. Minecraft Bedrock and Assetto Corsa
+3. Backups, scheduler, auto-restart, users/permissions, SFTP
+4. Minecraft Bedrock and Assetto Corsa ← *current*
 5. ACC (Wine) and ARK: Survival Ascended (Proton, crossplay)
 6. Mod/plugin manager
 7. Hardening and release (ACME, 2FA, audit log UI, apt repository, docs)
