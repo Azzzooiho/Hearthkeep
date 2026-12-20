@@ -172,7 +172,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if cfg.SFTP.Enabled {
 		a.sftp, err = sftpd.New(sftpd.Options{
 			HostKeyFile: cfg.SFTPHostKeyFile(), DataDir: a.agent.DataDir,
-			Auth: &sftpaccess.Access{Store: a.Store, Hasher: hasher, Limiter: a.limiter, Log: log.With("component", "sftp")},
+			Auth: &sftpaccess.Access{Store: a.Store, Hasher: hasher, Limiter: a.limiter, Box: box, Log: log.With("component", "sftp")},
 			Log:  log.With("component", "sftp"),
 		})
 		if err != nil {

@@ -24,11 +24,21 @@ type fakeAuth struct {
 	disabled bool
 }
 
-func (a *fakeAuth) Login(_ context.Context, user, pass, _ string) (int64, error) {
-	if user == "alice" && pass == "correct horse battery" {
-		return 1, nil
+func (a *fakeAuth) Login(_ context.Context, user, pass, _ string) (int64, bool, error) {
+	switch {
+	case user == "alice" && pass == "correct horse battery":
+		return 1, false, nil
+	case user == "bob" && pass == "bobs long password":
+		return 2, true, nil // bob uses two-step login
 	}
-	return 0, errors.New("wrong username or password")
+	return 0, false, errors.New("wrong username or password")
+}
+
+func (a *fakeAuth) SecondFactor(_ context.Context, uid int64, _, code, _ string) error {
+	if uid == 2 && code == "123456" {
+		return nil
+	}
+	return errors.New("wrong code")
 }
 
 func (a *fakeAuth) Folders(context.Context, int64) ([]Folder, error) {
@@ -85,11 +95,11 @@ func start(t *testing.T) *env {
 	return &env{data: data, auth: a, addr: ln.Addr().String(), server: s}
 }
 
-func (e *env) dial(t *testing.T, user, pass string) (*sftp.Client, error) {
+func (e *env) dial(t *testing.T, user, pass string, more ...ssh.AuthMethod) (*sftp.Client, error) {
 	t.Helper()
 	var hostKey ssh.PublicKey
 	conn, err := ssh.Dial("tcp", e.addr, &ssh.ClientConfig{
-		User: user, Auth: []ssh.AuthMethod{ssh.Password(pass)},
+		User: user, Auth: append([]ssh.AuthMethod{ssh.Password(pass)}, more...),
 		HostKeyCallback: func(_ string, _ net.Addr, k ssh.PublicKey) error {
 			hostKey = k
 			return nil
@@ -230,6 +240,31 @@ func TestSFTP(t *testing.T) {
 	}
 	if _, err := c2.ReadDir("/"); err == nil {
 		t.Fatal("a disabled user can still list")
+	}
+}
+
+func TestSFTPTwoStepLogin(t *testing.T) {
+	e := start(t)
+	code := func(c string) ssh.AuthMethod {
+		return ssh.KeyboardInteractive(func(_, _ string, questions []string, _ []bool) ([]string, error) {
+			if len(questions) != 1 {
+				return nil, errors.New("expected one question")
+			}
+			return []string{c}, nil
+		})
+	}
+	if _, err := e.dial(t, "bob", "bobs long password"); err == nil {
+		t.Fatal("password alone signed in an account with two-step login")
+	}
+	if _, err := e.dial(t, "bob", "bobs long password", code("000000")); err == nil {
+		t.Fatal("a wrong code was accepted")
+	}
+	c, err := e.dial(t, "bob", "bobs long password", code("123456"))
+	if err != nil {
+		t.Fatalf("password and code: %v", err)
+	}
+	if _, err := c.ReadDir("/"); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -40,16 +40,18 @@ type User struct {
 	PasswordHash string
 	IsAdmin      bool
 	Disabled     bool
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// TwoFactor says two-step login is on.
+	TwoFactor bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
-const userCols = `id, username, password_hash, is_admin, disabled, created_at, updated_at`
+const userCols = `id, username, password_hash, is_admin, disabled, totp_secret_enc IS NOT NULL, created_at, updated_at`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var u User
 	var created, updated int64
-	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.Disabled, &created, &updated)
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.Disabled, &u.TwoFactor, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}

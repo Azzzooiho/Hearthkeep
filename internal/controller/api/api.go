@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
@@ -60,6 +61,8 @@ func init() {
 // Server holds the API handlers.
 type Server struct {
 	d Deps
+	// policy caches who must use two-step login.
+	policy atomic.Pointer[string]
 }
 
 // New builds the API. The returned handler expects to be mounted at Prefix
@@ -70,7 +73,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	}
 	s := &Server{d: d}
 	r := chi.NewRouter()
-	r.Use(s.loadSession, s.csrf)
+	r.Use(s.loadSession, s.csrf, s.twoFactorGate)
 
 	cfg := huma.DefaultConfig("Hearthkeep API", version.Version)
 	cfg.Info.Description = "REST API of the Hearthkeep game server panel. The web UI uses only this API.\n\n" +
@@ -103,6 +106,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerSFTP(api)
 	s.registerUsers(api)
 	s.registerSteam(api)
+	s.registerTwoFactor(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }

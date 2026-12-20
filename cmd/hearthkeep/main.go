@@ -37,6 +37,7 @@ Commands:
   serve          Run the panel (controller + local node agent)
   setup-token    Print the one-time token for the first-run setup wizard
   reset-password Set a new password for an account (reads it from stdin)
+  reset-2fa      Turn off two-step login for an account that lost its phone
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   openapi        Print the REST API's OpenAPI 3.1 document (JSON)
@@ -64,6 +65,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return setupToken(rest, stdout, stderr)
 	case "reset-password":
 		return resetPassword(rest, stdin, stdout, stderr)
+	case "reset-2fa":
+		return resetTwoFactor(rest, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -281,5 +284,68 @@ func resetPassword(args []string, stdin io.Reader, stdout, stderr io.Writer) err
 	_ = st.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, Action: "user.password_reset_cli", Target: "user:" + strconv.FormatInt(u.ID, 10)})
 	fmt.Fprintf(stdout, "Password for %s changed; existing sessions were signed out.\n", u.Username)
 	fmt.Fprintln(stdout, "If the account is locked out after failed logins, restart the panel: sudo systemctl restart hearthkeep")
+	return nil
+}
+
+// openStoreAsServiceUser opens the panel database, refusing to run as root
+// on a database the service user owns: root-owned WAL files would stop the
+// service from opening it.
+func openStoreAsServiceUser(ctx context.Context, cfgPath, command, username string) (*store.Store, func(), error) {
+	cfg, err := config.Load(cfgPath)
+	if err != nil {
+		return nil, nil, err
+	}
+	if st, err := os.Stat(cfg.DBPath()); err == nil {
+		if sys, ok := st.Sys().(*syscall.Stat_t); ok && os.Geteuid() == 0 && sys.Uid != 0 {
+			return nil, nil, fmt.Errorf("run this as the service user: sudo -u hearthkeep hearthkeep %s %s", command, username)
+		}
+	} else {
+		return nil, nil, fmt.Errorf("database not found at %s: %w", cfg.DBPath(), err)
+	}
+	database, err := db.Open(ctx, cfg.DBPath(), nil)
+	if err != nil {
+		return nil, nil, err
+	}
+	return store.New(database), func() { _ = database.Close() }, nil
+}
+
+func resetTwoFactor(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("reset-2fa", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	cfgPath := configFlag(fs)
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: sudo -u hearthkeep hearthkeep reset-2fa [--config FILE] USERNAME")
+		fmt.Fprintln(stderr, "Turns off two-step login and deletes the recovery codes; the account signs in with its password and sets it up again.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return errors.New("give exactly one username")
+	}
+	ctx := context.Background()
+	st, closeDB, err := openStoreAsServiceUser(ctx, *cfgPath, "reset-2fa", fs.Arg(0))
+	if err != nil {
+		return err
+	}
+	defer closeDB()
+	u, err := st.UserByUsername(ctx, fs.Arg(0))
+	if errors.Is(err, store.ErrNotFound) {
+		return fmt.Errorf("no account named %q", fs.Arg(0))
+	}
+	if err != nil {
+		return err
+	}
+	if err := st.DisableTOTP(ctx, u.ID); err != nil {
+		return err
+	}
+	if err := st.DeleteUserSessions(ctx, u.ID); err != nil {
+		return err
+	}
+	uid := u.ID
+	_ = st.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, Action: "user.two_factor_reset_cli", Target: "user:" + strconv.FormatInt(u.ID, 10)})
+	fmt.Fprintf(stdout, "Two-step login for %s is off. Sign in with the password and turn it on again on the Your account page.\n", u.Username)
 	return nil
 }
