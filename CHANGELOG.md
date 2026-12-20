@@ -67,3 +67,11 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 - Templates: JSON config files, UTF-16 files, files locked while the server runs, decimal and
   multiple-choice settings, Steam account settings, shared cluster folders, players from log
   counts or line-per-player RCON replies, commands sent before stopping.
+- Mods and plugins for Minecraft: Java Edition (Fabric, Forge, NeoForge, Paper, Purpur): search
+  Modrinth, Hangar and (with an API key) CurseForge for ones that fit the server, install a
+  version with its required dependencies, turn them on and off, check for updates, remove them.
+  Downloads are checked against the sites' checksums.
+- Mod sites page where an administrator saves a CurseForge API key (stored encrypted).
+- ARK's mod list shows mod names and can be reordered; Assetto Corsa's track and layout are
+  chosen from the uploaded content; ACC offers its track list.
+- Templates: `mods` section, setting `editor` and `suggestions`.

@@ -161,6 +161,21 @@ These exist only for templates that have the feature (see `features` in `GET /te
 
 Upload the file with the file manager first (`PUT /instances/{id}/files/upload`).
 
+### Mods and plugins
+
+For templates with `features.mods`. `{file}` is the file name in the mods folder.
+
+| Method and path | Permission | What it does |
+|---|---|---|
+| `GET /instances/{id}/mods` | `files.read` | Installed mods; `available: false` with a `message` when the server type takes none |
+| `GET /instances/{id}/mods/search?source=modrinth&query=…&offset=0&limit=20` | `files.read` | Projects that fit the server's loader and game version |
+| `GET /instances/{id}/mods/versions?source=…&project=…` | `files.read` | A project's versions that fit |
+| `POST /instances/{id}/mods` | `files.write` | `{"source": "modrinth", "projectId": "…", "versionId": "…"}`; installs required dependencies too |
+| `PUT /instances/{id}/mods/{file}/enabled` | `files.write` | `{"enabled": false}` |
+| `DELETE /instances/{id}/mods/{file}` | `files.write` | Delete the file |
+| `GET /instances/{id}/mods/updates` | `files.read` | Newer versions for mods the panel installed |
+| `POST /instances/{id}/mods/{file}/update` | `files.write` | Replace the mod with its newest fitting version |
+
 ## Users and permissions
 
 Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.read`,
@@ -191,6 +206,15 @@ Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.r
 
 While an install waits for a Steam Guard code, the instance has
 `"prompt": {"kind": "steamGuard", "message": "…", "since": "…"}`.
+
+## Mod sites
+
+| Method and path | Who | What it does |
+|---|---|---|
+| `GET /integrations` | Signed in | `{"curseforgeKey": true}`: whether a key is saved, never the key |
+| `PUT /integrations/curseforge-key` | Admin | `{"key": "…"}`, stored encrypted |
+| `DELETE /integrations/curseforge-key` | Admin | Forget the key |
+| `GET /curseforge/mods?ids=928708,929420` | Signed in | Names of CurseForge projects (ARK mod lists); 422 without a key |
 
 ## SFTP
 

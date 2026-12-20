@@ -116,6 +116,10 @@ Treat the panel like an SSH login:
   needs it in plain text in `cfg/server_cfg.ini` (it is also the RCON password), like Minecraft's
   RCON password. RCON stays on a private port that is not published. The official server is
   something you upload yourself; Hearthkeep runs whatever binary is in that folder.
+- Mods and plugins run code inside the game server. Anyone with `files.write` on a server can
+  install them, the same as uploading a `.jar`. The panel downloads them only over HTTPS from
+  the mod sites' own download hosts and checks their checksums. The CurseForge key is stored
+  encrypted and never shown again.
 - Steam accounts are saved by an admin and stored encrypted; the password is never shown again
   and never passed on a command line. Only administrators choose which server downloads with a
   saved account; others can only clear the choice. A cloned server keeps its account. Prefer an
