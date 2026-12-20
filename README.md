@@ -124,6 +124,10 @@ Treat the panel like an SSH login:
 - The Wine, Proton and SteamCMD images are built on your machine the first time they are needed,
   from `images/` in this repository; they download from Debian, Valve and GitHub (Proton is
   checked against its published SHA-512).
+- SteamCMD downloads run with Docker's default seccomp filter plus one more allowed system call
+  (`socketcall`), because 32-bit SteamCMD cannot reach the network without it. This loosens the
+  filter slightly for those short download tasks only; game servers keep Docker's default
+  (see D47 in `docs/decisions.md`).
 - ARK and ACC: the admin/RCON password is stored encrypted, but the game reads it in plain text
   from its own config file (`GameUserSettings.ini`, `settings.json`). ARK cluster folders
   (`/var/lib/hearthkeep/clusters`) are shared by every server with the same cluster ID; use a

@@ -163,6 +163,7 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 			return 0, err
 		}
 		hc.Mounts = append(hc.Mounts, mount.Mount{Type: mount.TypeBind, Source: sdir, Target: steamMount})
+		hc.SecurityOpt = append(hc.SecurityOpt, "seccomp="+steamcmdSeccomp)
 		home = steamMount
 	}
 	cfg := &container.Config{

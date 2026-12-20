@@ -333,3 +333,16 @@ Player tracking gained `players.log.count` (a regular expression with an `online
 ## D46. The official Assetto Corsa server can now be downloaded
 With Steam logins in place, `assetto-corsa` uses SteamCMD (app 302550) when a Steam account is
 chosen, and the uploaded files otherwise (replacing D35's upload-only).
+
+## D47. SteamCMD gets Docker's seccomp profile plus `socketcall`
+SteamCMD is a 32-bit program. 32-bit x86 programs make their network calls through the
+`socketcall` system call, which Docker's default seccomp profile does not allow (it allows only
+`socket`, whose arguments it can filter). In CI (Docker 29.4.2) SteamCMD therefore said "needs
+to be online to update" in every configuration except with seccomp turned off. SteamCMD tasks now
+run with a copy of Docker's default profile
+([moby/profiles](https://github.com/moby/profiles/blob/main/seccomp/default.json), Apache-2.0,
+copied December 2026) with `socketcall` added; everything else in that profile, and every other
+protection (no capabilities, non-root, read-only root), stays. The cost: a 32-bit program in a
+SteamCMD task can open socket types that Docker's filter would refuse, which widens the kernel
+surface it can reach a little. Game containers keep Docker's own default profile. The copy needs
+refreshing when Docker changes its profile.
