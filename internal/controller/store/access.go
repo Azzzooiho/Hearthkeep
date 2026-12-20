@@ -9,7 +9,7 @@ import (
 	"errors"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 )
 
 // ErrInUse is returned when deleting something that is still referenced,

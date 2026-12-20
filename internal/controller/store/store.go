@@ -40,16 +40,18 @@ type User struct {
 	PasswordHash string
 	IsAdmin      bool
 	Disabled     bool
-	CreatedAt    time.Time
-	UpdatedAt    time.Time
+	// TwoFactor says two-step login is on.
+	TwoFactor bool
+	CreatedAt time.Time
+	UpdatedAt time.Time
 }
 
-const userCols = `id, username, password_hash, is_admin, disabled, created_at, updated_at`
+const userCols = `id, username, password_hash, is_admin, disabled, totp_secret_enc IS NOT NULL, created_at, updated_at`
 
 func scanUser(row interface{ Scan(...any) error }) (User, error) {
 	var u User
 	var created, updated int64
-	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.Disabled, &created, &updated)
+	err := row.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.Disabled, &u.TwoFactor, &created, &updated)
 	if errors.Is(err, sql.ErrNoRows) {
 		return User{}, ErrNotFound
 	}
@@ -224,17 +226,54 @@ func (s *Store) Audit(ctx context.Context, e AuditEntry) error {
 	return err
 }
 
+// AuditFilter narrows ListAudit. Empty fields match everything.
+type AuditFilter struct {
+	// Username matches exactly, case-insensitively.
+	Username string
+	// Action matches a whole action ("auth.login") or a group of them by
+	// prefix ("auth.").
+	Action string
+	// Target matches exactly, e.g. "instance:abc123".
+	Target string
+	// BeforeID pages backwards: only entries older than this ID.
+	BeforeID int64
+	Limit    int
+}
+
 // ListAudit returns the newest entries first.
 func (s *Store) ListAudit(ctx context.Context, limit int, beforeID int64) ([]AuditEntry, error) {
+	return s.FindAudit(ctx, AuditFilter{Limit: limit, BeforeID: beforeID})
+}
+
+// FindAudit returns matching entries, newest first.
+func (s *Store) FindAudit(ctx context.Context, f AuditFilter) ([]AuditEntry, error) {
+	limit, beforeID := f.Limit, f.BeforeID
 	if limit <= 0 || limit > 500 {
 		limit = 100
 	}
 	if beforeID <= 0 {
 		beforeID = 1<<63 - 1
 	}
-	rows, err := s.DB.QueryContext(ctx,
-		`SELECT id, ts, user_id, username, ip, action, target, details FROM audit_log
-		 WHERE id < ? ORDER BY id DESC LIMIT ?`, beforeID, limit)
+	q := `SELECT id, ts, user_id, username, ip, action, target, details FROM audit_log WHERE id < ?`
+	args := []any{beforeID}
+	if f.Username != "" {
+		q += ` AND username = ? COLLATE NOCASE`
+		args = append(args, f.Username)
+	}
+	if f.Action != "" {
+		if strings.HasSuffix(f.Action, ".") {
+			q += ` AND substr(action, 1, ?) = ?`
+			args = append(args, len(f.Action), f.Action)
+		} else {
+			q += ` AND action = ?`
+			args = append(args, f.Action)
+		}
+	}
+	if f.Target != "" {
+		q += ` AND target = ?`
+		args = append(args, f.Target)
+	}
+	rows, err := s.DB.QueryContext(ctx, q+` ORDER BY id DESC LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, err
 	}
@@ -271,4 +310,13 @@ func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 		 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
 		key, value, s.now())
 	return err
+}
+
+// PruneAudit deletes entries older than before and returns how many.
+func (s *Store) PruneAudit(ctx context.Context, before time.Time) (int64, error) {
+	res, err := s.DB.ExecContext(ctx, `DELETE FROM audit_log WHERE ts < ?`, before.Unix())
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
 }

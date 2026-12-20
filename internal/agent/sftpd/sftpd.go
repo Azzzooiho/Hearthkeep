@@ -45,7 +45,11 @@ type Folder struct {
 // Auth is what the SFTP server asks the panel.
 type Auth interface {
 	// Login checks a username and password and returns the user's ID.
-	Login(ctx context.Context, username, password, ip string) (int64, error)
+	// needCode says the account uses two-step login, so SecondFactor
+	// must pass too.
+	Login(ctx context.Context, username, password, ip string) (userID int64, needCode bool, err error)
+	// SecondFactor checks a two-step code (or a recovery code).
+	SecondFactor(ctx context.Context, userID int64, username, code, ip string) error
 	// Folders lists the servers the user may reach now. It fails when the
 	// user was disabled or deleted, which ends their access at once.
 	Folders(ctx context.Context, userID int64) ([]Folder, error)
@@ -105,11 +109,33 @@ func New(o Options) (*Server, error) {
 			}
 			ctx, cancel := context.WithTimeout(context.Background(), handshakeTimeout)
 			defer cancel()
-			uid, err := o.Auth.Login(ctx, meta.User(), string(password), ip)
+			uid, needCode, err := o.Auth.Login(ctx, meta.User(), string(password), ip)
 			if err != nil {
 				return nil, err
 			}
-			return &ssh.Permissions{Extensions: map[string]string{"uid": strconv.FormatInt(uid, 10)}}, nil
+			perms := &ssh.Permissions{Extensions: map[string]string{"uid": strconv.FormatInt(uid, 10)}}
+			if !needCode {
+				return perms, nil
+			}
+			// The password was right; ask for the two-step code as a
+			// second, keyboard-interactive step.
+			return nil, &ssh.PartialSuccessError{Next: ssh.ServerAuthCallbacks{
+				KeyboardInteractiveCallback: func(meta ssh.ConnMetadata, client ssh.KeyboardInteractiveChallenge) (*ssh.Permissions, error) {
+					answers, err := client("", "Hearthkeep two-step login", []string{"Code from your authenticator app: "}, []bool{true})
+					if err != nil {
+						return nil, err
+					}
+					if len(answers) != 1 {
+						return nil, errors.New("expected one answer")
+					}
+					ctx, cancel := context.WithTimeout(context.Background(), handshakeTimeout)
+					defer cancel()
+					if err := o.Auth.SecondFactor(ctx, uid, meta.User(), answers[0], ip); err != nil {
+						return nil, err
+					}
+					return perms, nil
+				},
+			}}
 		},
 	}
 	s.config.AddHostKey(signer)

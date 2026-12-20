@@ -16,11 +16,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/images"
-	"github.com/azzzooiho/free-amp/internal/agent/console"
-	"github.com/azzzooiho/free-amp/internal/agent/files"
-	"github.com/azzzooiho/free-amp/internal/agent/rcon"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/images"
+	"github.com/azzzooiho/hearthkeep/internal/agent/console"
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
+	"github.com/azzzooiho/hearthkeep/internal/agent/rcon"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // maxChunk bounds file chunks in both directions.

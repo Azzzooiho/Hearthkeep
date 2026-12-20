@@ -19,6 +19,7 @@ import {
   usersQuery,
 } from '../api/users'
 import { GrantChip, GrantDialog, InviteDialog } from '../components/AccessBits'
+import { useResetUserTwoFactor } from '../api/twoFactor'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Alert, Button, Card, Field, Spinner } from '../components/ui'
 
@@ -84,6 +85,8 @@ function Person({ user }: { user: Account }) {
   const update = useUpdateUser()
   const del = useDeleteUser()
   const reset = useResetPassword()
+  const reset2fa = useResetUserTwoFactor()
+  const [resetting2fa, setResetting2fa] = useState(false)
   const [granting, setGranting] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [resetting, setResetting] = useState(false)
@@ -96,6 +99,7 @@ function Person({ user }: { user: Account }) {
           {me && <Badge>You</Badge>}
           {user.isAdmin && <Badge tone="accent">Administrator</Badge>}
           {user.disabled && <Badge tone="danger">Disabled</Badge>}
+          {user.twoFactor && <Badge>Two-step login</Badge>}
         </div>
         {user.isAdmin ? (
           <p className="text-sm text-muted">Administrators may do everything.</p>
@@ -125,6 +129,11 @@ function Person({ user }: { user: Account }) {
           <Button variant="ghost" icon={<KeyRound className="size-4" />} onClick={() => setResetting(true)}>
             Set password
           </Button>
+          {!me && user.twoFactor && (
+            <Button variant="ghost" icon={<ShieldOff className="size-4" />} onClick={() => setResetting2fa(true)}>
+              Turn off two-step login
+            </Button>
+          )}
           {!me && (
             <>
               <Button
@@ -144,6 +153,21 @@ function Person({ user }: { user: Account }) {
         {update.error && <Alert tone="critical">{update.error.message}</Alert>}
       </div>
       <GrantDialog open={granting} onClose={() => setGranting(false)} userId={user.id} />
+      <ConfirmDialog
+        open={resetting2fa}
+        onClose={() => setResetting2fa(false)}
+        onConfirm={() => reset2fa.mutate(user.id, { onSuccess: () => setResetting2fa(false) })}
+        title={`Turn off two-step login for ${user.username}?`}
+        confirmLabel="Turn off"
+        danger
+        pending={reset2fa.isPending}
+        error={reset2fa.error?.message}
+      >
+        <p>
+          For someone who lost their phone and recovery codes. They are signed out, sign in with just their password,
+          and can turn two-step login on again. Make sure the request really comes from them.
+        </p>
+      </ConfirmDialog>
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
@@ -191,7 +215,11 @@ function Person({ user }: { user: Account }) {
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint={me ? 'At least 10 characters. Your other devices are signed out.' : 'At least 10 characters. They are signed out everywhere; tell them the new password.'}
+            hint={
+              me
+                ? 'At least 10 characters. Your other devices are signed out.'
+                : 'At least 10 characters. They are signed out everywhere; tell them the new password.'
+            }
           />
           {reset.error && <Alert tone="critical">{reset.error.message}</Alert>}
         </div>
@@ -205,7 +233,11 @@ function Badge({ children, tone }: { children: string; tone?: 'accent' | 'danger
     <span
       className={clsx(
         'rounded-full px-2 py-0.5 text-xs font-medium',
-        tone === 'accent' ? 'bg-accent/15 text-accent' : tone === 'danger' ? 'bg-danger/15 text-danger' : 'bg-surface-2 text-muted',
+        tone === 'accent'
+          ? 'bg-accent/15 text-accent'
+          : tone === 'danger'
+            ? 'bg-danger/15 text-danger'
+            : 'bg-surface-2 text-muted',
       )}
     >
       {children}
@@ -224,13 +256,15 @@ function Roles() {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">A role is a set of permissions. Give it to someone on one server or on all servers.</p>
+        <p className="text-sm text-muted">
+          A role is a set of permissions. Give it to someone on one server or on all servers.
+        </p>
         <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
           New role
         </Button>
       </div>
       {del.error && <Alert tone="critical">{del.error.message}</Alert>}
-      <ul className="grid gap-3 lg:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
         {roles.data.map((r) => (
           <li key={r.id}>
             <Card className="h-full">
@@ -255,7 +289,12 @@ function Roles() {
                     <Button variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEditing(r)}>
                       Edit
                     </Button>
-                    <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => del.mutate(r.id)} loading={del.isPending && del.variables === r.id}>
+                    <Button
+                      variant="ghost"
+                      icon={<Trash2 className="size-4" />}
+                      onClick={() => del.mutate(r.id)}
+                      loading={del.isPending && del.variables === r.id}
+                    >
                       Delete
                     </Button>
                   </div>
@@ -303,7 +342,10 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
             loading={save.isPending}
             disabled={!name.trim()}
             onClick={() =>
-              save.mutate({ id: role?.id, name: name.trim(), description: description.trim(), permissions: [...picked] }, { onSuccess: onClose })
+              save.mutate(
+                { id: role?.id, name: name.trim(), description: description.trim(), permissions: [...picked] },
+                { onSuccess: onClose },
+              )
             }
           >
             Save
@@ -313,12 +355,22 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
     >
       <div className="flex flex-col gap-4">
         <Field label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required />
-        <Field label="Description" value={description} maxLength={200} onChange={(e) => setDescription(e.target.value)} />
+        <Field
+          label="Description"
+          value={description}
+          maxLength={200}
+          onChange={(e) => setDescription(e.target.value)}
+        />
         <fieldset className="flex flex-col gap-1">
           <legend className="mb-1 text-sm font-medium">Permissions</legend>
           {(perms.data ?? []).map((p) => (
             <label key={p.name} className="flex min-h-11 items-start gap-3 rounded-lg px-1 py-2 hover:bg-surface-2">
-              <input type="checkbox" checked={picked.has(p.name)} onChange={() => toggle(p.name)} className="mt-1 size-4 accent-[var(--hk-accent)]" />
+              <input
+                type="checkbox"
+                checked={picked.has(p.name)}
+                onChange={() => toggle(p.name)}
+                className="mt-1 size-4 accent-[var(--hk-accent)]"
+              />
               <span className="flex flex-col">
                 <span className="text-sm font-medium">
                   {p.label}
@@ -329,7 +381,11 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
             </label>
           ))}
         </fieldset>
-        {role && role.grants > 0 && <Alert>Changes apply at once to the {role.grants === 1 ? 'person' : `${role.grants} grants`} with this role.</Alert>}
+        {role && role.grants > 0 && (
+          <Alert>
+            Changes apply at once to the {role.grants === 1 ? 'person' : `${role.grants} grants`} with this role.
+          </Alert>
+        )}
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
       </div>
     </Dialog>
@@ -368,15 +424,27 @@ function Invites({ onInvite }: { onInvite: () => void }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{v.note || 'Invitation'}</span>
                     <Badge tone={v.status === 'open' ? 'accent' : undefined}>
-                      {v.status === 'open' ? 'Open' : v.status === 'used' ? `Used by ${v.usedBy || 'a deleted user'}` : 'Expired'}
+                      {v.status === 'open'
+                        ? 'Open'
+                        : v.status === 'used'
+                          ? `Used by ${v.usedBy || 'a deleted user'}`
+                          : 'Expired'}
                     </Badge>
                   </div>
                   <p className="text-sm text-muted">
-                    {v.roleName ? `${v.roleName} on ${v.instanceName || 'all servers'}` : 'No access'} · by {v.createdBy || 'a deleted user'} ·{' '}
-                    {v.status === 'open' ? `expires ${new Date(v.expiresAt).toLocaleString()}` : `created ${new Date(v.createdAt).toLocaleDateString()}`}
+                    {v.roleName ? `${v.roleName} on ${v.instanceName || 'all servers'}` : 'No access'} · by{' '}
+                    {v.createdBy || 'a deleted user'} ·{' '}
+                    {v.status === 'open'
+                      ? `expires ${new Date(v.expiresAt).toLocaleString()}`
+                      : `created ${new Date(v.createdAt).toLocaleDateString()}`}
                   </p>
                 </div>
-                <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => del.mutate(v.id)} loading={del.isPending && del.variables === v.id}>
+                <Button
+                  variant="ghost"
+                  icon={<Trash2 className="size-4" />}
+                  onClick={() => del.mutate(v.id)}
+                  loading={del.isPending && del.variables === v.id}
+                >
                   {v.status === 'open' ? 'Revoke' : 'Remove'}
                 </Button>
               </div>

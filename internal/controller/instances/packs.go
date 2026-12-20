@@ -13,7 +13,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
 // Pack kinds.

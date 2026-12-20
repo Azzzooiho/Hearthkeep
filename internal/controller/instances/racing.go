@@ -12,8 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/azzzooiho/free-amp/internal/configfmt/ini"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
 // Entry is one car on an Assetto Corsa grid ([CAR_n] in entry_list.ini).

@@ -63,7 +63,8 @@ export function BackupsTab() {
         )}
         {inst.state === 'running' && (
           <p className="mt-2 text-sm text-muted">
-            The server keeps running during a backup. It saves the world first and pauses autosave until the copy is done.
+            The server keeps running during a backup. It saves the world first and pauses autosave until the copy is
+            done.
           </p>
         )}
       </Card>
@@ -74,9 +75,7 @@ export function BackupsTab() {
         <Alert tone="critical">{backups.error.message}</Alert>
       ) : backups.data.backups.length === 0 ? (
         <Card>
-          <p className="text-sm text-muted">
-            No backups yet. A backup is also made automatically before each update.
-          </p>
+          <p className="text-sm text-muted">No backups yet. A backup is also made automatically before each update.</p>
         </Card>
       ) : (
         <ul className="flex flex-col gap-2" aria-label="Backups">
@@ -150,7 +149,9 @@ function BackupRow({
         <div className="min-w-0">
           <p className="flex flex-wrap items-center gap-2 font-medium">
             {formatWhen(b.createdAt)}
-            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-normal text-muted">{kindLabel[b.kind]}</span>
+            <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs font-normal text-muted">
+              {kindLabel[b.kind]}
+            </span>
             {b.pinned && (
               <span className="inline-flex items-center gap-1 text-xs font-normal text-accent">
                 <Pin className="size-3" aria-hidden /> Pinned
@@ -198,7 +199,12 @@ function BackupRow({
               {b.pinned ? 'Unpin' : 'Pin'}
             </Button>
           )}
-          <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={onDelete} aria-label={`Delete the backup from ${formatWhen(b.createdAt)}`}>
+          <Button
+            variant="ghost"
+            icon={<Trash2 className="size-4" />}
+            onClick={onDelete}
+            aria-label={`Delete the backup from ${formatWhen(b.createdAt)}`}
+          >
             Delete
           </Button>
         </div>
@@ -307,14 +313,26 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
           onChange={(e) => setKeepDaily(e.target.value)}
           error={dailyErr}
         />
-        <p className="text-sm text-muted">Backups the new rule doesn’t keep are deleted when you save. Pinned backups are always kept.</p>
+        <p className="text-sm text-muted">
+          Backups the new rule doesn’t keep are deleted when you save. Pinned backups are always kept.
+        </p>
         {ops.retention.error && <Alert tone="critical">{ops.retention.error.message}</Alert>}
       </form>
     </Dialog>
   )
 }
 
-function RestoreDialog({ id, inst, backup, onClose }: { id: string; inst: Instance; backup: Backup; onClose: () => void }) {
+function RestoreDialog({
+  id,
+  inst,
+  backup,
+  onClose,
+}: {
+  id: string
+  inst: Instance
+  backup: Backup
+  onClose: () => void
+}) {
   const ops = useBackupOps(id)
   const [safety, setSafety] = useState(true)
   const stopped = inst.state === 'stopped' || inst.state === 'crashed'
@@ -330,8 +348,8 @@ function RestoreDialog({ id, inst, backup, onClose }: { id: string; inst: Instan
       error={ops.restore.error?.message}
     >
       <p>
-        The server’s files will be replaced with the backup from <strong>{formatWhen(backup.createdAt)}</strong>. Anything
-        changed since then is lost.
+        The server’s files will be replaced with the backup from <strong>{formatWhen(backup.createdAt)}</strong>.
+        Anything changed since then is lost.
       </p>
       {!stopped && <Alert tone="warning">Stop the server first. A running server can’t be restored.</Alert>}
       <Toggle

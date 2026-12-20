@@ -32,8 +32,18 @@ export function DashboardPage() {
 
 function HostSummary() {
   const { data, isPending, error } = useQuery(hostQuery)
-  if (isPending) return <Card><Spinner label="Checking the host" /></Card>
-  if (error) return <Alert tone="critical" title="Could not read host information">{error.message}</Alert>
+  if (isPending)
+    return (
+      <Card>
+        <Spinner label="Checking the host" />
+      </Card>
+    )
+  if (error)
+    return (
+      <Alert tone="critical" title="Could not read host information">
+        {error.message}
+      </Alert>
+    )
   const { host, docker, warnings } = data
   const memUsed = host.memoryTotalBytes - host.memoryAvailableBytes
   return (
@@ -49,7 +59,7 @@ function HostSummary() {
         >
           Host · {host.hostname}
         </CardTitle>
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
             <Meter
               label="Memory"
@@ -66,7 +76,9 @@ function HostSummary() {
             <dt className="text-muted">System</dt>
             <dd className="truncate">{host.osName || 'Unknown'}</dd>
             <dt className="text-muted">CPU</dt>
-            <dd>{host.cpuCount} cores · {host.arch}</dd>
+            <dd>
+              {host.cpuCount} cores · {host.arch}
+            </dd>
             <dt className="text-muted">Docker</dt>
             <dd className="flex items-center gap-1.5">
               {docker.reachable ? (

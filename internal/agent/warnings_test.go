@@ -5,8 +5,8 @@ package agent
 import (
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
-	"github.com/azzzooiho/free-amp/internal/agent/hostinfo"
+	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	"github.com/azzzooiho/hearthkeep/internal/agent/hostinfo"
 )
 
 func codes(h hostinfo.Info, d dockerx.Info) map[string]bool {

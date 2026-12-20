@@ -13,11 +13,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/images"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/steamcmd"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/images"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/steamcmd"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // Prompt is a question an install is waiting on, such as a Steam Guard code.

@@ -24,7 +24,21 @@ curl -c jar -H 'Content-Type: application/json' \
 curl -b jar http://panel:8420/api/v1/host
 ```
 
-Personal API tokens for scripts are planned for a later milestone.
+Accounts with two-step login add `"code"` to the login body. Without it the panel answers `401`
+with an error whose `location` is `body.code`; send the same request again with the 6-digit
+code or a recovery code. Personal API tokens for scripts are planned for a later release.
+
+| Method and path | What it does |
+|---|---|
+| `GET /auth/two-factor` | Whether two-step login is on for you, whether it is required, recovery codes left |
+| `POST /auth/two-factor/setup` `{password}` | Start: returns the secret, an `otpauth://` URI and a QR code image |
+| `POST /auth/two-factor/enable` `{code}` | Finish with a code from the app; returns 10 recovery codes (shown once) |
+| `POST /auth/two-factor/recovery-codes` | Replace the recovery codes |
+| `POST /auth/two-factor/disable` `{password}` | Turn it off (`409` when the policy requires it) |
+| `DELETE /users/{userId}/two-factor` | Admin: turn it off for someone who lost their phone (signs them out) |
+| `GET`, `PUT /security` `{requireTwoFactor: off\|admins\|everyone}` | Admin: who must use it |
+| `GET /audit?username=&action=&before=&limit=` | Admin: activity log, newest first; `action` ending in `.` matches a prefix; page with `next` |
+| `GET /system/update` | Admin: running version and the newest release found by the daily check |
 
 ## Game servers
 

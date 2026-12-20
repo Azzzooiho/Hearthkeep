@@ -82,7 +82,12 @@ export function useDeleteUser() {
 export function useResetPassword() {
   return useMutation({
     mutationFn: async (v: { userId: number; password: string }) => {
-      unwrap(await api.PUT('/users/{userId}/password', { params: { path: { userId: v.userId } }, body: { password: v.password } }))
+      unwrap(
+        await api.PUT('/users/{userId}/password', {
+          params: { path: { userId: v.userId } },
+          body: { password: v.password },
+        }),
+      )
     },
   })
 }

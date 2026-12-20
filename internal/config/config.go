@@ -42,6 +42,14 @@ type Config struct {
 	Log           Log       `yaml:"log"`
 	Docker        Docker    `yaml:"docker"`
 	Templates     Templates `yaml:"templates"`
+	Updates       Updates   `yaml:"updates"`
+}
+
+// Updates configures the daily new-release check.
+type Updates struct {
+	// Check asks GitHub once a day whether a newer release exists and tells
+	// admins in the panel. Nothing is installed automatically.
+	Check bool `yaml:"check"`
 }
 
 // HTTP configures the web listener.
@@ -109,6 +117,7 @@ func Default() Config {
 		SFTP:          SFTP{Enabled: true, Listen: ":2022"},
 		TLS:           TLS{Mode: TLSNone},
 		Log:           Log{Format: "json", Level: "info"},
+		Updates:       Updates{Check: true},
 	}
 }
 
@@ -188,6 +197,16 @@ func (c *Config) Validate() error {
 		if len(c.TLS.Domains) == 0 {
 			errs = append(errs, errors.New("tls.mode acme needs at least one entry in tls.domains"))
 		}
+		for i, d := range c.TLS.Domains {
+			d = strings.ToLower(strings.TrimSpace(d))
+			c.TLS.Domains[i] = d
+			if !validDomain(d) {
+				errs = append(errs, fmt.Errorf("tls.domains: %q is not a public domain name (no IP addresses, wildcards or ports)", d))
+			}
+		}
+		if c.TLS.Email != "" && !strings.Contains(c.TLS.Email, "@") {
+			errs = append(errs, fmt.Errorf("tls.email: %q is not an email address", c.TLS.Email))
+		}
 	default:
 		errs = append(errs, fmt.Errorf("tls.mode must be none, self-signed or acme, got %q", c.TLS.Mode))
 	}
@@ -195,6 +214,28 @@ func (c *Config) Validate() error {
 		c.Templates.UserDir = filepath.Join(c.DataDir, "templates")
 	}
 	return errors.Join(errs...)
+}
+
+// validDomain reports whether d is a fully qualified host name that a
+// public certificate authority can issue for.
+func validDomain(d string) bool {
+	if len(d) > 253 || !strings.Contains(d, ".") || strings.HasSuffix(d, ".") {
+		return false
+	}
+	if _, err := netip.ParseAddr(d); err == nil {
+		return false
+	}
+	for _, label := range strings.Split(d, ".") {
+		if label == "" || len(label) > 63 || label[0] == '-' || label[len(label)-1] == '-' {
+			return false
+		}
+		for _, r := range label {
+			if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // TrustedProxyPrefixes returns the parsed trusted proxy prefixes.

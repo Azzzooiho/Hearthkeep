@@ -12,21 +12,22 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/httpx"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // UserView is a user as returned by the API.
 type UserView struct {
-	ID       int64  `json:"id"`
-	Username string `json:"username"`
-	IsAdmin  bool   `json:"isAdmin"`
+	ID        int64  `json:"id"`
+	Username  string `json:"username"`
+	IsAdmin   bool   `json:"isAdmin"`
+	TwoFactor bool   `json:"twoFactor" doc:"Two-step login is on."`
 }
 
 func userView(u store.User) UserView {
-	return UserView{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin}
+	return UserView{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, TwoFactor: u.TwoFactor}
 }
 
 // SessionBody is returned after login and by GET /auth/session.
@@ -37,6 +38,10 @@ type SessionBody struct {
 	// Permissions the user holds on every server, and panel-wide ones such
 	// as instances.create. Per-server permissions are on each server.
 	Permissions []string `json:"permissions"`
+	// TwoFactorSetupRequired is set when the panel requires two-step login
+	// for this user and it is not on yet. Until it is, only the account's
+	// two-step login settings work.
+	TwoFactorSetupRequired bool `json:"twoFactorSetupRequired"`
 }
 
 type sessionOutput struct {
@@ -48,6 +53,7 @@ type loginInput struct {
 	Body struct {
 		Username string `json:"username" minLength:"1" maxLength:"64"`
 		Password string `json:"password" minLength:"1" maxLength:"512"`
+		Code     string `json:"code,omitempty" maxLength:"32" doc:"The 6-digit code from the authenticator app, or a recovery code, for accounts with two-step login. Without it such accounts get a 401 whose errors name body.code."`
 	}
 }
 
@@ -212,6 +218,24 @@ func (s *Server) login(ctx context.Context, in *loginInput) (*sessionOutput, err
 	if err != nil {
 		return nil, err
 	}
+	recovery := false
+	if u.TwoFactor {
+		if in.Body.Code == "" {
+			// The password was right; ask for the code without counting a
+			// failure.
+			return nil, errCodeRequired
+		}
+		ok, rec, err := s.checkSecondFactor(ctx, u, in.Body.Code)
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			s.d.Limiter.Failure(name)
+			s.audit(ctx, "auth.login_failed", "", map[string]any{"username": name, "reason": "two-step code"})
+			return nil, errBadCode
+		}
+		recovery = rec
+	}
 	s.d.Limiter.Success(name)
 	if rehash {
 		if h, err := s.d.Hasher.Hash(ctx, in.Body.Password); err == nil {
@@ -223,7 +247,11 @@ func (s *Server) login(ctx context.Context, in *loginInput) (*sessionOutput, err
 		return nil, err
 	}
 	uid := u.ID
-	if err := s.d.Store.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, IP: ri.IP, Action: "auth.login"}); err != nil {
+	var details map[string]any
+	if recovery {
+		details = map[string]any{"recoveryCode": true}
+	}
+	if err := s.d.Store.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, IP: ri.IP, Action: "auth.login", Details: details}); err != nil {
 		s.d.Log.Error("audit write failed", "err", err)
 	}
 	return out, nil
@@ -249,5 +277,6 @@ func (s *Server) sessionBody(ctx context.Context, u store.User, csrf string) Ses
 		return b
 	}
 	b.Permissions = permStrings(set.Panel())
+	b.TwoFactorSetupRequired = s.mustSetUpTwoFactor(ctx, u)
 	return b
 }

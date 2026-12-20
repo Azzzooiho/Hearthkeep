@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	builtin "github.com/azzzooiho/free-amp/templates"
+	builtin "github.com/azzzooiho/hearthkeep/templates"
 )
 
 var quiet = slog.New(slog.NewTextHandler(io.Discard, nil))

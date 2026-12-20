@@ -8,7 +8,12 @@ import { Alert, Button } from './ui'
 const HISTORY_MAX = 50
 
 function time(t: number) {
-  return new Date(t).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })
+  return new Date(t).toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  })
 }
 
 const streamClass: Record<string, string> = {
@@ -118,7 +123,12 @@ export function Console({ id, canSend, inputHint }: { id: string; canSend: boole
           maxLength={4096}
           className="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 font-mono text-base focus:border-accent focus:outline-none disabled:opacity-60 sm:text-sm"
         />
-        <Button type="submit" aria-label="Send" disabled={!canSend || status !== 'open' || !cmd.trim()} className="px-3">
+        <Button
+          type="submit"
+          aria-label="Send"
+          disabled={!canSend || status !== 'open' || !cmd.trim()}
+          className="px-3"
+        >
           <SendHorizontal className="size-4" />
         </Button>
         <Button variant="ghost" aria-label="Clear the view" onClick={clear} className="px-3">

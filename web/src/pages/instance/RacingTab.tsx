@@ -110,7 +110,7 @@ function ContentCard({ id, editable }: { id: string; editable: boolean }) {
       ) : content.error ? (
         <Alert tone="critical">{content.error.message}</Alert>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <h3 className="mb-2 text-sm font-semibold">Cars ({content.data.cars.length})</h3>
             {content.data.cars.length === 0 ? (
@@ -246,7 +246,7 @@ function GridEditor({
                   </div>
                 )}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <SelectField
                   label="Car"
                   options={modelOptions}

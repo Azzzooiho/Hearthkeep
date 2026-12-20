@@ -37,7 +37,8 @@ test('signed-out users are sent to login, and a bad password shows an error', as
   const calls = mockApi({
     'GET /api/v1/status': () => json(200, { setupRequired: false }),
     'GET /api/v1/auth/session': () => json(401, { title: 'Unauthorized', status: 401, detail: 'sign in required' }),
-    'POST /api/v1/auth/login': () => json(401, { title: 'Unauthorized', status: 401, detail: 'invalid username or password' }),
+    'POST /api/v1/auth/login': () =>
+      json(401, { title: 'Unauthorized', status: 401, detail: 'invalid username or password' }),
   })
   renderAt('/host')
   expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument()

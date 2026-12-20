@@ -21,8 +21,12 @@ export function InvitePage() {
   const [confirm, setConfirm] = useState('')
   const [touched, setTouched] = useState(false)
 
-  const usernameError = touched && !USERNAME_RE.test(username) ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.' : undefined
-  const passwordError = touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
+  const usernameError =
+    touched && !USERNAME_RE.test(username)
+      ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.'
+      : undefined
+  const passwordError =
+    touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
   const confirmError = touched && confirm !== password ? 'The passwords do not match.' : undefined
 
   const submit = (e: FormEvent) => {
@@ -95,7 +99,9 @@ export function InvitePage() {
         <Button type="submit" loading={accept.isPending} icon={<Check className="size-4" />}>
           Create account
         </Button>
-        <p className="text-xs text-muted">The link expires {new Date(info.data.expiresAt).toLocaleString()} and works once.</p>
+        <p className="text-xs text-muted">
+          The link expires {new Date(info.data.expiresAt).toLocaleString()} and works once.
+        </p>
       </form>
     </AuthLayout>
   )

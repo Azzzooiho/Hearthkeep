@@ -34,6 +34,7 @@ import { RacingTab } from './pages/instance/RacingTab'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { ModSitesPage } from './pages/ModSitesPage'
+import { SecurityPage } from './pages/SecurityPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { UsersPage } from './pages/UsersPage'
 
@@ -91,6 +92,8 @@ const appRoute = createRoute({
     if (!session) {
       throw redirect({ to: '/login', search: location.href !== '/' ? { redirect: location.href } : {} })
     }
+    // Until required two-step login is on, only the account page works.
+    if (session.twoFactorSetupRequired && location.pathname !== '/account') throw redirect({ to: '/account' })
     return { session }
   },
   component: AppShell,
@@ -133,6 +136,15 @@ const modSitesRoute = createRoute({
     if (!context.session.user.isAdmin) throw redirect({ to: '/' })
   },
   component: ModSitesPage,
+})
+
+const securityRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/security',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: SecurityPage,
 })
 
 const accountRoute = createRoute({
@@ -184,6 +196,7 @@ const routeTree = rootRoute.addChildren([
     usersRoute,
     steamRoute,
     modSitesRoute,
+    securityRoute,
     accountRoute,
     instancesRoute,
     newInstanceRoute,

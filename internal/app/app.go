@@ -8,7 +8,6 @@ import (
 	"crypto/tls"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -24,29 +23,30 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 
-	"github.com/azzzooiho/free-amp/internal/agent"
-	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
-	"github.com/azzzooiho/free-amp/internal/agent/sftpd"
-	"github.com/azzzooiho/free-amp/internal/agentlink"
-	"github.com/azzzooiho/free-amp/internal/config"
-	"github.com/azzzooiho/free-amp/internal/controller/api"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/httpx"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/assettoserver"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
-	"github.com/azzzooiho/free-amp/internal/controller/instances"
-	"github.com/azzzooiho/free-amp/internal/controller/mods"
-	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
-	"github.com/azzzooiho/free-amp/internal/controller/sftpaccess"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	"github.com/azzzooiho/free-amp/internal/db"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
-	"github.com/azzzooiho/free-amp/internal/secrets"
-	"github.com/azzzooiho/free-amp/internal/version"
-	builtintemplates "github.com/azzzooiho/free-amp/templates"
-	"github.com/azzzooiho/free-amp/web"
+	"github.com/azzzooiho/hearthkeep/internal/agent"
+	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
+	"github.com/azzzooiho/hearthkeep/internal/agentlink"
+	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/controller/api"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
+	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
+	"github.com/azzzooiho/hearthkeep/internal/db"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/version"
+	builtintemplates "github.com/azzzooiho/hearthkeep/templates"
+	"github.com/azzzooiho/hearthkeep/web"
 )
 
 // App is a running panel.
@@ -60,6 +60,8 @@ type App struct {
 	// Instances manages game servers.
 	Instances *instances.Manager
 	Scheduler *scheduler.Scheduler
+	// Updates is nil when the release check is turned off.
+	Updates *updates.Checker
 
 	agent      *agent.Agent
 	sftp       *sftpd.Server
@@ -172,7 +174,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if cfg.SFTP.Enabled {
 		a.sftp, err = sftpd.New(sftpd.Options{
 			HostKeyFile: cfg.SFTPHostKeyFile(), DataDir: a.agent.DataDir,
-			Auth: &sftpaccess.Access{Store: a.Store, Hasher: hasher, Limiter: a.limiter, Log: log.With("component", "sftp")},
+			Auth: &sftpaccess.Access{Store: a.Store, Hasher: hasher, Limiter: a.limiter, Box: box, Log: log.With("component", "sftp")},
 			Log:  log.With("component", "sftp"),
 		})
 		if err != nil {
@@ -181,9 +183,12 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		}
 		sftpInfo = &api.SFTPInfo{Port: cfg.SFTPPort(), Fingerprint: a.sftp.Fingerprint()}
 	}
+	if cfg.Updates.Check {
+		a.Updates = updates.New(log)
+	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -310,7 +315,13 @@ func (a *App) Serve(ctx context.Context) error {
 		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}
 		scheme = "https"
 	case config.TLSACME:
-		return errors.New("tls.mode acme is not available yet (planned for milestone 7); use self-signed, none, or a reverse proxy")
+		m := acmeManager(a.Cfg)
+		srv.TLSConfig = acmeTLSConfig(m)
+		scheme = "https"
+		if _, port, _ := net.SplitHostPort(addr); port != "443" {
+			a.Log.Warn("tls.mode acme: Let's Encrypt checks the domain on port 443 (or 80); forward one of them to the panel", "listen", addr)
+		}
+		acmeHTTP(ctx, m, a.Log)
 	}
 
 	lis, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
@@ -362,6 +373,9 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.agent.Run(ctx)
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
+		if a.Updates != nil {
+			go a.Updates.Run(ctx)
+		}
 	})
 }
 
@@ -380,6 +394,11 @@ func (a *App) housekeeping(ctx context.Context) {
 				a.Log.Debug("pruned sessions", "count", n)
 			}
 			a.limiter.Sweep()
+			if n, err := a.Store.PruneAudit(ctx, time.Now().AddDate(-1, 0, 0)); err != nil {
+				a.Log.Error("prune audit log", "err", err)
+			} else if n > 0 {
+				a.Log.Debug("pruned audit log", "count", n)
+			}
 		}
 	}
 }

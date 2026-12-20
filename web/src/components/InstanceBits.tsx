@@ -47,7 +47,13 @@ export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLo
   return (
     <Alert tone="critical" title={inst.crashLoop ? 'The server keeps crashing' : 'The server crashed'}>
       {inst.message}
-      {left !== null && <> Restarting {left > 0 ? `in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}` : 'now'}…</>}
+      {left !== null && (
+        <>
+          {' '}
+          Restarting{' '}
+          {left > 0 ? `in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}` : 'now'}…
+        </>
+      )}
     </Alert>
   )
 }
@@ -83,34 +89,71 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
             Installing
           </Button>
         ) : inst.state === 'new' || inst.state === 'install_failed' ? (
-          manage &&
-          <Button icon={<Download className="size-4" />} onClick={() => run('install')} loading={pending('install')} disabled={!can.install} className={size}>
-            Install
-          </Button>
+          manage && (
+            <Button
+              icon={<Download className="size-4" />}
+              onClick={() => run('install')}
+              loading={pending('install')}
+              disabled={!can.install}
+              className={size}
+            >
+              Install
+            </Button>
+          )
         ) : (
           <>
             {!live && power && (
-              <Button icon={<Play className="size-4" />} onClick={() => run('start')} loading={pending('start')} disabled={!can.start} className={size}>
+              <Button
+                icon={<Play className="size-4" />}
+                onClick={() => run('start')}
+                loading={pending('start')}
+                disabled={!can.start}
+                className={size}
+              >
                 Start
               </Button>
             )}
             {live && power && (
               <>
-                <Button variant="secondary" icon={<Square className="size-4" />} onClick={() => run('stop')} loading={pending('stop') || inst.state === 'stopping'} disabled={!can.stop} className={size}>
+                <Button
+                  variant="secondary"
+                  icon={<Square className="size-4" />}
+                  onClick={() => run('stop')}
+                  loading={pending('stop') || inst.state === 'stopping'}
+                  disabled={!can.stop}
+                  className={size}
+                >
                   Stop
                 </Button>
-                <Button variant="secondary" icon={<RotateCw className="size-4" />} onClick={() => run('restart')} loading={pending('restart')} disabled={!can.restart} className={size}>
+                <Button
+                  variant="secondary"
+                  icon={<RotateCw className="size-4" />}
+                  onClick={() => run('restart')}
+                  loading={pending('restart')}
+                  disabled={!can.restart}
+                  className={size}
+                >
                   Restart
                 </Button>
               </>
             )}
             {!compact && live && power && (
-              <Button variant="ghost" icon={<Zap className="size-4" />} onClick={() => setConfirm('kill')} disabled={!can.kill}>
+              <Button
+                variant="ghost"
+                icon={<Zap className="size-4" />}
+                onClick={() => setConfirm('kill')}
+                disabled={!can.kill}
+              >
                 Kill
               </Button>
             )}
             {!compact && !live && installed && manage && (
-              <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => setConfirm('install')} disabled={!can.install}>
+              <Button
+                variant="ghost"
+                icon={<Download className="size-4" />}
+                onClick={() => setConfirm('install')}
+                disabled={!can.install}
+              >
                 Update
               </Button>
             )}

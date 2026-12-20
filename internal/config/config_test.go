@@ -68,6 +68,11 @@ func TestLoadRejectsBadValues(t *testing.T) {
 		"bad proxy":      "http:\n  trusted_proxies: [not-an-ip]\n",
 		"bad tls":        "tls:\n  mode: maybe\n",
 		"acme no domain": "tls:\n  mode: acme\n",
+		"acme ip":        "tls:\n  mode: acme\n  domains: [192.168.1.10]\n",
+		"acme wildcard":  "tls:\n  mode: acme\n  domains: ['*.example.com']\n",
+		"acme port":      "tls:\n  mode: acme\n  domains: [panel.example.com:443]\n",
+		"acme bare":      "tls:\n  mode: acme\n  domains: [localhost]\n",
+		"acme email":     "tls:\n  mode: acme\n  domains: [panel.example.com]\n  email: nope\n",
 		"bad url":        "http:\n  public_url: panel.example.com\n",
 		"bad sftp":       "sftp:\n  listen: 2022\n",
 	} {
@@ -76,6 +81,16 @@ func TestLoadRejectsBadValues(t *testing.T) {
 				t.Fatal("expected error")
 			}
 		})
+	}
+}
+
+func TestACMEDomains(t *testing.T) {
+	c, err := Load(write(t, "tls:\n  mode: acme\n  domains: [' Panel.Example.com ']\n  email: me@example.com\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.TLS.Domains[0] != "panel.example.com" {
+		t.Fatalf("domain %q", c.TLS.Domains[0])
 	}
 }
 
@@ -126,5 +141,16 @@ func TestShippedConfigLoads(t *testing.T) {
 	}
 	if c.HTTP.Listen != def.HTTP.Listen || c.SFTP != def.SFTP || c.TLS.Mode != def.TLS.Mode || c.DataDir != def.DataDir {
 		t.Fatalf("shipped config differs from defaults:\n%+v\n%+v", c, def)
+	}
+}
+
+// The config file shipped in the package must load as it is.
+func TestShippedConfig(t *testing.T) {
+	c, err := Load("../../packaging/config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Updates.Check || c.TLS.Mode != TLSNone {
+		t.Fatalf("shipped config: %+v", c)
 	}
 }

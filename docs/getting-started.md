@@ -1,0 +1,115 @@
+# Getting started (no experience needed)
+
+This guide takes you from nothing to friends playing on your Minecraft server. It assumes you
+have a Proxmox machine and a web browser, and nothing else. It takes about 30 minutes.
+
+Words you'll see:
+
+- **VM (virtual machine):** a pretend computer that runs inside your Proxmox machine.
+- **Terminal / shell:** a window where you type commands. In Proxmox, it's the **Console**
+  button of a VM.
+- **IP address:** the number other devices use to reach a machine, like `192.168.1.50`.
+
+## 1. Make a Debian VM in Proxmox
+
+1. Download the Debian 12 "netinst" ISO from debian.org (the file ending in `amd64-netinst.iso`).
+2. In Proxmox, click your storage (often `local`), then **ISO Images → Upload**, and pick the file.
+3. Click **Create VM** (top right) and fill in:
+   - **General:** a name, for example `games`.
+   - **OS:** choose the Debian ISO you uploaded.
+   - **System:** leave as is.
+   - **Disks:** 64 GB is plenty for a few Minecraft servers. Tick **Discard**.
+   - **CPU:** 4 cores. Set **Type** to `host`.
+   - **Memory:** 8192 MB for Minecraft (16384 or more if you want ARK). Open **Advanced** and
+     untick **Ballooning Device**.
+   - **Network:** leave as is.
+4. Start the VM and open its **Console**. Install Debian:
+   - Choose **Install** (not graphical), then your language and keyboard.
+   - Pick any root password and write it down. Create a user too.
+   - At **Software selection**, untick **Debian desktop environment** and **GNOME**, and tick
+     **SSH server** and **standard system utilities**.
+   - Say **Yes** to installing GRUB, on the only disk.
+5. When it restarts, log in on the console as `root` with the password you chose.
+
+## 2. Install Hearthkeep
+
+Type this line exactly and press Enter (one line):
+
+```bash
+apt-get install -y curl && curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | bash
+```
+
+It takes a few minutes. At the end it shows something like:
+
+```text
+==> Hearthkeep is running.
+  Open one of these addresses in your browser:
+    http://192.168.1.50:8420
+
+  First-run setup token (you will be asked for it):
+    ABCDE-FGHIJ-KLMNO-PQRST
+```
+
+Write down the address and the token.
+
+## 3. Create your admin account
+
+1. On your computer or phone (on the same home network), open the address from step 2.
+2. Type the setup token, pick a username and a long password.
+3. Go to **Your account** and turn on **two-step login**. Scan the QR code with an app such as
+   Google Authenticator, Microsoft Authenticator or Aegis, and save the recovery codes somewhere
+   safe.
+
+## 4. Make a Minecraft server
+
+1. Click **Game servers → New server**.
+2. Choose **Minecraft: Java Edition**, give it a name, tick **I accept the** licence box, and
+   click **Create server**. The first install downloads Java and the game; give it a few minutes.
+3. When it says **Stopped**, click **Start**. When it says **Running**, it's ready.
+4. In Minecraft, add a server with the **Address** shown on the server's page.
+
+That works for people in your house. For friends elsewhere, see the next step.
+
+## 5. Let friends join from the internet
+
+Your router has to send game traffic to the VM. This is called **port forwarding**.
+
+1. Open the server's **Network** tab. Under **Port forwarding** it lists each port, its protocol
+   and the address to forward it to (your VM).
+2. Log in to your router (often `http://192.168.1.1`; the address and password are usually on a
+   sticker on the router) and find **Port forwarding** (sometimes called NAT or Virtual server).
+3. Add each rule the Network tab shows: the port, the protocol (TCP or UDP) and the VM's address.
+4. Friends connect with your home's **public** IP address (search "what is my IP" in a browser
+   at home to see it), followed by `:` and the port, for example `203.0.113.7:25565`. Many home
+   connections get a new public IP now and then; a free dynamic DNS name (your router's
+   settings often offer one) gives friends a name that keeps working.
+
+**Do not forward port 8420** (the panel itself). Read [reverse-proxy.md](reverse-proxy.md)
+first if you want to use the panel from outside your home; a VPN such as Tailscale is the
+safest way.
+
+## 6. Invite friends to the panel (optional)
+
+**Users → Invite someone** makes a link. Choose what your friend may do (for example start and stop
+one server, but not delete it) and send them the link.
+
+## Something went wrong?
+
+On the VM console, these show what the panel is doing:
+
+```bash
+systemctl status hearthkeep
+```
+
+```bash
+journalctl -u hearthkeep -n 50
+```
+
+Logged in as `root` on the console (Debian has no `sudo` unless you installed it, so these use
+`runuser`, which does the same thing for root):
+
+- Forgot your password: `echo 'a-new-long-password' | runuser -u hearthkeep -- hearthkeep reset-password admin`
+- Lost your phone and recovery codes: `runuser -u hearthkeep -- hearthkeep reset-2fa admin`
+- See the setup token again: `hearthkeep setup-token`
+
+To update later, run the install line from step 2 again. Your servers and settings are kept.

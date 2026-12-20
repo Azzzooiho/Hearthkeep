@@ -12,7 +12,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // CookieName is the session cookie.

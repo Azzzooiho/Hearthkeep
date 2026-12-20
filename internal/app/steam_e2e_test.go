@@ -19,7 +19,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/config"
 )
 
 const steamTestTemplate = `apiVersion: hearthkeep/v1

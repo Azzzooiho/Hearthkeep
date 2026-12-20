@@ -20,7 +20,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
 )
 
 // Encoding names how a file's bytes are stored.

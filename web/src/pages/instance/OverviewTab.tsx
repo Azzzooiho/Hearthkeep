@@ -3,13 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useRouteContext } from '@tanstack/react-router'
 import { Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import {
-  instanceQuery,
-  networkQuery,
-  useCloneInstance,
-  useDeleteInstance,
-  usePatchInstance,
-} from '../../api/instances'
+import { instanceQuery, networkQuery, useCloneInstance, useDeleteInstance, usePatchInstance } from '../../api/instances'
 import { useInstanceTemplate } from '../../api/games'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { Toggle } from '../../components/forms'
@@ -29,7 +23,7 @@ export function OverviewTab() {
   const running = inst.state === 'running'
   const memLimit = inst.usage?.memoryLimitBytes ?? 0
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
         <CardTitle>Status</CardTitle>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
@@ -117,8 +111,7 @@ function UploadCard() {
       <p className="text-sm whitespace-pre-line">{upload.instructions}</p>
       {upload.requires && upload.requires.length > 0 && (
         <p className="mt-3 text-sm">
-          The server can't start until these are there:{' '}
-          <span className="font-mono">{upload.requires.join(', ')}</span>
+          The server can't start until these are there: <span className="font-mono">{upload.requires.join(', ')}</span>
         </p>
       )}
       {can(inst, 'files.write') && (
@@ -178,18 +171,18 @@ function ManageCard() {
             Rename
           </Button>
           {mayClone && (
-          <Button
-            variant="secondary"
-            icon={<Copy className="size-4" />}
-            disabled={live}
-            onClick={() => {
-              setCloneName(`${inst.name} (copy)`.slice(0, 64))
-              clone.reset()
-              setCloning(true)
-            }}
-          >
-            Clone
-          </Button>
+            <Button
+              variant="secondary"
+              icon={<Copy className="size-4" />}
+              disabled={live}
+              onClick={() => {
+                setCloneName(`${inst.name} (copy)`.slice(0, 64))
+                clone.reset()
+                setCloning(true)
+              }}
+            >
+              Clone
+            </Button>
           )}
           <Button
             variant="danger"
@@ -260,7 +253,12 @@ function ManageCard() {
       >
         <div className="flex flex-col gap-3 text-sm">
           <p>The copy gets all files, worlds and settings, and its own ports. It is not started.</p>
-          <Field label="Name of the copy" value={cloneName} maxLength={64} onChange={(e) => setCloneName(e.target.value)} />
+          <Field
+            label="Name of the copy"
+            value={cloneName}
+            maxLength={64}
+            onChange={(e) => setCloneName(e.target.value)}
+          />
           {clone.error && <Alert tone="critical">{clone.error.message}</Alert>}
         </div>
       </Dialog>
@@ -279,7 +277,8 @@ function ManageCard() {
         error={del.error?.message}
       >
         <p>
-          This deletes <strong>{inst.name}</strong> with all its files, worlds and backups. It cannot be undone. To keep a backup, download it first.
+          This deletes <strong>{inst.name}</strong> with all its files, worlds and backups. It cannot be undone. To keep
+          a backup, download it first.
         </p>
         <Field
           label={`Type the server's name to confirm`}

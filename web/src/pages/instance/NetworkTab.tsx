@@ -18,7 +18,7 @@ export function NetworkTab() {
   const pub = net.data.ports.filter((p) => p.public)
   const game = pub[0]
   return (
-    <div className="grid gap-4 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
         <CardTitle>Connecting</CardTitle>
         <div className="flex flex-col gap-3 text-sm">
@@ -27,8 +27,8 @@ export function NetworkTab() {
               <p>Players on your network connect to:</p>
               <CopyLine text={joinAddress(net.data.addresses, game.port)} />
               <p className="text-muted">
-                From the internet, players use your public IP address or a domain name pointing at it, with the same port,
-                once the port is forwarded on your router.
+                From the internet, players use your public IP address or a domain name pointing at it, with the same
+                port, once the port is forwarded on your router.
               </p>
             </>
           ) : (
@@ -56,7 +56,9 @@ export function NetworkTab() {
                     <tr key={p.name}>
                       <td className="py-1 pr-3">{p.port}</td>
                       <td className="py-1 pr-3">{p.protocol.toUpperCase()}</td>
-                      <td className="py-1 break-all">{net.data.addresses.find((a) => !a.includes(':')) ?? 'this machine'}</td>
+                      <td className="py-1 break-all">
+                        {net.data.addresses.find((a) => !a.includes(':')) ?? 'this machine'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -98,7 +100,7 @@ function PortsCard() {
     <Card className="lg:col-span-2">
       <CardTitle>Ports</CardTitle>
       <div className="flex flex-col gap-4">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {inst.ports.map((p) => (
             <Field
               key={p.name}
@@ -118,7 +120,11 @@ function PortsCard() {
         {!stopped && <p className="text-sm text-muted">Stop the server to change its ports.</p>}
         {invalid && <p className="text-sm text-danger">Ports must be between 1024 and 65535.</p>}
         {setPorts.error && <Alert tone="critical">{setPorts.error.message}</Alert>}
-        {saved && <p role="status" className="text-sm text-ok">Saved. Update your router if you changed a public port.</p>}
+        {saved && (
+          <p role="status" className="text-sm text-ok">
+            Saved. Update your router if you changed a public port.
+          </p>
+        )}
         <div className="flex justify-end">
           <Button
             disabled={!stopped || invalid || !changed}

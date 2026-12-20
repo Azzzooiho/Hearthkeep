@@ -43,7 +43,10 @@ test('lists backups and restores one after a safety backup', async () => {
     'GET /api/v1/auth/session': () => json(200, admin),
     'GET /api/v1/instances/abc123': () => json(200, server()),
     'GET /api/v1/instances/abc123/backups': () =>
-      json(200, list([backup(), backup({ id: 'b2', kind: 'pre-update', note: '', status: 'failed', error: 'disk full' })])),
+      json(
+        200,
+        list([backup(), backup({ id: 'b2', kind: 'pre-update', note: '', status: 'failed', error: 'disk full' })]),
+      ),
     'POST /api/v1/instances/abc123/backups/b1/restore': async (req) => {
       restoreBody = await req.json()
       return json(202, server({ busy: 'restoring' }))
@@ -64,7 +67,10 @@ test('lists backups and restores one after a safety backup', async () => {
   const user = userEvent.setup()
   await user.click(within(items[0]!).getByRole('button', { name: 'Restore' }))
   const dialog = screen.getByRole('dialog', { name: 'Restore this backup?' })
-  expect(within(dialog).getByRole('switch', { name: 'Back up the current files first' })).toHaveAttribute('aria-checked', 'true')
+  expect(within(dialog).getByRole('switch', { name: 'Back up the current files first' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
   await user.click(within(dialog).getByRole('button', { name: 'Restore' }))
   await waitFor(() => expect(restoreBody).toEqual({ safetyBackup: true }))
 })

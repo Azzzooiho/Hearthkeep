@@ -18,9 +18,9 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/azzzooiho/free-amp/internal/config"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 )
 
 type testPanel struct {

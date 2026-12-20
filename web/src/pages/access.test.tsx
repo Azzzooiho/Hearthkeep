@@ -69,7 +69,20 @@ test('read-only files open without a save button', async () => {
     'GET /api/v1/auth/session': () => json(200, sam),
     'GET /api/v1/instances/abc123': () => json(200, server(['instance.view', 'files.read'])),
     'GET /api/v1/instances/abc123/files': () =>
-      json(200, { path: '', entries: [{ name: 'server.properties', path: 'server.properties', isDir: false, size: 10, modifiedAt: '2026-12-01T10:00:00Z', mode: '0644', symlink: false }] }),
+      json(200, {
+        path: '',
+        entries: [
+          {
+            name: 'server.properties',
+            path: 'server.properties',
+            isDir: false,
+            size: 10,
+            modifiedAt: '2026-12-01T10:00:00Z',
+            mode: '0644',
+            symlink: false,
+          },
+        ],
+      }),
   })
   renderAt('/instances/abc123/files')
   expect(await screen.findByText('server.properties')).toBeInTheDocument()
@@ -83,9 +96,30 @@ test('read-only files open without a save button', async () => {
 })
 
 const roles = [
-  { id: 1, name: 'Viewer', description: 'Sees the server.', permissions: ['instance.view', 'console.read'], builtin: true, grants: 0 },
-  { id: 2, name: 'Operator', description: 'Runs the server.', permissions: ['instance.view', 'power'], builtin: true, grants: 1 },
-  { id: 4, name: 'Server creator', description: 'Creates servers.', permissions: ['instances.create'], builtin: true, grants: 0 },
+  {
+    id: 1,
+    name: 'Viewer',
+    description: 'Sees the server.',
+    permissions: ['instance.view', 'console.read'],
+    builtin: true,
+    grants: 0,
+  },
+  {
+    id: 2,
+    name: 'Operator',
+    description: 'Runs the server.',
+    permissions: ['instance.view', 'power'],
+    builtin: true,
+    grants: 1,
+  },
+  {
+    id: 4,
+    name: 'Server creator',
+    description: 'Creates servers.',
+    permissions: ['instances.create'],
+    builtin: true,
+    grants: 0,
+  },
 ]
 
 test('the users page lists access and creates an invitation link once', async () => {
@@ -98,8 +132,23 @@ test('the users page lists access and creates an invitation link once', async ()
         users: [
           { id: 1, username: 'admin', isAdmin: true, disabled: false, createdAt: '2026-12-01T09:00:00Z', grants: [] },
           {
-            id: 2, username: 'sam', isAdmin: false, disabled: false, createdAt: '2026-12-02T09:00:00Z',
-            grants: [{ id: 7, userId: 2, username: 'sam', roleId: 2, roleName: 'Operator', permissions: [], instanceId: 'abc123', instanceName: 'Survival' }],
+            id: 2,
+            username: 'sam',
+            isAdmin: false,
+            disabled: false,
+            createdAt: '2026-12-02T09:00:00Z',
+            grants: [
+              {
+                id: 7,
+                userId: 2,
+                username: 'sam',
+                roleId: 2,
+                roleName: 'Operator',
+                permissions: [],
+                instanceId: 'abc123',
+                instanceName: 'Survival',
+              },
+            ],
           },
         ],
       }),
@@ -109,7 +158,18 @@ test('the users page lists access and creates an invitation link once', async ()
       invite = await req.json()
       return json(201, {
         token: 'tok_abcdefghijklmnopqrstuvwxyz',
-        invite: { id: 3, note: 'Alex', roleId: 2, roleName: 'Operator', instanceId: 'abc123', instanceName: 'Survival', createdBy: 'admin', createdAt: '', expiresAt: '', status: 'open' },
+        invite: {
+          id: 3,
+          note: 'Alex',
+          roleId: 2,
+          roleName: 'Operator',
+          instanceId: 'abc123',
+          instanceName: 'Survival',
+          createdBy: 'admin',
+          createdAt: '',
+          expiresAt: '',
+          status: 'open',
+        },
       })
     },
     'GET /api/v1/invites': () => json(200, { invites: [] }),
@@ -140,7 +200,12 @@ test('an invitation link creates the account and signs in', async () => {
     'GET /api/v1/status': () => json(200, { setupRequired: false }),
     'GET /api/v1/auth/session': () => (signedIn ? json(200, sam) : json(401, { status: 401 })),
     'GET /api/v1/invite/tok_abcdefghijklmnopqrstuvwxyz': () =>
-      json(200, { roleName: 'Operator', instanceName: 'Survival', allServers: false, expiresAt: '2026-12-26T09:00:00Z' }),
+      json(200, {
+        roleName: 'Operator',
+        instanceName: 'Survival',
+        allServers: false,
+        expiresAt: '2026-12-26T09:00:00Z',
+      }),
     'POST /api/v1/invite/tok_abcdefghijklmnopqrstuvwxyz/accept': async (req) => {
       accepted = await req.json()
       signedIn = true

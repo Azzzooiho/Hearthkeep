@@ -19,7 +19,7 @@ import (
 
 	"github.com/klauspost/compress/zstd"
 
-	"github.com/azzzooiho/free-amp/internal/agent/files"
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
 )
 
 // Ext is the file name extension of backup archives.

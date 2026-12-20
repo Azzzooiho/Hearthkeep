@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/images"
-	"github.com/azzzooiho/free-amp/internal/agent/console"
+	"github.com/azzzooiho/hearthkeep/images"
+	"github.com/azzzooiho/hearthkeep/internal/agent/console"
 )
 
 // TestDockerRuntimeImages builds the Wine and Proton images and runs a

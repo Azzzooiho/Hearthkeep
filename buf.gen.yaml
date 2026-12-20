@@ -3,7 +3,7 @@ managed:
   enabled: true
   override:
     - file_option: go_package_prefix
-      value: github.com/azzzooiho/free-amp/internal/gen
+      value: github.com/azzzooiho/hearthkeep/internal/gen
 plugins:
   - local: protoc-gen-go
     out: internal/gen

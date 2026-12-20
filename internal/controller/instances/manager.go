@@ -18,15 +18,15 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/internal/controller/installers/assettoserver"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
-	"github.com/azzzooiho/free-amp/internal/controller/mods"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
-	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
-	"github.com/azzzooiho/free-amp/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
 )
 
 // State is what the UI shows for an instance.
@@ -234,6 +234,10 @@ func (m *Manager) Status(in store.Instance) Status {
 		default:
 			st.State = StateStarting
 		}
+	case l.busy == "stopping":
+		// The container has exited but the stop is still finishing: say so
+		// until it is done, so "stopped" always means actions are allowed.
+		st.State = StateStopping
 	case l.busy == "starting" || l.busy == "restarting":
 		st.State = StateStarting
 	case in.WantRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED:

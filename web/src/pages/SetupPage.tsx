@@ -21,8 +21,12 @@ export function SetupPage() {
   const setup = useSetup()
   const navigate = useNavigate()
 
-  const usernameError = touched && !USERNAME_RE.test(username) ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.' : undefined
-  const passwordError = touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
+  const usernameError =
+    touched && !USERNAME_RE.test(username)
+      ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.'
+      : undefined
+  const passwordError =
+    touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
   const confirmError = touched && confirm !== password ? 'The passwords do not match.' : undefined
 
   const submitToken = (e: FormEvent) => {
@@ -50,11 +54,17 @@ export function SetupPage() {
   return (
     <AuthLayout
       title="Welcome to Hearthkeep"
-      subtitle={<>Step {step} of 2 · {step === 1 ? 'Prove you control the server' : 'Create your admin account'}</>}
+      subtitle={
+        <>
+          Step {step} of 2 · {step === 1 ? 'Prove you control the server' : 'Create your admin account'}
+        </>
+      }
     >
       {step === 1 ? (
         <form onSubmit={submitToken} className="flex flex-col gap-5">
-          {tokenRejected && <Alert tone="critical">That setup token is not correct. Copy it again from the server.</Alert>}
+          {tokenRejected && (
+            <Alert tone="critical">That setup token is not correct. Copy it again from the server.</Alert>
+          )}
           <p className="text-sm text-muted">
             To make sure nobody else on your network can claim this panel, enter the one-time setup token. Run this on
             the server:

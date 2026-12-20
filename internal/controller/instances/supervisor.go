@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // CrashPolicy says how crashed servers are restarted. Docker's own restart

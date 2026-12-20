@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
 func TestPlayerLog(t *testing.T) {

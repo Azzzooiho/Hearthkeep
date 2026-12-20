@@ -13,10 +13,10 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/httpx"
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // Invite links last a week unless the admin picks otherwise.
@@ -81,6 +81,7 @@ type AccountView struct {
 	Username  string      `json:"username"`
 	IsAdmin   bool        `json:"isAdmin"`
 	Disabled  bool        `json:"disabled"`
+	TwoFactor bool        `json:"twoFactor" doc:"Two-step login is on."`
 	CreatedAt time.Time   `json:"createdAt"`
 	Grants    []GrantView `json:"grants"`
 }
@@ -185,7 +186,7 @@ func (s *Server) accounts(ctx context.Context) ([]AccountView, error) {
 	}
 	out := make([]AccountView, 0, len(us))
 	for _, u := range us {
-		a := AccountView{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, Disabled: u.Disabled, CreatedAt: u.CreatedAt, Grants: by[u.ID]}
+		a := AccountView{ID: u.ID, Username: u.Username, IsAdmin: u.IsAdmin, Disabled: u.Disabled, TwoFactor: u.TwoFactor, CreatedAt: u.CreatedAt, Grants: by[u.ID]}
 		if a.Grants == nil {
 			a.Grants = []GrantView{}
 		}

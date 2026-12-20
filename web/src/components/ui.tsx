@@ -83,7 +83,9 @@ export const Field = forwardRef<HTMLInputElement, FieldProps>(function Field(
 })
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <section className={clsx('rounded-xl border border-border bg-surface p-4 sm:p-5', className)}>{children}</section>
+  return (
+    <section className={clsx('rounded-xl border border-border bg-surface p-4 sm:p-5', className)}>{children}</section>
+  )
 }
 
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {

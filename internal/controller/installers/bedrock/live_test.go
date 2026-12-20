@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // TestLiveResolve checks Mojang's real download links.

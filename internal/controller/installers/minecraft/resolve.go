@@ -42,7 +42,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // Endpoints are the API base URLs; tests point them at fakes.

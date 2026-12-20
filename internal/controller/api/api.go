@@ -12,20 +12,22 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync/atomic"
 
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/httpx"
-	"github.com/azzzooiho/free-amp/internal/controller/instances"
-	"github.com/azzzooiho/free-amp/internal/controller/mods"
-	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
-	"github.com/azzzooiho/free-amp/internal/secrets"
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
+	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
+	"github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // Prefix is where the API is mounted.
@@ -46,7 +48,9 @@ type Deps struct {
 	Mods      map[string]mods.Source
 	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
-	SFTP      *SFTPInfo
+	SFTP *SFTPInfo
+	// Updates is nil when the release check is turned off.
+	Updates   *updates.Checker
 	PublicURL string
 	Log       *slog.Logger
 }
@@ -60,6 +64,8 @@ func init() {
 // Server holds the API handlers.
 type Server struct {
 	d Deps
+	// policy caches who must use two-step login.
+	policy atomic.Pointer[string]
 }
 
 // New builds the API. The returned handler expects to be mounted at Prefix
@@ -70,7 +76,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	}
 	s := &Server{d: d}
 	r := chi.NewRouter()
-	r.Use(s.loadSession, s.csrf)
+	r.Use(s.loadSession, s.csrf, s.twoFactorGate)
 
 	cfg := huma.DefaultConfig("Hearthkeep API", version.Version)
 	cfg.Info.Description = "REST API of the Hearthkeep game server panel. The web UI uses only this API.\n\n" +
@@ -103,6 +109,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerSFTP(api)
 	s.registerUsers(api)
 	s.registerSteam(api)
+	s.registerTwoFactor(api)
+	s.registerAudit(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }

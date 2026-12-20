@@ -10,8 +10,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/free-amp/internal/controller/instances"
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 )
 
 // FileView is a file or directory in an instance's data directory.

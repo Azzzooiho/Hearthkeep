@@ -3,7 +3,16 @@ import { useQuery } from '@tanstack/react-query'
 import { Link2, X } from 'lucide-react'
 import { useState } from 'react'
 import { instancesQuery } from '../api/instances'
-import { type Grant, inviteLink, type Role, rolesQuery, useAddGrant, useCreateInvite, useDeleteGrant, usersQuery } from '../api/users'
+import {
+  type Grant,
+  inviteLink,
+  type Role,
+  rolesQuery,
+  useAddGrant,
+  useCreateInvite,
+  useDeleteGrant,
+  usersQuery,
+} from '../api/users'
 import { CopyLine } from './CopyLine'
 import { Dialog } from './Dialog'
 import { SelectField } from './forms'
@@ -87,7 +96,10 @@ export function GrantDialog({
             onClick={() =>
               pickedUser &&
               pickedRole &&
-              add.mutate({ userId: pickedUser, roleId: pickedRole, instanceId: where || undefined }, { onSuccess: close })
+              add.mutate(
+                { userId: pickedUser, roleId: pickedRole, instanceId: where || undefined },
+                { onSuccess: close },
+              )
             }
           >
             Give access
@@ -104,7 +116,10 @@ export function GrantDialog({
               label="Person"
               value={String(pickedUser ?? '')}
               onChange={(e) => setUser(e.target.value)}
-              options={people.map((u) => ({ value: String(u.id), label: u.disabled ? `${u.username} (disabled)` : u.username }))}
+              options={people.map((u) => ({
+                value: String(u.id),
+                label: u.disabled ? `${u.username} (disabled)` : u.username,
+              }))}
             />
           ))}
         <SelectField
@@ -138,7 +153,15 @@ const expiries = [
 ]
 
 /** Create a one-time invitation link and show it once. */
-export function InviteDialog({ open, onClose, instanceId }: { open: boolean; onClose: () => void; instanceId?: string }) {
+export function InviteDialog({
+  open,
+  onClose,
+  instanceId,
+}: {
+  open: boolean
+  onClose: () => void
+  instanceId?: string
+}) {
   const roles = useQuery({ ...rolesQuery, enabled: open })
   const servers = useQuery({ ...instancesQuery, enabled: open && instanceId === undefined, refetchInterval: false })
   const create = useCreateInvite()
@@ -202,7 +225,13 @@ export function InviteDialog({ open, onClose, instanceId }: { open: boolean; onC
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <Field label="Note" hint="Who the link is for. Only administrators see it." value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
+          <Field
+            label="Note"
+            hint="Who the link is for. Only administrators see it."
+            value={note}
+            maxLength={200}
+            onChange={(e) => setNote(e.target.value)}
+          />
           <SelectField
             label="Role"
             value={pickedRole}
@@ -224,7 +253,12 @@ export function InviteDialog({ open, onClose, instanceId }: { open: boolean; onC
               ]}
             />
           )}
-          <SelectField label="Link expires after" value={hours} onChange={(e) => setHours(e.target.value)} options={expiries} />
+          <SelectField
+            label="Link expires after"
+            value={hours}
+            onChange={(e) => setHours(e.target.value)}
+            options={expiries}
+          />
           {create.error && <Alert tone="critical">{create.error.message}</Alert>}
         </div>
       )}

@@ -7,7 +7,24 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+### Security
+- Build with Go 1.26.12 and `golang.org/x/net` v0.64.0, which fix six known vulnerabilities in
+  Go's HTTP, HTTP/2 and multipart code (GO-2026-7052, -7051, -7049, -7039, -7037, -6859).
+
+### Changed
+- The project and Go module are now `hearthkeep` (formerly Free-AMP).
+
+
 ### Added
+- Two-step login with an authenticator app (TOTP) and 10 recovery codes. Admins can require it
+  for admins or for everyone, and turn it off for an account that lost its phone; the
+  `hearthkeep reset-2fa` command does the same from a shell. SFTP asks for the code too.
+- Security page with an activity log: who did what, when and from where, filterable, kept a year.
+- Built-in Let's Encrypt certificates (`tls.mode: acme`).
+- Daily check for a newer release, with a banner for admins (`updates.check`). Running the
+  install command again updates in place.
+- Release workflow takes notes from this file and attests build provenance; CI scans Go and npm
+  dependencies for known vulnerabilities.
 - Project skeleton: Go controller and node agent in one binary, SQLite with migrations,
   first-run setup wizard protected by a one-time setup token, argon2id password hashing,
   server-side sessions, CSRF protection, login rate limiting, OpenAPI-documented REST API,

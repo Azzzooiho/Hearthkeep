@@ -30,8 +30,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/config"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 )
 
 func TestMinecraftEndToEnd(t *testing.T) {

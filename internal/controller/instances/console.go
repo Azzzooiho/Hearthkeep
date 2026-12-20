@@ -11,7 +11,7 @@ import (
 
 	"connectrpc.com/connect"
 
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // ConsoleLine is one line of console output.

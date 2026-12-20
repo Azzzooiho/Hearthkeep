@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
 // ErrNoBroadcast is returned when a game has no way to message players.

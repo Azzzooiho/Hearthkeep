@@ -13,11 +13,11 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // writeChunk is the size of the chunks files are written to the agent in.

@@ -3,26 +3,30 @@
 #
 # Hearthkeep installer for Debian 12 (bookworm) and 13 (trixie), x86_64.
 #
-#   curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | sudo bash
 #
 # It installs Docker CE from Docker's official apt repository if Docker is
 # missing, installs the latest Hearthkeep .deb from GitHub Releases (verifying
 # its SHA-256 checksum), enables the systemd service and prints the panel URL
 # and the one-time setup token.
 #
+# Running it again updates Hearthkeep to the latest release. Game servers
+# keep running during the update, and settings and game data are kept.
+#
 # Options (pass after "bash -s --" when piping):
 #   --deb FILE        install this local .deb instead of downloading one
 #   --version X.Y.Z   install a specific release instead of the latest
 #   --skip-docker     do not install Docker (you manage it yourself)
-#   --force           continue on an untested OS
+#   --force           continue on an untested OS, or reinstall the same version
 set -euo pipefail
 
-REPO="azzzooiho/free-amp"
+REPO="azzzooiho/hearthkeep"
 DEB_FILE=""
 VERSION=""
 SKIP_DOCKER=0
 FORCE=0
 WORKDIR=""
+UP_TO_DATE=0
 
 say()  { printf '\033[1;33m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;31mwarning:\033[0m %s\n' "$*" >&2; }
@@ -34,7 +38,7 @@ parse_args() {
       --deb) DEB_FILE="${2:?--deb needs a file}"; shift 2 ;;
       --version) VERSION="${2:?--version needs a value}"; VERSION="${VERSION#v}"; shift 2 ;;
       --skip-docker) SKIP_DOCKER=1; shift ;;
-      --force) FORCE=1; shift ;;
+      --force) FORCE=1; shift ;;   # also reinstalls the same version
       -h|--help) sed -n '2,20p' "$0" 2>/dev/null || true; exit 0 ;;
       *) die "unknown option: $1" ;;
     esac
@@ -116,6 +120,18 @@ download_deb() {
   deb_url="$(printf '%s' "$json" | grep -o '"browser_download_url": *"[^"]*_amd64\.deb"' | head -n1 | sed 's/.*"\(https[^"]*\)"/\1/')"
   sums_url="$(printf '%s' "$json" | grep -o '"browser_download_url": *"[^"]*checksums\.txt"' | head -n1 | sed 's/.*"\(https[^"]*\)"/\1/')"
   [ -n "$deb_url" ] || die "the release has no amd64 .deb asset"
+  local tag installed
+  tag="$(printf '%s' "$json" | grep -o '"tag_name": *"[^"]*"' | head -n1 | sed 's/.*"v\{0,1\}\([^"]*\)"$/\1/')"
+  installed="$(dpkg-query -W -f='${Version}' hearthkeep 2>/dev/null || true)"
+  installed="${installed/\~/-}"
+  if [ -n "$installed" ] && [ "$installed" = "$tag" ] && [ "$FORCE" -eq 0 ]; then
+    say "Hearthkeep $installed is already installed and up to date"
+    UP_TO_DATE=1
+    return
+  fi
+  if [ -n "$installed" ]; then
+    say "Updating Hearthkeep from $installed to $tag"
+  fi
   [ -n "$sums_url" ] || die "the release has no checksums.txt; refusing to install an unverified package"
 
   WORKDIR="$(mktemp -d)"
@@ -146,7 +162,8 @@ install_panel() {
 
 print_summary() {
   say "Waiting for the panel to start"
-  local i port
+  local i port scheme=http
+  if grep -Eq '^ *mode: *(self-signed|acme)' /etc/hearthkeep/config.yaml 2>/dev/null; then scheme=https; fi
   port="$(sed -n 's/^ *listen: *[^:]*:\([0-9]*\).*/\1/p' /etc/hearthkeep/config.yaml | head -n1)"
   port="${port:-8420}"
   # Probe the port with bash's /dev/tcp so this works without curl.
@@ -163,7 +180,7 @@ print_summary() {
   local ip
   for ip in $(hostname -I 2>/dev/null); do
     case "$ip" in *:*) continue ;; esac
-    echo "    http://${ip}:${port}"
+    echo "    ${scheme}://${ip}:${port}"
   done
   echo
   if [ -s /var/lib/hearthkeep/setup-token ]; then
@@ -186,7 +203,7 @@ main() {
   check_system
   install_docker
   download_deb
-  install_panel
+  [ "$UP_TO_DATE" -eq 1 ] || install_panel
   print_summary
 }
 

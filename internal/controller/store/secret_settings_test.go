@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
 )
 
 func TestSecretSetting(t *testing.T) {

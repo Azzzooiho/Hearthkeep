@@ -1,5 +1,5 @@
 # Hearthkeep configuration. Restart after editing: sudo systemctl restart hearthkeep
-# Full reference: https://github.com/azzzooiho/free-amp/blob/main/docs/configuration.md
+# Full reference: https://github.com/azzzooiho/hearthkeep/blob/main/docs/configuration.md
 
 # Game data, backups, database and Steam cache live here.
 data_dir: /var/lib/hearthkeep
@@ -24,14 +24,22 @@ http:
 tls:
   # none        plain HTTP (LAN, VPN, or behind a reverse proxy that does HTTPS)
   # self-signed HTTPS with a generated certificate (browsers will warn)
-  # acme        automatic Let's Encrypt certificates (coming in a later release)
+  # acme        free Let's Encrypt certificates; needs a domain and port 443
+  #             forwarded to this machine (see docs/reverse-proxy.md)
   mode: none
+  # domains: [panel.example.com]
+  # email: you@example.com
 
 sftp:
   # Built-in SFTP for game server files; sign in with your panel account.
   enabled: true
   # Without a host, SFTP uses the same address as the web panel.
   listen: ":2022"
+
+updates:
+  # Ask GitHub once a day whether a newer release exists (admins see a banner).
+  # Nothing is installed automatically.
+  check: true
 
 log:
   format: json   # json or text

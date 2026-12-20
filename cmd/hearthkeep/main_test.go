@@ -10,9 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
 )
 
 func writeConfig(t *testing.T) (cfgPath, dataDir string) {
@@ -126,5 +127,36 @@ func TestResetPassword(t *testing.T) {
 	got, _ := store.New(database).UserByID(ctx, u.ID)
 	if _, err := auth.NewHasher(auth.DefaultParams, 1).Verify(ctx, "a-new-password", got.PasswordHash); err != nil {
 		t.Fatalf("new password does not verify: %v", err)
+	}
+}
+
+func TestResetTwoFactor(t *testing.T) {
+	cfg, data := writeConfig(t)
+	ctx := context.Background()
+	database, err := db.Open(ctx, filepath.Join(data, "db", "hearthkeep.db"), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st := store.New(database)
+	u, err := st.CreateUser(ctx, "admin", "hash", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	box, _ := secrets.New(make([]byte, 32))
+	if err := st.EnableTOTP(ctx, box, u.ID, []byte("0123456789abcdefghij"), 1, nil); err != nil {
+		t.Fatal(err)
+	}
+	_ = database.Close()
+	var out, errb bytes.Buffer
+	if err := run([]string{"reset-2fa", "--config", cfg, "nobody"}, nil, &out, &errb); err == nil {
+		t.Fatal("unknown user accepted")
+	}
+	if err := run([]string{"reset-2fa", "--config", cfg, "admin"}, nil, &out, &errb); err != nil {
+		t.Fatal(err)
+	}
+	database, _ = db.Open(ctx, filepath.Join(data, "db", "hearthkeep.db"), nil)
+	defer func() { _ = database.Close() }()
+	if got, _ := store.New(database).UserByID(ctx, u.ID); got.TwoFactor {
+		t.Fatal("two-step login is still on")
 	}
 }

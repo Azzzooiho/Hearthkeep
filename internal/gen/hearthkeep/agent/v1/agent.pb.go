@@ -5157,9 +5157,9 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\rRestoreBackup\x12).hearthkeep.agent.v1.RestoreBackupRequest\x1a*.hearthkeep.agent.v1.RestoreBackupResponse\"\x00\x12a\n" +
 	"\n" +
 	"ReadBackup\x12&.hearthkeep.agent.v1.ReadBackupRequest\x1a'.hearthkeep.agent.v1.ReadBackupResponse\"\x000\x01\x12e\n" +
-	"\fDeleteBackup\x12(.hearthkeep.agent.v1.DeleteBackupRequest\x1a).hearthkeep.agent.v1.DeleteBackupResponse\"\x00B\xdb\x01\n" +
+	"\fDeleteBackup\x12(.hearthkeep.agent.v1.DeleteBackupRequest\x1a).hearthkeep.agent.v1.DeleteBackupResponse\"\x00B\xdd\x01\n" +
 	"\x17com.hearthkeep.agent.v1B\n" +
-	"AgentProtoP\x01ZFgithub.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1;agentv1\xa2\x02\x03HAX\xaa\x02\x13Hearthkeep.Agent.V1\xca\x02\x13Hearthkeep\\Agent\\V1\xe2\x02\x1fHearthkeep\\Agent\\V1\\GPBMetadata\xea\x02\x15Hearthkeep::Agent::V1b\x06proto3"
+	"AgentProtoP\x01ZHgithub.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1;agentv1\xa2\x02\x03HAX\xaa\x02\x13Hearthkeep.Agent.V1\xca\x02\x13Hearthkeep\\Agent\\V1\xe2\x02\x1fHearthkeep\\Agent\\V1\\GPBMetadata\xea\x02\x15Hearthkeep::Agent::V1b\x06proto3"
 
 var (
 	file_hearthkeep_agent_v1_agent_proto_rawDescOnce sync.Once

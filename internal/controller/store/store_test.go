@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/db"
 )
 
 func newStore(t *testing.T) *Store {
@@ -109,5 +109,47 @@ func TestAuditAndSettings(t *testing.T) {
 	_ = s.SetSetting(ctx, "k", "v2")
 	if v, _ := s.GetSetting(ctx, "k"); v != "v2" {
 		t.Fatalf("setting = %q", v)
+	}
+}
+
+func TestFindAndPruneAudit(t *testing.T) {
+	s := newStore(t)
+	ctx := context.Background()
+	old := time.Now().AddDate(-2, 0, 0)
+	for _, e := range []AuditEntry{
+		{Action: "auth.login", Username: "Alex", TS: old},
+		{Action: "auth.login_failed", Username: "bob"},
+		{Action: "instance.start", Username: "alex", Target: "instance:a"},
+		{Action: "authx.other", Username: "alex"},
+	} {
+		if err := s.Audit(ctx, e); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(f AuditFilter) int {
+		t.Helper()
+		es, err := s.FindAudit(ctx, f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(es)
+	}
+	if n := count(AuditFilter{Action: "auth."}); n != 2 {
+		t.Fatalf("auth. group: %d", n)
+	}
+	if n := count(AuditFilter{Action: "auth.login"}); n != 1 {
+		t.Fatalf("exact action: %d", n)
+	}
+	if n := count(AuditFilter{Username: "ALEX"}); n != 3 {
+		t.Fatalf("username: %d", n)
+	}
+	if n := count(AuditFilter{Target: "instance:a"}); n != 1 {
+		t.Fatalf("target: %d", n)
+	}
+	if n, err := s.PruneAudit(ctx, time.Now().AddDate(-1, 0, 0)); err != nil || n != 1 {
+		t.Fatalf("prune: %d %v", n, err)
+	}
+	if n := count(AuditFilter{}); n != 3 {
+		t.Fatalf("after prune: %d", n)
 	}
 }

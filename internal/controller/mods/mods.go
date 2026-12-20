@@ -15,7 +15,7 @@ import (
 	"sort"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // Source names.

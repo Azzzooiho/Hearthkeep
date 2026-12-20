@@ -54,7 +54,9 @@ export function TextFileEditor({
       {
         onSuccess: (r) => {
           // The saved text is now the server's copy.
-          qc.setQueryData(textFileQuery(id, path).queryKey, (old) => (old ? { ...old, content: text, hash: r.hash } : old))
+          qc.setQueryData(textFileQuery(id, path).queryKey, (old) =>
+            old ? { ...old, content: text, hash: r.hash } : old,
+          )
           setSaved(true)
           onSaved?.()
         },
@@ -71,7 +73,10 @@ export function TextFileEditor({
   if (file.error) {
     const missing = file.error instanceof ApiError && file.error.status === 404
     return (
-      <Alert tone={missing ? 'info' : 'critical'} title={missing ? `${path} does not exist yet` : `Could not open ${path}`}>
+      <Alert
+        tone={missing ? 'info' : 'critical'}
+        title={missing ? `${path} does not exist yet` : `Could not open ${path}`}
+      >
         {missing ? 'It is created when the server is installed or first started.' : file.error.message}
       </Alert>
     )
@@ -90,7 +95,12 @@ export function TextFileEditor({
             Reload
           </Button>
           {!readOnly && (
-            <Button icon={<Save className="size-4" />} onClick={() => doSave()} loading={save.isPending} disabled={!dirty}>
+            <Button
+              icon={<Save className="size-4" />}
+              onClick={() => doSave()}
+              loading={save.isPending}
+              disabled={!dirty}
+            >
               Save
             </Button>
           )}

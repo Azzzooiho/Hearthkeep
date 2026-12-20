@@ -1,10 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { Boxes, CircleUser, KeyRound, LayoutDashboard, LogOut, Menu, Puzzle, Server, Users, X } from 'lucide-react'
+import {
+  Boxes,
+  CircleUser,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Puzzle,
+  Server,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
+import { UpdateBanner } from './UpdateBanner'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
@@ -12,6 +25,7 @@ const nav = [
   { to: '/users', label: 'Users', icon: Users, adminOnly: true },
   { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
   { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
+  { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
   { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
 ] as const
@@ -130,6 +144,7 @@ export function AppShell() {
         </div>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
+          {session.user.isAdmin && <UpdateBanner />}
           <Outlet />
         </main>
       </div>

@@ -9,11 +9,12 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"time"
 
-	"github.com/azzzooiho/free-amp/internal/agent/sftpd"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // ErrDenied is the only reason a client is told about.
@@ -24,7 +25,9 @@ type Access struct {
 	Store   *store.Store
 	Hasher  *auth.Hasher
 	Limiter *auth.LoginLimiter
-	Log     *slog.Logger
+	// Box opens two-step login secrets.
+	Box store.Sealer
+	Log *slog.Logger
 }
 
 func (a *Access) audit(ctx context.Context, u *store.User, username, ip, action string) {
@@ -39,16 +42,18 @@ func (a *Access) audit(ctx context.Context, u *store.User, username, ip, action 
 }
 
 // Login checks a panel username and password, with the same throttling as
-// the web sign-in.
-func (a *Access) Login(ctx context.Context, username, password, ip string) (int64, error) {
+// the web sign-in. Accounts with two-step login also need SecondFactor.
+// An account the panel requires two-step login for, but that has not
+// turned it on, is refused until it does.
+func (a *Access) Login(ctx context.Context, username, password, ip string) (int64, bool, error) {
 	if ok, _ := a.Limiter.Allow(ip, username); !ok {
 		a.audit(ctx, nil, username, ip, "auth.sftp_login_throttled")
-		return 0, ErrDenied
+		return 0, false, ErrDenied
 	}
-	fail := func(u *store.User) (int64, error) {
+	fail := func(u *store.User) (int64, bool, error) {
 		a.Limiter.Failure(username)
 		a.audit(ctx, u, username, ip, "auth.sftp_login_failed")
-		return 0, ErrDenied
+		return 0, false, ErrDenied
 	}
 	u, err := a.Store.UserByUsername(ctx, username)
 	if errors.Is(err, store.ErrNotFound) {
@@ -56,14 +61,41 @@ func (a *Access) Login(ctx context.Context, username, password, ip string) (int6
 		return fail(nil)
 	}
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	if _, err := a.Hasher.Verify(ctx, password, u.PasswordHash); err != nil || u.Disabled {
 		return fail(&u)
 	}
+	if !u.TwoFactor && auth.TwoFactorRequired(auth.TwoFactorPolicy(ctx, a.Store), u) {
+		a.audit(ctx, &u, u.Username, ip, "auth.sftp_login_refused_no_two_factor")
+		return 0, false, ErrDenied
+	}
+	if u.TwoFactor {
+		return u.ID, true, nil
+	}
 	a.Limiter.Success(username)
 	a.audit(ctx, &u, u.Username, ip, "auth.sftp_login")
-	return u.ID, nil
+	return u.ID, false, nil
+}
+
+// SecondFactor checks the two-step code of a user whose password passed.
+func (a *Access) SecondFactor(ctx context.Context, userID int64, username, code, ip string) error {
+	u, err := a.Store.UserByID(ctx, userID)
+	if err != nil {
+		return ErrDenied
+	}
+	ok, _, err := auth.CheckSecondFactor(ctx, a.Store, a.Box, userID, code, time.Now())
+	if err != nil {
+		return err
+	}
+	if !ok {
+		a.Limiter.Failure(username)
+		a.audit(ctx, &u, username, ip, "auth.sftp_login_failed")
+		return ErrDenied
+	}
+	a.Limiter.Success(username)
+	a.audit(ctx, &u, u.Username, ip, "auth.sftp_login")
+	return nil
 }
 
 // Folders lists the servers whose files the user may read, writable where
