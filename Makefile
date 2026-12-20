@@ -4,7 +4,7 @@ GOBIN ?= $(shell go env GOPATH)/bin
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v//' || echo dev)
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
-PKG := github.com/azzzooiho/free-amp/internal/version
+PKG := github.com/azzzooiho/hearthkeep/internal/version
 LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)

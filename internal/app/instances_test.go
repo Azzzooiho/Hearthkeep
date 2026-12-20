@@ -16,7 +16,7 @@ import (
 
 	"github.com/coder/websocket"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 )
 
 func adminPanel(t *testing.T, opts ...func(*Options)) *testPanel {

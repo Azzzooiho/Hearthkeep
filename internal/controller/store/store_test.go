@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/db"
 )
 
 func newStore(t *testing.T) *Store {

@@ -12,8 +12,8 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/internal/agent/backup"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/agent/backup"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // backupFile returns where a backup archive is kept.

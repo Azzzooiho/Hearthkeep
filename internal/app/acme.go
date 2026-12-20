@@ -15,7 +15,7 @@ import (
 	"golang.org/x/crypto/acme"
 	"golang.org/x/crypto/acme/autocert"
 
-	"github.com/azzzooiho/free-amp/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/config"
 )
 
 // acmeManager returns a Let's Encrypt certificate manager for the

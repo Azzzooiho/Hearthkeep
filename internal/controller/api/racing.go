@@ -8,8 +8,8 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/free-amp/internal/controller/instances"
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 )
 
 // EntryView is one car on an Assetto Corsa grid.

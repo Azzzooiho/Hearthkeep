@@ -28,7 +28,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // DefaultReleasesURL lists the project's GitHub releases.

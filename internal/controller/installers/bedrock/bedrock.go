@@ -41,7 +41,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // DefaultLinksURLs are Mojang's download link endpoints, tried in order.

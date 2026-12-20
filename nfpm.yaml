@@ -6,12 +6,12 @@ version: ${HEARTHKEEP_VERSION}
 version_schema: semver
 section: admin
 priority: optional
-maintainer: Hearthkeep contributors <https://github.com/azzzooiho/free-amp>
+maintainer: Hearthkeep contributors <https://github.com/azzzooiho/hearthkeep>
 description: |
   Self-hosted game server control panel.
   Runs game servers (Minecraft, ARK: Survival Ascended, Assetto Corsa and more)
   in Docker containers, with a web UI for consoles, files, backups and users.
-homepage: https://github.com/azzzooiho/free-amp
+homepage: https://github.com/azzzooiho/hearthkeep
 license: AGPL-3.0-or-later
 depends:
   - adduser

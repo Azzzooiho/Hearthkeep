@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/db"
-	"github.com/azzzooiho/free-amp/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
 )
 
 func writeConfig(t *testing.T) (cfgPath, dataDir string) {

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 func (h *harness) writeFile(t *testing.T, id, p, content string) {

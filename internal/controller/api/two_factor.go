@@ -14,8 +14,8 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"rsc.io/qr"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 const recoveryCodeCount = 10

@@ -28,10 +28,10 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
-	"github.com/azzzooiho/free-amp/images"
-	"github.com/azzzooiho/free-amp/internal/agent/console"
-	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/images"
+	"github.com/azzzooiho/hearthkeep/internal/agent/console"
+	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 // Container defaults. Templates can lower or raise memory and CPU; the

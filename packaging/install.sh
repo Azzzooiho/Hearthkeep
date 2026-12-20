@@ -3,7 +3,7 @@
 #
 # Hearthkeep installer for Debian 12 (bookworm) and 13 (trixie), x86_64.
 #
-#   curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | sudo bash
 #
 # It installs Docker CE from Docker's official apt repository if Docker is
 # missing, installs the latest Hearthkeep .deb from GitHub Releases (verifying
@@ -20,7 +20,7 @@
 #   --force           continue on an untested OS, or reinstall the same version
 set -euo pipefail
 
-REPO="azzzooiho/free-amp"
+REPO="azzzooiho/hearthkeep"
 DEB_FILE=""
 VERSION=""
 SKIP_DOCKER=0

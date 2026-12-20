@@ -12,10 +12,10 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
-	builtin "github.com/azzzooiho/free-amp/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	builtin "github.com/azzzooiho/hearthkeep/templates"
 )
 
 // fakeSteam is a pretend SteamCMD task.

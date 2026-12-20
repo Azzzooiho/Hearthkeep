@@ -42,7 +42,7 @@ mod manager and per-server permissions for your friends.
 > release, build from source (see [CONTRIBUTING.md](CONTRIBUTING.md)).
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | sudo bash
 ```
 
 The script installs Docker from Docker's official repository if it is missing, installs the
@@ -74,7 +74,7 @@ When a new release is out, admins see a banner in the panel. To update, run the 
 command again:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | sudo bash
 ```
 
 It downloads the newest release, checks its checksum, and installs it over the old one.

@@ -17,15 +17,15 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
-	"github.com/azzzooiho/free-amp/internal/app"
-	"github.com/azzzooiho/free-amp/internal/config"
-	"github.com/azzzooiho/free-amp/internal/controller/api"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/db"
-	"github.com/azzzooiho/free-amp/internal/logging"
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	"github.com/azzzooiho/hearthkeep/internal/app"
+	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/controller/api"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/logging"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 const usage = `Hearthkeep — self-hosted game server panel

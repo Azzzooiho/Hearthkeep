@@ -20,15 +20,15 @@ import (
 
 	"connectrpc.com/connect"
 
-	"github.com/azzzooiho/free-amp/internal/agent"
-	"github.com/azzzooiho/free-amp/internal/agentlink"
-	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	"github.com/azzzooiho/free-amp/internal/db"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
-	"github.com/azzzooiho/free-amp/internal/secrets"
-	builtin "github.com/azzzooiho/free-amp/templates"
+	"github.com/azzzooiho/hearthkeep/internal/agent"
+	"github.com/azzzooiho/hearthkeep/internal/agentlink"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/db"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
+	builtin "github.com/azzzooiho/hearthkeep/templates"
 )
 
 // fakeAgent is the real agent for files (it works without Docker) with

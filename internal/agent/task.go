@@ -27,11 +27,11 @@ import (
 	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
-	"github.com/azzzooiho/free-amp/internal/agent/console"
-	"github.com/azzzooiho/free-amp/internal/agent/dockerx"
-	"github.com/azzzooiho/free-amp/internal/agent/files"
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/agent/console"
+	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // TaskSpec is a one-off command run against an instance's data.

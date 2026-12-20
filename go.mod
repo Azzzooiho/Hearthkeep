@@ -1,4 +1,4 @@
-module github.com/azzzooiho/free-amp
+module github.com/azzzooiho/hearthkeep
 
 go 1.26.10
 

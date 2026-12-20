@@ -8,7 +8,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/secrets"
 )
 
 func TestTwoFactorStore(t *testing.T) {

@@ -11,10 +11,10 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/agent/sftpd"
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // ErrDenied is the only reason a client is told about.

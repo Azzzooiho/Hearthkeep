@@ -1,5 +1,5 @@
 # Hearthkeep configuration. Restart after editing: sudo systemctl restart hearthkeep
-# Full reference: https://github.com/azzzooiho/free-amp/blob/main/docs/configuration.md
+# Full reference: https://github.com/azzzooiho/hearthkeep/blob/main/docs/configuration.md
 
 # Game data, backups, database and Steam cache live here.
 data_dir: /var/lib/hearthkeep

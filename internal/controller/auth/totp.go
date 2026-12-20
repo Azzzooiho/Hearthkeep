@@ -17,7 +17,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // Two-step login uses time-based one-time passwords (RFC 6238) with the

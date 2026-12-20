@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
 func TestDockerClusterFolderIsShared(t *testing.T) {

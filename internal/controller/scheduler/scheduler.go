@@ -20,8 +20,8 @@ import (
 
 	"github.com/robfig/cron/v3"
 
-	"github.com/azzzooiho/free-amp/internal/controller/instances"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // MaxWarnMinutes is the longest countdown before a restart, stop or update.

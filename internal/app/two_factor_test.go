@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 )
 
 // totpFor computes a code from the secret text the setup call returned.

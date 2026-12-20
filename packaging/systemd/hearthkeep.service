@@ -1,6 +1,6 @@
 [Unit]
 Description=Hearthkeep game server panel
-Documentation=https://github.com/azzzooiho/free-amp
+Documentation=https://github.com/azzzooiho/hearthkeep
 After=network-online.target docker.service
 Wants=network-online.target docker.service
 

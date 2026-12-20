@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 )
 
 // fakeSource is a mod site with fixed projects.

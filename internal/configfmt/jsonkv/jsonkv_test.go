@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
 )
 
 const settings = `{

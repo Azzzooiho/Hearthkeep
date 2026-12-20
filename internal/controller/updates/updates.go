@@ -18,7 +18,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/azzzooiho/free-amp/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // DefaultBaseURL is GitHub's REST API.

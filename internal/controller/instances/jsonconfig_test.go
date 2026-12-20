@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/azzzooiho/free-amp/internal/configfmt/textenc"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
-	builtin "github.com/azzzooiho/free-amp/templates"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	builtin "github.com/azzzooiho/hearthkeep/templates"
 )
 
 // jsonTemplate stores settings in a UTF-16 JSON file that the game owns

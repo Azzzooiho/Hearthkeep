@@ -10,13 +10,13 @@ import (
 	"maps"
 	"time"
 
-	"github.com/azzzooiho/free-amp/images"
-	"github.com/azzzooiho/free-amp/internal/configfmt/ini"
-	"github.com/azzzooiho/free-amp/internal/configfmt/jsonkv"
-	"github.com/azzzooiho/free-amp/internal/configfmt/properties"
-	"github.com/azzzooiho/free-amp/internal/configfmt/yamlkv"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
-	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/images"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/jsonkv"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/properties"
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/yamlkv"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
 // maxConfigSize bounds config files the panel parses.

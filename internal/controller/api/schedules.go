@@ -12,9 +12,9 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/free-amp/internal/controller/rbac"
-	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
-	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // ScheduleView is a scheduled task as the API shows it.

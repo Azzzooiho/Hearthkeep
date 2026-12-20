@@ -10,7 +10,7 @@ import (
 	connect "connectrpc.com/connect"
 	context "context"
 	errors "errors"
-	v1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
+	v1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	http "net/http"
 	strings "strings"
 )
