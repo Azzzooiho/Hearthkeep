@@ -56,3 +56,12 @@ verify a fact, mark it `# UNVERIFIED:` and say so in the pull request rather tha
 
 Please do not open public issues for vulnerabilities. Use GitHub's private vulnerability
 reporting on this repository instead.
+
+## Making a release
+
+1. In `CHANGELOG.md`, rename `## [Unreleased]` to `## [X.Y.Z] - YYYY-MM-DD` and add a fresh
+   empty `## [Unreleased]` above it. Merge that to `main`.
+2. On GitHub, open **Actions → Release → Run workflow**, keep the branch on `main`, type the
+   version (`X.Y.Z`) and click **Run workflow**. It tests, builds the `.deb` and binary, creates
+   the `vX.Y.Z` tag and publishes the release with that changelog section as its notes.
+   Pushing a `vX.Y.Z` tag does the same.
