@@ -7,6 +7,8 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-20
+
 ### Security
 - Build with Go 1.26.12 and `golang.org/x/net` v0.64.0, which fix six known vulnerabilities in
   Go's HTTP, HTTP/2 and multipart code (GO-2026-7052, -7051, -7049, -7039, -7037, -6859).
