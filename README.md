@@ -72,7 +72,7 @@ echo 'a-new-long-password' | sudo -u hearthkeep hearthkeep reset-password admin
 Lost your phone with two-step login on it, and the recovery codes too? From a shell on the server:
 
 ```bash
-sudo hearthkeep reset-2fa admin
+sudo -u hearthkeep hearthkeep reset-2fa admin
 ```
 
 ### Updating
@@ -100,6 +100,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 
 ## Documentation
 
+- **[Getting started](docs/getting-started.md): from an empty Proxmox to friends playing, no experience needed**
 - [Configuration](docs/configuration.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Proxmox notes](docs/proxmox.md)
@@ -119,7 +120,7 @@ Treat the panel like an SSH login:
 - Two-step login uses 6-digit codes from an authenticator app (TOTP), with 10 one-time recovery
   codes. A code can be used only once, and wrong codes count toward the same sign-in limit as
   wrong passwords. Secrets are stored encrypted; recovery codes are stored only as hashes. Lost
-  both? `sudo hearthkeep reset-2fa <user>` on the server turns it off for that account.
+  both? `sudo -u hearthkeep hearthkeep reset-2fa <user>` on the server turns it off for that account.
 - The Security page's activity log records sign-ins (including failed ones), account and
   permission changes and every action on servers, with the IP address. Entries are kept for a year.
 - Game containers never get the Docker socket, run as an unprivileged user and drop all
