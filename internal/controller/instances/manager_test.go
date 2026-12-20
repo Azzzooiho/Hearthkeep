@@ -58,6 +58,8 @@ type fakeAgent struct {
 	backupErr error
 	// steamTask is the pretend SteamCMD (steam_test.go).
 	steamTask *fakeSteam
+	// downloads records DownloadFile requests.
+	downloads []*agentv1.DownloadFileRequest
 	// onInput, when set, answers console input; it runs with mu held.
 	onInput func(id, line string)
 }
@@ -108,6 +110,12 @@ func (f *fakeAgent) PullImage(context.Context, *connect.Request[agentv1.PullImag
 
 func (f *fakeAgent) DownloadFile(_ context.Context, req *connect.Request[agentv1.DownloadFileRequest], _ *connect.ServerStream[agentv1.DownloadFileResponse]) error {
 	p := filepath.Join(f.dir, req.Msg.GetInstanceId(), req.Msg.GetPath())
+	f.mu.Lock()
+	f.downloads = append(f.downloads, req.Msg)
+	f.mu.Unlock()
+	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
+		return err
+	}
 	return os.WriteFile(p, []byte("jar from "+req.Msg.GetUrl()), 0o600)
 }
 

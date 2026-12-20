@@ -21,6 +21,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/free-amp/internal/controller/mods"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
@@ -65,6 +66,10 @@ type Deps struct {
 	Bedrock   *bedrock.Resolver
 	// AssettoServer resolves AssettoServer versions.
 	AssettoServer *assettoserver.Resolver
+	// Mods are the mod sites by name (mods.Modrinth, …).
+	Mods map[string]mods.Source
+	// CurseForgeKey returns the panel's CurseForge API key, or "".
+	CurseForgeKey func(ctx context.Context) (string, error)
 	Log           *slog.Logger
 	// CrashPolicy overrides DefaultCrashPolicy (tests use short delays).
 	CrashPolicy *CrashPolicy
