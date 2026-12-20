@@ -2786,6 +2786,7 @@ type DownloadFileRequest struct {
 	// Expected checksum, hex. Empty skips the check.
 	Sha1          string `protobuf:"bytes,4,opt,name=sha1,proto3" json:"sha1,omitempty"`
 	Sha256        string `protobuf:"bytes,5,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Sha512        string `protobuf:"bytes,6,opt,name=sha512,proto3" json:"sha512,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2851,6 +2852,13 @@ func (x *DownloadFileRequest) GetSha1() string {
 func (x *DownloadFileRequest) GetSha256() string {
 	if x != nil {
 		return x.Sha256
+	}
+	return ""
+}
+
+func (x *DownloadFileRequest) GetSha512() string {
+	if x != nil {
+		return x.Sha512
 	}
 	return ""
 }
@@ -4944,14 +4952,15 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x18\n" +
 	"\acurrent\x18\x02 \x01(\x04R\acurrent\x12\x14\n" +
 	"\x05total\x18\x03 \x01(\x04R\x05total\x12\x1a\n" +
-	"\bbuilding\x18\x04 \x01(\bR\bbuilding\"\x88\x01\n" +
+	"\bbuilding\x18\x04 \x01(\bR\bbuilding\"\xa0\x01\n" +
 	"\x13DownloadFileRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x10\n" +
 	"\x03url\x18\x02 \x01(\tR\x03url\x12\x12\n" +
 	"\x04path\x18\x03 \x01(\tR\x04path\x12\x12\n" +
 	"\x04sha1\x18\x04 \x01(\tR\x04sha1\x12\x16\n" +
-	"\x06sha256\x18\x05 \x01(\tR\x06sha256\"@\n" +
+	"\x06sha256\x18\x05 \x01(\tR\x06sha256\x12\x16\n" +
+	"\x06sha512\x18\x06 \x01(\tR\x06sha512\"@\n" +
 	"\x14DownloadFileResponse\x12\x12\n" +
 	"\x04done\x18\x01 \x01(\x04R\x04done\x12\x14\n" +
 	"\x05total\x18\x02 \x01(\x04R\x05total\"\xac\x02\n" +

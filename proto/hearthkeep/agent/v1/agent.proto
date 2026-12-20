@@ -431,6 +431,7 @@ message DownloadFileRequest {
   // Expected checksum, hex. Empty skips the check.
   string sha1 = 4;
   string sha256 = 5;
+  string sha512 = 6;
 }
 
 message DownloadFileResponse {
