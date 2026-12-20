@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { Boxes, CircleUser, KeyRound, LayoutDashboard, LogOut, Menu, Server, Users, X } from 'lucide-react'
+import { Boxes, CircleUser, KeyRound, LayoutDashboard, LogOut, Menu, Puzzle, Server, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
@@ -11,6 +11,7 @@ const nav = [
   { to: '/instances', label: 'Game servers', icon: Boxes, adminOnly: false },
   { to: '/users', label: 'Users', icon: Users, adminOnly: true },
   { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
+  { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
   { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
 ] as const
@@ -29,8 +30,7 @@ export function AppShell() {
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
 
-  const onLogout = () =>
-    logout.mutate(undefined, { onSettled: () => void navigate({ to: '/login', search: {} }) })
+  const onLogout = () => logout.mutate(undefined, { onSettled: () => void navigate({ to: '/login', search: {} }) })
 
   const navList = (
     <nav aria-label="Main" className="flex flex-col gap-1">
@@ -54,7 +54,13 @@ export function AppShell() {
     <div className="border-t border-border pt-3">
       <p className="truncate px-3 text-sm font-medium">{session.user.username}</p>
       <p className="px-3 text-xs text-muted">{session.user.isAdmin ? 'Administrator' : 'User'}</p>
-      <Button variant="ghost" className="mt-2 w-full justify-start" icon={<LogOut className="size-4" />} onClick={onLogout} loading={logout.isPending}>
+      <Button
+        variant="ghost"
+        className="mt-2 w-full justify-start"
+        icon={<LogOut className="size-4" />}
+        onClick={onLogout}
+        loading={logout.isPending}
+      >
         Sign out
       </Button>
       <p className="mt-2 px-3 text-xs text-muted">
@@ -67,14 +73,14 @@ export function AppShell() {
     <div className="flex min-h-full">
       {/* Desktop sidebar */}
       <div className="hidden w-60 shrink-0 border-r border-border bg-surface md:block">
-      <aside className="sticky top-0 flex h-screen flex-col gap-6 p-4">
-        <Link to="/" className="flex items-center gap-2.5 px-2">
-          <Logo className="size-8" />
-          <span className="text-lg font-semibold tracking-tight">Hearthkeep</span>
-        </Link>
-        <div className="flex-1">{navList}</div>
-        {userBox}
-      </aside>
+        <aside className="sticky top-0 flex h-screen flex-col gap-6 p-4">
+          <Link to="/" className="flex items-center gap-2.5 px-2">
+            <Logo className="size-8" />
+            <span className="text-lg font-semibold tracking-tight">Hearthkeep</span>
+          </Link>
+          <div className="flex-1">{navList}</div>
+          {userBox}
+        </aside>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -84,14 +90,26 @@ export function AppShell() {
             <Logo className="size-7" />
             <span className="font-semibold">Hearthkeep</span>
           </Link>
-          <Button variant="ghost" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="px-3">
+          <Button
+            variant="ghost"
+            aria-label="Open menu"
+            aria-expanded={open}
+            onClick={() => setOpen(true)}
+            className="px-3"
+          >
             <Menu className="size-5" />
           </Button>
         </header>
 
         {/* Mobile drawer */}
-        <div className={clsx('fixed inset-0 z-30 md:hidden', open ? 'pointer-events-auto' : 'pointer-events-none')} aria-hidden={!open}>
-          <div className={clsx('absolute inset-0 bg-black/50 transition-opacity', open ? 'opacity-100' : 'opacity-0')} onClick={() => setOpen(false)} />
+        <div
+          className={clsx('fixed inset-0 z-30 md:hidden', open ? 'pointer-events-auto' : 'pointer-events-none')}
+          aria-hidden={!open}
+        >
+          <div
+            className={clsx('absolute inset-0 bg-black/50 transition-opacity', open ? 'opacity-100' : 'opacity-0')}
+            onClick={() => setOpen(false)}
+          />
           <div
             role="dialog"
             aria-modal="true"

@@ -28,10 +28,12 @@ import { AccessTab } from './pages/instance/AccessTab'
 import { BackupsTab } from './pages/instance/BackupsTab'
 import { ScheduleTab } from './pages/instance/ScheduleTab'
 import { PlayersTab } from './pages/instance/PlayersTab'
+import { ModsTab } from './pages/instance/ModsTab'
 import { PacksTab } from './pages/instance/PacksTab'
 import { RacingTab } from './pages/instance/RacingTab'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
+import { ModSitesPage } from './pages/ModSitesPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { UsersPage } from './pages/UsersPage'
 
@@ -124,6 +126,15 @@ const steamRoute = createRoute({
   component: SteamAccountsPage,
 })
 
+const modSitesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/mod-sites',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: ModSitesPage,
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
@@ -172,6 +183,7 @@ const routeTree = rootRoute.addChildren([
     hostRoute,
     usersRoute,
     steamRoute,
+    modSitesRoute,
     accountRoute,
     instancesRoute,
     newInstanceRoute,
@@ -192,6 +204,7 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/mods', component: ModsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/racing', component: RacingTab }),
     ]),
   ]),
