@@ -90,12 +90,38 @@ anything else.
 
 ## Built-in Let's Encrypt
 
-`tls.mode: acme` is planned for a later release (milestone 7). Until then, use Caddy.
+Without Caddy, the panel can get its own free certificate from Let's Encrypt:
+
+```yaml
+http:
+  listen: 0.0.0.0:443
+  public_url: https://panel.example.com
+tls:
+  mode: acme
+  domains: [panel.example.com]
+  email: you@example.com   # optional
+```
+
+What it needs:
+
+- A domain name that points to your public IP address (a DNS `A` record), and
+- port **443** forwarded from your router to the panel. Let's Encrypt connects there to check
+  that you own the domain. If port 80 is also forwarded, the panel uses it for the check too
+  and sends plain-HTTP visitors to HTTPS.
+
+The panel may use ports 443 and 80 because the service has the `CAP_NET_BIND_SERVICE`
+capability and nothing else. Certificates are kept in `/var/lib/hearthkeep/tls/acme` and
+renewed automatically about 30 days before they expire. If something goes wrong,
+`journalctl -u hearthkeep` shows the reason; the usual ones are a DNS record that points
+elsewhere and a port that isn't forwarded.
+
+Let's Encrypt publishes every certificate it issues, so the domain name becomes public.
+Expect automated login attempts once the panel is reachable. Turn on two-step login.
 
 ## Exposing the panel to the internet
 
 The panel can control Docker, which is equivalent to root on the host. If you expose it:
 
-- use HTTPS (Caddy above) and a long, unique password for every account,
-- turn on two-factor authentication when it lands (milestone 7),
+- use HTTPS (Caddy or built-in Let's Encrypt above) and a long, unique password for every account,
+- require two-step login for everyone (Security page in the panel),
 - consider a VPN instead: it is safer and needs no open ports for the panel.

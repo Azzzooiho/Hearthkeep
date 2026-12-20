@@ -24,8 +24,11 @@ http:
 tls:
   # none        plain HTTP (LAN, VPN, or behind a reverse proxy that does HTTPS)
   # self-signed HTTPS with a generated certificate (browsers will warn)
-  # acme        automatic Let's Encrypt certificates (coming in a later release)
+  # acme        free Let's Encrypt certificates; needs a domain and port 443
+  #             forwarded to this machine (see docs/reverse-proxy.md)
   mode: none
+  # domains: [panel.example.com]
+  # email: you@example.com
 
 sftp:
   # Built-in SFTP for game server files; sign in with your panel account.

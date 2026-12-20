@@ -17,8 +17,9 @@ instead of being silently ignored.
 | `http.interface` | *(unset)* | Bind to the first IPv4 address of this interface (e.g. `eth0`, `tailscale0`) using the port from `http.listen`. |
 | `http.trusted_proxies` | `[]` | IPs/CIDRs of reverse proxies whose `X-Forwarded-*` headers are trusted. |
 | `http.public_url` | *(unset)* | URL people use to reach the panel, e.g. `https://panel.example.com`. An `https://` URL marks cookies `Secure`. |
-| `tls.mode` | `none` | `none`, `self-signed` or `acme` (ACME arrives in a later release). |
-| `tls.domains` / `tls.email` | | For `acme`. |
+| `tls.mode` | `none` | `none`, `self-signed` or `acme` (automatic Let's Encrypt certificates). |
+| `tls.domains` | | For `acme`: the domain names people type, e.g. `[panel.example.com]`. No IP addresses or wildcards. |
+| `tls.email` | | For `acme`, optional: Let's Encrypt writes here before a certificate expires if renewal keeps failing. |
 | `log.format` | `json` | `json` or `text`. |
 | `log.level` | `info` | `debug`, `info`, `warn`, `error`. |
 | `docker.host` | *(DOCKER_HOST or default socket)* | Docker Engine address. |

@@ -8,7 +8,6 @@ import (
 	"crypto/tls"
 	"database/sql"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io/fs"
 	"log/slog"
@@ -310,7 +309,13 @@ func (a *App) Serve(ctx context.Context) error {
 		srv.TLSConfig = &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{cert}}
 		scheme = "https"
 	case config.TLSACME:
-		return errors.New("tls.mode acme is not available yet (planned for milestone 7); use self-signed, none, or a reverse proxy")
+		m := acmeManager(a.Cfg)
+		srv.TLSConfig = acmeTLSConfig(m)
+		scheme = "https"
+		if _, port, _ := net.SplitHostPort(addr); port != "443" {
+			a.Log.Warn("tls.mode acme: Let's Encrypt checks the domain on port 443 (or 80); forward one of them to the panel", "listen", addr)
+		}
+		acmeHTTP(ctx, m, a.Log)
 	}
 
 	lis, err := (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
