@@ -346,3 +346,34 @@ protection (no capabilities, non-root, read-only root), stays. The cost: a 32-bi
 SteamCMD task can open socket types that Docker's filter would refuse, which widens the kernel
 surface it can reach a little. Game containers keep Docker's own default profile. The copy needs
 refreshing when Docker changes its profile.
+
+## D48. Mod records live in the server folder, not the database
+The panel records what it installed (site, project, version, file) in
+`<mods dir>/.hearthkeep-mods.json` inside the server's folder. Backups, restores, clones and SFTP
+copies then always agree with the files, and a restored backup brings back its own mod list.
+Files without a record are shown as added by hand. A mod is turned off by renaming it to
+`.disabled`, which Fabric, Forge, NeoForge and Paper all skip.
+
+## D49. Mod downloads only from the sites' download hosts, with checksums
+Install requests carry a site and project ID, never a URL. The panel asks the site for the file,
+accepts only HTTPS URLs on `cdn.modrinth.com`, `hangarcdn.papermc.io`, `edge.forgecdn.net` or
+`mediafilez.forgecdn.net`, and the agent checks the site's checksum (SHA-512 for Modrinth,
+SHA-256 for Hangar, SHA-1 for CurseForge). Versions only on an external site (some Hangar
+plugins, CurseForge mods whose authors forbid third-party downloads) are listed as unavailable
+rather than fetched from wherever they point. Required dependencies are installed up to three
+levels deep.
+
+## D50. CurseForge is optional and partly unverified
+CurseForge's API needs a key from its studio console; without one it answers 403, so its
+response shapes, class and loader IDs, and download hosts come from its public documentation
+and community clients, and are marked UNVERIFIED in `internal/controller/mods/curseforge.go` and
+the Minecraft template. The key is panel-wide, set by an admin, stored encrypted like Steam
+passwords and never returned. ARK servers download their own mods by ID, so ARK works without a
+key; the key only adds names to the list.
+
+## D51. Mod icons are the one outside resource the browser loads
+The Content-Security-Policy allows images from `cdn.modrinth.com`, `hangarcdn.papermc.io` and
+`media.forgecdn.net`, and the web UI shows an icon only when its URL is on one of those hosts.
+Loading them tells those sites the viewer's IP address, which the panel's own downloads already
+do for the server. Scripts, styles and connections stay same-origin.
+

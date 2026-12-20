@@ -7,6 +7,7 @@ import (
 	"crypto/rand"
 	"crypto/sha1" //nolint:gosec // Mojang publishes SHA-1 checksums; we only compare them
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -252,6 +253,12 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 	}
 }
 
+// Checksums are the expected hex digests of a download; empty ones are
+// not checked.
+type Checksums struct {
+	SHA1, SHA256, SHA512 string
+}
+
 // httpClient downloads game files. It honours HTTPS_PROXY.
 var httpClient = &http.Client{
 	Transport: &http.Transport{
@@ -268,7 +275,7 @@ const maxDownload = 8 << 30
 // Download fetches a URL into an instance's data directory, verifying the
 // checksum when one is given. progress is called at most four times a
 // second.
-func (rt *Runtime) Download(ctx context.Context, id, url, dest, sha1Hex, sha256Hex string, progress func(done, total uint64)) error {
+func (rt *Runtime) Download(ctx context.Context, id, url, dest string, sums Checksums, progress func(done, total uint64)) error {
 	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
 		return errors.New("only http and https downloads are supported")
 	}
@@ -299,19 +306,23 @@ func (rt *Runtime) Download(ctx context.Context, id, url, dest, sha1Hex, sha256H
 		return err
 	}
 	defer abort()
-	var hashes []hash.Hash
-	var h1, h256 hash.Hash
-	if sha1Hex != "" {
-		h1 = sha1.New() //nolint:gosec // checksum comparison only
-		hashes = append(hashes, h1)
+	type check struct {
+		name, want string
+		h          hash.Hash
 	}
-	if sha256Hex != "" {
-		h256 = sha256.New()
-		hashes = append(hashes, h256)
+	var checks []check
+	if sums.SHA1 != "" {
+		checks = append(checks, check{"SHA-1", sums.SHA1, sha1.New()}) //nolint:gosec // checksum comparison only
+	}
+	if sums.SHA256 != "" {
+		checks = append(checks, check{"SHA-256", sums.SHA256, sha256.New()})
+	}
+	if sums.SHA512 != "" {
+		checks = append(checks, check{"SHA-512", sums.SHA512, sha512.New()})
 	}
 	w := io.Writer(f)
-	for _, h := range hashes {
-		w = io.MultiWriter(w, h)
+	for _, c := range checks {
+		w = io.MultiWriter(w, c.h)
 	}
 	total := uint64(max(resp.ContentLength, 0)) //nolint:gosec // non-negative
 	var done uint64
@@ -340,11 +351,10 @@ func (rt *Runtime) Download(ctx context.Context, id, url, dest, sha1Hex, sha256H
 			return rerr
 		}
 	}
-	if h1 != nil && !strings.EqualFold(hex.EncodeToString(h1.Sum(nil)), sha1Hex) {
-		return fmt.Errorf("download %s: SHA-1 checksum mismatch", url)
-	}
-	if h256 != nil && !strings.EqualFold(hex.EncodeToString(h256.Sum(nil)), sha256Hex) {
-		return fmt.Errorf("download %s: SHA-256 checksum mismatch", url)
+	for _, c := range checks {
+		if !strings.EqualFold(hex.EncodeToString(c.h.Sum(nil)), c.want) {
+			return fmt.Errorf("download %s: %s checksum mismatch", url, c.name)
+		}
 	}
 	if progress != nil {
 		progress(done, total)

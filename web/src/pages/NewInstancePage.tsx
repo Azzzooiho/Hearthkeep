@@ -5,14 +5,9 @@ import clsx from 'clsx'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { hostQuery } from '../api/hooks'
-import {
-  templatesQuery,
-  useCreateInstance,
-  versionsQuery,
-  type Setting,
-  type Template,
-} from '../api/instances'
-import { SettingInput, Toggle } from '../components/forms'
+import { templatesQuery, useCreateInstance, versionsQuery, type Setting, type Template } from '../api/instances'
+import { Toggle } from '../components/forms'
+import { SettingControl } from '../components/SettingEditors'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
 import { coerceValue, defaultValues, settingVisible, validateSetting } from '../lib/instances'
@@ -21,7 +16,12 @@ export function NewInstancePage() {
   const { data, isPending, error } = useQuery(templatesQuery)
   const [picked, setPicked] = useState<string>('')
   if (isPending) return <Spinner label="Loading templates" />
-  if (error) return <Alert tone="critical" title="Could not load templates">{error.message}</Alert>
+  if (error)
+    return (
+      <Alert tone="critical" title="Could not load templates">
+        {error.message}
+      </Alert>
+    )
   const template = data.find((t) => t.id === picked) ?? (data.length === 1 ? data[0] : undefined)
   return (
     <div className="flex flex-col gap-5">
@@ -86,7 +86,8 @@ function CreateForm({ template: t }: { template: Template }) {
   if (!name.trim()) errors._name = 'Give the server a name.'
   for (const [k, v] of Object.entries(ports)) {
     const n = Number(v)
-    if (v !== '' && (!Number.isInteger(n) || n < 1024 || n > 65535)) errors[`port:${k}`] = 'Use a port from 1024 to 65535.'
+    if (v !== '' && (!Number.isInteger(n) || n < 1024 || n > 65535))
+      errors[`port:${k}`] = 'Use a port from 1024 to 65535.'
   }
   if (t.eula && !eula) errors._eula = 'You must accept the licence to run this server.'
 
@@ -151,7 +152,7 @@ function CreateForm({ template: t }: { template: Template }) {
             autoFocus
           />
           {basic.map((s) => (
-            <SettingInput
+            <SettingControl
               key={s.key}
               setting={s}
               value={values[s.key]}
@@ -170,7 +171,7 @@ function CreateForm({ template: t }: { template: Template }) {
           <p className="mb-4 text-sm text-muted">All of these can be changed later in the server's Settings.</p>
           <div className="flex flex-col gap-4">
             {more.map((s) => (
-              <SettingInput key={s.key} setting={s} value={values[s.key]} onChange={set(s.key)} error={err(s.key)} />
+              <SettingControl key={s.key} setting={s} value={values[s.key]} onChange={set(s.key)} error={err(s.key)} />
             ))}
           </div>
         </details>
@@ -187,7 +188,11 @@ function CreateForm({ template: t }: { template: Template }) {
               <Field
                 key={p.name}
                 label={`${p.label} (${p.protocol.toUpperCase()})`}
-                hint={p.public ? `Players connect here. Default ${p.default}.` : `Used only by the panel. Default ${p.default}.`}
+                hint={
+                  p.public
+                    ? `Players connect here. Default ${p.default}.`
+                    : `Used only by the panel. Default ${p.default}.`
+                }
                 inputMode="numeric"
                 placeholder={String(p.default)}
                 value={ports[p.name] ?? ''}
@@ -213,7 +218,12 @@ function CreateForm({ template: t }: { template: Template }) {
                 />
                 <span>
                   I accept the{' '}
-                  <a href={t.eula.url} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-0.5 font-medium text-accent underline">
+                  <a
+                    href={t.eula.url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="inline-flex items-center gap-0.5 font-medium text-accent underline"
+                  >
                     {t.eula.title} <ExternalLink className="size-3.5" aria-hidden />
                   </a>
                   . The server does not start without it.
@@ -222,17 +232,29 @@ function CreateForm({ template: t }: { template: Template }) {
               {err('_eula') && <p className="text-sm text-danger">{err('_eula')}</p>}
             </div>
           )}
-          <Toggle label="Start with the panel" hint="Start this server when the panel or the machine starts." checked={autostart} onChange={setAutostart} />
+          <Toggle
+            label="Start with the panel"
+            hint="Start this server when the panel or the machine starts."
+            checked={autostart}
+            onChange={setAutostart}
+          />
         </div>
       </Card>
 
       {touched && Object.keys(errors).length > 0 && (
         <Alert tone="warning">Some fields need attention: {Object.values(errors)[0]}</Alert>
       )}
-      {create.error && <Alert tone="critical" title="Could not create the server">{create.error.message}</Alert>}
+      {create.error && (
+        <Alert tone="critical" title="Could not create the server">
+          {create.error.message}
+        </Alert>
+      )}
       <div className="flex flex-wrap items-center justify-end gap-2 pb-4">
         <p className="mr-auto text-sm text-muted">The server software is downloaded as soon as you create it.</p>
-        <Link to="/instances" className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium hover:bg-surface-2">
+        <Link
+          to="/instances"
+          className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm font-medium hover:bg-surface-2"
+        >
           Cancel
         </Link>
         <Button type="submit" loading={create.isPending}>

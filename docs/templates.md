@@ -160,6 +160,16 @@ Functions: `quote` (make a value one word when the command is split), `default`,
 order; `min` is the fewest that must be ticked) and `steamAccount` (one of the Steam accounts
 saved in the panel, by its ID, or empty).
 
+A `string` setting can also have:
+
+- `editor`: a richer control in the web form. `curseforgeMods` edits a comma-separated list of
+  CurseForge project IDs in load order, with mod names when the panel has a CurseForge key.
+  `track` and `trackLayout` pick from the tracks uploaded to the server (they need a `content`
+  section; `trackLayout` follows the setting whose key is `track`). Without uploaded content they
+  stay text boxes.
+- `suggestions`: values offered as a list (`[{value, label}]`) while any other value that fits
+  `pattern` can still be typed. Each suggestion must fit `pattern`.
+
 ## Where setting values live
 
 - A setting with a `target` is stored **only in that file**. The form reads it from the file and
@@ -358,6 +368,31 @@ packs:
   worldsDir: worlds
   worldSetting: level_name
 ```
+
+### Mods and plugins: `mods`
+
+Shows the Mods tab. Each entry applies to the server types (`flavors`, matched against the
+installed flavor, or the `flavor` setting before the first install) it lists, and names the mod
+sites to search. The first entry that fits is used.
+
+```yaml
+mods:
+  - flavors: [fabric]
+    dir: mods                 # where the .jar files go
+    label: Mods               # or Plugins
+    modrinth: {projectType: mod, loaders: [fabric]}
+    curseforge: {class: 6, loader: 4}     # optional; needs a key
+  - flavors: [paper]
+    dir: plugins
+    label: Plugins
+    modrinth: {projectType: plugin, loaders: [paper, spigot, bukkit]}
+    hangar: {platform: PAPER}
+```
+
+The panel keeps what it installed in `<dir>/.hearthkeep-mods.json` inside the server folder, so
+backups, restores and clones keep it. A mod is turned off by renaming it to `<name>.disabled`.
+Files put in the folder by hand are listed too, without a source. Downloads must come over HTTPS
+from the mod sites' download hosts and match the checksum the site publishes.
 
 ### Cars, tracks and the grid: `content` and `entryList`
 

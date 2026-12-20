@@ -440,7 +440,7 @@ func (a *Agent) DownloadFile(ctx context.Context, req *connect.Request[agentv1.D
 	}
 	m := req.Msg
 	var sendErr error
-	err = rt.Download(ctx, m.GetInstanceId(), m.GetUrl(), m.GetPath(), m.GetSha1(), m.GetSha256(), func(done, total uint64) {
+	err = rt.Download(ctx, m.GetInstanceId(), m.GetUrl(), m.GetPath(), Checksums{SHA1: m.GetSha1(), SHA256: m.GetSha256(), SHA512: m.GetSha512()}, func(done, total uint64) {
 		if sendErr == nil {
 			sendErr = stream.Send(&agentv1.DownloadFileResponse{Done: done, Total: total})
 		}

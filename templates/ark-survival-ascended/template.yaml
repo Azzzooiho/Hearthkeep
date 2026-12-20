@@ -165,7 +165,8 @@ settings:
     type: string
     default: ""
     pattern: '^[0-9]*(,[0-9]+)*$'
-    help: Project IDs from the mod's CurseForge page, separated by commas, e.g. 928708,929420. The server downloads them when it starts.
+    editor: curseforgeMods
+    help: Project IDs from the mod's CurseForge page, in load order (the first one loads first). The server downloads them when it starts.
   - key: cluster_id
     label: Cluster ID
     group: Cluster

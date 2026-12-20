@@ -10,7 +10,7 @@ import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
-type Feature = 'playerAccess' | 'packs' | 'racing'
+type Feature = 'playerAccess' | 'packs' | 'mods' | 'racing'
 
 const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
   { to: '/instances/$id', label: 'Overview', exact: true },
@@ -19,6 +19,7 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
   { to: '/instances/$id/players', label: 'Players', feature: 'playerAccess' },
   { to: '/instances/$id/packs', label: 'Packs', perm: 'files.read', feature: 'packs' },
+  { to: '/instances/$id/mods', label: 'Mods', perm: 'files.read', feature: 'mods' },
   { to: '/instances/$id/racing', label: 'Cars & grid', feature: 'racing' },
   { to: '/instances/$id/backups', label: 'Backups', perm: 'backups' },
   { to: '/instances/$id/schedule', label: 'Schedule', perm: 'schedule' },
@@ -39,7 +40,10 @@ export function InstanceLayout() {
     return (
       <div className="flex flex-col gap-3">
         <BackLink />
-        <Alert tone="critical" title={error instanceof ApiError && error.status === 404 ? 'Server not found' : 'Could not load the server'}>
+        <Alert
+          tone="critical"
+          title={error instanceof ApiError && error.status === 404 ? 'Server not found' : 'Could not load the server'}
+        >
           {error.message}
         </Alert>
       </div>
@@ -64,7 +68,10 @@ export function InstanceLayout() {
           <PowerControls inst={inst} />
         </div>
         {inst.state === 'installing' && (
-          <Alert tone="info" title={inst.installedAt ? 'Updating the server software' : 'Installing the server software'}>
+          <Alert
+            tone="info"
+            title={inst.installedAt ? 'Updating the server software' : 'Installing the server software'}
+          >
             This takes from a minute to an hour or more for big games.{' '}
             <Link to="/instances/$id/console" params={{ id }} className="font-medium text-accent underline">
               Follow the progress in the console
@@ -83,18 +90,18 @@ export function InstanceLayout() {
           {tabs
             .filter((t) => has(t.feature) && (t.admin ? session.user.isAdmin : !t.perm || can(inst, t.perm)))
             .map((t) => (
-            <li key={t.to}>
-              <Link
-                to={t.to}
-                params={{ id }}
-                activeOptions={{ exact: !!t.exact }}
-                className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
-                activeProps={{ className: '!border-accent !text-fg' }}
-              >
-                {t.label}
-              </Link>
-            </li>
-          ))}
+              <li key={t.to}>
+                <Link
+                  to={t.to}
+                  params={{ id }}
+                  activeOptions={{ exact: !!t.exact }}
+                  className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
+                  activeProps={{ className: '!border-accent !text-fg' }}
+                >
+                  {t.label}
+                </Link>
+              </li>
+            ))}
         </ul>
       </nav>
       <Outlet />

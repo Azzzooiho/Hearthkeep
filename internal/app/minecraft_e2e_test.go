@@ -16,12 +16,15 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -105,12 +108,38 @@ func waitFor(t *testing.T, p *testPanel, base, what string, timeout time.Duratio
 			return b
 		}
 		if s := b["state"]; s == "install_failed" || s == "crashed" {
+			logTail(t, p, base)
 			t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting for %s: %v", what, b)
 		}
 		time.Sleep(time.Second)
+	}
+}
+
+// logTail logs the console's recent output, to show why a server failed.
+func logTail(t *testing.T, p *testPanel, base string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	c, _, err := p.dialConsole(ctx, path.Base(base))
+	if err != nil {
+		t.Logf("console: %v", err)
+		return
+	}
+	defer func() { _ = c.CloseNow() }()
+	var out []string
+	for {
+		_, msg, err := c.Read(ctx)
+		if err != nil {
+			break
+		}
+		out = append(out, string(msg))
+	}
+	t.Logf("console:\n%s", strings.Join(out[max(0, len(out)-60):], "\n"))
+	if b, err := exec.Command("docker", "logs", "--tail", "60", "hearthkeep-"+path.Base(base)).CombinedOutput(); err == nil {
+		t.Logf("container output:\n%s", b)
 	}
 }
 
@@ -159,6 +188,7 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 				return b
 			}
 			if s := b["state"]; s == "install_failed" || s == "crashed" {
+				logTail(t, p, base)
 				t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
 			}
 			if time.Now().After(deadline) {
@@ -169,6 +199,12 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	}
 	b := wait("install", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
 	t.Logf("installed %v", b["installed"])
+
+	// Fabric and Paper get the most downloaded mod or plugin from
+	// Modrinth that fits, so the start below also checks it loads.
+	if flavor == "fabric" || flavor == "paper" {
+		installModE2E(t, p, base)
+	}
 
 	if code, body, _ = p.do("POST", base+"/actions/start", nil, nil); code != 202 {
 		t.Fatalf("start: %d %v", code, body)
@@ -257,4 +293,34 @@ func entryNames(body map[string]any) []string {
 		out = append(out, e.(map[string]any)["name"].(string))
 	}
 	return out
+}
+
+// installModE2E installs the most downloaded Modrinth project that fits
+// the server, and checks it is listed and on disk.
+func installModE2E(t *testing.T, p *testPanel, base string) {
+	t.Helper()
+	code, body, _ := p.do("GET", base+"/mods/search?source=modrinth&limit=5", nil, nil)
+	if code != 200 {
+		t.Fatalf("search: %d %v", code, body)
+	}
+	projects := body["projects"].([]any)
+	if len(projects) == 0 {
+		t.Fatal("no mods fit this server")
+	}
+	first := projects[0].(map[string]any)
+	if code, body, _ = p.do("POST", base+"/mods", map[string]any{"source": "modrinth", "projectId": first["id"]}, nil); code != 200 {
+		t.Fatalf("install %v: %d %v", first["name"], code, body)
+	}
+	installed := body["installed"].([]any)
+	t.Logf("installed %d file(s), first %v", len(installed), installed[0].(map[string]any)["file"])
+	_, body, _ = p.do("GET", base+"/mods", nil, nil)
+	list := body["mods"].([]any)
+	if len(list) < 1 || list[0].(map[string]any)["enabled"] != true {
+		t.Fatalf("mods: %v", body)
+	}
+	dir := body["dir"].(string)
+	_, files, _ := p.do("GET", base+"/files?path="+dir, nil, nil)
+	if !strings.Contains(fmt.Sprint(files["entries"]), ".jar") {
+		t.Fatalf("no jar in %s: %v", dir, files)
+	}
 }

@@ -19,9 +19,9 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 )
 
-func adminPanel(t *testing.T) *testPanel {
+func adminPanel(t *testing.T, opts ...func(*Options)) *testPanel {
 	t.Helper()
-	p := newPanel(t, nil)
+	p := newPanel(t, nil, opts...)
 	code, body, _ := p.do("POST", "/api/v1/setup", map[string]any{"token": p.token(), "username": "admin", "password": "a-long-password"}, nil)
 	if code != 200 {
 		t.Fatalf("setup: %d %v", code, body)

@@ -186,6 +186,7 @@ settings:
     type: string
     default: imola
     pattern: '^[A-Za-z0-9_\-.]{1,64}$'
+    editor: track
     help: The track's folder name under content/tracks, for example imola or ks_nordschleife.
     target: {file: cfg/server_cfg.ini, key: SERVER.TRACK}
   - key: track_layout
@@ -194,6 +195,7 @@ settings:
     type: string
     default: ""
     pattern: '^[A-Za-z0-9_\-.]{0,64}$'
+    editor: trackLayout
     help: For tracks with several layouts, the layout folder (for example nordschleife). Empty for tracks with one layout.
     target: {file: cfg/server_cfg.ini, key: SERVER.CONFIG_TRACK}
   - key: register_to_lobby

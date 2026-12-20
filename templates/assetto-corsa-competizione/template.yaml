@@ -22,8 +22,10 @@
 # UNVERIFIED:
 # - Default ports. The manual's defaults are 9231 for TCP and UDP; some
 #   community images use 9600/9601. Any free port works.
-# - The current track list (the community list predates the 2023 tracks).
-#   The setting accepts any track ID, so new tracks work if typed in.
+# - The track IDs offered in the form come from accweb's list
+#   (github.com/assetto-corsa-web/accweb, public/src/data/tracks.js), a
+#   community panel, not from Kunos. Any other ID that fits the pattern can
+#   still be typed in, so a new track works without a panel update.
 # - The car groups GT2, GTC and TCX, and the keys lanDiscovery and
 #   dumpLeaderboards, come from later server versions than the sources
 #   above.
@@ -307,7 +309,33 @@ settings:
     type: string
     default: monza
     pattern: '^[a-z0-9_]{2,40}$'
-    help: The track ID, e.g. monza, spa, nurburgring, silverstone, brands_hatch, suzuka, imola, kyalami, laguna_seca, mount_panorama, zandvoort.
+    help: Pick a track or type its ID.
+    suggestions:
+      - {value: barcelona, label: "Barcelona"}
+      - {value: brands_hatch, label: "Brands Hatch"}
+      - {value: cota, label: "Circuit of the Americas"}
+      - {value: donington, label: "Donington Park"}
+      - {value: hungaroring, label: "Hungaroring"}
+      - {value: imola, label: "Imola"}
+      - {value: indianapolis, label: "Indianapolis"}
+      - {value: kyalami, label: "Kyalami"}
+      - {value: laguna_seca, label: "Laguna Seca"}
+      - {value: misano, label: "Misano"}
+      - {value: monza, label: "Monza"}
+      - {value: mount_panorama, label: "Mount Panorama (Bathurst)"}
+      - {value: nurburgring, label: "Nürburgring GP"}
+      - {value: nurburgring_24h, label: "Nürburgring 24h"}
+      - {value: oulton_park, label: "Oulton Park"}
+      - {value: paul_ricard, label: "Paul Ricard"}
+      - {value: red_bull_ring, label: "Red Bull Ring"}
+      - {value: silverstone, label: "Silverstone"}
+      - {value: snetterton, label: "Snetterton"}
+      - {value: spa, label: "Spa-Francorchamps"}
+      - {value: suzuka, label: "Suzuka"}
+      - {value: valencia, label: "Valencia"}
+      - {value: watkins_glen, label: "Watkins Glen"}
+      - {value: zandvoort, label: "Zandvoort"}
+      - {value: zolder, label: "Zolder"}
     target: {file: server/cfg/event.json, key: track}
   - key: ambient_temp
     label: Air temperature (°C)

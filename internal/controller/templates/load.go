@@ -290,6 +290,45 @@ func (t *Template) Validate() error {
 			bad("packs.worldSetting %q is not a setting", pk.WorldSetting)
 		}
 	}
+	for i, mt := range t.Mods {
+		if !safeRel(mt.Dir) || mt.Dir == "" || mt.Dir == "." {
+			bad("mods[%d].dir %q is invalid", i, mt.Dir)
+		}
+		if mt.Modrinth == nil && mt.Hangar == nil && mt.CurseForge == nil {
+			bad("mods[%d] names no site", i)
+		}
+		if mt.Modrinth != nil && mt.Modrinth.ProjectType == "" {
+			bad("mods[%d].modrinth.projectType is required", i)
+		}
+		if mt.Label == "" {
+			bad("mods[%d].label is required", i)
+		}
+	}
+	for _, st := range t.Settings {
+		switch st.Editor {
+		case "", "curseforgeMods":
+		case "track", "trackLayout":
+			if t.Content == nil {
+				bad("setting %q uses editor %q, which needs a content section", st.Key, st.Editor)
+			}
+		default:
+			bad("setting %q has unknown editor %q", st.Key, st.Editor)
+		}
+		if st.Editor != "" && st.Type != "string" {
+			bad("setting %q: editor %q needs type string", st.Key, st.Editor)
+		}
+		if len(st.Suggestions) > 0 {
+			if st.Type != "string" {
+				bad("setting %q: suggestions need type string", st.Key)
+			}
+			re, _ := regexp.Compile(st.Pattern)
+			for _, o := range st.Suggestions {
+				if re != nil && st.Pattern != "" && !re.MatchString(o.Value) {
+					bad("setting %q: suggestion %q does not fit the pattern", st.Key, o.Value)
+				}
+			}
+		}
+	}
 	if c := t.Content; c != nil && !safeRel(c.Dir) {
 		bad("content.dir %q is invalid", c.Dir)
 	}

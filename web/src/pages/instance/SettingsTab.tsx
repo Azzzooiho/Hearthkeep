@@ -13,7 +13,8 @@ import {
   type Template,
 } from '../../api/instances'
 import { ApiError } from '../../api/client'
-import { SelectField, SettingInput } from '../../components/forms'
+import { SelectField } from '../../components/forms'
+import { SettingControl } from '../../components/SettingEditors'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
@@ -29,7 +30,11 @@ export function SettingsTab() {
   return (
     <div className="flex flex-col gap-4">
       {template.configFiles.length > 0 && (
-        <div role="tablist" aria-label="Settings view" className="inline-flex w-fit rounded-lg border border-border bg-surface p-1">
+        <div
+          role="tablist"
+          aria-label="Settings view"
+          className="inline-flex w-fit rounded-lg border border-border bg-surface p-1"
+        >
           {(['form', 'raw'] as const).map((m) => (
             <button
               key={m}
@@ -60,7 +65,10 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
   const [edits, setEdits] = useState<Record<string, unknown>>({})
   const [result, setResult] = useState<{ restart: boolean; update: boolean } | null>(null)
   const flavorEdit = edits.flavor ?? settings.data?.values.flavor
-  const versions = useQuery({ ...versionsQuery(t.id, String(flavorEdit ?? '')), enabled: t.hasVersions && !!settings.data })
+  const versions = useQuery({
+    ...versionsQuery(t.id, String(flavorEdit ?? '')),
+    enabled: t.hasVersions && !!settings.data,
+  })
 
   const values = useMemo(() => ({ ...(settings.data?.values ?? {}), ...edits }), [settings.data, edits])
   const visible = t.settings.filter((s) => settingVisible(s, values))
@@ -114,13 +122,17 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
             <CardTitle>{group}</CardTitle>
             <div className="flex flex-col gap-4">
               {basic.map((s) => (
-                <SettingInput
+                <SettingControl
                   key={s.key}
+                  instanceId={id}
+                  values={values}
                   setting={s}
                   value={values[s.key]}
                   onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
                   error={fieldErr(s.key)}
-                  options={s.key === 'version' && versions.data ? ['latest', ...versions.data.slice(0, 200)] : undefined}
+                  options={
+                    s.key === 'version' && versions.data ? ['latest', ...versions.data.slice(0, 200)] : undefined
+                  }
                   extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
                 />
               ))}
@@ -131,8 +143,10 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
                   </summary>
                   <div className="flex flex-col gap-4 pt-2">
                     {adv.map((s) => (
-                      <SettingInput
+                      <SettingControl
                         key={s.key}
+                        instanceId={id}
+                        values={values}
                         setting={s}
                         value={values[s.key]}
                         onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
@@ -163,7 +177,11 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
           <Button variant="ghost" onClick={() => setEdits({})} disabled={!changed.length || save.isPending}>
             Discard
           </Button>
-          <Button onClick={submit} loading={save.isPending} disabled={!changed.length || Object.keys(errors).length > 0}>
+          <Button
+            onClick={submit}
+            loading={save.isPending}
+            disabled={!changed.length || Object.keys(errors).length > 0}
+          >
             Save
           </Button>
         </div>
@@ -199,7 +217,8 @@ function RawFiles({ id, template: t }: { id: string; template: Template }) {
         notice={
           managed.length > 0 && (
             <Alert tone="info">
-              The panel sets {managed.map((k, i) => (
+              The panel sets{' '}
+              {managed.map((k, i) => (
                 <span key={k}>
                   {i > 0 && ', '}
                   <code className="font-mono">{k}</code>

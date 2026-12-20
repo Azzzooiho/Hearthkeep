@@ -44,6 +44,9 @@ type Template struct {
 	Packs *Packs `yaml:"packs" json:"packs,omitempty"`
 	// Content, for racing games: where cars and tracks are uploaded.
 	Content *Content `yaml:"content" json:"content,omitempty"`
+	// Mods says where mods or plugins go and which sites offer them, by
+	// what is installed. The first entry that fits is used.
+	Mods []ModTarget `yaml:"mods" json:"mods,omitempty"`
 	// EntryList, for Assetto Corsa: the grid of cars, edited on its own tab.
 	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
@@ -171,6 +174,13 @@ type Setting struct {
 	When map[string][]string `yaml:"when" json:"when,omitempty"`
 	// Target stores the value in a config file instead of only in the panel.
 	Target *Target `yaml:"target" json:"target,omitempty"`
+	// Editor asks the web form for a richer editor than a text box:
+	// curseforgeMods (an ordered list of CurseForge project IDs), track
+	// or trackLayout (a choice of uploaded racing content).
+	Editor string `yaml:"editor" json:"editor,omitempty" enum:"curseforgeMods,track,trackLayout"`
+	// Suggestions are common values of a string setting, offered as a list
+	// while any other value that fits the pattern can still be typed.
+	Suggestions []Option `yaml:"suggestions" json:"suggestions,omitempty"`
 }
 
 // Option is a choice of an enum setting.
@@ -402,6 +412,40 @@ type Packs struct {
 	WorldsDir   string `yaml:"worldsDir" json:"-"`
 	// WorldSetting is the setting that holds the world's folder name.
 	WorldSetting string `yaml:"worldSetting" json:"-"`
+}
+
+// ModTarget is one kind of add-on a server can load, e.g. Fabric mods in
+// mods/ or Paper plugins in plugins/.
+type ModTarget struct {
+	// Flavors are the installed "flavor" values this entry is for; empty
+	// means any.
+	Flavors []string `yaml:"flavors" json:"flavors,omitempty"`
+	// Dir is where the files go.
+	Dir string `yaml:"dir" json:"dir"`
+	// Label names the add-ons in the UI: Mods, Plugins.
+	Label string `yaml:"label" json:"label"`
+	// Modrinth, Hangar and CurseForge say how each site lists them.
+	Modrinth   *ModrinthTarget   `yaml:"modrinth" json:"modrinth,omitempty"`
+	Hangar     *HangarTarget     `yaml:"hangar" json:"hangar,omitempty"`
+	CurseForge *CurseForgeTarget `yaml:"curseforge" json:"curseforge,omitempty"`
+}
+
+// ModrinthTarget is a Modrinth project type and the loaders that fit.
+type ModrinthTarget struct {
+	ProjectType string   `yaml:"projectType" json:"projectType"`
+	Loaders     []string `yaml:"loaders" json:"loaders"`
+}
+
+// HangarTarget is a Hangar platform, e.g. PAPER.
+type HangarTarget struct {
+	Platform string `yaml:"platform" json:"platform"`
+}
+
+// CurseForgeTarget is a CurseForge class (6 mods, 5 Bukkit plugins) and
+// mod loader type (1 Forge, 4 Fabric, 6 NeoForge; 0 for none).
+type CurseForgeTarget struct {
+	Class  int `yaml:"class" json:"class"`
+	Loader int `yaml:"loader" json:"loader"`
 }
 
 // Content is a folder of Assetto Corsa style content: cars/<car>/ with

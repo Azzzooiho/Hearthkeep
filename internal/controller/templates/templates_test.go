@@ -181,14 +181,20 @@ start: {command: run}
 		t.Fatalf("minimal template rejected: %v", err)
 	}
 	bad := map[string]string{
-		"unknown field":   base + "colour: red\n",
-		"bad port":        base + "ports: [{name: g, protocol: sctp, default: 1}]\n",
-		"bad expr":        strings.Replace(base, "command: run", "command: '{{ .Nope'", 1),
-		"bad default":     base + "settings: [{key: m, label: M, type: int, default: abc}]\n",
-		"unknown target":  base + "settings: [{key: m, label: M, type: string, target: {file: x.properties, key: k}}]\n",
-		"unknown when":    base + "settings: [{key: m, label: M, type: string, when: {z: [a]}}]\n",
-		"rcon w/o secret": base + "ports: [{name: r, protocol: tcp, default: 1}]\nrcon: {port: r, secret: s}\n",
-		"installer":       strings.Replace(base, "installer: minecraft-java", "installer: curl-bash", 1),
+		"unknown field":      base + "colour: red\n",
+		"bad port":           base + "ports: [{name: g, protocol: sctp, default: 1}]\n",
+		"bad expr":           strings.Replace(base, "command: run", "command: '{{ .Nope'", 1),
+		"bad default":        base + "settings: [{key: m, label: M, type: int, default: abc}]\n",
+		"unknown target":     base + "settings: [{key: m, label: M, type: string, target: {file: x.properties, key: k}}]\n",
+		"unknown when":       base + "settings: [{key: m, label: M, type: string, when: {z: [a]}}]\n",
+		"rcon w/o secret":    base + "ports: [{name: r, protocol: tcp, default: 1}]\nrcon: {port: r, secret: s}\n",
+		"installer":          strings.Replace(base, "installer: minecraft-java", "installer: curl-bash", 1),
+		"unknown editor":     base + "settings: [{key: m, label: M, type: string, editor: map}]\n",
+		"editor w/o content": base + "settings: [{key: m, label: M, type: string, editor: track}]\n",
+		"editor on int":      base + "settings: [{key: m, label: M, type: int, default: 1, editor: curseforgeMods}]\n",
+		"bad suggestion":     base + "settings: [{key: m, label: M, type: string, pattern: '^[a-z]+$', suggestions: [{value: A1, label: A}]}]\n",
+		"mods w/o site":      base + "mods: [{dir: mods, label: Mods}]\n",
+		"mods bad dir":       base + "mods: [{dir: ../x, label: Mods, hangar: {platform: PAPER}}]\n",
 	}
 	for name, doc := range bad {
 		if _, err := Parse([]byte(doc), name); err == nil {

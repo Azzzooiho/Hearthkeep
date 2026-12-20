@@ -20,6 +20,14 @@
 # - "stop" console command saves the worlds and shuts the server down.
 # - "list" output: "There are N of a max of M players online: a, b"
 #   (1.13+); older versions print "There are N/M players online:".
+# - Mods and plugins: Modrinth loader names from
+#   https://api.modrinth.com/v2/tag/loader (fabric, forge, neoforge for mods;
+#   paper, purpur, spigot, bukkit for plugins); Hangar's PAPER platform
+#   (https://hangar.papermc.io/api-docs). Fabric, Forge and NeoForge load
+#   jars from mods/, Paper and Purpur from plugins/.
+# - UNVERIFIED (no API key to check with): CurseForge class 6 (mods) and
+#   5 (Bukkit plugins), mod loader types 1 Forge, 4 Fabric, 6 NeoForge,
+#   from https://docs.curseforge.com/rest-api/.
 apiVersion: hearthkeep/v1
 id: minecraft-java
 name: "Minecraft: Java Edition"
@@ -291,6 +299,36 @@ backup:
 rcon:
   port: rcon
   secret: rcon
+
+# Mods and plugins, by server type. Vanilla has neither.
+mods:
+  - flavors: [fabric]
+    dir: mods
+    label: Mods
+    modrinth: {projectType: mod, loaders: [fabric]}
+    curseforge: {class: 6, loader: 4}
+  - flavors: [forge]
+    dir: mods
+    label: Mods
+    modrinth: {projectType: mod, loaders: [forge]}
+    curseforge: {class: 6, loader: 1}
+  - flavors: [neoforge]
+    dir: mods
+    label: Mods
+    modrinth: {projectType: mod, loaders: [neoforge]}
+    curseforge: {class: 6, loader: 6}
+  - flavors: [paper]
+    dir: plugins
+    label: Plugins
+    modrinth: {projectType: plugin, loaders: [paper, spigot, bukkit]}
+    hangar: {platform: PAPER}
+    curseforge: {class: 5, loader: 0}
+  - flavors: [purpur]
+    dir: plugins
+    label: Plugins
+    modrinth: {projectType: plugin, loaders: [purpur, paper, spigot, bukkit]}
+    hangar: {platform: PAPER}
+    curseforge: {class: 5, loader: 0}
 
 players:
   command: list

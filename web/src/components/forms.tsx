@@ -43,6 +43,8 @@ export interface SelectFieldProps extends SelectHTMLAttributes<HTMLSelectElement
   options: { value: string; label: string }[]
 }
 
+export { Wrap as FieldWrap, control as controlClass }
+
 export function SelectField({ label, hint, error, options, className, id, ...rest }: SelectFieldProps) {
   const auto = useId()
   const fid = id ?? auto
@@ -164,7 +166,9 @@ export function SettingInput({
     return <MultiSelect setting={s} hint={hint} error={error} value={value} onChange={onChange} disabled={disabled} />
   }
   if (s.type === 'steamAccount') {
-    return <SteamAccountSelect setting={s} hint={hint} error={error} value={value} onChange={onChange} disabled={disabled} />
+    return (
+      <SteamAccountSelect setting={s} hint={hint} error={error} value={value} onChange={onChange} disabled={disabled} />
+    )
   }
   const common = {
     id,
@@ -186,7 +190,8 @@ export function SettingInput({
       </Wrap>
     )
   }
-  const listId = options?.length ? `${id}-list` : undefined
+  const list = options?.length ? options.map((o) => ({ value: o, label: '' })) : (s.suggestions ?? [])
+  const listId = list.length ? `${id}-list` : undefined
   return (
     <Wrap id={id} label={s.label} hint={hint} error={error}>
       <input
@@ -204,8 +209,10 @@ export function SettingInput({
       />
       {listId && (
         <datalist id={listId}>
-          {options!.map((o) => (
-            <option key={o} value={o} />
+          {list.map((o) => (
+            <option key={o.value} value={o.value}>
+              {o.label}
+            </option>
           ))}
         </datalist>
       )}

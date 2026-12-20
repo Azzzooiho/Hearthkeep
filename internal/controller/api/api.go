@@ -20,6 +20,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/auth"
 	"github.com/azzzooiho/free-amp/internal/controller/httpx"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/mods"
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
@@ -39,8 +40,10 @@ type Deps struct {
 	SetupToken auth.SetupToken
 	Agent      agentv1connect.AgentServiceClient
 	Instances  *instances.Manager
-	// Box seals saved Steam passwords.
-	Box       *secrets.Box
+	// Box seals saved Steam passwords and the CurseForge key.
+	Box *secrets.Box
+	// Mods are the mod sites by name.
+	Mods      map[string]mods.Source
 	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
 	SFTP      *SFTPInfo
@@ -94,6 +97,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerBackups(api)
 	s.registerAccess(api)
 	s.registerPacks(api)
+	s.registerMods(api)
 	s.registerRacing(api)
 	s.registerSchedules(api)
 	s.registerSFTP(api)
