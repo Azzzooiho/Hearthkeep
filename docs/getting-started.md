@@ -12,7 +12,8 @@ Words you'll see:
 
 ## 1. Make a Debian VM in Proxmox
 
-1. Download the Debian 12 "netinst" ISO from debian.org (the file ending in `amd64-netinst.iso`).
+1. Download the Debian "netinst" ISO from debian.org (the big **Download** button on the home
+   page gives the file ending in `amd64-netinst.iso`). Debian 13 and 12 both work.
 2. In Proxmox, click your storage (often `local`), then **ISO Images → Upload**, and pick the file.
 3. Click **Create VM** (top right) and fill in:
    - **General:** a name, for example `games`.

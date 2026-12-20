@@ -61,6 +61,9 @@ jobs:
             echo "::warning::CHANGELOG.md has no section for $VERSION; using generated notes"
           fi
       - name: Attest build provenance
+        # GitHub offers attestations for public repositories (and private
+        # ones on Enterprise Cloud only).
+        if: ${{ !github.event.repository.private }}
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
