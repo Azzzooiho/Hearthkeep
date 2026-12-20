@@ -3252,6 +3252,45 @@
         ],
         "type": "object"
       },
+      "UpdateBody": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "description": "A newer release than this panel exists.",
+            "type": "boolean"
+          },
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "current": {
+            "description": "Version of this panel.",
+            "type": "string"
+          },
+          "enabled": {
+            "description": "False when updates.check is off in the configuration.",
+            "type": "boolean"
+          },
+          "error": {
+            "description": "Why the last check failed.",
+            "type": "string"
+          },
+          "latest": {
+            "description": "Newest published release, once checked.",
+            "type": "string"
+          },
+          "url": {
+            "description": "Release notes page.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "current",
+          "enabled",
+          "available"
+        ],
+        "type": "object"
+      },
       "UpdateUserRequest": {
         "additionalProperties": false,
         "properties": {
@@ -12087,6 +12126,38 @@
         "summary": "Change a saved Steam account's password (admins)",
         "tags": [
           "Steam"
+        ]
+      }
+    },
+    "/system/update": {
+      "get": {
+        "description": "Admins only. The panel asks GitHub once a day; this returns the last answer.",
+        "operationId": "getUpdate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Newer release check",
+        "tags": [
+          "System"
         ]
       }
     },

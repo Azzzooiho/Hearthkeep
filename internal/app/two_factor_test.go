@@ -153,3 +153,13 @@ func TestAuditLogAPI(t *testing.T) {
 		t.Fatalf("paging: %v then %v", page, older)
 	}
 }
+
+func TestUpdateCheckAPI(t *testing.T) {
+	admin := adminPanel(t)
+	friend := admin.invite(map[string]any{}, "friend")
+	friend.mustDo(403, "GET", "/api/v1/system/update", nil)
+	got := admin.mustDo(200, "GET", "/api/v1/system/update", nil)
+	if got["current"] != "dev" || got["available"] != false {
+		t.Fatalf("update info: %v", got)
+	}
+}

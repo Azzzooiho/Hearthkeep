@@ -24,6 +24,7 @@ instead of being silently ignored.
 | `log.level` | `info` | `debug`, `info`, `warn`, `error`. |
 | `docker.host` | *(DOCKER_HOST or default socket)* | Docker Engine address. |
 | `templates.user_dir` | `<data_dir>/templates` | Your own game templates. |
+| `updates.check` | `true` | Ask GitHub once a day whether a newer release exists and show admins a banner. Nothing is installed automatically. |
 | `sftp.enabled` | `true` | Built-in SFTP server for game server files. |
 | `sftp.listen` | `:2022` | Address and port for SFTP. Without a host it uses the web panel's address. Env: `HEARTHKEEP_SFTP_LISTEN`. |
 

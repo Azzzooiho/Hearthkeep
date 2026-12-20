@@ -24,6 +24,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/mods"
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
+	"github.com/azzzooiho/free-amp/internal/controller/updates"
 	"github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/free-amp/internal/secrets"
 	"github.com/azzzooiho/free-amp/internal/version"
@@ -47,7 +48,9 @@ type Deps struct {
 	Mods      map[string]mods.Source
 	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
-	SFTP      *SFTPInfo
+	SFTP *SFTPInfo
+	// Updates is nil when the release check is turned off.
+	Updates   *updates.Checker
 	PublicURL string
 	Log       *slog.Logger
 }

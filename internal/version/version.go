@@ -12,6 +12,9 @@ var (
 	Date = "unknown"
 )
 
+// Repo is the GitHub repository releases are published to.
+const Repo = "Azzzooiho/hearthkeep"
+
 // String returns a one-line description of the build.
 func String() string {
 	return "hearthkeep " + Version + " (commit " + Commit + ", built " + Date + ")"

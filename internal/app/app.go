@@ -40,6 +40,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/sftpaccess"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
 	"github.com/azzzooiho/free-amp/internal/controller/templates"
+	"github.com/azzzooiho/free-amp/internal/controller/updates"
 	"github.com/azzzooiho/free-amp/internal/db"
 	agentv1 "github.com/azzzooiho/free-amp/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/free-amp/internal/secrets"
@@ -59,6 +60,8 @@ type App struct {
 	// Instances manages game servers.
 	Instances *instances.Manager
 	Scheduler *scheduler.Scheduler
+	// Updates is nil when the release check is turned off.
+	Updates *updates.Checker
 
 	agent      *agent.Agent
 	sftp       *sftpd.Server
@@ -180,9 +183,12 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		}
 		sftpInfo = &api.SFTPInfo{Port: cfg.SFTPPort(), Fingerprint: a.sftp.Fingerprint()}
 	}
+	if cfg.Updates.Check {
+		a.Updates = updates.New(log)
+	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -367,6 +373,9 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.agent.Run(ctx)
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
+		if a.Updates != nil {
+			go a.Updates.Run(ctx)
+		}
 	})
 }
 

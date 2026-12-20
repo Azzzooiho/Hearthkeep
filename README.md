@@ -62,6 +62,26 @@ Forgot your password? From a shell on the server:
 echo 'a-new-long-password' | sudo -u hearthkeep hearthkeep reset-password admin
 ```
 
+Lost your phone with two-step login on it, and the recovery codes too? From a shell on the server:
+
+```bash
+sudo hearthkeep reset-2fa admin
+```
+
+### Updating
+
+When a new release is out, admins see a banner in the panel. To update, run the install
+command again:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/azzzooiho/free-amp/main/packaging/install.sh | sudo bash
+```
+
+It downloads the newest release, checks its checksum, and installs it over the old one.
+Your settings, accounts, game servers and backups are kept, and game servers keep running
+while the panel restarts. The panel asks GitHub for new releases once a day; set
+`updates.check: false` in `/etc/hearthkeep/config.yaml` to turn that off.
+
 ### Uninstall
 
 ```bash

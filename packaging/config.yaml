@@ -36,6 +36,11 @@ sftp:
   # Without a host, SFTP uses the same address as the web panel.
   listen: ":2022"
 
+updates:
+  # Ask GitHub once a day whether a newer release exists (admins see a banner).
+  # Nothing is installed automatically.
+  check: true
+
 log:
   format: json   # json or text
   level: info    # debug, info, warn, error

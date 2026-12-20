@@ -143,3 +143,14 @@ func TestShippedConfigLoads(t *testing.T) {
 		t.Fatalf("shipped config differs from defaults:\n%+v\n%+v", c, def)
 	}
 }
+
+// The config file shipped in the package must load as it is.
+func TestShippedConfig(t *testing.T) {
+	c, err := Load("../../packaging/config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !c.Updates.Check || c.TLS.Mode != TLSNone {
+		t.Fatalf("shipped config: %+v", c)
+	}
+}

@@ -17,6 +17,7 @@ import {
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
+import { UpdateBanner } from './UpdateBanner'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
@@ -143,6 +144,7 @@ export function AppShell() {
         </div>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
+          {session.user.isAdmin && <UpdateBanner />}
           <Outlet />
         </main>
       </div>

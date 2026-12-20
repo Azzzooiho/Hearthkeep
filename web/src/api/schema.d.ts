@@ -1424,6 +1424,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Newer release check
+         * @description Admins only. The panel asks GitHub once a day; this returns the last answer.
+         */
+        get: operations["getUpdate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/templates": {
         parameters: {
             query?: never;
@@ -2521,6 +2541,22 @@ export interface components {
             /** @description Layout folders; "" for the track's only layout */
             layouts: string[];
             name: string;
+        };
+        UpdateBody: {
+            /** @description A newer release than this panel exists. */
+            available: boolean;
+            /** Format: date-time */
+            checkedAt?: string;
+            /** @description Version of this panel. */
+            current: string;
+            /** @description False when updates.check is off in the configuration. */
+            enabled: boolean;
+            /** @description Why the last check failed. */
+            error?: string;
+            /** @description Newest published release, once checked. */
+            latest?: string;
+            /** @description Release notes page. */
+            url?: string;
         };
         UpdateUserRequest: {
             disabled?: boolean;
@@ -9062,6 +9098,35 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
                 headers: {
                     [name: string]: unknown;
                 };

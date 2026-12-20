@@ -42,6 +42,14 @@ type Config struct {
 	Log           Log       `yaml:"log"`
 	Docker        Docker    `yaml:"docker"`
 	Templates     Templates `yaml:"templates"`
+	Updates       Updates   `yaml:"updates"`
+}
+
+// Updates configures the daily new-release check.
+type Updates struct {
+	// Check asks GitHub once a day whether a newer release exists and tells
+	// admins in the panel. Nothing is installed automatically.
+	Check bool `yaml:"check"`
 }
 
 // HTTP configures the web listener.
@@ -109,6 +117,7 @@ func Default() Config {
 		SFTP:          SFTP{Enabled: true, Listen: ":2022"},
 		TLS:           TLS{Mode: TLSNone},
 		Log:           Log{Format: "json", Level: "info"},
+		Updates:       Updates{Check: true},
 	}
 }
 
