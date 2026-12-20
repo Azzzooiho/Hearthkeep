@@ -134,7 +134,8 @@ type InstanceView struct {
 	RestartAt    *time.Time `json:"restartAt,omitempty"`
 	EULAAccepted bool       `json:"eulaAccepted"`
 	Ports        []PortView `json:"ports"`
-	// Installed describes what is installed: flavor, version, build, java.
+	// Installed describes what is installed: flavor, version, build, java,
+	// steamApp.
 	Installed   map[string]string `json:"installed"`
 	InstalledAt *time.Time        `json:"installedAt,omitempty"`
 	StartedAt   *time.Time        `json:"startedAt,omitempty"`
@@ -182,7 +183,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		}
 		v.Ports = append(v.Ports, pv)
 	}
-	for _, k := range []string{"flavor", "version", "build", "java"} {
+	for _, k := range []string{"flavor", "version", "build", "java", "steamApp"} {
 		if val := in.Install[k]; val != "" {
 			v.Installed[k] = val
 		}
