@@ -70,6 +70,7 @@ var (
 )
 
 var (
+	ansiRe     = regexp.MustCompile(`\x1b\[[0-9;?]*[ -/]*[@-~]`)
 	promptRe   = regexp.MustCompile(`(^|\s)Steam>\s*$`)
 	loggedInRe = regexp.MustCompile(`(?i)Waiting for user info\.\.\.\s*OK`)
 	guardRe    = regexp.MustCompile(`(?i)(steam guard code|two-factor code|auth(entication)? code)\s*:\s*$`)
@@ -262,6 +263,10 @@ func (r *reader) until(ctx context.Context, timeout time.Duration, match func(st
 			if !ok {
 				return r.exited()
 			}
+			// SteamCMD colours its output (the prompt is "\x1b[1m\nSteam>"
+			// and "\x1b[0m" follows it), which would hide the text from
+			// the patterns below.
+			l = ansiRe.ReplaceAllString(l, "")
 			if t := strings.TrimSpace(l); t != "" {
 				if r.last = append(r.last, t); len(r.last) > 5 {
 					r.last = r.last[1:]
@@ -275,6 +280,9 @@ func (r *reader) until(ctx context.Context, timeout time.Duration, match func(st
 				return nil
 			}
 		case <-t.C:
+			if len(r.last) > 0 {
+				return fmt.Errorf("no answer from SteamCMD within %s; its last output was: %s", timeout, strings.Join(r.last, " | "))
+			}
 			return fmt.Errorf("no answer from SteamCMD within %s", timeout)
 		case <-ctx.Done():
 			return ctx.Err()

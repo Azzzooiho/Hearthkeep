@@ -182,3 +182,22 @@ func TestExitShowsLastOutput(t *testing.T) {
 		t.Fatalf("got %v", err)
 	}
 }
+
+// SteamCMD colours its prompt; the colour codes must not hide it.
+func TestColouredPrompt(t *testing.T) {
+	f := &fakeSteam{out: make(chan string, 100), answer: func(cmd string) []string {
+		out := installOK(cmd)
+		for i, l := range out {
+			if l == "Steam>" {
+				out[i] = "\x1b[1mSteam>"
+			}
+		}
+		return out
+	}}
+	f.out <- "Loading Steam API...\x1b[0mOK"
+	f.out <- "\x1b[1m"
+	f.out <- "Steam>\x1b[0m"
+	if err := Run(context.Background(), f, Request{App: 1007}, func(string) {}, nil); err != nil {
+		t.Fatal(err)
+	}
+}
