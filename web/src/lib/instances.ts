@@ -101,8 +101,32 @@ export function parentPath(p: string): string {
 }
 
 const textExtensions = new Set([
-  'txt', 'log', 'properties', 'json', 'json5', 'yml', 'yaml', 'toml', 'ini', 'cfg', 'conf', 'config', 'md',
-  'sh', 'bat', 'xml', 'csv', 'mcmeta', 'lang', 'secret', 'snbt', 'js', 'ts', 'html', 'css', 'env',
+  'txt',
+  'log',
+  'properties',
+  'json',
+  'json5',
+  'yml',
+  'yaml',
+  'toml',
+  'ini',
+  'cfg',
+  'conf',
+  'config',
+  'md',
+  'sh',
+  'bat',
+  'xml',
+  'csv',
+  'mcmeta',
+  'lang',
+  'secret',
+  'snbt',
+  'js',
+  'ts',
+  'html',
+  'css',
+  'env',
 ])
 
 /** Whether the editor should try to open a file (the server checks it is text). */

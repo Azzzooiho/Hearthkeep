@@ -47,7 +47,8 @@ function useSessionUpdate() {
 export function useLogin() {
   const update = useSessionUpdate()
   return useMutation({
-    mutationFn: async (body: { username: string; password: string }) => unwrap(await api.POST('/auth/login', { body })),
+    mutationFn: async (body: { username: string; password: string; code?: string }) =>
+      unwrap(await api.POST('/auth/login', { body })),
     onSuccess: update,
   })
 }

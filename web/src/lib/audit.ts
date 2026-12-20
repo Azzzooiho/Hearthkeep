@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+/** Filters for the audit log, by action prefix. */
+export const auditGroups = [
+  { value: '', label: 'Everything' },
+  { value: 'auth.', label: 'Sign-ins and two-step login' },
+  { value: 'instance.', label: 'Game servers' },
+  { value: 'file.', label: 'Files' },
+  { value: 'mod.', label: 'Mods' },
+  { value: 'backup.', label: 'Backups' },
+  { value: 'schedule.', label: 'Scheduled tasks' },
+  { value: 'user.', label: 'User accounts' },
+  { value: 'grant.', label: 'Access' },
+  { value: 'invite.', label: 'Invitations' },
+  { value: 'security.', label: 'Security settings' },
+]
+
+const labels: Record<string, string> = {
+  'auth.login': 'Signed in',
+  'auth.login_failed': 'Failed sign-in',
+  'auth.login_throttled': 'Sign-in blocked after too many tries',
+  'auth.logout': 'Signed out',
+  'auth.sftp_login': 'Signed in over SFTP',
+  'auth.sftp_login_failed': 'Failed SFTP sign-in',
+  'auth.sftp_login_throttled': 'SFTP sign-in blocked after too many tries',
+  'auth.password_changed': 'Changed their password',
+  'auth.two_factor_enabled': 'Turned on two-step login',
+  'auth.two_factor_disabled': 'Turned off two-step login',
+  'auth.recovery_code_used': 'Used a recovery code',
+  'auth.recovery_codes_replaced': 'Made new recovery codes',
+  'user.two_factor_reset': "Turned off someone's two-step login",
+  'user.two_factor_reset_cli': 'Two-step login turned off from the server',
+  'user.password_reset': "Set someone's password",
+  'user.password_reset_cli': 'Password reset from the server',
+  'security.update': 'Changed security settings',
+  'setup.completed': 'Set up the panel',
+  'setup.token_rejected': 'Wrong setup token',
+  'instance.create': 'Created a server',
+  'instance.delete': 'Deleted a server',
+  'instance.start': 'Started a server',
+  'instance.command': 'Ran a console command',
+}
+
+/** A short description of an action, falling back to the action itself. */
+export function describeAction(action: string): string {
+  return labels[action] ?? action
+}
+
+/** Actions worth a second look: failures and security changes. */
+export function isNotable(action: string): boolean {
+  return /failed|throttled|rejected|two_factor_(disabled|reset)|recovery_code_used|security\.update/.test(action)
+}

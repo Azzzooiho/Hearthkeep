@@ -35,8 +35,16 @@ export function renderAt(path: string) {
 
 /** Every server permission, as an admin has them. */
 export const allPerms = [
-  'backups', 'console.read', 'console.write', 'files.read', 'files.write', 'instance.manage', 'instance.view', 'power',
-  'schedule', 'settings',
+  'backups',
+  'console.read',
+  'console.write',
+  'files.read',
+  'files.write',
+  'instance.manage',
+  'instance.view',
+  'power',
+  'schedule',
+  'settings',
 ]
 
 export const admin = {
@@ -47,9 +55,20 @@ export const admin = {
 }
 export const host = {
   host: {
-    hostname: 'vm', osName: 'Debian GNU/Linux 12 (bookworm)', osId: 'debian', osVersionId: '12', kernel: '6.1', arch: 'amd64',
-    cpuCount: 4, memoryTotalBytes: 8 * 1024 ** 3, memoryAvailableBytes: 6 * 1024 ** 3, virtualization: 'lxc',
-    isContainer: true, cgroupVersion: 'v2', dataDiskTotalBytes: 100 * 1024 ** 3, dataDiskFreeBytes: 80 * 1024 ** 3,
+    hostname: 'vm',
+    osName: 'Debian GNU/Linux 12 (bookworm)',
+    osId: 'debian',
+    osVersionId: '12',
+    kernel: '6.1',
+    arch: 'amd64',
+    cpuCount: 4,
+    memoryTotalBytes: 8 * 1024 ** 3,
+    memoryAvailableBytes: 6 * 1024 ** 3,
+    virtualization: 'lxc',
+    isContainer: true,
+    cgroupVersion: 'v2',
+    dataDiskTotalBytes: 100 * 1024 ** 3,
+    dataDiskFreeBytes: 80 * 1024 ** 3,
   },
   docker: { reachable: true, serverVersion: '29.1.0', rootless: false, containersRunning: 0 },
   warnings: [{ code: 'proxmox_lxc', severity: 'warning', message: 'Docker inside LXC needs nesting enabled.' }],

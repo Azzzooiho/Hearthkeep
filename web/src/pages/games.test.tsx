@@ -98,7 +98,8 @@ test('Assetto Corsa shows uploaded cars and saves a bigger grid', async () => {
           cars: [{ id: 'ks_mazda_mx5_cup', name: 'Mazda MX-5 Cup', skins: ['red', 'blue'] }],
           tracks: [{ id: 'magione', name: 'Magione', layouts: [] }],
         }),
-      'GET /api/v1/instances/abc123/entry-list': () => json(200, { entries: [{ model: 'ks_mazda_mx5_cup', skin: 'red' }] }),
+      'GET /api/v1/instances/abc123/entry-list': () =>
+        json(200, { entries: [{ model: 'ks_mazda_mx5_cup', skin: 'red' }] }),
       'PUT /api/v1/instances/abc123/entry-list': async (req) => {
         saved = await req.json()
         return json(200, saved)

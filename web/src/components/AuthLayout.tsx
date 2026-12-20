@@ -2,7 +2,15 @@
 import type { ReactNode } from 'react'
 import { Logo } from './ui'
 
-export function AuthLayout({ title, subtitle, children }: { title: string; subtitle?: ReactNode; children: ReactNode }) {
+export function AuthLayout({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string
+  subtitle?: ReactNode
+  children: ReactNode
+}) {
   return (
     <main className="flex min-h-full items-start justify-center px-4 py-10 sm:items-center sm:py-16">
       <div className="w-full max-w-md">

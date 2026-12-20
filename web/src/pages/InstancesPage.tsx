@@ -40,7 +40,12 @@ export function InstanceList() {
   const { session } = useRouteContext({ from: '/app' })
   const { data, isPending, error } = useQuery(instancesQuery)
   if (isPending) return <Spinner label="Loading servers" />
-  if (error) return <Alert tone="critical" title="Could not load servers">{error.message}</Alert>
+  if (error)
+    return (
+      <Alert tone="critical" title="Could not load servers">
+        {error.message}
+      </Alert>
+    )
   if (data.length === 0) {
     return (
       <Card>

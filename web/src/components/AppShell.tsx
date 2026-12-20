@@ -1,7 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { Boxes, CircleUser, KeyRound, LayoutDashboard, LogOut, Menu, Puzzle, Server, Users, X } from 'lucide-react'
+import {
+  Boxes,
+  CircleUser,
+  KeyRound,
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  Puzzle,
+  Server,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
@@ -12,6 +24,7 @@ const nav = [
   { to: '/users', label: 'Users', icon: Users, adminOnly: true },
   { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
   { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
+  { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
   { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
 ] as const

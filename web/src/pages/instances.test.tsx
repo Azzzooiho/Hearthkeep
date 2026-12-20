@@ -22,16 +22,58 @@ const template = {
   configFiles: [{ path: 'server.properties', format: 'properties', managedKeys: ['server-port'] }],
   settings: [
     {
-      key: 'flavor', label: 'Server type', group: 'Server', type: 'enum', default: 'paper', advanced: false, reinstall: true,
-      options: [{ value: 'vanilla', label: 'Vanilla' }, { value: 'paper', label: 'Paper' }, { value: 'fabric', label: 'Fabric' }],
+      key: 'flavor',
+      label: 'Server type',
+      group: 'Server',
+      type: 'enum',
+      default: 'paper',
+      advanced: false,
+      reinstall: true,
+      options: [
+        { value: 'vanilla', label: 'Vanilla' },
+        { value: 'paper', label: 'Paper' },
+        { value: 'fabric', label: 'Fabric' },
+      ],
     },
-    { key: 'version', label: 'Minecraft version', group: 'Server', type: 'string', default: 'latest', advanced: false, reinstall: true },
     {
-      key: 'loader_version', label: 'Loader version', group: 'Server', type: 'string', default: '', advanced: true, reinstall: true,
+      key: 'version',
+      label: 'Minecraft version',
+      group: 'Server',
+      type: 'string',
+      default: 'latest',
+      advanced: false,
+      reinstall: true,
+    },
+    {
+      key: 'loader_version',
+      label: 'Loader version',
+      group: 'Server',
+      type: 'string',
+      default: '',
+      advanced: true,
+      reinstall: true,
       when: { flavor: ['fabric'] },
     },
-    { key: 'memory', label: 'Memory for Java (MiB)', group: 'Server', type: 'int', default: 4096, min: 512, max: 262144, advanced: false, reinstall: false },
-    { key: 'motd', label: 'Message of the day', group: 'Game', type: 'string', default: 'A Minecraft Server', advanced: false, reinstall: false },
+    {
+      key: 'memory',
+      label: 'Memory for Java (MiB)',
+      group: 'Server',
+      type: 'int',
+      default: 4096,
+      min: 512,
+      max: 262144,
+      advanced: false,
+      reinstall: false,
+    },
+    {
+      key: 'motd',
+      label: 'Message of the day',
+      group: 'Game',
+      type: 'string',
+      default: 'A Minecraft Server',
+      advanced: false,
+      reinstall: false,
+    },
     { key: 'pvp', label: 'PvP', group: 'Game', type: 'bool', default: true, advanced: false, reinstall: false },
   ],
   hasVersions: true,
@@ -77,7 +119,8 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
       body = (await req.json()) as Record<string, unknown>
       return json(201, instance({ state: 'installing', installedAt: undefined, installed: {} }))
     },
-    'GET /api/v1/instances/abc123': () => json(200, instance({ state: 'installing', installedAt: undefined, installed: {} })),
+    'GET /api/v1/instances/abc123': () =>
+      json(200, instance({ state: 'installing', installedAt: undefined, installed: {} })),
   })
   const router = renderAt('/instances/new')
   const user = userEvent.setup()
@@ -155,7 +198,10 @@ test('settings send only the changed values and say when a restart is needed', a
     ...base,
     'GET /api/v1/instances/abc123': () => json(200, instance({ state: 'running' })),
     'GET /api/v1/instances/abc123/settings': () =>
-      json(200, { values: { flavor: 'vanilla', version: '1.21.4', loader_version: '', memory: 4096, motd: 'Hi', pvp: true }, fileErrors: {} }),
+      json(200, {
+        values: { flavor: 'vanilla', version: '1.21.4', loader_version: '', memory: 4096, motd: 'Hi', pvp: true },
+        fileErrors: {},
+      }),
     'PUT /api/v1/instances/abc123/settings': async (req) => {
       saved = await req.json()
       return json(200, { values: {}, restartRequired: true, updateRequired: false })
@@ -180,7 +226,11 @@ test('the list shows servers with their state', async () => {
     'GET /api/v1/instances': () =>
       json(200, {
         instances: [
-          instance({ state: 'running', players: { online: 2, max: 20, names: [], at: '' }, usage: { cpuPercent: 12, memoryBytes: 1024 ** 3, memoryLimitBytes: 0 } }),
+          instance({
+            state: 'running',
+            players: { online: 2, max: 20, names: [], at: '' },
+            usage: { cpuPercent: 12, memoryBytes: 1024 ** 3, memoryLimitBytes: 0 },
+          }),
           instance({ id: 'def456', name: 'Creative', state: 'crashed' }),
         ],
       }),

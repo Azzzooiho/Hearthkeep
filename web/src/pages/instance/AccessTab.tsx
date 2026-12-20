@@ -34,7 +34,9 @@ export function AccessTab() {
       ) : grants.error ? (
         <Alert tone="critical">{grants.error.message}</Alert>
       ) : grants.data.length === 0 ? (
-        <p className="text-sm text-muted">Only administrators, and people with access to all servers, can use this server.</p>
+        <p className="text-sm text-muted">
+          Only administrators, and people with access to all servers, can use this server.
+        </p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {grants.data.map((g) => (

@@ -107,6 +107,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerUsers(api)
 	s.registerSteam(api)
 	s.registerTwoFactor(api)
+	s.registerAudit(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }

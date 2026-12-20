@@ -137,3 +137,19 @@ func TestTwoFactorPolicy(t *testing.T) {
 		t.Fatal("the password alone should work again")
 	}
 }
+
+func TestAuditLogAPI(t *testing.T) {
+	admin := adminPanel(t)
+	friend := admin.invite(map[string]any{}, "friend")
+	friend.mustDo(403, "GET", "/api/v1/audit", nil)
+	es := admin.mustDo(200, "GET", "/api/v1/audit?action=setup.", nil)["entries"].([]any)
+	if len(es) != 1 || es[0].(map[string]any)["action"] != "setup.completed" || es[0].(map[string]any)["username"] != "admin" {
+		t.Fatalf("setup entries: %v", es)
+	}
+	page := admin.mustDo(200, "GET", "/api/v1/audit?limit=1", nil)
+	next := page["next"].(float64)
+	older := admin.mustDo(200, "GET", "/api/v1/audit?limit=1&before="+fmt.Sprint(int(next)), nil)["entries"].([]any)
+	if len(older) != 1 || older[0].(map[string]any)["id"].(float64) >= next {
+		t.Fatalf("paging: %v then %v", page, older)
+	}
+}

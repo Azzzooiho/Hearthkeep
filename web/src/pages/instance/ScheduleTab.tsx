@@ -5,7 +5,14 @@ import clsx from 'clsx'
 import { CalendarClock, Pencil, Play, Plus, Square, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { instanceQuery, type Instance } from '../../api/instances'
-import { bodyOf, schedulePreviewQuery, schedulesQuery, useScheduleOps, type Schedule, type ScheduleBody } from '../../api/schedules'
+import {
+  bodyOf,
+  schedulePreviewQuery,
+  schedulesQuery,
+  useScheduleOps,
+  type Schedule,
+  type ScheduleBody,
+} from '../../api/schedules'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
@@ -32,7 +39,13 @@ const resultTone: Record<string, string> = {
 
 /** A time as the server's clock shows it, so it matches the schedule. */
 function when(iso: string, timeZone?: string): string {
-  const opts: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }
+  const opts: Intl.DateTimeFormatOptions = {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  }
   try {
     return new Date(iso).toLocaleString(undefined, { ...opts, timeZone })
   } catch {
@@ -86,7 +99,10 @@ export function ScheduleTab() {
           {list.data.schedules.map((s) => {
             const mine = allowed(s.action)
             return (
-              <li key={s.id} className={clsx('rounded-xl border border-border bg-surface p-3', !s.enabled && 'opacity-75')}>
+              <li
+                key={s.id}
+                className={clsx('rounded-xl border border-border bg-surface p-3', !s.enabled && 'opacity-75')}
+              >
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-medium">
@@ -103,7 +119,9 @@ export function ScheduleTab() {
                       {s.warnMinutes > 0 && ` · warns ${s.warnMinutes} min before`}
                       {s.onlyWhenEmpty && ' · only when nobody is online'}
                     </p>
-                    {s.enabled && s.nextRuns[0] && <p className="text-sm text-muted">Next: {when(s.nextRuns[0], list.data.timeZone)}</p>}
+                    {s.enabled && s.nextRuns[0] && (
+                      <p className="text-sm text-muted">Next: {when(s.nextRuns[0], list.data.timeZone)}</p>
+                    )}
                     {s.running ? (
                       <p className="text-sm text-accent">Running now…</p>
                     ) : (
@@ -118,11 +136,20 @@ export function ScheduleTab() {
                 {mine && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     {s.running ? (
-                      <Button variant="secondary" icon={<Square className="size-4" />} onClick={() => ops.cancel.mutate(s.id)}>
+                      <Button
+                        variant="secondary"
+                        icon={<Square className="size-4" />}
+                        onClick={() => ops.cancel.mutate(s.id)}
+                      >
                         Cancel run
                       </Button>
                     ) : (
-                      <Button variant="secondary" icon={<Play className="size-4" />} onClick={() => ops.run.mutate(s.id)} loading={ops.run.isPending && ops.run.variables === s.id}>
+                      <Button
+                        variant="secondary"
+                        icon={<Play className="size-4" />}
+                        onClick={() => ops.run.mutate(s.id)}
+                        loading={ops.run.isPending && ops.run.variables === s.id}
+                      >
                         Run now
                       </Button>
                     )}
@@ -146,7 +173,9 @@ export function ScheduleTab() {
           })}
         </ul>
       )}
-      {(ops.run.error || ops.cancel.error) && <Alert tone="critical">{(ops.run.error ?? ops.cancel.error)!.message}</Alert>}
+      {(ops.run.error || ops.cancel.error) && (
+        <Alert tone="critical">{(ops.run.error ?? ops.cancel.error)!.message}</Alert>
+      )}
 
       {editing && list.data && (
         <TaskDialog
@@ -196,7 +225,15 @@ function TaskDialog({
   const [body, setBody] = useState<ScheduleBody>(
     task
       ? bodyOf(task)
-      : { name: '', cron: '0 4 * * *', action: firstAllowed, command: '', warnMinutes: 5, onlyWhenEmpty: false, enabled: true },
+      : {
+          name: '',
+          cron: '0 4 * * *',
+          action: firstAllowed,
+          command: '',
+          warnMinutes: 5,
+          onlyWhenEmpty: false,
+          enabled: true,
+        },
   )
   const [w, setW] = useState<When>(() => fromCron(body.cron))
   const [touched, setTouched] = useState(false)
@@ -207,7 +244,8 @@ function TaskDialog({
   const mutation = task ? ops.update : ops.create
 
   const nameError = touched && !body.name.trim() ? 'Give the task a name.' : undefined
-  const commandError = touched && action === 'command' && !body.command?.trim() ? 'Type the command to send.' : undefined
+  const commandError =
+    touched && action === 'command' && !body.command?.trim() ? 'Type the command to send.' : undefined
   const cronError = cron === '' ? 'Pick a valid time.' : preview.error ? preview.error.message : undefined
   const save = () => {
     setTouched(true)
@@ -329,7 +367,8 @@ function TaskDialog({
           ) : (
             preview.data && (
               <p className="text-sm text-muted">
-                Next: {preview.data.nextRuns.map((t) => when(t, preview.data.timeZone)).join(' · ')} ({preview.data.timeZone})
+                Next: {preview.data.nextRuns.map((t) => when(t, preview.data.timeZone)).join(' · ')} (
+                {preview.data.timeZone})
               </p>
             )
           )}
@@ -346,7 +385,10 @@ function TaskDialog({
                 : `${inst.templateName} has no way to message players, so there is no warning.`
             }
             onChange={(e) => set({ warnMinutes: Number(e.target.value) })}
-            options={[0, 1, 5, 10, 15, 30, 60].map((m) => ({ value: String(m), label: m === 0 ? 'No warning' : `${m} minute${m === 1 ? '' : 's'}` }))}
+            options={[0, 1, 5, 10, 15, 30, 60].map((m) => ({
+              value: String(m),
+              label: m === 0 ? 'No warning' : `${m} minute${m === 1 ? '' : 's'}`,
+            }))}
           />
         )}
         {action !== 'start' && action !== 'update-check' && (

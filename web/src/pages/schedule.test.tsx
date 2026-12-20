@@ -37,7 +37,8 @@ const routes = (permissions: string[], onCreate?: (b: unknown) => void) => ({
   'GET /api/v1/status': () => json(200, { setupRequired: false }),
   'GET /api/v1/auth/session': () => json(200, admin),
   'GET /api/v1/instances/abc123': () => json(200, server(permissions)),
-  'GET /api/v1/instances/abc123/schedules': () => json(200, { schedules: [task], timeZone: 'Europe/Paris', canWarn: true }),
+  'GET /api/v1/instances/abc123/schedules': () =>
+    json(200, { schedules: [task], timeZone: 'Europe/Paris', canWarn: true }),
   'GET /api/v1/schedule-preview': () => json(200, { nextRuns: ['2026-12-20T06:30:00Z'], timeZone: 'Europe/Paris' }),
   'POST /api/v1/instances/abc123/schedules': async (req: Request) => {
     onCreate?.(await req.json())
@@ -50,7 +51,9 @@ test('shows tasks in words and adds a weekly backup', async () => {
   mockApi(routes(allPerms, (b) => (created = b)))
   renderAt('/instances/abc123/schedule')
   const item = within(await screen.findByRole('list', { name: 'Scheduled tasks' })).getByRole('listitem')
-  expect(within(item).getByText(/Every day at 04:00 · warns 5 min before · only when nobody is online/)).toBeInTheDocument()
+  expect(
+    within(item).getByText(/Every day at 04:00 · warns 5 min before · only when nobody is online/),
+  ).toBeInTheDocument()
   expect(within(item).getByText(/Skipped: 2 players are online\./)).toBeInTheDocument()
   expect(screen.getByText(/Europe\/Paris/)).toBeInTheDocument()
 
@@ -66,7 +69,13 @@ test('shows tasks in words and adds a weekly backup', async () => {
   await user.type(within(dialog).getByLabelText('Time'), '06:30')
   await user.click(within(dialog).getByRole('button', { name: 'Save' }))
   await waitFor(() =>
-    expect(created).toMatchObject({ name: 'Weekly backup', action: 'backup', cron: '30 6 * * 0', warnMinutes: 0, enabled: true }),
+    expect(created).toMatchObject({
+      name: 'Weekly backup',
+      action: 'backup',
+      cron: '30 6 * * 0',
+      warnMinutes: 0,
+      enabled: true,
+    }),
   )
 })
 
@@ -77,6 +86,8 @@ test('offers only tasks the user may do by hand', async () => {
   // Someone else's restart: visible, but not editable.
   expect(within(item).queryByRole('button', { name: 'Edit' })).toBeNull()
   await userEvent.setup().click(screen.getByRole('button', { name: 'Add task' }))
-  const options = within(screen.getByLabelText('What to do')).getAllByRole('option').map((o) => o.textContent)
+  const options = within(screen.getByLabelText('What to do'))
+    .getAllByRole('option')
+    .map((o) => o.textContent)
   expect(options).toEqual(['Back up the server', 'Check for a newer version'])
 })

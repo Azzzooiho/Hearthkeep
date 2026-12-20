@@ -26,12 +26,21 @@ export function HostPage() {
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold tracking-tight">Host</h1>
-        <Button variant="secondary" onClick={() => void refetch()} loading={isFetching} icon={<RefreshCw className="size-4" />}>
+        <Button
+          variant="secondary"
+          onClick={() => void refetch()}
+          loading={isFetching}
+          icon={<RefreshCw className="size-4" />}
+        >
           Refresh
         </Button>
       </header>
       {isPending && <Spinner />}
-      {error && <Alert tone="critical" title="Could not read host information">{error.message}</Alert>}
+      {error && (
+        <Alert tone="critical" title="Could not read host information">
+          {error.message}
+        </Alert>
+      )}
       {data && (
         <>
           <HostWarnings warnings={data.warnings} />
@@ -44,8 +53,14 @@ export function HostPage() {
                 ['Kernel', data.host.kernel],
                 ['Architecture', data.host.arch],
                 ['CPU cores', data.host.cpuCount],
-                ['Memory', `${formatBytes(data.host.memoryAvailableBytes)} available of ${formatBytes(data.host.memoryTotalBytes)}`],
-                ['Data disk', `${formatBytes(data.host.dataDiskFreeBytes)} free of ${formatBytes(data.host.dataDiskTotalBytes)}`],
+                [
+                  'Memory',
+                  `${formatBytes(data.host.memoryAvailableBytes)} available of ${formatBytes(data.host.memoryTotalBytes)}`,
+                ],
+                [
+                  'Data disk',
+                  `${formatBytes(data.host.dataDiskFreeBytes)} free of ${formatBytes(data.host.dataDiskTotalBytes)}`,
+                ],
                 ['Virtualisation', `${data.host.virtualization}${data.host.isContainer ? ' (container)' : ''}`],
                 ['cgroup', data.host.cgroupVersion],
               ]}

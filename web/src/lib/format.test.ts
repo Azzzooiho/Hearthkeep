@@ -16,9 +16,9 @@ test('usedPercent', () => {
 })
 
 test('problemMessage prefers field errors for 422', () => {
-  expect(problemMessage({ detail: 'validation failed', errors: [{ message: 'too short', location: 'body.password' }] }, 422)).toBe(
-    'password: too short',
-  )
+  expect(
+    problemMessage({ detail: 'validation failed', errors: [{ message: 'too short', location: 'body.password' }] }, 422),
+  ).toBe('password: too short')
   expect(problemMessage({ detail: 'nope' }, 401)).toBe('nope')
   expect(problemMessage(undefined, 500)).toBe('Request failed (500)')
 })

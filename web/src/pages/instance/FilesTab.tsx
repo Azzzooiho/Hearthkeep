@@ -20,7 +20,15 @@ import {
   Upload,
 } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { downloadUrl, filesQuery, instanceQuery, sftpQuery, uploadFile, useFileOps, type FileEntry } from '../../api/instances'
+import {
+  downloadUrl,
+  filesQuery,
+  instanceQuery,
+  sftpQuery,
+  uploadFile,
+  useFileOps,
+  type FileEntry,
+} from '../../api/instances'
 import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { TextFileEditor } from '../../components/TextFileEditor'
@@ -54,7 +62,9 @@ function SFTPCard({ serverName, writable }: { serverName: string; writable: bool
           <HardDriveUpload className="size-4" aria-hidden /> Use an app like FileZilla or WinSCP
         </summary>
         {!data.enabled ? (
-          <p className="mt-2 text-sm text-muted">SFTP is turned off on this panel. An administrator can turn it on in the panel’s config file.</p>
+          <p className="mt-2 text-sm text-muted">
+            SFTP is turned off on this panel. An administrator can turn it on in the panel’s config file.
+          </p>
         ) : (
           <div className="mt-3 flex flex-col gap-3 text-sm">
             <p>
@@ -102,7 +112,13 @@ function EditView({ id, path, writable }: { id: string; path: string; writable: 
               variant="ghost"
               className="px-3"
               icon={<ArrowLeft className="size-4" />}
-              onClick={() => void navigate({ to: '/instances/$id/files', params: { id }, search: parentPath(path) ? { path: parentPath(path) } : {} })}
+              onClick={() =>
+                void navigate({
+                  to: '/instances/$id/files',
+                  params: { id },
+                  search: parentPath(path) ? { path: parentPath(path) } : {},
+                })
+              }
             >
               Back
             </Button>
@@ -176,7 +192,13 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
     try {
       for (const f of Array.from(files)) {
         setUpload({ name: f.name, sent: 0, total: f.size })
-        await uploadFile(id, joinPath(dir, f.name), f, (sent) => setUpload({ name: f.name, sent, total: f.size }), ctl.signal)
+        await uploadFile(
+          id,
+          joinPath(dir, f.name),
+          f,
+          (sent) => setUpload({ name: f.name, sent, total: f.size }),
+          ctl.signal,
+        )
       }
       setNotice(files.length === 1 ? `Uploaded ${files[0]!.name}.` : `Uploaded ${files.length} files.`)
     } catch (e) {
@@ -198,14 +220,19 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
     })
   const allSelected = entries.length > 0 && entries.every((e) => selected.has(e.path))
 
-  const busy = ops.mkdir.isPending || ops.move.isPending || ops.remove.isPending || ops.extract.isPending || ops.compress.isPending
+  const busy =
+    ops.mkdir.isPending || ops.move.isPending || ops.remove.isPending || ops.extract.isPending || ops.compress.isPending
 
   return (
     <Card className="!p-0">
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
         <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
-          <button type="button" onClick={() => go('')} className="min-h-9 rounded px-1.5 font-medium hover:bg-surface-2">
+          <button
+            type="button"
+            onClick={() => go('')}
+            className="min-h-9 rounded px-1.5 font-medium hover:bg-surface-2"
+          >
             data
           </button>
           {crumbs.map((c, i) => (
@@ -225,19 +252,35 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
         <div className="flex flex-wrap gap-2">
           {!writable ? null : selected.size > 0 ? (
             <>
-              <Button variant="secondary" icon={<Archive className="size-4" />} onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}>
+              <Button
+                variant="secondary"
+                icon={<Archive className="size-4" />}
+                onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}
+              >
                 Zip ({selected.size})
               </Button>
-              <Button variant="danger" icon={<Trash2 className="size-4" />} onClick={() => start({ kind: 'delete', paths: [...selected] })}>
+              <Button
+                variant="danger"
+                icon={<Trash2 className="size-4" />}
+                onClick={() => start({ kind: 'delete', paths: [...selected] })}
+              >
                 Delete ({selected.size})
               </Button>
             </>
           ) : (
             <>
-              <Button variant="secondary" icon={<FolderPlus className="size-4" />} onClick={() => start({ kind: 'mkdir' })}>
+              <Button
+                variant="secondary"
+                icon={<FolderPlus className="size-4" />}
+                onClick={() => start({ kind: 'mkdir' })}
+              >
                 New folder
               </Button>
-              <Button icon={<Upload className="size-4" />} onClick={() => fileInput.current?.click()} disabled={!!upload}>
+              <Button
+                icon={<Upload className="size-4" />}
+                onClick={() => fileInput.current?.click()}
+                disabled={!!upload}
+              >
                 Upload
               </Button>
             </>
@@ -251,7 +294,10 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
           <div className="min-w-0 flex-1">
             <p className="truncate">Uploading {upload.name}</p>
             <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-              <div className="h-full bg-accent transition-all" style={{ width: `${upload.total ? (upload.sent / upload.total) * 100 : 100}%` }} />
+              <div
+                className="h-full bg-accent transition-all"
+                style={{ width: `${upload.total ? (upload.sent / upload.total) * 100 : 100}%` }}
+              />
             </div>
           </div>
           <span className="text-muted tabular-nums">
@@ -283,13 +329,13 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
             <tr className="border-b border-border text-left text-xs text-muted">
               <th className="w-12 p-2 pl-3">
                 {writable && (
-                <input
-                  type="checkbox"
-                  aria-label="Select all"
-                  checked={allSelected}
-                  onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
-                  className="size-4 accent-[var(--hk-accent)]"
-                />
+                  <input
+                    type="checkbox"
+                    aria-label="Select all"
+                    checked={allSelected}
+                    onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
+                    className="size-4 accent-[var(--hk-accent)]"
+                  />
                 )}
               </th>
               <th className="p-2 font-medium">Name</th>
@@ -305,7 +351,11 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
               <tr className="border-b border-border/60">
                 <td />
                 <td colSpan={4} className="p-0">
-                  <button type="button" onClick={() => go(parentPath(dir))} className="flex min-h-11 w-full items-center gap-2 px-2 text-muted hover:text-fg">
+                  <button
+                    type="button"
+                    onClick={() => go(parentPath(dir))}
+                    className="flex min-h-11 w-full items-center gap-2 px-2 text-muted hover:text-fg"
+                  >
                     <ArrowLeft className="size-4" aria-hidden /> Up one folder
                   </button>
                 </td>
@@ -344,25 +394,54 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                     >
                       <Icon className={clsx('size-4 shrink-0', e.isDir ? 'text-accent' : 'text-muted')} aria-hidden />
                       <span className="truncate">{e.name}</span>
-                      <span className="ml-auto pl-2 text-xs text-muted tabular-nums sm:hidden">{e.isDir ? '' : formatBytes(e.size)}</span>
+                      <span className="ml-auto pl-2 text-xs text-muted tabular-nums sm:hidden">
+                        {e.isDir ? '' : formatBytes(e.size)}
+                      </span>
                     </button>
                   </td>
-                  <td className="hidden p-2 text-right text-muted tabular-nums sm:table-cell">{e.isDir ? '' : formatBytes(e.size)}</td>
+                  <td className="hidden p-2 text-right text-muted tabular-nums sm:table-cell">
+                    {e.isDir ? '' : formatBytes(e.size)}
+                  </td>
                   <td className="hidden p-2 text-muted md:table-cell">{new Date(e.modifiedAt).toLocaleString()}</td>
                   <td className="relative p-1 text-right">
-                    <Button variant="ghost" className="px-3" aria-label={`Actions for ${e.name}`} aria-expanded={menu === e.path} onClick={() => setMenu(menu === e.path ? null : e.path)}>
+                    <Button
+                      variant="ghost"
+                      className="px-3"
+                      aria-label={`Actions for ${e.name}`}
+                      aria-expanded={menu === e.path}
+                      onClick={() => setMenu(menu === e.path ? null : e.path)}
+                    >
                       <MoreHorizontal className="size-4" />
                     </Button>
                     {menu === e.path && (
                       <RowMenu
                         onClose={() => setMenu(null)}
                         items={[
-                          !e.isDir && canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
+                          !e.isDir &&
+                            canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
                           !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
-                          writable && isArchive(e.name) && { label: 'Extract here', icon: PackageOpen, onClick: () => start({ kind: 'extract', entry: e }, dir) },
-                          writable && { label: 'Rename or move', icon: Pencil, onClick: () => start({ kind: 'rename', entry: e }, e.path) },
-                          writable && { label: 'Zip', icon: Archive, onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`) },
-                          writable && { label: 'Delete', icon: Trash2, danger: true, onClick: () => start({ kind: 'delete', paths: [e.path] }) },
+                          writable &&
+                            isArchive(e.name) && {
+                              label: 'Extract here',
+                              icon: PackageOpen,
+                              onClick: () => start({ kind: 'extract', entry: e }, dir),
+                            },
+                          writable && {
+                            label: 'Rename or move',
+                            icon: Pencil,
+                            onClick: () => start({ kind: 'rename', entry: e }, e.path),
+                          },
+                          writable && {
+                            label: 'Zip',
+                            icon: Archive,
+                            onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`),
+                          },
+                          writable && {
+                            label: 'Delete',
+                            icon: Trash2,
+                            danger: true,
+                            onClick: () => start({ kind: 'delete', paths: [e.path] }),
+                          },
                         ]}
                       />
                     )}
@@ -376,7 +455,12 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
 
       {/* Dialogs */}
       <Dialog
-        open={pending?.kind === 'mkdir' || pending?.kind === 'rename' || pending?.kind === 'compress' || pending?.kind === 'extract'}
+        open={
+          pending?.kind === 'mkdir' ||
+          pending?.kind === 'rename' ||
+          pending?.kind === 'compress' ||
+          pending?.kind === 'extract'
+        }
         onClose={() => setPending(null)}
         title={
           pending?.kind === 'mkdir'
@@ -400,8 +484,10 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
               onClick={() => {
                 if (!pending) return
                 const v = input.trim().replace(/^\/+/, '')
-                if (pending.kind === 'mkdir') ops.mkdir.mutate(joinPath(dir, v), { onSuccess: () => done(), onError: fail })
-                if (pending.kind === 'rename') ops.move.mutate({ from: pending.entry.path, to: v }, { onSuccess: () => done(), onError: fail })
+                if (pending.kind === 'mkdir')
+                  ops.mkdir.mutate(joinPath(dir, v), { onSuccess: () => done(), onError: fail })
+                if (pending.kind === 'rename')
+                  ops.move.mutate({ from: pending.entry.path, to: v }, { onSuccess: () => done(), onError: fail })
                 if (pending.kind === 'compress')
                   ops.compress.mutate(
                     { paths: pending.paths, destination: joinPath(dir, v.endsWith('.zip') ? v : `${v}.zip`) },
@@ -414,7 +500,13 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                   )
               }}
             >
-              {pending?.kind === 'mkdir' ? 'Create' : pending?.kind === 'rename' ? 'Save' : pending?.kind === 'compress' ? 'Zip' : 'Extract'}
+              {pending?.kind === 'mkdir'
+                ? 'Create'
+                : pending?.kind === 'rename'
+                  ? 'Save'
+                  : pending?.kind === 'compress'
+                    ? 'Zip'
+                    : 'Extract'}
             </Button>
           </>
         }
@@ -442,7 +534,9 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
       <ConfirmDialog
         open={pending?.kind === 'delete'}
         onClose={() => setPending(null)}
-        onConfirm={() => pending?.kind === 'delete' && ops.remove.mutate(pending.paths, { onSuccess: () => done(), onError: fail })}
+        onConfirm={() =>
+          pending?.kind === 'delete' && ops.remove.mutate(pending.paths, { onSuccess: () => done(), onError: fail })
+        }
         title="Delete?"
         confirmLabel="Delete"
         danger
@@ -480,25 +574,39 @@ function RowMenu({ items, onClose }: { items: (MenuItem | false | '')[]; onClose
   return (
     <>
       <div className="fixed inset-0 z-10" onClick={onClose} aria-hidden />
-      <ul role="menu" className="absolute right-2 z-20 mt-1 w-52 rounded-lg border border-border bg-surface p-1 text-left shadow-lg">
-        {items.filter((i): i is MenuItem => !!i).map(({ label, icon: Icon, onClick, href, danger }) => (
-          <li key={label} role="none">
-            {href ? (
-              <a role="menuitem" href={href} download onClick={onClose} className="flex min-h-11 items-center gap-2 rounded-md px-3 hover:bg-surface-2">
-                <Icon className="size-4" aria-hidden /> {label}
-              </a>
-            ) : (
-              <button
-                type="button"
-                role="menuitem"
-                onClick={onClick}
-                className={clsx('flex min-h-11 w-full items-center gap-2 rounded-md px-3 hover:bg-surface-2', danger && 'text-danger')}
-              >
-                <Icon className="size-4" aria-hidden /> {label}
-              </button>
-            )}
-          </li>
-        ))}
+      <ul
+        role="menu"
+        className="absolute right-2 z-20 mt-1 w-52 rounded-lg border border-border bg-surface p-1 text-left shadow-lg"
+      >
+        {items
+          .filter((i): i is MenuItem => !!i)
+          .map(({ label, icon: Icon, onClick, href, danger }) => (
+            <li key={label} role="none">
+              {href ? (
+                <a
+                  role="menuitem"
+                  href={href}
+                  download
+                  onClick={onClose}
+                  className="flex min-h-11 items-center gap-2 rounded-md px-3 hover:bg-surface-2"
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={onClick}
+                  className={clsx(
+                    'flex min-h-11 w-full items-center gap-2 rounded-md px-3 hover:bg-surface-2',
+                    danger && 'text-danger',
+                  )}
+                >
+                  <Icon className="size-4" aria-hidden /> {label}
+                </button>
+              )}
+            </li>
+          ))}
       </ul>
     </>
   )

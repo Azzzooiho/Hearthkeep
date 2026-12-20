@@ -27,8 +27,8 @@ export function NetworkTab() {
               <p>Players on your network connect to:</p>
               <CopyLine text={joinAddress(net.data.addresses, game.port)} />
               <p className="text-muted">
-                From the internet, players use your public IP address or a domain name pointing at it, with the same port,
-                once the port is forwarded on your router.
+                From the internet, players use your public IP address or a domain name pointing at it, with the same
+                port, once the port is forwarded on your router.
               </p>
             </>
           ) : (
@@ -56,7 +56,9 @@ export function NetworkTab() {
                     <tr key={p.name}>
                       <td className="py-1 pr-3">{p.port}</td>
                       <td className="py-1 pr-3">{p.protocol.toUpperCase()}</td>
-                      <td className="py-1 break-all">{net.data.addresses.find((a) => !a.includes(':')) ?? 'this machine'}</td>
+                      <td className="py-1 break-all">
+                        {net.data.addresses.find((a) => !a.includes(':')) ?? 'this machine'}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -118,7 +120,11 @@ function PortsCard() {
         {!stopped && <p className="text-sm text-muted">Stop the server to change its ports.</p>}
         {invalid && <p className="text-sm text-danger">Ports must be between 1024 and 65535.</p>}
         {setPorts.error && <Alert tone="critical">{setPorts.error.message}</Alert>}
-        {saved && <p role="status" className="text-sm text-ok">Saved. Update your router if you changed a public port.</p>}
+        {saved && (
+          <p role="status" className="text-sm text-ok">
+            Saved. Update your router if you changed a public port.
+          </p>
+        )}
         <div className="flex justify-end">
           <Button
             disabled={!stopped || invalid || !changed}

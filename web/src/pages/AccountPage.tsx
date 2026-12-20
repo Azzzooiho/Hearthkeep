@@ -3,6 +3,7 @@ import { useRouteContext } from '@tanstack/react-router'
 import { KeyRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useChangePassword } from '../api/users'
+import { TwoFactorCard } from '../components/TwoFactorCard'
 import { Alert, Button, Card, CardTitle, Field } from '../components/ui'
 
 const MIN_PASSWORD = 10
@@ -43,6 +44,7 @@ export function AccountPage() {
           {session.user.isAdmin && ', an administrator'}.
         </p>
       </header>
+      <TwoFactorCard />
       <Card>
         <CardTitle>Change password</CardTitle>
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
@@ -51,7 +53,14 @@ export function AccountPage() {
           )}
           {change.error && <Alert tone="critical">{change.error.message}</Alert>}
           <input type="text" name="username" autoComplete="username" value={session.user.username} readOnly hidden />
-          <Field label="Current password" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} required />
+          <Field
+            label="Current password"
+            type="password"
+            autoComplete="current-password"
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+            required
+          />
           <Field
             label="New password"
             type="password"

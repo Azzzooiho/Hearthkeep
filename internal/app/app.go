@@ -380,6 +380,11 @@ func (a *App) housekeeping(ctx context.Context) {
 				a.Log.Debug("pruned sessions", "count", n)
 			}
 			a.limiter.Sweep()
+			if n, err := a.Store.PruneAudit(ctx, time.Now().AddDate(-1, 0, 0)); err != nil {
+				a.Log.Error("prune audit log", "err", err)
+			} else if n > 0 {
+				a.Log.Debug("pruned audit log", "count", n)
+			}
 		}
 	}
 }

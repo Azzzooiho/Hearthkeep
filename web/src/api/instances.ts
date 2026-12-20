@@ -63,8 +63,7 @@ export const metricsQuery = (id: string, range: MetricsRange) =>
 export const filesQuery = (id: string, path: string) =>
   queryOptions({
     queryKey: ['instances', id, 'files', path],
-    queryFn: async () =>
-      unwrap(await api.GET('/instances/{id}/files', { params: { path: { id }, query: { path } } })),
+    queryFn: async () => unwrap(await api.GET('/instances/{id}/files', { params: { path: { id }, query: { path } } })),
   })
 
 export const textFileQuery = (id: string, path: string) =>
@@ -249,11 +248,13 @@ export async function uploadFile(
   do {
     const chunk = file.slice(offset, offset + UPLOAD_CHUNK)
     const final = offset + chunk.size >= file.size
-    const url = `${window.location.origin}/api/v1/instances/${encodeURIComponent(id)}/files/upload?${new URLSearchParams({
-      path,
-      offset: String(offset),
-      final: String(final),
-    })}`
+    const url = `${window.location.origin}/api/v1/instances/${encodeURIComponent(id)}/files/upload?${new URLSearchParams(
+      {
+        path,
+        offset: String(offset),
+        final: String(final),
+      },
+    )}`
     const res = await globalThis.fetch(url, {
       method: 'PUT',
       credentials: 'same-origin',
