@@ -23,6 +23,8 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"os"
+	"os/exec"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -106,12 +108,38 @@ func waitFor(t *testing.T, p *testPanel, base, what string, timeout time.Duratio
 			return b
 		}
 		if s := b["state"]; s == "install_failed" || s == "crashed" {
+			logTail(t, p, base)
 			t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
 		}
 		if time.Now().After(deadline) {
 			t.Fatalf("timed out waiting for %s: %v", what, b)
 		}
 		time.Sleep(time.Second)
+	}
+}
+
+// logTail logs the console's recent output, to show why a server failed.
+func logTail(t *testing.T, p *testPanel, base string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	c, _, err := p.dialConsole(ctx, path.Base(base))
+	if err != nil {
+		t.Logf("console: %v", err)
+		return
+	}
+	defer func() { _ = c.CloseNow() }()
+	var out []string
+	for {
+		_, msg, err := c.Read(ctx)
+		if err != nil {
+			break
+		}
+		out = append(out, string(msg))
+	}
+	t.Logf("console:\n%s", strings.Join(out[max(0, len(out)-60):], "\n"))
+	if b, err := exec.Command("docker", "logs", "--tail", "60", "hearthkeep-"+path.Base(base)).CombinedOutput(); err == nil {
+		t.Logf("container output:\n%s", b)
 	}
 }
 
@@ -160,6 +188,7 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 				return b
 			}
 			if s := b["state"]; s == "install_failed" || s == "crashed" {
+				logTail(t, p, base)
 				t.Fatalf("%s: instance is %s: %v", what, s, b["message"])
 			}
 			if time.Now().After(deadline) {
