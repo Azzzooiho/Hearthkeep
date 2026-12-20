@@ -36,6 +36,7 @@ import (
 	"github.com/azzzooiho/free-amp/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/free-amp/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/free-amp/internal/controller/instances"
+	"github.com/azzzooiho/free-amp/internal/controller/mods"
 	"github.com/azzzooiho/free-amp/internal/controller/scheduler"
 	"github.com/azzzooiho/free-amp/internal/controller/sftpaccess"
 	"github.com/azzzooiho/free-amp/internal/controller/store"
@@ -83,6 +84,8 @@ type Options struct {
 	// Bedrock and AssettoServer override the version resolvers likewise.
 	Bedrock       *bedrock.Resolver
 	AssettoServer *assettoserver.Resolver
+	// ModBases overrides the mod sites' base URLs by name (tests).
+	ModBases map[string]string
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -138,9 +141,18 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if opts.AssettoServer == nil {
 		opts.AssettoServer = assettoserver.NewResolver()
 	}
+	cfKey := func(ctx context.Context) (string, error) {
+		return a.Store.SecretSetting(ctx, box, store.CurseForgeKeySetting)
+	}
+	modSources := map[string]mods.Source{
+		mods.Modrinth:   mods.NewModrinth(opts.ModBases[mods.Modrinth], nil),
+		mods.Hangar:     mods.NewHangar(opts.ModBases[mods.Hangar], nil),
+		mods.CurseForge: mods.NewCurseForge(opts.ModBases[mods.CurseForge], nil, cfKey),
+	}
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
+		Mods: modSources, CurseForgeKey: cfKey,
 		Log: log.With("component", "instances"),
 	})
 	a.Scheduler = scheduler.New(scheduler.Deps{
@@ -171,7 +183,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI

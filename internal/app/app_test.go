@@ -31,7 +31,7 @@ type testPanel struct {
 	csrf string
 }
 
-func newPanel(t *testing.T, ui fs.FS) *testPanel {
+func newPanel(t *testing.T, ui fs.FS, opts ...func(*Options)) *testPanel {
 	t.Helper()
 	dir := t.TempDir()
 	cfg := config.Default()
@@ -48,7 +48,13 @@ func newPanel(t *testing.T, ui fs.FS) *testPanel {
 		MojangManifest: nowhere + "/manifest", Paper: nowhere, Purpur: nowhere, Fabric: nowhere,
 		ForgePromos: nowhere, ForgeMaven: nowhere, NeoForgeMaven: nowhere,
 	}}
-	a, err := New(context.Background(), cfg, log, Options{UI: ui, Hasher: cheap, NoDocker: true, Minecraft: mc})
+	o := Options{UI: ui, Hasher: cheap, NoDocker: true, Minecraft: mc, ModBases: map[string]string{
+		"modrinth": nowhere, "hangar": nowhere, "curseforge": nowhere,
+	}}
+	for _, f := range opts {
+		f(&o)
+	}
+	a, err := New(context.Background(), cfg, log, o)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -16,6 +16,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -170,6 +171,12 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	b := wait("install", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
 	t.Logf("installed %v", b["installed"])
 
+	// Fabric and Paper get the most downloaded mod or plugin from
+	// Modrinth that fits, so the start below also checks it loads.
+	if flavor == "fabric" || flavor == "paper" {
+		installModE2E(t, p, base)
+	}
+
 	if code, body, _ = p.do("POST", base+"/actions/start", nil, nil); code != 202 {
 		t.Fatalf("start: %d %v", code, body)
 	}
@@ -257,4 +264,34 @@ func entryNames(body map[string]any) []string {
 		out = append(out, e.(map[string]any)["name"].(string))
 	}
 	return out
+}
+
+// installModE2E installs the most downloaded Modrinth project that fits
+// the server, and checks it is listed and on disk.
+func installModE2E(t *testing.T, p *testPanel, base string) {
+	t.Helper()
+	code, body, _ := p.do("GET", base+"/mods/search?source=modrinth&limit=5", nil, nil)
+	if code != 200 {
+		t.Fatalf("search: %d %v", code, body)
+	}
+	projects := body["projects"].([]any)
+	if len(projects) == 0 {
+		t.Fatal("no mods fit this server")
+	}
+	first := projects[0].(map[string]any)
+	if code, body, _ = p.do("POST", base+"/mods", map[string]any{"source": "modrinth", "projectId": first["id"]}, nil); code != 200 {
+		t.Fatalf("install %v: %d %v", first["name"], code, body)
+	}
+	installed := body["installed"].([]any)
+	t.Logf("installed %d file(s), first %v", len(installed), installed[0].(map[string]any)["file"])
+	_, body, _ = p.do("GET", base+"/mods", nil, nil)
+	list := body["mods"].([]any)
+	if len(list) < 1 || list[0].(map[string]any)["enabled"] != true {
+		t.Fatalf("mods: %v", body)
+	}
+	dir := body["dir"].(string)
+	_, files, _ := p.do("GET", base+"/files?path="+dir, nil, nil)
+	if !strings.Contains(fmt.Sprint(files["entries"]), ".jar") {
+		t.Fatalf("no jar in %s: %v", dir, files)
+	}
 }
