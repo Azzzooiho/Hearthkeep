@@ -4,10 +4,12 @@ package httpx
 
 import "net/http"
 
-// csp allows only same-origin resources. 'unsafe-inline' for styles is
-// needed by the code editor, which injects its own style rules.
+// csp allows only same-origin resources, plus mod icons from the mod sites'
+// image hosts (media.forgecdn.net for CurseForge is UNVERIFIED: its API
+// could not be called without a key). 'unsafe-inline' for styles is needed
+// by the code editor, which injects its own style rules.
 const csp = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-	"img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
+	"img-src 'self' data: blob: https://cdn.modrinth.com https://hangarcdn.papermc.io https://media.forgecdn.net; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; " +
 	"frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
 // SecurityHeaders sets conservative browser security headers.
