@@ -234,6 +234,10 @@ func (m *Manager) Status(in store.Instance) Status {
 		default:
 			st.State = StateStarting
 		}
+	case l.busy == "stopping":
+		// The container has exited but the stop is still finishing: say so
+		// until it is done, so "stopped" always means actions are allowed.
+		st.State = StateStopping
 	case l.busy == "starting" || l.busy == "restarting":
 		st.State = StateStarting
 	case in.WantRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED:
