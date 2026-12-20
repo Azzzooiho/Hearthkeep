@@ -7,6 +7,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"net/http"
+	"path"
 	"strconv"
 	"strings"
 	"time"
@@ -56,13 +57,19 @@ func (s *Server) mustSetUpTwoFactor(ctx context.Context, u store.User) bool {
 func (s *Server) twoFactorGate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		cur := current(r.Context())
-		if cur != nil && s.mustSetUpTwoFactor(r.Context(), cur.User) && !strings.Contains(r.URL.Path, "/auth/") &&
-			!strings.HasSuffix(r.URL.Path, "/status") {
+		if cur != nil && !gateExempt(r.URL.Path) && s.mustSetUpTwoFactor(r.Context(), cur.User) {
 			writeProblem(w, http.StatusForbidden, "turn on two-step login for your account first (Your account page)")
 			return
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// gateExempt lists what someone who still has to turn on two-step login
+// may use: the sign-in and two-step setup endpoints and the panel status.
+func gateExempt(p string) bool {
+	p = path.Clean(p)
+	return strings.HasPrefix(p, Prefix+"/auth/") || p == Prefix+"/status"
 }
 
 // checkSecondFactor checks a code from the app or a recovery code.

@@ -110,6 +110,9 @@ func TestTwoFactorPolicy(t *testing.T) {
 		t.Fatalf("session: %v", sess)
 	}
 	friend.mustDo(403, "GET", "/api/v1/instances", nil)
+	// Only the real sign-in addresses are let through, not any path with "/auth/" in it.
+	friend.mustDo(403, "GET", "/api/v1/instances/auth/x", nil)
+	friend.mustDo(403, "GET", "/api/v1/auth/../instances", nil)
 	friend.enableTwoFactor("friend-password")
 	friend.mustDo(200, "GET", "/api/v1/instances", nil)
 	friend.mustDo(409, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "friend-password"})

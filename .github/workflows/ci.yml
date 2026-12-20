@@ -33,6 +33,9 @@ jobs:
         working-directory: web
       - run: npm run build
         working-directory: web
+      - name: Known vulnerabilities in npm dependencies
+        run: npm audit --omit=dev --audit-level=high
+        working-directory: web
       - uses: actions/upload-artifact@v7
         with:
           name: web-dist
@@ -68,6 +71,8 @@ jobs:
           version: v2.16.0
       - name: Unit tests
         run: go test -race -count=1 ./...
+      - name: Known vulnerabilities in Go dependencies
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
   docker:
     name: Docker and game servers end to end
