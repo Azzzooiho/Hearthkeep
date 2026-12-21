@@ -106,6 +106,7 @@ ports:
     public: true
     implied: true
     optional: true
+    onDemand: true
     description: The game itself for those players. Forward it on your router too.
 
 secrets:

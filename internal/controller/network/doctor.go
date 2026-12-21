@@ -72,6 +72,11 @@ func (t *target) probe(p store.Port) string {
 	return ""
 }
 
+func (t *target) onDemand(p store.Port) bool {
+	tp := t.tpl.PortByName(p.Name)
+	return tp != nil && tp.OnDemand
+}
+
 func portText(p store.Port) string {
 	return fmt.Sprintf("%d (%s)", p.Port, strings.ToUpper(p.Protocol))
 }
@@ -152,6 +157,7 @@ func (s *Service) checkServer(ctx context.Context, t *target) Step {
 	for _, p := range t.ports {
 		private, ok := open[fmt.Sprintf("%d/%s", p.Port, p.Protocol)]
 		switch {
+		case !ok && t.onDemand(p):
 		case !ok:
 			return Step{Status: StepFail, Detail: "The server is running but does not listen on port " + portText(p) + ".",
 				Fixes: []string{"Look at the console for an error about the port.", "Restart the server: the panel then writes the right port into its settings again."}}
@@ -162,13 +168,17 @@ func (s *Service) checkServer(ctx context.Context, t *target) Step {
 	}
 	if busy, err := s.d.Instances.OnHost(ctx, t.in); err == nil {
 		for _, p := range t.ports {
-			if !busy[fmt.Sprintf("%d/%s", p.Port, p.Protocol)] {
+			if !busy[fmt.Sprintf("%d/%s", p.Port, p.Protocol)] && !t.onDemand(p) {
 				return Step{Status: StepFail, Detail: "The server listens on port " + portText(p) + ", but Docker does not pass it on to this machine.",
 					Fixes: []string{"Restart the server. If that does not help, restart Docker or this machine."}}
 			}
 		}
 	}
-	return Step{Status: StepOK, Detail: "It listens on " + portsText(t.ports) + "."}
+	listening := slices.DeleteFunc(slices.Clone(t.ports), t.onDemand)
+	if len(listening) == 0 {
+		return Step{Status: StepOK, Detail: "The server is running. It opens its port when someone joins."}
+	}
+	return Step{Status: StepOK, Detail: "It listens on " + portsText(listening) + "."}
 }
 
 func (s *Service) checkHome(ctx context.Context, t *target) Step {
@@ -178,18 +188,14 @@ func (s *Service) checkHome(ctx context.Context, t *target) Step {
 	var untested []store.Port
 	for _, p := range t.ports {
 		addr := netip.AddrPortFrom(t.net.LAN, uint16(p.Port)).String() //nolint:gosec // a valid port
-		switch {
-		case p.Protocol == "tcp":
+		switch p.Protocol {
+		case "tcp":
 			c, err := (&net.Dialer{Timeout: 3 * time.Second}).DialContext(ctx, "tcp", addr)
 			if err != nil {
 				return Step{Status: StepFail, Detail: fmt.Sprintf("Nothing answers at %s.", addr),
 					Fixes: []string{"Restart the server. If that does not help, restart Docker or this machine."}}
 			}
 			_ = c.Close()
-		case t.probe(p) == templates.ProbeMinecraftBedrock:
-			if err := pingBedrock(ctx, addr); err != nil {
-				untested = append(untested, p)
-			}
 		default:
 			untested = append(untested, p)
 		}
@@ -342,33 +348,6 @@ func (s *Service) forwardFixes(t *target) []string {
 		"If the rule is already there, make sure it points to "+lan+" and not to an old address or another device.",
 		"If you use Proxmox, its own firewall may block the port: look under the VM's Firewall page.",
 		"Some providers block ports. Ask yours if nothing else helps.")
-}
-
-// ---- asking games ----
-
-var raknetMagic = []byte{0x00, 0xff, 0xff, 0x00, 0xfe, 0xfe, 0xfe, 0xfe, 0xfd, 0xfd, 0xfd, 0xfd, 0x12, 0x34, 0x56, 0x78}
-
-// pingBedrock sends RakNet's "unconnected ping", which the game's server
-// list uses, and waits for the answer.
-func pingBedrock(ctx context.Context, addr string) error {
-	c, err := (&net.Dialer{}).DialContext(ctx, "udp", addr)
-	if err != nil {
-		return err
-	}
-	defer func() { _ = c.Close() }()
-	msg := append([]byte{0x01, 0, 0, 0, 0, 0, 0, 0, 1}, raknetMagic...)
-	msg = append(msg, 0, 0, 0, 0, 0, 0, 0, 2)
-	buf := make([]byte, 2048)
-	for range 3 {
-		if _, err := c.Write(msg); err != nil {
-			return err
-		}
-		_ = c.SetReadDeadline(time.Now().Add(time.Second))
-		if n, err := c.Read(buf); err == nil && n > 17 && buf[0] == 0x1c {
-			return nil
-		}
-	}
-	return errors.New("no answer")
 }
 
 func hostPort(ip netip.Addr, port int) string {

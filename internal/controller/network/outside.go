@@ -68,20 +68,18 @@ func (w *websites) Reachable(ctx context.Context, ip netip.Addr, port int, proto
 	addr := hostPort(ip, port)
 	switch {
 	case probe == templates.ProbeMinecraftJava && protocol == "tcp":
-		return w.minecraft(ctx, "java", addr)
-	case probe == templates.ProbeMinecraftBedrock && protocol == "udp":
-		return w.minecraft(ctx, "bedrock", addr)
+		return w.minecraft(ctx, addr)
 	case protocol == "tcp":
 		return w.tcp(ctx, addr)
 	}
 	return false, errNoTest
 }
 
-func (w *websites) minecraft(ctx context.Context, kind, addr string) (bool, error) {
+func (w *websites) minecraft(ctx context.Context, addr string) (bool, error) {
 	// Checked 2026-12-21: at most 5 requests a second, and answers are kept
 	// for a minute. After fixing something, a repeated "no" would be wrong,
 	// so wait until the site looks again.
-	key := kind + " " + addr
+	key := addr
 	w.mu.Lock()
 	wait := time.Until(w.remembered[key])
 	w.mu.Unlock()
@@ -97,7 +95,7 @@ func (w *websites) minecraft(ctx context.Context, kind, addr string) (bool, erro
 		Retrieved int64 `json:"retrieved_at"` // milliseconds
 		Expires   int64 `json:"expires_at"`
 	}
-	if err := w.getJSON(ctx, w.mcstatus+"/status/"+kind+"/"+url.PathEscape(addr)+"?query=false", &res); err != nil {
+	if err := w.getJSON(ctx, w.mcstatus+"/status/java/"+url.PathEscape(addr)+"?query=false", &res); err != nil {
 		return false, err
 	}
 	if res.Online == nil {

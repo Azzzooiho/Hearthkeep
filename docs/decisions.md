@@ -490,7 +490,7 @@ version and leave plugins behind that do not work with it.
   ufw, so for most games the firewall is only a problem with hand-written rules; Bedrock (D30) is
   the exception.
 - **Who sees what:** the public address comes from api.ipify.org, or icanhazip.com if that fails.
-  The outside test uses mcstatus.io for Minecraft and check-host.net for other TCP games, and only
+  The outside test uses mcstatus.io for Minecraft Java and check-host.net for other TCP games, and only
   runs when asked to. Both get the address and port and nothing else. Tried on 2026-12-21:
   mcstatus.io (5 requests a second, no key) really speaks the game's language and was right about
   8 of 9 large servers; the ninth seems to block it, so a "no" is worded as "could not be reached".
@@ -499,5 +499,9 @@ version and leave plugins behind that do not work with it.
   never used when mcstatus.io can answer, and its box starts unticked with a warning. Other games on UDP cannot be
   tested by a website, because a port that stays silent looks the same as a blocked one, so the
   panel says so.
+- **Bedrock** players connect over NetherNet since 26.60 (October 2026): TCP to find the server,
+  then UDP. The 1.26.71.1 server does not answer the old UDP ping any more, and opens the UDP port
+  only when someone joins. So the check tests its TCP port like any other game's, and a closed UDP
+  port (`onDemand` in the template) is not reported as a fault.
 - **DuckDNS** is updated by the panel every 5 minutes if the address changed, and once a day
   anyway. The token is in the address of DuckDNS's update page, so errors are written without it.
