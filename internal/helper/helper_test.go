@@ -361,9 +361,9 @@ func serveRig(t *testing.T, r rig) *Client {
 		t.Fatal(err)
 	}
 	ctx, stop := context.WithCancel(context.Background())
-	done := make(chan error, 1)
-	go func() { done <- r.h.Serve(ctx, lis, time.Minute) }()
-	t.Cleanup(func() { stop(); _ = <-done })
+	done := make(chan struct{})
+	go func() { defer close(done); _ = r.h.Serve(ctx, lis, time.Minute) }()
+	t.Cleanup(func() { stop(); <-done })
 	return NewClient(sock)
 }
 
