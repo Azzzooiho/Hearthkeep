@@ -66,6 +66,9 @@ const (
 	AgentServiceWatchInstancesProcedure = "/hearthkeep.agent.v1.AgentService/WatchInstances"
 	// AgentServiceCheckPortsProcedure is the fully-qualified name of the AgentService's CheckPorts RPC.
 	AgentServiceCheckPortsProcedure = "/hearthkeep.agent.v1.AgentService/CheckPorts"
+	// AgentServiceListListenersProcedure is the fully-qualified name of the AgentService's
+	// ListListeners RPC.
+	AgentServiceListListenersProcedure = "/hearthkeep.agent.v1.AgentService/ListListeners"
 	// AgentServiceAttachConsoleProcedure is the fully-qualified name of the AgentService's
 	// AttachConsole RPC.
 	AgentServiceAttachConsoleProcedure = "/hearthkeep.agent.v1.AgentService/AttachConsole"
@@ -155,6 +158,9 @@ type AgentServiceClient interface {
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error)
 	// CheckPorts reports which host ports are already in use on the node.
 	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// ListListeners reports which ports programs inside a running instance
+	// are listening on.
+	ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error)
 	// AttachConsole streams recent console output, then new output until the
 	// client cancels or the container exits.
 	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest]) (*connect.ServerStreamForClient[v1.AttachConsoleResponse], error)
@@ -286,6 +292,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceCheckPortsProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+			connect.WithClientOptions(opts...),
+		),
+		listListeners: connect.NewClient[v1.ListListenersRequest, v1.ListListenersResponse](
+			httpClient,
+			baseURL+AgentServiceListListenersProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListListeners")),
 			connect.WithClientOptions(opts...),
 		),
 		attachConsole: connect.NewClient[v1.AttachConsoleRequest, v1.AttachConsoleResponse](
@@ -448,6 +460,7 @@ type agentServiceClient struct {
 	listInstances      *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
 	watchInstances     *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
 	checkPorts         *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
+	listListeners      *connect.Client[v1.ListListenersRequest, v1.ListListenersResponse]
 	attachConsole      *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
 	sendInput          *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
 	appendConsole      *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
@@ -527,6 +540,11 @@ func (c *agentServiceClient) WatchInstances(ctx context.Context, req *connect.Re
 // CheckPorts calls hearthkeep.agent.v1.AgentService.CheckPorts.
 func (c *agentServiceClient) CheckPorts(ctx context.Context, req *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
 	return c.checkPorts.CallUnary(ctx, req)
+}
+
+// ListListeners calls hearthkeep.agent.v1.AgentService.ListListeners.
+func (c *agentServiceClient) ListListeners(ctx context.Context, req *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error) {
+	return c.listListeners.CallUnary(ctx, req)
 }
 
 // AttachConsole calls hearthkeep.agent.v1.AgentService.AttachConsole.
@@ -676,6 +694,9 @@ type AgentServiceHandler interface {
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error
 	// CheckPorts reports which host ports are already in use on the node.
 	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// ListListeners reports which ports programs inside a running instance
+	// are listening on.
+	ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error)
 	// AttachConsole streams recent console output, then new output until the
 	// client cancels or the container exits.
 	AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest], *connect.ServerStream[v1.AttachConsoleResponse]) error
@@ -803,6 +824,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceCheckPortsProcedure,
 		svc.CheckPorts,
 		connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListListenersHandler := connect.NewUnaryHandler(
+		AgentServiceListListenersProcedure,
+		svc.ListListeners,
+		connect.WithSchema(agentServiceMethods.ByName("ListListeners")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceAttachConsoleHandler := connect.NewServerStreamHandler(
@@ -973,6 +1000,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceWatchInstancesHandler.ServeHTTP(w, r)
 		case AgentServiceCheckPortsProcedure:
 			agentServiceCheckPortsHandler.ServeHTTP(w, r)
+		case AgentServiceListListenersProcedure:
+			agentServiceListListenersHandler.ServeHTTP(w, r)
 		case AgentServiceAttachConsoleProcedure:
 			agentServiceAttachConsoleHandler.ServeHTTP(w, r)
 		case AgentServiceSendInputProcedure:
@@ -1072,6 +1101,10 @@ func (UnimplementedAgentServiceHandler) WatchInstances(context.Context, *connect
 
 func (UnimplementedAgentServiceHandler) CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CheckPorts is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListListeners is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) AttachConsole(context.Context, *connect.Request[v1.AttachConsoleRequest], *connect.ServerStream[v1.AttachConsoleResponse]) error {
