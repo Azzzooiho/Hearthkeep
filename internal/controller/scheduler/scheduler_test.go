@@ -93,8 +93,8 @@ func (f *fakeInstances) Restart(context.Context, string) error {
 	return nil
 }
 
-func (f *fakeInstances) Install(context.Context, string) error {
-	f.call("install")
+func (f *fakeInstances) UpdateBuild(context.Context, string) error {
+	f.call("update build")
 	return nil
 }
 
@@ -333,10 +333,18 @@ func TestUpdate(t *testing.T) {
 	if got := h.run(t, sc); got.LastResult != store.RunOK || got.LastMessage != "Updated to 1.21.5." {
 		t.Fatalf("update: %s %s", got.LastResult, got.LastMessage)
 	}
-	want := []string{"say Server update in 1 minute.", "say Server update in 30 seconds.", "say Server update in 10 seconds.", "stop", "install", "start"}
+	want := []string{"say Server update in 1 minute.", "say Server update in 30 seconds.", "say Server update in 10 seconds.", "stop", "update build", "start"}
 	if got := h.fake.Calls(); !slices.Equal(got, want) {
 		t.Fatalf("calls:\n%v\nwant\n%v", got, want)
 	}
+
+	// A new game version is reported, not installed.
+	h.fake.calls = nil
+	h.fake.update = instances.UpdateInfo{Current: "1.21.4", Latest: "1.21.4", Held: "26.1"}
+	if got := h.run(t, sc); got.LastResult != store.RunSkipped || !strings.Contains(got.LastMessage, "Version 26.1 is waiting") || len(h.fake.Calls()) != 0 {
+		t.Fatalf("held: %s %s, calls %v", got.LastResult, got.LastMessage, h.fake.Calls())
+	}
+	h.fake.update = instances.UpdateInfo{Current: "1.21.4", Latest: "1.21.5", Available: true}
 
 	// An update check only reports.
 	h.fake.calls = nil

@@ -12,6 +12,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 )
 
 // fakeAPIs serves small responses shaped like the real APIs (see the
@@ -33,7 +35,9 @@ func fakeAPIs(t *testing.T) *Resolver {
 		{"id":"1.21.4","type":"release","url":"{{base}}/mojang/1.21.4.json"},
 		{"id":"1.21.1","type":"release","url":"{{base}}/mojang/1.21.1.json"},
 		{"id":"1.20.1","type":"release","url":"{{base}}/mojang/1.20.1.json"},
-		{"id":"1.16.5","type":"release","url":"{{base}}/mojang/1.16.5.json"}]}`)
+		{"id":"1.16.5","type":"release","url":"{{base}}/mojang/1.16.5.json"},
+		{"id":"1.2.4","type":"release","url":"{{base}}/mojang/1.2.4.json"},
+		{"id":"b1.8","type":"old_beta","url":"{{base}}/mojang/b1.8.json"}]}`)
 	j("/mojang/1.21.4.json", `{"downloads":{"server":{"url":"https://piston-data.example/1214/server.jar","sha1":"abc"}},"javaVersion":{"majorVersion":21}}`)
 	j("/mojang/26.1.json", `{"downloads":{"server":{"url":"https://piston-data.example/261/server.jar","sha1":"jkl"}},"javaVersion":{"majorVersion":25}}`)
 	j("/mojang/1.21.10.json", `{"downloads":{"server":{"url":"https://piston-data.example/12110/server.jar","sha1":"mno"}},"javaVersion":{"majorVersion":21}}`)
@@ -146,6 +150,88 @@ func TestVersions(t *testing.T) {
 	got, _ = r.Versions(context.Background(), "vanilla")
 	if slices.Contains(got, "25w01a") {
 		t.Fatal("snapshots listed")
+	}
+}
+
+func TestList(t *testing.T) {
+	r := fakeAPIs(t)
+	ctx := context.Background()
+	find := func(l *gameversion.VersionList, id string) *gameversion.GameVersion {
+		for i := range l.Versions {
+			if l.Versions[i].ID == id {
+				return &l.Versions[i]
+			}
+		}
+		return nil
+	}
+	l, err := r.List(ctx, "vanilla")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if l.Latest != "1.21.4" || !find(l, "25w01a").Experimental || find(l, "25w01a").Group != "Snapshots" || find(l, "26.1").Group != "26.1" {
+		t.Fatalf("vanilla: %+v", l)
+	}
+	if v := find(l, "1.2.4"); v == nil || v.Unsupported == "" {
+		t.Fatalf("a release without a server download is offered: %+v", v)
+	}
+
+	l, err = r.List(ctx, "paper")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 1.21.5 is not in the manifest and only has an alpha build.
+	ids := make([]string, 0, len(l.Versions))
+	for _, v := range l.Versions {
+		ids = append(ids, v.ID)
+	}
+	if want := []string{"26.1", "1.21.10", "1.21.5", "1.21.4", "1.21.1", "1.20.1", "1.16.5", "1.2.4"}; !slices.Equal(ids, want) {
+		t.Fatalf("paper order %v want %v", ids, want)
+	}
+	if l.Latest != "1.21.4" || !find(l, "1.21.5").Experimental || find(l, "1.21.4").Experimental || find(l, "1.21.4").Unsupported != "" {
+		t.Fatalf("paper: %+v", l)
+	}
+	if v := find(l, "26.1"); !strings.Contains(v.Unsupported, "yet") {
+		t.Fatalf("newer: %+v", v)
+	}
+	if v := find(l, "1.20.1"); !strings.Contains(v.Unsupported, "never") {
+		t.Fatalf("older: %+v", v)
+	}
+
+	for flavor, want := range map[string]string{"purpur": "1.21.10", "fabric": "1.21.4", "forge": "1.21.4", "neoforge": "26.1"} {
+		l, err := r.List(ctx, flavor)
+		if err != nil || l.Latest != want {
+			t.Errorf("%s: %v latest %+v want %s", flavor, err, l, want)
+			continue
+		}
+		// The picker's promise: "latest" installs what the list says.
+		res, err := r.Resolve(ctx, flavor, "latest", "")
+		if err == nil && res.MCVersion != want {
+			t.Errorf("%s: latest resolves to %s", flavor, res.MCVersion)
+		}
+	}
+	l, _ = r.List(ctx, "neoforge")
+	if v := find(l, "1.21.4"); v == nil || !v.Experimental {
+		t.Fatalf("beta-only version: %+v", v)
+	}
+	if _, err := r.List(ctx, "spigot"); err == nil {
+		t.Fatal("unknown type accepted")
+	}
+}
+
+func TestOlder(t *testing.T) {
+	r := fakeAPIs(t)
+	ctx := context.Background()
+	for _, tc := range []struct {
+		a, b string
+		want bool
+	}{
+		{"1.21.4", "26.1", true}, {"26.1", "1.21.4", false}, {"1.21.4", "1.21.4", false},
+		{"26.1", "25w01a", true}, // by the manifest's order
+		{"1.21.4", "1.21.5", true}, {"99.1", "1.21.4", false},
+	} {
+		if got := r.Older(ctx, tc.a, tc.b); got != tc.want {
+			t.Errorf("Older(%s, %s) = %t", tc.a, tc.b, got)
+		}
 	}
 }
 

@@ -39,6 +39,7 @@ func (m *Manager) Run(ctx context.Context) {
 		m.d.Log.Error("reset interrupted installs", "err", err)
 	} else if n > 0 {
 		m.d.Log.Warn("installs were interrupted by a panel restart", "count", n)
+		m.undoAllUnfinished(ctx)
 	}
 	m.cleanInterruptedBackups(ctx)
 	go m.watchLoop(ctx)

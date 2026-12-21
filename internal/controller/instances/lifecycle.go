@@ -111,18 +111,54 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 	return m.Get(ctx, in.ID)
 }
 
-// Install installs the instance or, when it is installed, updates it to
-// the version its settings ask for. The instance must be stopped. The
-// install runs in the background; progress goes to the console.
+// Install installs the instance or, when it is installed, updates it as
+// its settings ask. It never moves an installed Minecraft server to another
+// Minecraft version or server type: that needs ChangeVersion, which shows
+// what happens to plugins and worlds first. The instance must be stopped.
+// The install runs in the background; progress goes to the console.
 func (m *Manager) Install(ctx context.Context, id string) error {
+	in, t, err := m.getWithTemplate(ctx, id)
+	if err != nil {
+		return err
+	}
+	if in.InstallState == store.InstallInstalled {
+		if err := m.guardVersion(ctx, in, t); err != nil {
+			return err
+		}
+	}
+	return m.installOp(ctx, in, t, installPlan{})
+}
+
+// UpdateBuild installs the newest build of the version an instance runs,
+// whatever its settings ask for. Scheduled updates use it, so they never
+// change the Minecraft version on their own.
+func (m *Manager) UpdateBuild(ctx context.Context, id string) error {
+	in, t, err := m.getWithTemplate(ctx, id)
+	if err != nil {
+		return err
+	}
+	return m.installOp(ctx, in, t, installPlan{pin: pinned(in, t)})
+}
+
+func (m *Manager) getWithTemplate(ctx context.Context, id string) (store.Instance, *templates.Template, error) {
 	in, err := m.Get(ctx, id)
 	if err != nil {
-		return err
+		return in, nil, err
 	}
 	t, err := m.Template(in)
-	if err != nil {
-		return err
-	}
+	return in, t, err
+}
+
+// installPlan is what an install does besides installing the server.
+type installPlan struct {
+	// pin installs this instead of what the settings say.
+	pin *minecraft.Request
+	// change moves plugins along with a new version.
+	change *versionChange
+}
+
+func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates.Template, plan installPlan) error {
+	id := in.ID
 	l, err := m.claim(id, opInstalling)
 	if err != nil {
 		return err
@@ -133,6 +169,10 @@ func (m *Manager) Install(ctx context.Context, id string) error {
 	if isRunning {
 		m.release(l, "")
 		return fmt.Errorf("%w: stop the server before updating it", ErrState)
+	}
+	if err := m.undoUnfinished(ctx, in); err != nil {
+		m.release(l, "")
+		return err
 	}
 	wasInstalled := in.InstallState == store.InstallInstalled
 	if err := m.d.Store.SetInstallState(ctx, id, store.Installing, ""); err != nil {
@@ -151,7 +191,11 @@ func (m *Manager) Install(ctx context.Context, id string) error {
 			err = m.preUpdateBackup(jobCtx, in, t)
 		}
 		if err == nil {
-			err = m.runInstall(jobCtx, in, t)
+			if plan.change != nil {
+				err = m.runVersionChange(jobCtx, in, t, plan.change)
+			} else {
+				err = m.runInstall(jobCtx, in, t, plan.pin)
+			}
 		}
 		ctx := context.WithoutCancel(jobCtx)
 		if err == nil {
@@ -177,7 +221,7 @@ func (m *Manager) Install(ctx context.Context, id string) error {
 	return nil
 }
 
-func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *templates.Template) error {
+func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *templates.Template, pin *minecraft.Request) error {
 	vals := t.WithDefaults(in.Settings)
 	sec, err := m.ensureSecrets(ctx, &in, t)
 	if err != nil {
@@ -191,11 +235,11 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	var result map[string]string
 	switch t.Installer {
 	case "minecraft-java":
-		res, err := minecraft.Install(ctx, m.d.Minecraft, ops, minecraft.Request{
-			Flavor:        templates.Format(vals["flavor"]),
-			Version:       templates.Format(vals["version"]),
-			LoaderVersion: templates.Format(vals["loader_version"]),
-		})
+		req := minecraftRequest(vals)
+		if pin != nil {
+			req = *pin
+		}
+		res, err := minecraft.Install(ctx, m.d.Minecraft, ops, req)
 		if err != nil {
 			return err
 		}
@@ -326,6 +370,9 @@ func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *te
 	}
 	if t.EULA != nil && in.EULAAcceptedAt == nil {
 		return in, nil, ErrEULARequired
+	}
+	if err := m.undoUnfinished(ctx, in); err != nil {
+		return in, nil, err
 	}
 	if err := m.checkRequired(ctx, in.ID, t); err != nil {
 		return in, nil, err

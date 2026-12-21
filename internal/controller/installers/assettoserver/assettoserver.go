@@ -28,6 +28,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -91,18 +92,23 @@ func (r *Resolver) list(ctx context.Context) ([]release, error) {
 	return rel, nil
 }
 
-// Versions returns "latest" and the stable release versions, newest first.
-func (r *Resolver) Versions(ctx context.Context) ([]string, error) {
+// List describes the releases on GitHub, newest first. Pre-releases are
+// experimental.
+func (r *Resolver) List(ctx context.Context) (*gameversion.VersionList, error) {
 	rel, err := r.list(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := []string{"latest"}
+	out := &gameversion.VersionList{Versions: []gameversion.GameVersion{}}
 	for _, x := range rel {
 		v := strings.TrimPrefix(x.Tag, "v")
-		if !x.Draft && !x.Prerelease && versionRe.MatchString(v) {
-			out = append(out, v)
+		if x.Draft || !versionRe.MatchString(v) {
+			continue
 		}
+		if !x.Prerelease && out.Latest == "" {
+			out.Latest = v
+		}
+		out.Versions = append(out.Versions, gameversion.GameVersion{ID: v, Experimental: x.Prerelease})
 	}
 	return out, nil
 }
@@ -120,12 +126,12 @@ func (r *Resolver) Resolve(ctx context.Context, v string) (string, error) {
 		}
 		return v, nil
 	}
-	vs, err := r.Versions(ctx)
+	l, err := r.List(ctx)
 	if err != nil {
 		return "", err
 	}
-	if len(vs) < 2 {
+	if l.Latest == "" {
 		return "", ErrNoRelease
 	}
-	return vs[1], nil
+	return l.Latest, nil
 }

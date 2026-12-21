@@ -36,5 +36,14 @@ func TestLiveResolvers(t *testing.T) {
 		if err != nil || len(vs) == 0 {
 			t.Errorf("%s versions: %v (%d)", tc.flavor, err, len(vs))
 		}
+		l, err := r.List(ctx, tc.flavor)
+		if err != nil {
+			t.Errorf("%s list: %v", tc.flavor, err)
+			continue
+		}
+		if tc.mc == "latest" && l.Latest != res.MCVersion {
+			t.Errorf("%s: the list says latest is %s, the installer %s", tc.flavor, l.Latest, res.MCVersion)
+		}
+		t.Logf("%s list: %d versions, latest %s, first %+v", tc.flavor, len(l.Versions), l.Latest, l.Versions[:4])
 	}
 }

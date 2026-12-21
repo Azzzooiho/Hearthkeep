@@ -103,12 +103,12 @@ settings:
     default: paper
     reinstall: true
     options:
-      - {value: vanilla, label: Vanilla}
-      - {value: paper, label: Paper (plugins)}
-      - {value: purpur, label: Purpur (plugins)}
-      - {value: fabric, label: Fabric (mods)}
-      - {value: forge, label: Forge (mods)}
-      - {value: neoforge, label: NeoForge (mods)}
+      - {value: paper, label: Paper, description: Best for plugins. Fast and well tested.}
+      - {value: vanilla, label: Vanilla, description: "Pure Minecraft, straight from Mojang. No plugins or mods."}
+      - {value: fabric, label: Fabric, description: For mods. Light and quick to support new versions.}
+      - {value: neoforge, label: NeoForge, description: For big mods and modpacks on newer versions.}
+      - {value: forge, label: Forge, description: For big mods and modpacks on older versions.}
+      - {value: purpur, label: Purpur, description: Paper with extra gameplay options.}
   - key: version
     label: Minecraft version
     group: Server

@@ -48,9 +48,10 @@ func TestResolve(t *testing.T) {
 	if _, _, err := r.Resolve(ctx, "1.26; rm"); err == nil {
 		t.Error("a bad version was accepted")
 	}
-	vs, err := r.Versions(ctx)
-	if err != nil || !slices.Equal(vs, []string{"latest", "1.26.71.1", "preview"}) {
-		t.Fatalf("versions %v %v", vs, err)
+	l, err := r.List(ctx)
+	if err != nil || l.Latest != "1.26.71.1" || len(l.Versions) != 2 || l.Versions[0].ID != "1.26.71.1" || l.Versions[0].Experimental ||
+		l.Versions[1].ID != "preview" || !l.Versions[1].Experimental {
+		t.Fatalf("versions %+v %v", l, err)
 	}
 }
 
