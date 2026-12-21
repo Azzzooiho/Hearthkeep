@@ -2184,6 +2184,15 @@
             "description": "Why the internet address is missing",
             "type": "string"
           },
+          "outsideTest": {
+            "description": "The website that can test the server from the internet; empty when none can",
+            "enum": [
+              "",
+              "mcstatus.io",
+              "check-host.net"
+            ],
+            "type": "string"
+          },
           "ports": {
             "items": {
               "$ref": "#/components/schemas/PortView"
@@ -2194,7 +2203,8 @@
         "required": [
           "ports",
           "addresses",
-          "forwarding"
+          "forwarding",
+          "outsideTest"
         ],
         "type": "object"
       },
@@ -9552,7 +9562,7 @@
     },
     "/instances/{id}/network/check": {
       "post": {
-        "description": "Runs the checks in order and stops at the first one that fails. It can take up to a minute.",
+        "description": "Runs the checks in order and stops at the first one that fails. It can take up to two minutes.",
         "operationId": "checkInstanceNetwork",
         "parameters": [
           {

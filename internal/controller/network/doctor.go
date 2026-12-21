@@ -287,7 +287,12 @@ func (s *Service) checkOutside(ctx context.Context, t *target) Step {
 		return Step{Status: StepUnsure, Detail: "Your public address is not known, so nobody could be asked to try it."}
 	}
 	var tested, untested []store.Port
+	game := OutsideSite(t.tpl, t.ports) == "mcstatus.io"
 	for _, p := range t.ports {
+		if game && t.probe(p) == "" {
+			untested = append(untested, p)
+			continue
+		}
 		ok, err := s.d.Outside.Reachable(ctx, t.public, p.Port, p.Protocol, t.probe(p))
 		switch {
 		case errors.Is(err, errNoTest):
@@ -296,7 +301,7 @@ func (s *Service) checkOutside(ctx context.Context, t *target) Step {
 			s.d.Log.Warn("outside check", "err", err)
 			return Step{Status: StepUnsure, Detail: "The website that tests the connection did not give an answer. Try again later, or ask a friend to join."}
 		case !ok:
-			st := Step{Status: StepFail, Detail: fmt.Sprintf("Nobody can reach port %s from the internet.", portText(p)), Fixes: s.forwardFixes(t)}
+			st := Step{Status: StepFail, Detail: fmt.Sprintf("Port %s could not be reached from the internet.", portText(p)), Fixes: s.forwardFixes(t)}
 			if !t.in.AutoForward {
 				st.Action = FixForward
 			}

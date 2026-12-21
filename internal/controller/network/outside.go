@@ -11,8 +11,10 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -33,10 +35,14 @@ type websites struct {
 	hc                  *http.Client
 	mcstatus, checkHost string
 	poll                time.Duration
+
+	mu sync.Mutex
+	// remembered is until when mcstatus.io repeats a "no" it gave before.
+	remembered map[string]time.Time
 }
 
 func newOutside(hc *http.Client) *websites {
-	return &websites{hc: hc, mcstatus: "https://api.mcstatus.io/v2", checkHost: "https://check-host.net", poll: time.Second}
+	return &websites{hc: hc, mcstatus: "https://api.mcstatus.io/v2", checkHost: "https://check-host.net", poll: time.Second, remembered: map[string]time.Time{}}
 }
 
 func (w *websites) getJSON(ctx context.Context, u string, out any) error {
@@ -72,8 +78,24 @@ func (w *websites) Reachable(ctx context.Context, ip netip.Addr, port int, proto
 }
 
 func (w *websites) minecraft(ctx context.Context, kind, addr string) (bool, error) {
+	// Checked 2026-12-21: at most 5 requests a second, and answers are kept
+	// for a minute. After fixing something, a repeated "no" would be wrong,
+	// so wait until the site looks again.
+	key := kind + " " + addr
+	w.mu.Lock()
+	wait := time.Until(w.remembered[key])
+	w.mu.Unlock()
+	if wait > 0 {
+		select {
+		case <-ctx.Done():
+			return false, ctx.Err()
+		case <-time.After(wait):
+		}
+	}
 	var res struct {
-		Online *bool `json:"online"`
+		Online    *bool `json:"online"`
+		Retrieved int64 `json:"retrieved_at"` // milliseconds
+		Expires   int64 `json:"expires_at"`
 	}
 	if err := w.getJSON(ctx, w.mcstatus+"/status/"+kind+"/"+url.PathEscape(addr)+"?query=false", &res); err != nil {
 		return false, err
@@ -81,11 +103,37 @@ func (w *websites) minecraft(ctx context.Context, kind, addr string) (bool, erro
 	if res.Online == nil {
 		return false, errors.New("mcstatus.io: unexpected answer")
 	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	delete(w.remembered, key)
+	if keep := time.Duration(res.Expires-res.Retrieved) * time.Millisecond; !*res.Online && keep > 0 {
+		w.remembered[key] = time.Now().Add(min(keep, time.Minute) + w.poll)
+	}
 	return *res.Online, nil
+}
+
+// OutsideSite names the website that would test a server's ports, or ""
+// when none can.
+func OutsideSite(t *templates.Template, ports []store.Port) string {
+	site := ""
+	for _, p := range ports {
+		if !p.Public {
+			continue
+		}
+		if tp := t.PortByName(p.Name); tp != nil && tp.Probe != "" {
+			return "mcstatus.io"
+		}
+		if p.Protocol == "tcp" {
+			site = "check-host.net"
+		}
+	}
+	return site
 }
 
 // tcp asks a few machines around the world to connect. One success is
 // enough; a "no" needs an answer from at least one and success from none.
+// check-host.net publishes every test on a page with a permanent link, so
+// it is never used when mcstatus.io can answer.
 func (w *websites) tcp(ctx context.Context, addr string) (bool, error) {
 	var start struct {
 		OK int    `json:"ok"`

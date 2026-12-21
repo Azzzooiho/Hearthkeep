@@ -40,6 +40,7 @@ type NetworkView struct {
 	InternetError string         `json:"internetError,omitempty" doc:"Why the internet address is missing"`
 	ForwardTo     string         `json:"forwardTo,omitempty" doc:"This machine's address in the home network, for the router's port forwarding rules"`
 	Forwarding    ForwardingView `json:"forwarding"`
+	OutsideTest   string         `json:"outsideTest" enum:",mcstatus.io,check-host.net" doc:"The website that can test the server from the internet; empty when none can"`
 }
 
 // CheckStep is one step of the network doctor.
@@ -156,6 +157,9 @@ func (s *Server) networkView(ctx context.Context, in store.Instance) NetworkView
 	if game == nil {
 		return v
 	}
+	if t != nil {
+		v.OutsideTest = network.OutsideSite(t, in.Ports)
+	}
 	port := ":" + strconv.Itoa(game.Port)
 	if game.implied && game.Port == game.Standard {
 		port = ""
@@ -209,7 +213,7 @@ func (s *Server) registerNetwork(api huma.API) {
 	huma.Register(api, reg("Instances", huma.Operation{
 		OperationID: "checkInstanceNetwork", Method: http.MethodPost, Path: "/instances/{id}/network/check",
 		Summary:     "Find out why players cannot connect",
-		Description: "Runs the checks in order and stops at the first one that fails. It can take up to a minute.",
+		Description: "Runs the checks in order and stops at the first one that fails. It can take up to two minutes.",
 		Errors:      []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *networkCheckInput) (*networkCheckOutput, error) {
 		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
@@ -219,7 +223,7 @@ func (s *Server) registerNetwork(api huma.API) {
 			return nil, huma.Error409Conflict("Another connection check is running. Try again in a moment.")
 		}
 		defer s.checking.Unlock()
-		ctx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		ctx, cancel := context.WithTimeout(ctx, 150*time.Second)
 		defer cancel()
 		steps, err := s.d.Network.Check(ctx, in.ID, in.Body.Outside)
 		if err != nil {

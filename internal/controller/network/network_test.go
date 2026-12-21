@@ -574,13 +574,14 @@ func TestBedrockPing(t *testing.T) {
 
 func TestWebsites(t *testing.T) {
 	var result string
-	polls := 0
+	polls, asked := 0, []time.Time{}
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/v2/status/java/81.2.3.4:25565"):
 			_, _ = w.Write([]byte(`{"online":true}`))
 		case strings.HasPrefix(r.URL.Path, "/v2/status/bedrock/"):
-			_, _ = w.Write([]byte(`{"online":false}`))
+			asked = append(asked, time.Now())
+			_, _ = w.Write([]byte(`{"online":false,"retrieved_at":1797890076000,"expires_at":1797890076300}`))
 		case r.URL.Path == "/check-tcp" && r.URL.Query().Get("host") == "81.2.3.4:9600":
 			_, _ = w.Write([]byte(`{"ok":1,"request_id":"abc","nodes":{}}`))
 		case r.URL.Path == "/check-result/abc":
@@ -594,7 +595,7 @@ func TestWebsites(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	w := &websites{hc: srv.Client(), mcstatus: srv.URL + "/v2", checkHost: srv.URL, poll: time.Millisecond}
+	w := &websites{hc: srv.Client(), mcstatus: srv.URL + "/v2", checkHost: srv.URL, poll: time.Millisecond, remembered: map[string]time.Time{}}
 	ip := netip.MustParseAddr("81.2.3.4")
 	ask := func(port int, proto, probe string) string {
 		ok, err := w.Reachable(t.Context(), ip, port, proto, probe)
@@ -611,6 +612,10 @@ func TestWebsites(t *testing.T) {
 	}
 	if got := ask(19132, "udp", templates.ProbeMinecraftBedrock); got != "false" {
 		t.Error("bedrock", got)
+	}
+	ask(19132, "udp", templates.ProbeMinecraftBedrock)
+	if len(asked) != 2 || asked[1].Sub(asked[0]) < 290*time.Millisecond {
+		t.Error("the remembered answer was used again:", asked)
 	}
 	if got := ask(7777, "udp", ""); got != "no test" {
 		t.Error("udp", got)
