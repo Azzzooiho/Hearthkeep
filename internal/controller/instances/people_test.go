@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -194,6 +195,7 @@ func TestPlayerCommandsAreSafe(t *testing.T) {
 func bridgeHarness(t *testing.T) (*harness, *fakeSource, *fakeSource, string) {
 	modrinth := &fakeSource{name: mods.Modrinth, versions: map[string][]mods.Version{
 		"wKkoqHrH": {ver("wKkoqHrH", "G1", "Geyser-Spigot.jar", 1)},
+		"P1OZGk5p": {ver("P1OZGk5p", "V1", "ViaVersion.jar", 1)},
 	}}
 	fg := ver("floodgate", "2-b1", "floodgate-spigot.jar", 1)
 	fg.Source, fg.File.URL = mods.GeyserMC, "https://download.geysermc.org/v2/x"
@@ -201,6 +203,7 @@ func bridgeHarness(t *testing.T) (*harness, *fakeSource, *fakeSource, string) {
 	h := newHarness(t, func(d *Deps) {
 		d.Mods = map[string]mods.Source{mods.Modrinth: modrinth, mods.GeyserMC: geyser}
 		d.Accounts = fakeAccounts(t)
+		d.Addresses = func(context.Context) []string { return []string{"192.168.1.20", "8.8.4.4"} }
 	})
 	id := h.create(t, map[string]int{"game": freePort(t)}).ID
 	if err := h.store.SetInstalled(context.Background(), id, map[string]string{"flavor": "paper", "version": "26.1.2", "java": "25", "launch": "-jar server.jar"}); err != nil {
@@ -231,16 +234,20 @@ func TestBridge(t *testing.T) {
 		t.Fatal(err)
 	}
 	st, err = h.m.Bridge(ctx, id)
-	if err != nil || !st.Enabled || st.Port < 19132 || len(st.Missing) != 0 {
+	if err != nil || !st.Enabled || len(st.Ports) != 2 || len(st.Missing) != 0 {
 		t.Fatalf("on: %+v %v", st, err)
 	}
+	tcp, udp := st.Ports[0], st.Ports[1]
+	if tcp.Protocol != "tcp" || udp.Protocol != "udp" || tcp.Port < 19132 {
+		t.Fatalf("ports: %+v", st.Ports)
+	}
 	g, _, err := h.m.JoinGuides(ctx, id, "play.example.org")
-	if err != nil || len(g) != 3 || g[1].Port != st.Port || g[1].Host != "play.example.org" {
+	if err != nil || len(g) != 3 || g[1].Port != tcp.Port || g[1].Host != "play.example.org" {
 		t.Fatalf("guides: %+v %v", g, err)
 	}
 	// The other ports can still be changed, and this one stays.
-	ps, err := h.m.SetPorts(ctx, id, map[string]int{"bedrock": st.Port + 1000})
-	if err != nil || !slices.ContainsFunc(ps, func(p store.Port) bool { return p.Name == "bedrock" && p.Port == st.Port+1000 }) {
+	ps, err := h.m.SetPorts(ctx, id, map[string]int{"bedrock": st.Ports[0].Port + 1000})
+	if err != nil || !slices.ContainsFunc(ps, func(p store.Port) bool { return p.Name == "bedrock" && p.Port == tcp.Port+1000 }) {
 		t.Fatalf("ports: %+v %v", ps, err)
 	}
 	if err := h.m.Start(ctx, id); err != nil {
@@ -250,8 +257,12 @@ func TestBridge(t *testing.T) {
 	h.agent.mu.Lock()
 	cmd := strings.Join(h.agent.specs[id].GetCommand(), " ")
 	h.agent.mu.Unlock()
-	if !strings.Contains(cmd, "-DgeyserUdpPort=") {
+	want := fmt.Sprintf("-DgeyserTransport=nethernet -DgeyserUdpPort=%d -DgeyserWebrtcPort=%d -DgeyserAdvertiseAddresses=192.168.1.20,8.8.4.4 ", tcp.Port+1000, udp.Port)
+	if !strings.Contains(cmd, want) {
 		t.Errorf("command: %s", cmd)
+	}
+	if !strings.Contains(h.agent.file(id, "server.properties"), "enforce-secure-profile=false") {
+		t.Error("Bedrock players could not chat")
 	}
 	if err := h.m.SetBridge(ctx, id, false, "admin"); !errors.Is(err, ErrState) {
 		t.Fatalf("while running: %v", err)
@@ -266,11 +277,14 @@ func TestBridge(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cs, err := h.m.Bridge(ctx, c.ID); err != nil || !cs.Enabled || cs.Port == st.Port+1000 {
+	if cs, err := h.m.Bridge(ctx, c.ID); err != nil || !cs.Enabled || cs.Ports[0].Port == tcp.Port+1000 {
 		t.Errorf("clone: %+v %v", cs, err)
 	}
 	if err := h.m.SetBridge(ctx, id, false, "admin"); err != nil {
 		t.Fatal(err)
+	}
+	if !strings.Contains(h.agent.file(id, "server.properties"), "enforce-secure-profile=true") {
+		t.Error("chat signing stayed off")
 	}
 	if st, _ := h.m.Bridge(ctx, id); st.Enabled {
 		t.Errorf("off: %+v", st)

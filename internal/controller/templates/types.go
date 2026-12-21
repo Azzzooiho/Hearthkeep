@@ -363,10 +363,22 @@ var PlayerActions = []string{"kick", "ban", "unban", "op", "deop"}
 // Bridge says how players of another edition are let in: which add-ons to
 // install per server type, and the optional port they listen on.
 type Bridge struct {
-	// Port is the name of an optional template port. The bridge is on when
-	// a server has that port.
-	Port   string        `yaml:"port"`
+	// Ports names optional template ports. The bridge is on when a server
+	// has the first one, which is also the one players type.
+	Ports  []string      `yaml:"ports"`
 	Addons []BridgeAddon `yaml:"addons"`
+	// Config sets keys in config files while the bridge is on.
+	Config []BridgeConfig `yaml:"config"`
+}
+
+// BridgeConfig is a config file key the bridge needs.
+type BridgeConfig struct {
+	File string `yaml:"file"`
+	Key  string `yaml:"key"`
+	// On is written before every start while the bridge is on, Off once
+	// when it is turned off.
+	On  string `yaml:"on"`
+	Off string `yaml:"off"`
 }
 
 // BridgeAddon lists the add-ons for some server types.

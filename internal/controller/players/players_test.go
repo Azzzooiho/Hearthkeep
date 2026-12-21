@@ -20,7 +20,8 @@ func TestLookup(t *testing.T) {
 		case "/v2/xbox/xuid/Tim 203":
 			_, _ = w.Write([]byte(`{"xuid":2533274793149236}`))
 		case "/v2/xbox/xuid/nobody":
-			_, _ = w.Write([]byte(`{}`))
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"message":"Unable to find user in our cache. Please try specifying their Floodgate UUID instead"}`))
 		case "/minecraft/profile/lookup/name/broken":
 			http.Error(w, "x", http.StatusTooManyRequests)
 		default:

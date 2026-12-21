@@ -3,7 +3,8 @@
 package instances
 
 // Letting players of the other Minecraft edition in: installs Geyser and
-// Floodgate and gives the server a UDP port for them.
+// Floodgate and gives the server its own ports for them. Bedrock contacts a
+// server over TCP and plays over UDP (NetherNet), so it takes both.
 
 import (
 	"context"
@@ -23,27 +24,28 @@ type BridgeStatus struct {
 	Supported bool
 	// Enabled means the server has the port for them.
 	Enabled bool
-	Port    int
+	Ports   []store.Port
 	// Missing are add-ons that were removed or turned off by hand.
 	Missing []string
 	Names   []string
 	Flavors []string // the server types that can
 }
 
-func bridgePort(in store.Instance, t *templates.Template) *store.Port {
+func bridgePorts(in store.Instance, t *templates.Template) []store.Port {
 	if t.Bridge == nil {
 		return nil
 	}
-	for i := range in.Ports {
-		if in.Ports[i].Name == t.Bridge.Port {
-			return &in.Ports[i]
+	var out []store.Port
+	for _, p := range in.Ports {
+		if slices.Contains(t.Bridge.Ports, p.Name) {
+			out = append(out, p)
 		}
 	}
-	return nil
+	return out
 }
 
 func (m *Manager) bridgeOn(in store.Instance, t *templates.Template) bool {
-	return bridgePort(in, t) != nil
+	return len(bridgePorts(in, t)) > 0
 }
 
 func bridgeMods(in store.Instance, t *templates.Template) []templates.BridgeMod {
@@ -70,9 +72,8 @@ func (m *Manager) Bridge(ctx context.Context, id string) (BridgeStatus, error) {
 	}
 	want := bridgeMods(in, t)
 	st.Supported = len(want) > 0
-	if p := bridgePort(in, t); p != nil {
-		st.Enabled, st.Port = true, p.Port
-	}
+	st.Ports = bridgePorts(in, t)
+	st.Enabled = len(st.Ports) > 0
 	for _, w := range want {
 		st.Names = append(st.Names, w.Name)
 	}
@@ -164,13 +165,16 @@ func (m *Manager) SetBridge(ctx context.Context, id string, on bool, by string) 
 			return fmt.Errorf("install %s: %w", w.Name, err)
 		}
 	}
-	if bridgePort(in, t) != nil {
+	if m.bridgeOn(in, t) {
 		return nil // only the add-ons were missing
 	}
 	only := *t
-	p := *t.PortByName(t.Bridge.Port)
-	p.Optional = false
-	only.Ports = []templates.Port{p}
+	only.Ports = nil
+	for _, name := range t.Bridge.Ports {
+		p := *t.PortByName(name)
+		p.Optional = false
+		only.Ports = append(only.Ports, p)
+	}
 	ports, err := m.allocatePorts(ctx, &only, nil)
 	if err == nil {
 		err = m.d.Store.SetPorts(ctx, id, append(slices.Clone(in.Ports), ports...))
@@ -197,10 +201,25 @@ func (m *Manager) bridgeOff(ctx context.Context, in store.Instance, t *templates
 			}
 		}
 	}
-	if bridgePort(in, t) == nil {
+	if !m.bridgeOn(in, t) {
 		return nil
 	}
-	ports := slices.DeleteFunc(slices.Clone(in.Ports), func(p store.Port) bool { return p.Name == t.Bridge.Port })
+	for i := range t.ConfigFiles {
+		cf := &t.ConfigFiles[i]
+		e, err := m.loadConfig(ctx, in.ID, cf)
+		if err != nil {
+			return err
+		}
+		for _, c := range t.Bridge.Config {
+			if c.File == cf.Path {
+				e.file.Set(c.Key, c.Off)
+			}
+		}
+		if err := m.saveConfig(ctx, in.ID, cf.Path, e); err != nil {
+			return err
+		}
+	}
+	ports := slices.DeleteFunc(slices.Clone(in.Ports), func(p store.Port) bool { return slices.Contains(t.Bridge.Ports, p.Name) })
 	if err := m.d.Store.SetPorts(ctx, in.ID, ports); err != nil {
 		return err
 	}

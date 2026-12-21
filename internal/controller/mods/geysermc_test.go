@@ -12,8 +12,6 @@ import (
 func TestGeyserMC(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case "/api/v1/projects/Floodgate/versions":
-			_, _ = w.Write([]byte(`{"result":[{"platformDependencies":{"PAPER":["26.1.2","26.2"]}}]}`))
 		case "/v2/projects/floodgate/versions/latest/builds/latest":
 			_, _ = w.Write([]byte(`{"project_id":"floodgate","version":"2.2.5","build":140,"time":"2026-12-01T00:00:00.000Z","channel":"default","downloads":{"spigot":{"name":"floodgate-spigot.jar","sha256":"AB12"}}}`))
 		case "/v2/projects/floodgate/versions/2.2.5":
@@ -23,7 +21,7 @@ func TestGeyserMC(t *testing.T) {
 		}
 	}))
 	defer srv.Close()
-	s := NewGeyserMC(srv.URL, srv.URL, srv.Client())
+	s := NewGeyserMC(srv.URL, srv.Client())
 	ctx := context.Background()
 	paper := Target{GameVersion: "26.2", ModrinthLoaders: []string{"paper", "spigot", "bukkit"}}
 	vs, err := s.Versions(ctx, "floodgate", paper)
@@ -36,10 +34,6 @@ func TestGeyserMC(t *testing.T) {
 	}
 	if vs[1].ID != "2.2.5-b139" {
 		t.Errorf("older builds: %+v", vs[1])
-	}
-	paper.GameVersion = "26.9"
-	if vs, err := s.Versions(ctx, "floodgate", paper); err != nil || len(vs) != 0 {
-		t.Errorf("a version that is not listed: %+v %v", vs, err)
 	}
 	if vs, err := s.Versions(ctx, "floodgate", Target{ModrinthLoaders: []string{"fabric"}}); err != nil || len(vs) != 0 {
 		t.Errorf("fabric: %+v %v", vs, err)

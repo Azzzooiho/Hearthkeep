@@ -46,12 +46,12 @@ type PeopleView struct {
 
 // BridgeView says whether Bedrock players can join a Java server.
 type BridgeView struct {
-	Supported bool     `json:"supported" doc:"Whether this server type can do it"`
-	Enabled   bool     `json:"enabled"`
-	Port      int      `json:"port,omitempty"`
-	Addons    []string `json:"addons" doc:"The add-ons that do it"`
-	Missing   []string `json:"missing" doc:"Add-ons that were removed or turned off by hand"`
-	Flavors   []string `json:"flavors" doc:"Server types that can do it; empty when the game never can"`
+	Supported bool       `json:"supported" doc:"Whether this server type can do it"`
+	Enabled   bool       `json:"enabled"`
+	Ports     []PortView `json:"ports" doc:"What Bedrock players connect to"`
+	Addons    []string   `json:"addons" doc:"The add-ons that do it"`
+	Missing   []string   `json:"missing" doc:"Add-ons that were removed or turned off by hand"`
+	Flavors   []string   `json:"flavors" doc:"Server types that can do it; empty when the game never can"`
 }
 
 // JoinGuideView is one way to connect.
@@ -236,7 +236,11 @@ func (s *Server) registerPeople(api huma.API) {
 			return nil, s.modErr(err)
 		}
 		nn := func(l []string) []string { return append([]string{}, l...) }
-		return &bridgeOutput{Body: BridgeView{Supported: b.Supported, Enabled: b.Enabled, Port: b.Port,
+		ports := make([]PortView, len(b.Ports))
+		for i, p := range b.Ports {
+			ports[i] = PortView{Name: p.Name, Protocol: p.Protocol, Port: p.Port, Public: p.Public}
+		}
+		return &bridgeOutput{Body: BridgeView{Supported: b.Supported, Enabled: b.Enabled, Ports: ports,
 			Addons: nn(b.Names), Missing: nn(b.Missing), Flavors: nn(b.Flavors)}}, nil
 	}
 

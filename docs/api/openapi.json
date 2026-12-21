@@ -370,9 +370,12 @@
             },
             "type": "array"
           },
-          "port": {
-            "format": "int64",
-            "type": "integer"
+          "ports": {
+            "description": "What Bedrock players connect to",
+            "items": {
+              "$ref": "#/components/schemas/PortView"
+            },
+            "type": "array"
           },
           "supported": {
             "description": "Whether this server type can do it",
@@ -382,6 +385,7 @@
         "required": [
           "supported",
           "enabled",
+          "ports",
           "addons",
           "missing",
           "flavors"

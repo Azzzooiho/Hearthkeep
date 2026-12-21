@@ -118,6 +118,13 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
   )
 }
 
+/** "port 19132 (TCP and UDP)", or both when the numbers differ. */
+function portsText(ports: { port: number; protocol: string }[]): string {
+  const same = ports.every((p) => p.port === ports[0]?.port)
+  if (same && ports[0]) return `port ${ports[0].port} (${ports.map((p) => p.protocol.toUpperCase()).join(' and ')})`
+  return ports.map((p) => `port ${p.port} (${p.protocol.toUpperCase()})`).join(' and ')
+}
+
 function BridgeCard({ id, running }: { id: string; running: boolean }) {
   const { data: inst } = useQuery(instanceQuery(id))
   const bridge = useQuery(bridgeQuery(id))
@@ -167,11 +174,12 @@ function BridgeCard({ id, running }: { id: string; running: boolean }) {
         )}
         {b.enabled && (
           <p className="text-muted">
-            They use port {b.port} (UDP). For friends outside your home, that port must be open on your router too; the{' '}
+            They use {portsText(b.ports ?? [])}. For friends outside your home, open both TCP and UDP on your router;
+            the{' '}
             <Link to="/instances/$id/network" params={{ id }} className="font-medium text-accent underline">
               Network page
             </Link>{' '}
-            helps with that.
+            helps with that. If your internet address changes, restart the server so it tells players the new one.
           </p>
         )}
       </div>

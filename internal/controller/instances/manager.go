@@ -71,6 +71,8 @@ type Deps struct {
 	Mods map[string]mods.Source
 	// Accounts looks player names up.
 	Accounts *players.Lookup
+	// Addresses returns the IP addresses players can reach this machine at.
+	Addresses func(ctx context.Context) []string
 	// CurseForgeKey returns the panel's CurseForge API key, or "".
 	CurseForgeKey func(ctx context.Context) (string, error)
 	Log           *slog.Logger

@@ -304,11 +304,13 @@ join:
         - Tap Play, then Servers. Scroll to the bottom and tap Add Server.
         - 'Type any name, {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Save.'
         - Tap the server in the list, then Join Server.
+        - If Minecraft asks whether you trust this server, say yes. It asks once.
     - title: Xbox, PlayStation or Switch
       port: game
       address: split
       steps:
         - Consoles have no Add Server button, so a phone on the same Wi-Fi has to help.
-        - Install the free app BedrockTogether on the phone (Android or iPhone).
-        - 'In the app, type {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Run.'
-        - On the console, open Minecraft, choose Play, then Friends. The server appears under LAN games.
+        - Install the free app MCCompanion on the phone (Android or iPhone).
+        - 'In the app, add a server with {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, and start it.'
+        - On the console, open Minecraft and choose Play, then Worlds. The server shows up there as a LAN game.
+        - Keep the app open on the phone while you join.

@@ -87,6 +87,7 @@ const bridge = (over: Record<string, unknown> = {}) => ({
   flavors: ['paper'],
   addons: ['Geyser', 'Floodgate'],
   missing: [],
+  ports: [],
   ...over,
 })
 
@@ -188,7 +189,7 @@ test('Bedrock players can be let in on a stopped server', async () => {
       'GET /api/v1/instances/abc123': () => json(200, instance({ state: 'stopped', startedAt: undefined })),
       'PUT /api/v1/instances/abc123/bridge': async (req) => {
         body = await req.json()
-        return json(200, bridge({ enabled: true, port: 19132 }))
+        return json(200, bridge({ enabled: true, ports: [{ port: 19132, protocol: 'tcp' }] }))
       },
     }),
   )

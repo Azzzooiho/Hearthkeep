@@ -18,22 +18,20 @@ const GeyserMC = "geysermc"
 
 // GeyserMCSource is https://download.geysermc.org. Projects are "geyser"
 // and "floodgate". Its answers do not say which Minecraft versions a build
-// is for; Hangar, where GeyserMC lists the same downloads, does.
+// is for, and GeyserMC's Hangar page lags behind (checked 2026-12-21: it
+// stopped at 26.2 while the build ran on 26.3). Geyser itself, whose list on
+// Modrinth is kept up to date, decides which versions work.
 type GeyserMCSource struct {
-	Base   string
-	Hangar string
-	c      client
+	Base string
+	c    client
 }
 
 // NewGeyserMC returns a source; empty addresses mean the public sites.
-func NewGeyserMC(base, hangar string, c *http.Client) *GeyserMCSource {
+func NewGeyserMC(base string, c *http.Client) *GeyserMCSource {
 	if base == "" {
 		base = "https://download.geysermc.org"
 	}
-	if hangar == "" {
-		hangar = "https://hangar.papermc.io"
-	}
-	return &GeyserMCSource{Base: strings.TrimRight(base, "/"), Hangar: strings.TrimRight(hangar, "/"), c: newClient(c)}
+	return &GeyserMCSource{Base: strings.TrimRight(base, "/"), c: newClient(c)}
 }
 
 // Name implements Source.
@@ -67,16 +65,11 @@ type geyserBuild struct {
 // Versions implements Source. Only builds for Bukkit-style servers (Paper,
 // Purpur) are offered; mods for Fabric and NeoForge are on Modrinth.
 func (s *GeyserMCSource) Versions(ctx context.Context, projectID string, t Target) ([]Version, error) {
-	p, err := s.Project(ctx, projectID)
-	if err != nil {
+	if _, err := s.Project(ctx, projectID); err != nil {
 		return nil, err
 	}
 	if !slices.Contains(t.ModrinthLoaders, "spigot") {
 		return []Version{}, nil
-	}
-	fits, err := s.fits(ctx, p.Name, t.GameVersion)
-	if err != nil || !fits {
-		return []Version{}, err
 	}
 	base := s.Base + "/v2/projects/" + url.PathEscape(projectID) + "/versions/"
 	var latest geyserBuild
@@ -108,25 +101,4 @@ func (s *GeyserMCSource) Versions(ctx context.Context, projectID string, t Targe
 		}
 	}
 	return out, nil
-}
-
-// fits asks Hangar whether the project is listed for a Minecraft version.
-func (s *GeyserMCSource) fits(ctx context.Context, slug, game string) (bool, error) {
-	if game == "" {
-		return true, nil
-	}
-	var out struct {
-		Result []struct {
-			Platforms map[string][]string `json:"platformDependencies"`
-		} `json:"result"`
-	}
-	if err := s.c.get(ctx, s.Hangar+"/api/v1/projects/"+url.PathEscape(slug)+"/versions?limit=5&platform=PAPER", &out); err != nil {
-		return false, err
-	}
-	for _, r := range out.Result {
-		if slices.Contains(r.Platforms["PAPER"], game) {
-			return true, nil
-		}
-	}
-	return false, nil
 }

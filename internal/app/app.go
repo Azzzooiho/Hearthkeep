@@ -164,13 +164,14 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		mods.Modrinth:   mods.NewModrinth(opts.ModBases[mods.Modrinth], nil),
 		mods.Hangar:     mods.NewHangar(opts.ModBases[mods.Hangar], nil),
 		mods.CurseForge: mods.NewCurseForge(opts.ModBases[mods.CurseForge], nil, cfKey),
-		mods.GeyserMC:   mods.NewGeyserMC(opts.ModBases[mods.GeyserMC], opts.ModBases[mods.Hangar], nil),
+		mods.GeyserMC:   mods.NewGeyserMC(opts.ModBases[mods.GeyserMC], nil),
 	}
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
 		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
 		PortsChanged: func() { a.Network.Changed() },
+		Addresses:    func(ctx context.Context) []string { return a.Network.IPs(ctx) },
 		Log:          log.With("component", "instances"),
 	})
 	nd := network.Deps{

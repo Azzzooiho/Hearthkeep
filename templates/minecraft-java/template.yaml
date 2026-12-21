@@ -25,10 +25,20 @@
 #   paper, purpur, spigot, bukkit for plugins); Hangar's PAPER platform
 #   (https://hangar.papermc.io/api-docs). Fabric, Forge and NeoForge load
 #   jars from mods/, Paper and Purpur from plugins/.
-# - Geyser and Floodgate: Modrinth projects wKkoqHrH and bWrNNfkb; Floodgate
-#   for Paper only on https://download.geysermc.org. Geyser reads its UDP
-#   port from the Java property geyserUdpPort (org.geysermc.geyser.GeyserImpl
-#   in the 2.12.2 jar).
+# - Letting Bedrock players in, checked 2026-12-21: Geyser, ViaVersion and
+#   Floodgate are Modrinth projects wKkoqHrH, P1OZGk5p and bWrNNfkb;
+#   Floodgate for Paper is only on https://download.geysermc.org.
+#   Since Bedrock 26.60 (October 2026) players connect over NetherNet: TCP to
+#   find the server, UDP to play. The geyser* Java properties are described on
+#   https://geysermc.org/wiki/geyser/geyser-command-line-arguments-and-system-properties
+#   and were tried with Geyser 2.12.2-b1351 on Paper 26.3 in a container.
+#   Geyser hands out the container's own address unless
+#   geyserAdvertiseAddresses names the machine's. Geyser acts as a 26.3
+#   client, so older Paper versions need ViaVersion
+#   (https://geysermc.org/wiki/geyser/supported-versions), and
+#   enforce-secure-profile must be off for chat
+#   (https://geysermc.org/wiki/geyser/secure-chat).
+# - Joining from consoles: https://geysermc.org/wiki/geyser/using-geyser-with-consoles
 # - UNVERIFIED (no API key to check with): CurseForge class 6 (mods) and
 #   5 (Bukkit plugins), mod loader types 1 Forge, 4 Fabric, 6 NeoForge,
 #   from https://docs.curseforge.com/rest-api/.
@@ -82,14 +92,21 @@ ports:
     public: false
     description: Remote console, used by the panel only. Never published.
   - name: bedrock
-    label: Bedrock players
+    label: Bedrock players (connection setup)
+    protocol: tcp
+    default: 19132
+    public: true
+    implied: true
+    optional: true
+    description: Games on phones, consoles and Windows contact this port first. Forward it on your router too.
+  - name: bedrock_udp
+    label: Bedrock players (gameplay)
     protocol: udp
     default: 19132
     public: true
     implied: true
     optional: true
-    probe: minecraft-bedrock
-    description: Players on phones, consoles and Windows connect here. Forward it on your router too.
+    description: The game itself for those players. Forward it on your router too.
 
 secrets:
   - name: rcon
@@ -283,7 +300,9 @@ start:
   # Split into words like a shell would; no shell runs it.
   command: >-
     java -Xms{{ .Settings.memory }}M -Xmx{{ .Settings.memory }}M
-    -Duser.home=/data {{ with index .Ports "bedrock" }}-DgeyserUdpPort={{ . }}{{ end }}
+    -Duser.home=/data {{ if index .Ports "bedrock" }}-DgeyserTransport=nethernet
+    -DgeyserUdpPort={{ .Ports.bedrock }} -DgeyserWebrtcPort={{ .Ports.bedrock_udp }}
+    -DgeyserAdvertiseAddresses={{ join "," .Addresses }}{{ end }}
     {{ .Settings.jvm_args }}
     {{ .Install.launch }} nogui
 
@@ -373,11 +392,15 @@ access:
 # Lets players of the Bedrock edition in: Geyser translates, Floodgate signs
 # them in with their Xbox account instead of a Java one.
 bridge:
-  port: bedrock
+  ports: [bedrock, bedrock_udp]
+  # Bedrock players cannot sign chat messages, so they could not chat.
+  config:
+    - {file: server.properties, key: enforce-secure-profile, "on": "false", "off": "true"}
   addons:
     - flavors: [paper, purpur]
       mods:
         - {source: modrinth, project: wKkoqHrH, name: Geyser}
+        - {source: modrinth, project: P1OZGk5p, name: ViaVersion}
         - {source: geysermc, project: floodgate, name: Floodgate}
     - flavors: [fabric, neoforge]
       mods:
@@ -402,11 +425,13 @@ join:
         - Tap Play, then Servers. Scroll to the bottom and tap Add Server.
         - 'Type any name, {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Save.'
         - Tap the server in the list, then Join Server.
+        - If Minecraft asks whether you trust this server, say yes. It asks once.
     - title: Minecraft on Xbox, PlayStation or Switch
       port: bedrock
       address: split
       steps:
         - Consoles have no Add Server button, so a phone on the same Wi-Fi has to help.
-        - Install the free app BedrockTogether on the phone (Android or iPhone).
-        - 'In the app, type {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Run.'
-        - On the console, open Minecraft, choose Play, then Friends. The server appears under LAN games.
+        - Install the free app MCCompanion on the phone (Android or iPhone).
+        - 'In the app, add a server with {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, and start it.'
+        - On the console, open Minecraft and choose Play, then Worlds. The server shows up there as a LAN game.
+        - Keep the app open on the phone while you join.

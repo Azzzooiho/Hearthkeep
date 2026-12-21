@@ -371,8 +371,18 @@ func (t *Template) Validate() error {
 		}
 	}
 	if b := t.Bridge; b != nil {
-		if p := t.PortByName(b.Port); p == nil || !p.Optional || !p.Public {
-			bad("bridge.port %q must be an optional, public template port", b.Port)
+		if len(b.Ports) == 0 {
+			bad("bridge.ports is required")
+		}
+		for _, name := range b.Ports {
+			if p := t.PortByName(name); p == nil || !p.Optional || !p.Public {
+				bad("bridge.ports: %q must be an optional, public template port", name)
+			}
+		}
+		for i, c := range b.Config {
+			if c.Key == "" || !slices.ContainsFunc(t.ConfigFiles, func(f ConfigFile) bool { return f.Path == c.File }) {
+				bad("bridge.config[%d] needs a key and one of the template's config files", i)
+			}
 		}
 		if len(b.Addons) == 0 {
 			bad("bridge.addons is required")

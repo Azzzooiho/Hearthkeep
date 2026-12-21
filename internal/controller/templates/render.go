@@ -274,6 +274,9 @@ type Context struct {
 	Secrets  map[string]string
 	// Install holds what the installer found, e.g. java, launch, version.
 	Install map[string]string
+	// Addresses are this machine's IP addresses that players can reach: at
+	// home, on the internet, on Tailscale (start.command only).
+	Addresses []string
 	// Message is the text of a broadcast (lifecycle.broadcast only).
 	Message string
 	// Player is who an action is about (players.actions only).

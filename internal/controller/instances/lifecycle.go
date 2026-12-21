@@ -425,6 +425,9 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return err
 	}
 	rc := renderContext(in, vals, sec)
+	if m.d.Addresses != nil {
+		rc.Addresses = m.d.Addresses(ctx)
+	}
 	image, err := renderImage(t, rc)
 	if err != nil {
 		return fmt.Errorf("image: %w", err)

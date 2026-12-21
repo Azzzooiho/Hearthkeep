@@ -2056,8 +2056,8 @@ export interface components {
             flavors: string[];
             /** @description Add-ons that were removed or turned off by hand */
             missing: string[];
-            /** Format: int64 */
-            port?: number;
+            /** @description What Bedrock players connect to */
+            ports: components["schemas"]["PortView"][];
             /** @description Whether this server type can do it */
             supported: boolean;
         };

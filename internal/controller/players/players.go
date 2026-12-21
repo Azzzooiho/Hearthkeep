@@ -155,6 +155,8 @@ func (l *Lookup) get(ctx context.Context, u string, out any) error {
 		return fmt.Errorf("%w: %w", ErrUnavailable, err)
 	case res.StatusCode == http.StatusNotFound || res.StatusCode == http.StatusNoContent:
 		return ErrUnknown
+	case res.StatusCode == http.StatusServiceUnavailable && strings.Contains(string(body), "find user in our cache"):
+		return ErrUnknown // GeyserMC's answer for a gamertag it has not seen
 	case res.StatusCode != http.StatusOK:
 		return fmt.Errorf("%w: HTTP %d", ErrUnavailable, res.StatusCode)
 	}
