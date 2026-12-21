@@ -459,6 +459,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/bridge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether Bedrock players can join this Java server */
+        get: operations["getBridge"];
+        /**
+         * Let Bedrock players join, or stop doing so
+         * @description Installs or removes Geyser and Floodgate and gives the server a UDP port. The server must be stopped. Needs the settings and files permissions.
+         */
+        put: operations["setBridge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/clone": {
         parameters: {
             query?: never;
@@ -714,6 +735,27 @@ export interface paths {
          */
         get: operations["listInstanceGrants"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/join": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How players connect, and the link to share */
+        get: operations["getJoinPage"];
+        /**
+         * Choose the address to show and turn the link on or off
+         * @description Turning the link off makes it stop working for good; turning it on again makes a new one.
+         */
+        put: operations["setJoinPage"];
         post?: never;
         delete?: never;
         options?: never;
@@ -998,6 +1040,63 @@ export interface paths {
          * @description Restart the server for the change to take effect.
          */
         put: operations["attachPack"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everyone who played on the server or is on one of its lists */
+        get: operations["getInstancePeople"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/people/action": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Kick, ban, make operator or put on the whitelist
+         * @description Needs the console permission; allow and disallow also work with the settings permission.
+         */
+        post: operations["instancePlayerAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/people/lookup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check that a player name exists
+         * @description Asks Mojang (Java) or GeyserMC (Xbox gamertags). GeyserMC only knows people who have used Geyser before.
+         */
+        get: operations["checkPlayerName"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1310,6 +1409,26 @@ export interface paths {
          * @description An unused link stops working.
          */
         delete: operations["deleteInvite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/join/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The page players see
+         * @description Shows only the server's name, address and steps.
+         */
+        get: operations["openJoinPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1929,6 +2048,19 @@ export interface components {
             /** @enum {string} */
             status: "running" | "ok" | "failed";
         };
+        BridgeView: {
+            /** @description The add-ons that do it */
+            addons: string[];
+            enabled: boolean;
+            /** @description Server types that can do it; empty when the game never can */
+            flavors: string[];
+            /** @description Add-ons that were removed or turned off by hand */
+            missing: string[];
+            /** Format: int64 */
+            port?: number;
+            /** @description Whether this server type can do it */
+            supported: boolean;
+        };
         CarView: {
             id: string;
             /** @description From ui_car.json; empty when unknown */
@@ -1948,6 +2080,15 @@ export interface components {
             flavor?: string;
             /** @description A version, or latest */
             version: string;
+        };
+        CheckPlayerNameResponse: {
+            /** @description Spelled as the account has it, when found */
+            name: string;
+            /**
+             * @description unchecked: the site did not answer
+             * @enum {string}
+             */
+            status: "found" | "unknown" | "invalid" | "unchecked";
         };
         CheckStep: {
             /**
@@ -2145,6 +2286,8 @@ export interface components {
             path: string;
         };
         FeaturesView: {
+            /** @description Can let players of another edition in (/bridge), for some server types */
+            bridge: boolean;
             /** @description Car and track upload (/content) */
             content: boolean;
             /** @description Assetto Corsa grid (/entry-list) */
@@ -2153,8 +2296,10 @@ export interface components {
             mods: boolean;
             /** @description Bedrock add-on packs (/packs) */
             packs: boolean;
-            /** @description Allow list and permissions (/access) */
+            /** @description Bedrock's allow list and permissions (/access) */
             playerAccess: boolean;
+            /** @description Players page (/people) */
+            players: boolean;
         };
         File: {
             name: string;
@@ -2269,6 +2414,21 @@ export interface components {
         InstanceListOutputBody: {
             instances: components["schemas"]["InstanceView"][];
         };
+        InstancePlayerActionRequest: {
+            accountId?: string;
+            /** @enum {string} */
+            action: "kick" | "ban" | "unban" | "op" | "deop" | "allow" | "disallow";
+            /**
+             * @description For allow: whose name it is
+             * @enum {string}
+             */
+            edition?: "java" | "bedrock";
+            name: string;
+        };
+        InstancePlayerActionResponse: {
+            /** @description What the server answered, if it did */
+            reply?: string;
+        };
         InstanceView: {
             autostart: boolean;
             /** @description The operation in progress, if any */
@@ -2351,6 +2511,33 @@ export interface components {
              * @enum {string}
              */
             place: "home" | "internet" | "tailscale";
+        };
+        JoinGuideView: {
+            /** @description What players type; empty when host and port are apart or the server is searched by name */
+            address?: string;
+            host?: string;
+            /** Format: int64 */
+            port?: number;
+            steps: string[];
+            title: string;
+        };
+        JoinView: {
+            /** @description False when the chosen address is not known */
+            available: boolean;
+            game: string;
+            guides: components["schemas"]["JoinGuideView"][];
+            name: string;
+            /** @description The server asks for a password; it is never shown */
+            password: boolean;
+            /**
+             * @description Which address the page shows
+             * @enum {string}
+             */
+            place: "home" | "internet" | "tailscale";
+            /** @description The addresses this machine has */
+            places: string[];
+            /** @description The link is <panel>/join/<token>; empty while it is off */
+            token?: string;
         };
         ListPermissionsResponse: {
             permissions: components["schemas"]["Info"][];
@@ -2543,12 +2730,52 @@ export interface components {
         PathsBodyBody: {
             paths: string[];
         };
+        PeopleView: {
+            /** @description What can be done to a player: kick, ban, unban, op, deop, allow, disallow */
+            actions: string[];
+            /** @description Whether only players on the whitelist can join */
+            allowlistOn: boolean;
+            /** @description Whose names the whitelist takes: java, bedrock */
+            editions: string[];
+            hasAllowlist: boolean;
+            /** @description False when the panel cannot see who is banned */
+            knowsBans: boolean;
+            /** @description False for games that only tell how many players are online */
+            knowsNames: boolean;
+            /** Format: int64 */
+            max: number;
+            /** Format: int64 */
+            online: number;
+            players: components["schemas"]["PersonView"][];
+        };
         PermissionEntry: {
             permission: string;
             xuid: string;
         };
         PermissionsInputBody: {
             entries: components["schemas"]["PermissionEntry"][];
+        };
+        PersonView: {
+            /** @description The game's ID for the account, when known */
+            accountId?: string;
+            /** @description On the whitelist */
+            allowed: boolean;
+            banned: boolean;
+            /**
+             * Format: date-time
+             * @description Missing for someone who never joined
+             */
+            firstSeen?: string;
+            /** Format: date-time */
+            lastSeen?: string;
+            name: string;
+            online: boolean;
+            operator: boolean;
+            /**
+             * Format: int64
+             * @description Time played since the panel started counting
+             */
+            playSeconds: number;
         };
         PinInputBody: {
             pinned: boolean;
@@ -2573,6 +2800,7 @@ export interface components {
             implied: boolean;
             label: string;
             name: string;
+            optional?: boolean;
             /** @enum {string} */
             probe?: "minecraft-java" | "minecraft-bedrock";
             /** @enum {string} */
@@ -2645,6 +2873,12 @@ export interface components {
             message: string;
             /** Format: date-time */
             since: string;
+        };
+        PublicJoinView: {
+            available: boolean;
+            game: string;
+            guides: components["schemas"]["JoinGuideView"][];
+            name: string;
         };
         RecoveryCodesOutBody: {
             /** @description Shown only now. Each works once instead of a code. */
@@ -2768,11 +3002,19 @@ export interface components {
             /** @description Panel version. */
             version: string;
         };
+        SetBridgeRequest: {
+            enabled: boolean;
+        };
         SetDuckDNSRequest: {
             /** @description With or without .duckdns.org */
             name: string;
             /** @description Stored encrypted; never shown again. Leave empty to keep the saved one. */
             token?: string;
+        };
+        SetJoinPageRequest: {
+            link: boolean;
+            /** @enum {string} */
+            place: "home" | "internet" | "tailscale";
         };
         SetNetworkSettingsRequest: {
             publicLookup: boolean;
@@ -5025,6 +5267,172 @@ export interface operations {
             };
         };
     };
+    getBridge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setBridge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetBridgeRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     cloneInstance: {
         parameters: {
             query?: never;
@@ -6375,6 +6783,145 @@ export interface operations {
             };
         };
     };
+    getJoinPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setJoinPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetJoinPageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoinView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getInstanceMetrics: {
         parameters: {
             query?: {
@@ -7641,6 +8188,242 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getInstancePeople: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    instancePlayerAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstancePlayerActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstancePlayerActionResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkPlayerName: {
+        parameters: {
+            query: {
+                edition: "java" | "bedrock";
+                name: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckPlayerNameResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9084,6 +9867,64 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    openJoinPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicJoinView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -37,6 +37,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
+	"github.com/azzzooiho/hearthkeep/internal/controller/players"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -90,6 +91,8 @@ type Options struct {
 	// Bedrock and AssettoServer override the version resolvers likewise.
 	Bedrock       *bedrock.Resolver
 	AssettoServer *assettoserver.Resolver
+	// Accounts overrides where player names are looked up (tests).
+	Accounts *players.Lookup
 	// ModBases overrides the mod sites' base URLs by name (tests).
 	ModBases map[string]string
 	// Updates changes the update installer before it is used (tests).
@@ -151,6 +154,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if opts.AssettoServer == nil {
 		opts.AssettoServer = assettoserver.NewResolver()
 	}
+	if opts.Accounts == nil {
+		opts.Accounts = players.New()
+	}
 	cfKey := func(ctx context.Context) (string, error) {
 		return a.Store.SecretSetting(ctx, box, store.CurseForgeKeySetting)
 	}
@@ -158,11 +164,12 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		mods.Modrinth:   mods.NewModrinth(opts.ModBases[mods.Modrinth], nil),
 		mods.Hangar:     mods.NewHangar(opts.ModBases[mods.Hangar], nil),
 		mods.CurseForge: mods.NewCurseForge(opts.ModBases[mods.CurseForge], nil, cfKey),
+		mods.GeyserMC:   mods.NewGeyserMC(opts.ModBases[mods.GeyserMC], opts.ModBases[mods.Hangar], nil),
 	}
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
-		Mods: modSources, CurseForgeKey: cfKey,
+		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
 		PortsChanged: func() { a.Network.Changed() },
 		Log:          log.With("component", "instances"),
 	})

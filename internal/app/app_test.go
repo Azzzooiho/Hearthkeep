@@ -22,6 +22,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
+	"github.com/azzzooiho/hearthkeep/internal/controller/players"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 	"github.com/azzzooiho/hearthkeep/internal/portmap"
@@ -60,8 +61,8 @@ func newPanel(t *testing.T, ui fs.FS, opts ...func(*Options)) *testPanel {
 		ForgePromos: nowhere, ForgeMaven: nowhere, NeoForgeMaven: nowhere,
 	}}
 	o := Options{UI: ui, Hasher: cheap, NoDocker: true, Minecraft: mc, ModBases: map[string]string{
-		"modrinth": nowhere, "hangar": nowhere, "curseforge": nowhere,
-	}, Network: func(d *network.Deps) {
+		"modrinth": nowhere, "hangar": nowhere, "curseforge": nowhere, "geysermc": nowhere,
+	}, Accounts: &players.Lookup{Java: nowhere, Xbox: nowhere, HTTP: http.DefaultClient}, Network: func(d *network.Deps) {
 		d.Lookups, d.DuckDNS = []string{nowhere}, nowhere
 		d.FindRouter = func(context.Context, netinfo.Info) (network.Router, error) { return nil, portmap.ErrNoRouter }
 		d.Firewall = noFirewall{}

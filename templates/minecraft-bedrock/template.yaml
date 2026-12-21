@@ -235,6 +235,7 @@ access:
     path: permissions.json
     reload: permission reload
   levels: [visitor, member, operator]
+  setting: allow_list
 
 packs:
   behaviorDir: behavior_packs
@@ -288,3 +289,26 @@ players:
     join: 'Player connected: (?P<name>.+?), xuid: (?P<id>\d*)'
     leave: 'Player disconnected: (?P<name>.+?), xuid: (?P<id>\d*)'
     maxSetting: max_players
+  # Names can have spaces, so they are quoted.
+  namePattern: '^[A-Za-z0-9 _#\-]{1,32}$'
+  actions:
+    kick: 'kick "{{ .Player.Name }}"'
+
+join:
+  guides:
+    - title: Phone, tablet or Windows
+      port: game
+      address: split
+      steps:
+        - Open Minecraft (the Bedrock edition) and sign in with your Microsoft account.
+        - Tap Play, then Servers. Scroll to the bottom and tap Add Server.
+        - 'Type any name, {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Save.'
+        - Tap the server in the list, then Join Server.
+    - title: Xbox, PlayStation or Switch
+      port: game
+      address: split
+      steps:
+        - Consoles have no Add Server button, so a phone on the same Wi-Fi has to help.
+        - Install the free app BedrockTogether on the phone (Android or iPhone).
+        - 'In the app, type {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Run.'
+        - On the console, open Minecraft, choose Play, then Friends. The server appears under LAN games.

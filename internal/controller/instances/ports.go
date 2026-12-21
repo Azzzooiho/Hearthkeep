@@ -5,6 +5,7 @@ package instances
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 
@@ -90,7 +91,7 @@ func (m *Manager) hostBusy(ctx context.Context, ports []store.Port) (map[string]
 // move up past ports that are taken.
 func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requested map[string]int) ([]store.Port, error) {
 	for name := range requested {
-		if t.PortByName(name) == nil {
+		if p := t.PortByName(name); p == nil || p.Optional {
 			return nil, fmt.Errorf("%w: the template has no port %q", ErrInvalid, name)
 		}
 	}
@@ -102,8 +103,7 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 	var out []store.Port
 	var conflicts []PortConflict
 	// Requested ports first so automatic ones avoid them.
-	order := make([]templates.Port, len(t.Ports))
-	copy(order, t.Ports)
+	order := slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional })
 	sort.SliceStable(order, func(i, j int) bool { return requested[order[i].Name] > 0 && requested[order[j].Name] == 0 })
 	for _, tp := range order {
 		want, explicit := requested[tp.Name]
@@ -261,6 +261,12 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 	var conflicts []PortConflict
 	for _, tp := range t.Ports {
 		p, ok := cur[tp.Name]
+		if !ok && tp.Optional {
+			if ports[tp.Name] != 0 {
+				return nil, fmt.Errorf("%w: this server does not use the port %q", ErrInvalid, tp.Name)
+			}
+			continue
+		}
 		if !ok {
 			p = store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: tp.Default, Public: tp.Public}
 		}

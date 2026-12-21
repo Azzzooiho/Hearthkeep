@@ -49,6 +49,10 @@ type Template struct {
 	Mods []ModTarget `yaml:"mods" json:"mods,omitempty"`
 	// EntryList, for Assetto Corsa: the grid of cars, edited on its own tab.
 	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
+	// Bridge, for Minecraft Java: the add-ons that let Bedrock players in.
+	Bridge *Bridge `yaml:"bridge" json:"-"`
+	// Join explains to players how to connect.
+	Join      *Join      `yaml:"join" json:"-"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
 	Start     Start      `yaml:"start" json:"-"`
 	Lifecycle Lifecycle  `yaml:"lifecycle" json:"-"`
@@ -129,6 +133,9 @@ type Port struct {
 	// Implied means the game assumes the default port when players do not
 	// type one, so addresses are shown without it.
 	Implied bool `yaml:"implied" json:"implied"`
+	// Optional ports are only given to a server when a feature needs them
+	// (see Bridge).
+	Optional bool `yaml:"optional" json:"optional,omitempty"`
 	// Probe is how to ask the game on this port whether it answers, for
 	// checking connections.
 	Probe       string `yaml:"probe" json:"probe,omitempty" enum:"minecraft-java,minecraft-bedrock"`
@@ -339,6 +346,61 @@ type Players struct {
 
 	Log  *PlayersLog  `yaml:"log"`
 	HTTP *PlayersHTTP `yaml:"http"`
+
+	// Actions are console commands about one player, by name: kick, ban,
+	// unban, op and deop. They use {{ .Player.Name }} or {{ .Player.ID }}.
+	Actions map[string]string `yaml:"actions"`
+	// NamePattern and IDPattern are what a player name and account ID must
+	// look like before they are put into a command. Each is required when
+	// an action uses it.
+	NamePattern string `yaml:"namePattern"`
+	IDPattern   string `yaml:"idPattern"`
+}
+
+// PlayerActions are the actions a template can define.
+var PlayerActions = []string{"kick", "ban", "unban", "op", "deop"}
+
+// Bridge says how players of another edition are let in: which add-ons to
+// install per server type, and the optional port they listen on.
+type Bridge struct {
+	// Port is the name of an optional template port. The bridge is on when
+	// a server has that port.
+	Port   string        `yaml:"port"`
+	Addons []BridgeAddon `yaml:"addons"`
+}
+
+// BridgeAddon lists the add-ons for some server types.
+type BridgeAddon struct {
+	Flavors []string    `yaml:"flavors"`
+	Mods    []BridgeMod `yaml:"mods"`
+}
+
+// BridgeMod is a project on one of the mod sites.
+type BridgeMod struct {
+	Source  string `yaml:"source"`
+	Project string `yaml:"project"`
+	Name    string `yaml:"name"`
+}
+
+// Join is what the "How to join" page tells players.
+type Join struct {
+	// PasswordSetting names the setting holding the join password. The
+	// page only says that there is one.
+	PasswordSetting string      `yaml:"passwordSetting"`
+	Guides          []JoinGuide `yaml:"guides"`
+}
+
+// JoinGuide is one way to connect, e.g. from a phone.
+type JoinGuide struct {
+	Title string `yaml:"title"`
+	// Port is the template port players connect to. A guide for a port the
+	// server does not have is left out.
+	Port string `yaml:"port"`
+	// Address is "" for host:port, "split" to show them apart, or "none"
+	// when players look the server up by name.
+	Address string `yaml:"address"`
+	// Steps are template expressions; see JoinInfo. Empty ones are left out.
+	Steps []string `yaml:"steps"`
 }
 
 // PlayersLog follows join and leave lines in the console. Both patterns
@@ -410,7 +472,21 @@ type Access struct {
 	Permissions *AccessFile `yaml:"permissions" json:"permissions,omitempty"`
 	// Levels are the permission values, lowest first.
 	Levels []string `yaml:"levels" json:"levels,omitempty"`
+	// Format is "" for Bedrock's files or "java" for Java's whitelist.json,
+	// ops.json and banned-players.json, which name players by UUID.
+	Format string `yaml:"format" json:"format,omitempty"`
+	// Operators and Bans are only for format java.
+	Operators *AccessFile `yaml:"operators" json:"-"`
+	Bans      *AccessFile `yaml:"bans" json:"-"`
+	// Setting is the setting that turns the allow list on.
+	Setting string `yaml:"setting" json:"setting,omitempty"`
+	// OnlineSetting (format java) is the setting for checking accounts;
+	// while it is off, player IDs are made from the name.
+	OnlineSetting string `yaml:"onlineSetting" json:"-"`
 }
+
+// AccessFormatJava is Access.Format for Minecraft Java.
+const AccessFormatJava = "java"
 
 // AccessFile is one access file and the console command that makes a
 // running server read it again.
