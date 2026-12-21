@@ -135,7 +135,7 @@ function BridgeCard({ id, running }: { id: string; running: boolean }) {
   }
   const b = bridge.data
   const allowed = can(inst, 'settings') && can(inst, 'files.write')
-  const names = (b.addons ?? []).join(' and ')
+  const names = new Intl.ListFormat('en').format(b.addons ?? [])
   return (
     <Card>
       <CardTitle>Phones and consoles</CardTitle>

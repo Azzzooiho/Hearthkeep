@@ -343,6 +343,27 @@
         ],
         "type": "object"
       },
+      "BridgePortView": {
+        "additionalProperties": false,
+        "properties": {
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "protocol": {
+            "enum": [
+              "tcp",
+              "udp"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "port",
+          "protocol"
+        ],
+        "type": "object"
+      },
       "BridgeView": {
         "additionalProperties": false,
         "properties": {
@@ -373,7 +394,7 @@
           "ports": {
             "description": "What Bedrock players connect to",
             "items": {
-              "$ref": "#/components/schemas/PortView"
+              "$ref": "#/components/schemas/BridgePortView"
             },
             "type": "array"
           },

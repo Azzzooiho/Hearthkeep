@@ -268,12 +268,14 @@ func resolve(ctx context.Context, name string) ([]netip.Addr, error) {
 // ---- addresses for players ----
 
 // IPs returns this machine's addresses that players can reach, for servers
-// that hand them out themselves. The public one is left out when unknown.
+// that hand them out themselves. The public one is left out when unknown, and
+// so are addresses nobody can use: Geyser lets no one in if it is given one.
 func (s *Service) IPs(ctx context.Context) []string {
 	in := s.d.Net()
 	out := []string{}
 	add := func(ip netip.Addr) {
-		if ip.IsValid() && !slices.Contains(out, ip.String()) {
+		usable := ip.IsPrivate() || ip == in.Tailscale || netinfo.Public(ip)
+		if ip.IsValid() && usable && !slices.Contains(out, ip.String()) {
 			out = append(out, ip.String())
 		}
 	}

@@ -2048,6 +2048,12 @@ export interface components {
             /** @enum {string} */
             status: "running" | "ok" | "failed";
         };
+        BridgePortView: {
+            /** Format: int64 */
+            port: number;
+            /** @enum {string} */
+            protocol: "tcp" | "udp";
+        };
         BridgeView: {
             /** @description The add-ons that do it */
             addons: string[];
@@ -2057,7 +2063,7 @@ export interface components {
             /** @description Add-ons that were removed or turned off by hand */
             missing: string[];
             /** @description What Bedrock players connect to */
-            ports: components["schemas"]["PortView"][];
+            ports: components["schemas"]["BridgePortView"][];
             /** @description Whether this server type can do it */
             supported: boolean;
         };
