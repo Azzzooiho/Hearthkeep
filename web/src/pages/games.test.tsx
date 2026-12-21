@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { admin, allPerms, json, mockApi, renderAt } from '../test/helpers'
 
-const features = { playerAccess: false, packs: false, entryList: false, content: false }
+const features = { players: false, bridge: false, playerAccess: false, packs: false, entryList: false, content: false }
 
 function template(id: string, f: Partial<typeof features>, extra: Record<string, unknown> = {}) {
   return {
@@ -48,6 +48,19 @@ function setup(tpl: ReturnType<typeof template>, routes: Parameters<typeof mockA
     'GET /api/v1/templates': () => json(200, { templates: [tpl] }),
     'GET /api/v1/instances/abc123': () => json(200, server(tpl.id)),
     'GET /api/v1/instances/abc123/network': () => json(200, { addresses: [] }),
+    'GET /api/v1/instances/abc123/people': () =>
+      json(200, {
+        players: [],
+        actions: [],
+        online: 0,
+        max: 0,
+        knowsNames: true,
+        knowsBans: true,
+        hasAllowlist: true,
+        allowlistOn: true,
+        editions: ['bedrock'],
+      }),
+    'GET /api/v1/instances/abc123/people/lookup': () => json(200, { status: 'found', name: 'Alex' }),
     ...routes,
   })
   renderAt(path)
@@ -57,7 +70,7 @@ function setup(tpl: ReturnType<typeof template>, routes: Parameters<typeof mockA
 test('the Bedrock allow list adds a player and saves the list', async () => {
   let saved: unknown
   setup(
-    template('minecraft-bedrock', { playerAccess: true }),
+    template('minecraft-bedrock', { players: true, playerAccess: true }),
     {
       'GET /api/v1/instances/abc123/access': () =>
         json(200, {

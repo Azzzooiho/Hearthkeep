@@ -18,3 +18,19 @@ export function usedPercent(total: number, free: number): number {
   if (total <= 0) return 0
   return Math.min(100, Math.max(0, ((total - free) / total) * 100))
 }
+
+const units: [Intl.RelativeTimeFormatUnit, number][] = [
+  ['year', 31_536_000],
+  ['month', 2_592_000],
+  ['day', 86_400],
+  ['hour', 3600],
+  ['minute', 60],
+]
+
+/** A time in the past in words, such as "2 hours ago". */
+export function timeAgo(at: string, now = Date.now()): string {
+  const s = Math.max(0, (now - new Date(at).getTime()) / 1000)
+  const f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
+  for (const [unit, len] of units) if (s >= len) return f.format(-Math.floor(s / len), unit)
+  return 'just now'
+}

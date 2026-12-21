@@ -28,6 +28,8 @@ import { AccessTab } from './pages/instance/AccessTab'
 import { BackupsTab } from './pages/instance/BackupsTab'
 import { ScheduleTab } from './pages/instance/ScheduleTab'
 import { PlayersTab } from './pages/instance/PlayersTab'
+import { JoinTab } from './pages/instance/JoinTab'
+import { JoinPage } from './pages/JoinPage'
 import { ModsTab } from './pages/instance/ModsTab'
 import { PacksTab } from './pages/instance/PacksTab'
 import { RacingTab } from './pages/instance/RacingTab'
@@ -82,6 +84,12 @@ const inviteRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/invite/$token',
   component: InvitePage,
+})
+
+const joinRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/join/$token',
+  component: JoinPage,
 })
 
 const appRoute = createRoute({
@@ -210,6 +218,7 @@ const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
   inviteRoute,
+  joinRoute,
   appRoute.addChildren([
     dashboardRoute,
     hostRoute,
@@ -238,6 +247,7 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/network', component: NetworkTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/join', component: JoinTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/mods', component: ModsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/racing', component: RacingTab }),
