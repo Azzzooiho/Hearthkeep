@@ -67,7 +67,7 @@ Write down the address and the token.
 2. Choose **Minecraft: Java Edition**, give it a name, tick **I accept the** licence box, and
    click **Create server**. The first install downloads Java and the game; give it a few minutes.
 3. When it says **Stopped**, click **Start**. When it says **Running**, it's ready.
-4. In Minecraft, add a server with the **Address** shown on the server's page.
+4. In Minecraft, add a server with the address under **How to join → At home** on the server's page.
 
 That works for people in your house. For friends elsewhere, see the next step.
 
@@ -75,15 +75,22 @@ That works for people in your house. For friends elsewhere, see the next step.
 
 Your router has to send game traffic to the VM. This is called **port forwarding**.
 
-1. Open the server's **Network** tab. Under **Port forwarding** it lists each port, its protocol
-   and the address to forward it to (your VM).
+**Try the easy way first:** open the server's **Network** tab and turn on **Open this port on my
+router automatically**. If your router allows it, you are done: skip to step 4. If not, the page
+says why, and you do it by hand:
+
+1. Under **Your router → Do it by hand** the Network tab lists each port, its protocol and the
+   address to send it to (your VM).
 2. Log in to your router (often `http://192.168.1.1`; the address and password are usually on a
    sticker on the router) and find **Port forwarding** (sometimes called NAT or Virtual server).
 3. Add each rule the Network tab shows: the port, the protocol (TCP or UDP) and the VM's address.
-4. Friends connect with your home's **public** IP address (search "what is my IP" in a browser
-   at home to see it), followed by `:` and the port, for example `203.0.113.7:25565`. Many home
-   connections get a new public IP now and then; a free dynamic DNS name (your router's
-   settings often offer one) gives friends a name that keeps working.
+4. Give friends the address under **Over the internet**. Many home connections get a new address
+   now and then. **Network → DuckDNS** in the menu gives you a free name, such as
+   `myhome.duckdns.org`, that keeps working.
+
+**Friends can't connect?** Start the server, open its **Network** tab and press **Check
+connection**. It checks everything in order and tells you what to fix. Don't test the internet
+address from your own Wi-Fi, because many routers can't do that; use a phone on mobile data.
 
 **Do not forward port 8420** (the panel itself). Read [reverse-proxy.md](reverse-proxy.md)
 first if you want to use the panel from outside your home; a VPN such as Tailscale is the

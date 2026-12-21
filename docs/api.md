@@ -41,6 +41,9 @@ code or a recovery code. Personal API tokens for scripts are planned for a later
 | `GET /system/update` | Admin: running version, newest release and its notes, settings, and progress of the last update |
 | `POST /system/update/check` | Admin: look for a newer release now |
 | `PUT /system/update/preferences` `{auto, beta}` | Admin: install at 4 AM by itself; offer test versions |
+| `GET /network`, `PUT /network` `{publicLookup}` | Admin: public address and DuckDNS state; allow looking up the public address |
+| `PUT /network/duckdns` `{name, token}` | Admin: set up DuckDNS and try it. The token is never returned; an empty name turns it off |
+| `POST /network/duckdns/update` | Admin: update DuckDNS now |
 | `POST /system/update/install` `{version}` | Admin: install the offered version (`409` while a backup or installation runs) |
 
 ## Game servers
@@ -53,6 +56,7 @@ your `permissions` on that server.
 | Method and path | What it does |
 |---|---|
 | `GET /templates`, `GET /templates/{id}/versions?flavor=` | Available games, and the versions a server type offers (newest first), with what `latest` means today |
+| `GET /templates/{id}/ports` | The ports a new server would get now, and why if they are not the standard ones |
 | `GET /templates/{id}/versions/{version}?flavor=` | The exact build and Java version one version installs |
 | `GET /instances`, `POST /instances` | List servers; create one (installing starts at once) |
 | `GET`, `PATCH`, `DELETE /instances/{id}` | Read, rename or toggle autostart, delete with all files |
@@ -62,7 +66,10 @@ your `permissions` on that server.
 | `POST /instances/{id}/clone` | Copy a stopped server with all files, on new ports |
 | `GET`, `PUT /instances/{id}/settings` | Setting values, read from the config files; `PUT` sends only changed keys |
 | `PUT /instances/{id}/ports` | Change host ports (server stopped) |
-| `GET /instances/{id}/network` | Ports, the host's LAN addresses and forwarding notes |
+| `GET /instances/{id}/network` | Ports (and the game's standard ones), addresses for players at home, over the internet and over Tailscale, and the state of automatic port opening |
+| `POST /instances/{id}/network/check` `{outside}` | Find out why players cannot connect; stops at the first problem. `outside: true` lets a website test the port. One check at a time (`409`) |
+| `PUT /instances/{id}/network/forwarding` `{enabled}` | Admin: open the public ports on the home router and keep them open, or close them |
+| `POST /instances/{id}/network/firewall` | Admin: open the public ports in this machine's firewall (ufw) |
 | `GET /instances/{id}/players` | Online players over RCON |
 | `GET /instances/{id}/metrics?range=1h` | CPU, memory and players: 5-second samples for the last 10 minutes, then per minute (up to 24 h) or per hour |
 | `POST /instances/{id}/command` | Send one console command |
