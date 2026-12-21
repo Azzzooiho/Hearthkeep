@@ -73,6 +73,9 @@ type Deps struct {
 	Log           *slog.Logger
 	// CrashPolicy overrides DefaultCrashPolicy (tests use short delays).
 	CrashPolicy *CrashPolicy
+	// PortsChanged is called after a server's ports changed or a server
+	// was deleted.
+	PortsChanged func()
 }
 
 // Manager owns instance lifecycles.

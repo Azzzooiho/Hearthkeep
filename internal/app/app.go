@@ -36,6 +36,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -61,6 +62,8 @@ type App struct {
 	// Instances manages game servers.
 	Instances *instances.Manager
 	Scheduler *scheduler.Scheduler
+	// Network makes the servers reachable.
+	Network *network.Service
 	// Updates finds and installs new releases of the panel.
 	Updates *updates.Installer
 
@@ -91,6 +94,8 @@ type Options struct {
 	ModBases map[string]string
 	// Updates changes the update installer before it is used (tests).
 	Updates func(*updates.Installer)
+	// Network changes what the network service uses (tests).
+	Network func(*network.Deps)
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -158,8 +163,22 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
 		Mods: modSources, CurseForgeKey: cfKey,
-		Log: log.With("component", "instances"),
+		PortsChanged: func() { a.Network.Changed() },
+		Log:          log.With("component", "instances"),
 	})
+	nd := network.Deps{
+		Store: a.Store, Box: box, Instances: a.Instances, Firewall: helper.NewClient(helper.SocketPath), OwnPorts: cfg.OwnPorts(),
+		Log: log.With("component", "network"),
+		Audit: func(ctx context.Context, action, target string, details map[string]any) {
+			if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Target: target, Details: details}); err != nil {
+				log.Error("audit write failed", "action", action, "err", err)
+			}
+		},
+	}
+	if opts.Network != nil {
+		opts.Network(&nd)
+	}
+	a.Network = network.New(nd)
 	a.Scheduler = scheduler.New(scheduler.Deps{
 		Store: a.Store, Instances: a.Instances, Log: log.With("component", "scheduler"),
 		Audit: func(ctx context.Context, action, id string, details map[string]any) {
@@ -198,7 +217,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -383,6 +402,7 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.agent.Run(ctx)
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
+		go a.Network.Run(ctx)
 		if a.Cfg.Updates.Check {
 			go a.Updates.Run(ctx)
 		}

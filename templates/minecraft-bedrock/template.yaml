@@ -68,12 +68,15 @@ ports:
     protocol: tcp
     default: 19132
     public: true
+    implied: true
     description: Players' games contact this port first. Forward it on your router to play over the internet.
   - name: game_udp
     label: Game (gameplay)
     protocol: udp
     default: 19132
     public: true
+    implied: true
+    probe: minecraft-bedrock
     description: The game itself. Forward it on your router too.
 
 configFiles:

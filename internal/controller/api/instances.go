@@ -102,6 +102,10 @@ type PortView struct {
 	Protocol string `json:"protocol" enum:"tcp,udp"`
 	Port     int    `json:"port"`
 	Public   bool   `json:"public" doc:"Published on the host for players; others are reachable only by the panel"`
+	Standard int    `json:"standard" doc:"The game's standard port"`
+	Note     string `json:"note,omitempty" doc:"Why this is not the standard port"`
+
+	implied bool // players do not have to type the standard port
 }
 
 // PlayersView is the last player list.
@@ -179,13 +183,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		v.TemplateName = t.Name
 	}
 	for _, p := range in.Ports {
-		pv := PortView{Name: p.Name, Label: p.Name, Protocol: p.Protocol, Port: p.Port, Public: p.Public}
-		if t != nil {
-			if tp := t.PortByName(p.Name); tp != nil && tp.Label != "" {
-				pv.Label = tp.Label
-			}
-		}
-		v.Ports = append(v.Ports, pv)
+		v.Ports = append(v.Ports, portView(t, p))
 	}
 	for _, k := range []string{"flavor", "version", "build", "java", "steamApp"} {
 		if val := in.Install[k]; val != "" {
@@ -398,25 +396,6 @@ type commandInput struct {
 	Body struct {
 		Line string `json:"line" minLength:"1" maxLength:"4096"`
 	}
-}
-
-// NetworkView helps the admin make the server reachable.
-type NetworkView struct {
-	Ports     []PortView `json:"ports"`
-	Addresses []string   `json:"addresses" doc:"The host's LAN addresses: forward the public ports to one of these on your router"`
-	Notes     []string   `json:"notes"`
-}
-
-var networkNotes = []string{
-	"Players on your network connect to one of the addresses above and the game port.",
-	"To play over the internet, forward the public ports on your router to this machine's address.",
-	"Docker opens published ports on this machine itself, bypassing ufw and similar firewalls on the VM. " +
-		"If the Proxmox firewall is enabled for this VM, allow the ports there.",
-	"Ports that are not public (such as RCON) are never reachable from outside: only the panel uses them.",
-}
-
-type networkOutput struct {
-	Body NetworkView
 }
 
 type playersOutput struct {
@@ -806,21 +785,6 @@ func (s *Server) registerInstances(api huma.API) {
 			return nil, s.instErr(err)
 		}
 		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
-	})
-
-	huma.Register(api, reg(huma.Operation{
-		OperationID: "getInstanceNetwork", Method: http.MethodGet, Path: "/instances/{id}/network",
-		Summary: "How to make the server reachable: ports and host addresses", Errors: []int{401, 403, 404},
-	}), func(ctx context.Context, in *idPath) (*networkOutput, error) {
-		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
-			return nil, err
-		}
-		inst, err := s.d.Instances.Get(ctx, in.ID)
-		if err != nil {
-			return nil, s.instErr(err)
-		}
-		v := s.instanceView(ctx, inst)
-		return &networkOutput{Body: NetworkView{Ports: v.Ports, Addresses: s.d.Instances.HostAddresses(ctx), Notes: networkNotes}}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{

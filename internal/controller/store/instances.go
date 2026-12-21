@@ -40,12 +40,14 @@ type Instance struct {
 	// BackupKeepLast and BackupKeepDaily are the backup retention policy.
 	BackupKeepLast  int
 	BackupKeepDaily int
-	EULAAcceptedAt  *time.Time
-	EULAAcceptedBy  string
-	InstalledAt     *time.Time
-	CreatedAt       time.Time
-	UpdatedAt       time.Time
-	Ports           []Port
+	// AutoForward asks the home router to forward the public ports.
+	AutoForward    bool
+	EULAAcceptedAt *time.Time
+	EULAAcceptedBy string
+	InstalledAt    *time.Time
+	CreatedAt      time.Time
+	UpdatedAt      time.Time
+	Ports          []Port
 }
 
 // Port is an instance port.
@@ -54,11 +56,13 @@ type Port struct {
 	Protocol string
 	Port     int
 	Public   bool
+	// Note says why it is not the game's standard port, or is empty.
+	Note string
 }
 
 const instanceCols = `id, name, template_id, node_id, settings, install, secrets_enc, install_state, install_error,
 	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at,
-	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily`
+	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily, auto_forward`
 
 func unixPtr(v sql.NullInt64) *time.Time {
 	if !v.Valid {
@@ -79,7 +83,7 @@ func scanInstance(row interface{ Scan(...any) error }) (Instance, error) {
 	)
 	err := row.Scan(&in.ID, &in.Name, &in.TemplateID, &in.NodeID, &settings, &install, &in.SecretsEnc,
 		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated,
-		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily)
+		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily, &in.AutoForward)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, ErrNotFound
 	}
@@ -138,11 +142,11 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.ID, in.Name, in.TemplateID, in.NodeID, string(settings), string(install), in.SecretsEnc,
 		in.InstallState, in.InstallError, b2i(in.WantRunning), b2i(in.Autostart), timePtr(in.EULAAcceptedAt),
 		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt),
-		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0))
+		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0), b2i(in.AutoForward))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrConflict
@@ -157,8 +161,8 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 
 func insertPorts(ctx context.Context, tx *sql.Tx, id string, ports []Port) error {
 	for _, p := range ports {
-		_, err := tx.ExecContext(ctx, `INSERT INTO instance_ports (instance_id, name, protocol, port, public) VALUES (?, ?, ?, ?, ?)`,
-			id, p.Name, p.Protocol, p.Port, b2i(p.Public))
+		_, err := tx.ExecContext(ctx, `INSERT INTO instance_ports (instance_id, name, protocol, port, public, note) VALUES (?, ?, ?, ?, ?, ?)`,
+			id, p.Name, p.Protocol, p.Port, b2i(p.Public), p.Note)
 		if err != nil {
 			if isUniqueViolation(err) {
 				return fmt.Errorf("%s port %d/%s: %w", p.Name, p.Port, p.Protocol, ErrPortInUse)
@@ -197,7 +201,7 @@ func (s *Store) loadPorts(ctx context.Context, ins []*Instance) error {
 		byID[in.ID] = in
 		in.Ports = nil
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id, name, protocol, port, public FROM instance_ports ORDER BY instance_id, rowid`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id, name, protocol, port, public, note FROM instance_ports ORDER BY instance_id, rowid`)
 	if err != nil {
 		return err
 	}
@@ -206,7 +210,7 @@ func (s *Store) loadPorts(ctx context.Context, ins []*Instance) error {
 		var id string
 		var p Port
 		var pub int
-		if err := rows.Scan(&id, &p.Name, &p.Protocol, &p.Port, &pub); err != nil {
+		if err := rows.Scan(&id, &p.Name, &p.Protocol, &p.Port, &pub, &p.Note); err != nil {
 			return err
 		}
 		p.Public = pub == 1

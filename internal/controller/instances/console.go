@@ -121,16 +121,3 @@ func (m *Manager) Players(id string) *Players {
 	p := *l.players
 	return &p
 }
-
-// HostAddresses returns the node's LAN addresses, for the port forwarding
-// help.
-func (m *Manager) HostAddresses(ctx context.Context) []string {
-	res, err := m.d.Agent.GetHostInfo(ctx, connect.NewRequest(&agentv1.GetHostInfoRequest{}))
-	if err != nil {
-		return []string{}
-	}
-	if a := res.Msg.GetHost().GetIpAddresses(); a != nil {
-		return a
-	}
-	return []string{}
-}

@@ -21,6 +21,10 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
+	"github.com/azzzooiho/hearthkeep/internal/controller/network"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
+	"github.com/azzzooiho/hearthkeep/internal/portmap"
 )
 
 type testPanel struct {
@@ -29,6 +33,13 @@ type testPanel struct {
 	srv  *httptest.Server
 	c    *http.Client
 	csrf string
+}
+
+// noFirewall is a machine without the helper service.
+type noFirewall struct{}
+
+func (noFirewall) Firewall(context.Context, helper.FirewallRequest) (helper.FirewallResult, error) {
+	return helper.FirewallResult{}, helper.ErrUnavailable
 }
 
 func newPanel(t *testing.T, ui fs.FS, opts ...func(*Options)) *testPanel {
@@ -50,6 +61,10 @@ func newPanel(t *testing.T, ui fs.FS, opts ...func(*Options)) *testPanel {
 	}}
 	o := Options{UI: ui, Hasher: cheap, NoDocker: true, Minecraft: mc, ModBases: map[string]string{
 		"modrinth": nowhere, "hangar": nowhere, "curseforge": nowhere,
+	}, Network: func(d *network.Deps) {
+		d.Lookups, d.DuckDNS = []string{nowhere}, nowhere
+		d.FindRouter = func(context.Context, netinfo.Info) (network.Router, error) { return nil, portmap.ErrNoRouter }
+		d.Firewall = noFirewall{}
 	}}
 	for _, f := range opts {
 		f(&o)

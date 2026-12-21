@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/danielgtaylor/huma/v2"
@@ -22,6 +23,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
@@ -48,7 +50,8 @@ type Deps struct {
 	Mods      map[string]mods.Source
 	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
-	SFTP *SFTPInfo
+	SFTP    *SFTPInfo
+	Network *network.Service
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -68,6 +71,8 @@ type Server struct {
 	d Deps
 	// policy caches who must use two-step login.
 	policy atomic.Pointer[string]
+	// checking is held during a connection check: one at a time.
+	checking sync.Mutex
 }
 
 // New builds the API. The returned handler expects to be mounted at Prefix
@@ -111,6 +116,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerSFTP(api)
 	s.registerUsers(api)
 	s.registerSteam(api)
+	s.registerNetwork(api)
 	s.registerTwoFactor(api)
 	s.registerAudit(api)
 	r.Get("/instances/{id}/console", s.consoleWS)

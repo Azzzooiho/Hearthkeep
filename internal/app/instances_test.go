@@ -139,7 +139,7 @@ func TestInstancesAPI(t *testing.T) {
 		t.Fatalf("list: %d %v", code, body)
 	}
 	code, body, _ = p.do("GET", base+"/network", nil, nil)
-	if code != 200 || len(body["ports"].([]any)) != 2 || len(body["notes"].([]any)) == 0 {
+	if code != 200 || len(body["ports"].([]any)) != 2 {
 		t.Fatalf("network: %d %v", code, body)
 	}
 
