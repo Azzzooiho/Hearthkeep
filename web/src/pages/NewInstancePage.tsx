@@ -5,10 +5,11 @@ import clsx from 'clsx'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { hostQuery } from '../api/hooks'
-import { templatesQuery, useCreateInstance, versionsQuery, type Setting, type Template } from '../api/instances'
+import { templatesQuery, useCreateInstance, type Setting, type Template } from '../api/instances'
 import { Toggle } from '../components/forms'
 import { SettingControl } from '../components/SettingEditors'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
+import { VersionFields } from '../components/VersionPicker'
 import { formatBytes } from '../lib/format'
 import { coerceValue, defaultValues, settingVisible, validateSetting } from '../lib/instances'
 
@@ -70,13 +71,11 @@ function CreateForm({ template: t }: { template: Template }) {
   const [autostart, setAutostart] = useState(false)
   const [touched, setTouched] = useState(false)
 
-  const flavor = String(values.flavor ?? '')
-  const versions = useQuery({ ...versionsQuery(t.id, flavor), enabled: t.hasVersions })
-
   const visible = t.settings.filter((s) => settingVisible(s, values))
   // The wizard asks for the server group; the rest can be changed later.
-  const basic = visible.filter((s) => s.group === 'Server' && !s.advanced)
-  const more = visible.filter((s) => !basic.includes(s))
+  const picker = (s: Setting) => t.hasVersions && (s.key === 'flavor' || s.key === 'version')
+  const basic = visible.filter((s) => s.group === 'Server' && !s.advanced && !picker(s))
+  const more = visible.filter((s) => !basic.includes(s) && !picker(s))
 
   const errors: Record<string, string> = {}
   for (const s of visible) {
@@ -127,15 +126,6 @@ function CreateForm({ template: t }: { template: Template }) {
   const err = (k: string) => (touched ? errors[k] : undefined)
   const set = (k: string) => (v: unknown) => setValues((p) => ({ ...p, [k]: v }))
 
-  const versionOptions = (s: Setting) =>
-    s.key === 'version' && versions.data ? ['latest', ...versions.data.slice(0, 200)] : undefined
-  const versionHint = (s: Setting) => {
-    if (s.key !== 'version' || !t.hasVersions) return undefined
-    if (versions.isPending) return 'Loading the version list…'
-    if (versions.error) return 'The version list could not be loaded; type a version.'
-    return `${versions.data.length} versions available; the newest is ${versions.data[0] ?? 'unknown'}.`
-  }
-
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       <Card>
@@ -151,6 +141,17 @@ function CreateForm({ template: t }: { template: Template }) {
             error={err('_name')}
             autoFocus
           />
+          {t.hasVersions && (
+            <VersionFields
+              template={t}
+              flavor={String(values.flavor ?? '')}
+              version={String(values.version ?? 'latest')}
+              // Another server type may not have the chosen version.
+              onFlavor={(v) => setValues((p) => ({ ...p, flavor: v, version: 'latest', loader_version: '' }))}
+              onVersion={set('version')}
+              error={err('version')}
+            />
+          )}
           {basic.map((s) => (
             <SettingControl
               key={s.key}
@@ -158,8 +159,7 @@ function CreateForm({ template: t }: { template: Template }) {
               value={values[s.key]}
               onChange={set(s.key)}
               error={err(s.key)}
-              options={versionOptions(s)}
-              extraHint={memoryHint(s) ?? versionHint(s)}
+              extraHint={memoryHint(s)}
             />
           ))}
         </div>

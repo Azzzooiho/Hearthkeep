@@ -125,7 +125,6 @@ export function SettingInput({
   onChange,
   error,
   extraHint,
-  options,
   disabled,
 }: {
   setting: Setting
@@ -133,8 +132,6 @@ export function SettingInput({
   onChange: (v: unknown) => void
   error?: string
   extraHint?: ReactNode
-  /** Suggestions for a string field (e.g. game versions). */
-  options?: string[]
   disabled?: boolean
 }) {
   const id = useId()
@@ -190,7 +187,7 @@ export function SettingInput({
       </Wrap>
     )
   }
-  const list = options?.length ? options.map((o) => ({ value: o, label: '' })) : (s.suggestions ?? [])
+  const list = s.suggestions ?? []
   const listId = list.length ? `${id}-list` : undefined
   return (
     <Wrap id={id} label={s.label} hint={hint} error={error}>
