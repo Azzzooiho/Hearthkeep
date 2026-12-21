@@ -92,8 +92,8 @@ settings:
     default: paper
     reinstall: true             # takes effect on the next install/update
     options:
-      - {value: vanilla, label: Vanilla}
-      - {value: paper, label: Paper (plugins)}
+      - {value: paper, label: Paper, description: Best for plugins.}   # descriptions make cards
+      - {value: vanilla, label: Vanilla, description: Pure Minecraft.}
   - key: loader_version
     label: Loader version
     type: string

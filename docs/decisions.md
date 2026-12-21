@@ -441,3 +441,33 @@ did not have: proof that a release is genuine, and root for a moment.
   add to what a hijacked panel could do, and it does not widen the panel's own sandbox.
 - **Losing the key** (secret and spare copy) means a new key and one manual run of the install
   command on every machine.
+
+## D57. Changing the Minecraft version is a checked, confirmed and undoable step
+In v1, "latest" plus an update (or a scheduled update) could move a server to a new Minecraft
+version and leave plugins behind that do not work with it.
+
+- **One way in.** An installed Minecraft server only changes version or server type through
+  `version-check` and then `version`. The check gives every plugin a verdict (works, update
+  available, no version yet, unknown) and returns a confirmation value: a hash of the server, the
+  versions and each verdict. The change is worked out again when it is confirmed and refused with
+  `409` if anything differs, so what happens is exactly what was shown. `actions/install` refuses
+  to change the version.
+- **Scheduled updates** of Minecraft: Java Edition install the newest build of the *same*
+  Minecraft version and report that a newer version is waiting. Nobody is there at 4 AM to confirm.
+  Bedrock still updates by itself, because players' games update by themselves and must match, but
+  it never goes back to an older version that way.
+- **"Works" means listed.** A plugin works when its site lists the installed file for the new
+  version. Many plugins work without being listed; the panel cannot know that, so it offers
+  "change anyway", which turns them off (renames to `.disabled`) instead of leaving them to break
+  the start. Files added by hand and sites that do not answer are "unknown" and stay on.
+- **Undo.** New plugins are downloaded before anything is touched. The swap is a list of renames,
+  written to `.hearthkeep/update/journal.json` first; the replaced files stay in that folder until
+  the new server is installed. A failed step undoes the renames, and so does the next start if the
+  panel was stopped half way. This is separate from the backup v1 already makes before an update.
+- **Downgrades** need a second, explicit acceptance, because Minecraft does not support opening a
+  world in an older version. Older and newer follow the order of Mojang's version list.
+- **"Most plugins support this"** is an estimate: the newest stable version for which Modrinth
+  lists at least 85% as many plugins (or mods, for the loader) as for the best version. It is
+  worked out from the 16 newest versions and remembered for a day. Nothing about the server is sent.
+- **"Latest" can be older than Minecraft's newest version.** It is the newest version that is
+  stable for the server type; Paper, for example, first publishes test builds for a new version.

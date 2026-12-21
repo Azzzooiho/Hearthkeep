@@ -12,6 +12,13 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   **Update now**. The panel installs the new version itself, and goes back to the old version
   and its database if the new one does not start. Game servers keep running.
 - "Install updates automatically at 4 AM" and "Offer test versions too", both off by default.
+- New version picker: server types as cards with a one-line description, "Latest (recommended)"
+  first, older versions folded up by major release, a search box, and test versions hidden until
+  you ask for them. It shows which version most plugins support, and why one cannot be chosen.
+- Before a Minecraft server changes version, the panel checks every plugin and mod and shows which
+  ones work, which get an update, and which have no version yet. Minecraft and all plugins update
+  together, and everything goes back to how it was if a step fails.
+- A clear warning, and an extra confirmation, before going to an older version.
 
 ### Security
 - Releases are signed. The panel and the install script refuse a release that is not signed with
@@ -21,6 +28,10 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ### Changed
 - An "Update available" badge replaces the banner.
+- Scheduled updates no longer move a Minecraft: Java Edition server to a new Minecraft version.
+  They install new builds of the version it runs, and say when a newer one is waiting for you.
+- API: `GET /templates/{id}/versions` now returns `{latest, versions: [{id, group, …}]}`, and
+  `actions/install` answers `409` when it would change an installed server's Minecraft version.
 - The install script no longer stops to ask about an edited `config.yaml`; it keeps yours.
 
 ## [0.1.0] - 2026-12-20
