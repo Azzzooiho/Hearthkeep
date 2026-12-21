@@ -491,7 +491,12 @@ version and leave plugins behind that do not work with it.
   the exception.
 - **Who sees what:** the public address comes from api.ipify.org, or icanhazip.com if that fails.
   The outside test uses mcstatus.io for Minecraft and check-host.net for other TCP games, and only
-  runs when asked to. Both get the address and port and nothing else. Other games on UDP cannot be
+  runs when asked to. Both get the address and port and nothing else. Tried on 2026-12-21:
+  mcstatus.io (5 requests a second, no key) really speaks the game's language and was right about
+  8 of 9 large servers; the ninth seems to block it, so a "no" is worded as "could not be reached".
+  It repeats an answer for a minute, so a second check waits that long. check-host.net works
+  without a key too, but **keeps every test on a public page with a permanent link**. So it is
+  never used when mcstatus.io can answer, and its box starts unticked with a warning. Other games on UDP cannot be
   tested by a website, because a port that stays silent looks the same as a blocked one, so the
   panel says so.
 - **DuckDNS** is updated by the panel every 5 minutes if the address changed, and once a day

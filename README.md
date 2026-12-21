@@ -135,7 +135,8 @@ Treat the panel like an SSH login:
   in your home could ask the router for the same thing; that is how UPnP works.
 - To show your internet address, the panel asks api.ipify.org (or icanhazip.com). You can turn this
   off under **Network**. The connection check sends your address and the game's port to mcstatus.io
-  or check-host.net, only when you press the button with that box ticked. The DuckDNS token is stored
+  or check-host.net, only when you press the button with that box ticked. check-host.net keeps each
+  test on a page anyone with the link can open, so for its games the box starts unticked. The DuckDNS token is stored
   encrypted and never shown again.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
   ports such as RCON stay on the internal container network.
