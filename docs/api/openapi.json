@@ -2454,10 +2454,12 @@
           "name": {
             "type": "string"
           },
+          "onDemand": {
+            "type": "boolean"
+          },
           "probe": {
             "enum": [
-              "minecraft-java",
-              "minecraft-bedrock"
+              "minecraft-java"
             ],
             "type": "string"
           },

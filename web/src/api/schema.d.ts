@@ -2573,8 +2573,9 @@ export interface components {
             implied: boolean;
             label: string;
             name: string;
+            onDemand?: boolean;
             /** @enum {string} */
-            probe?: "minecraft-java" | "minecraft-bedrock";
+            probe?: "minecraft-java";
             /** @enum {string} */
             protocol: "tcp" | "udp";
             public: boolean;

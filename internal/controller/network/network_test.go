@@ -48,7 +48,7 @@ func (f *fakeInstances) Template(in store.Instance) (*templates.Template, error)
 		tp := templates.Port{Name: p.Name, Protocol: p.Protocol, Default: p.Port, Public: p.Public}
 		if in.TemplateID == "bedrock" {
 			t.Runtime.Network = templates.NetworkHost
-			tp.Probe = templates.ProbeMinecraftBedrock
+			tp.OnDemand = p.Protocol == "udp"
 		}
 		t.Ports = append(t.Ports, tp)
 	}
@@ -546,29 +546,36 @@ func TestDoctor(t *testing.T) {
 	expect("nothing at home", "server=ok home=fail firewall=skipped provider=skipped name=skipped internet=skipped", "Nothing answers", "")
 }
 
-func TestBedrockPing(t *testing.T) {
-	c, err := net.ListenPacket("udp4", "127.0.0.1:0")
+// A Bedrock server opens its UDP port only when someone joins, and answers
+// no test message there. That must not look like a fault.
+func TestCheckBedrock(t *testing.T) {
+	f := newFixture(t)
+	lis, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	go func() {
-		b := make([]byte, 100)
-		for i := 0; ; i++ {
-			n, from, err := c.ReadFrom(b)
-			if err != nil {
-				return
-			}
-			if i > 0 && n == 33 && bytes.Equal(b[9:25], raknetMagic) { // the first one gets lost
-				_, _ = c.WriteTo(append([]byte{0x1c}, make([]byte, 40)...), from)
-			}
-		}
-	}()
-	if err := pingBedrock(t.Context(), c.LocalAddr().String()); err != nil {
+	defer func() { _ = lis.Close() }()
+	n := lis.Addr().(*net.TCPAddr).Port
+	f.add(t, "be", "bedrock", port("game", "tcp", n, true), port("game_udp", "udp", n, true))
+	key := fmt.Sprintf("%d/udp", n)
+	delete(f.inst.listeners, key)
+	delete(f.inst.host, key)
+	f.outside.err = nil
+	steps, err := f.Check(t.Context(), "be", true)
+	if err != nil {
 		t.Fatal(err)
 	}
-	_ = c.Close()
-	if err := pingBedrock(t.Context(), c.LocalAddr().String()); err == nil {
-		t.Fatal("a closed port answered")
+	for _, s := range steps {
+		if s.Status == StepFail {
+			t.Errorf("%s: %s", s.ID, s.Detail)
+		}
+	}
+	if d := steps[0].Detail; strings.Contains(d, "UDP") || !strings.Contains(d, "TCP") {
+		t.Error(d)
+	}
+	delete(f.inst.listeners, fmt.Sprintf("%d/tcp", n))
+	if steps, _ = f.Check(t.Context(), "be", false); steps[0].Status != StepFail {
+		t.Error("a closed TCP port went unnoticed")
 	}
 }
 
@@ -579,7 +586,7 @@ func TestWebsites(t *testing.T) {
 		switch {
 		case strings.HasPrefix(r.URL.Path, "/v2/status/java/81.2.3.4:25565"):
 			_, _ = w.Write([]byte(`{"online":true}`))
-		case strings.HasPrefix(r.URL.Path, "/v2/status/bedrock/"):
+		case strings.HasPrefix(r.URL.Path, "/v2/status/java/81.2.3.4:25566"):
 			asked = append(asked, time.Now())
 			_, _ = w.Write([]byte(`{"online":false,"retrieved_at":1797890076000,"expires_at":1797890076300}`))
 		case r.URL.Path == "/check-tcp" && r.URL.Query().Get("host") == "81.2.3.4:9600":
@@ -610,10 +617,10 @@ func TestWebsites(t *testing.T) {
 	if got := ask(25565, "tcp", templates.ProbeMinecraftJava); got != "true" {
 		t.Error("java", got)
 	}
-	if got := ask(19132, "udp", templates.ProbeMinecraftBedrock); got != "false" {
-		t.Error("bedrock", got)
+	if got := ask(25566, "tcp", templates.ProbeMinecraftJava); got != "false" {
+		t.Error("java, closed", got)
 	}
-	ask(19132, "udp", templates.ProbeMinecraftBedrock)
+	ask(25566, "tcp", templates.ProbeMinecraftJava)
 	if len(asked) != 2 || asked[1].Sub(asked[0]) < 290*time.Millisecond {
 		t.Error("the remembered answer was used again:", asked)
 	}
