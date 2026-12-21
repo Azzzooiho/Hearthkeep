@@ -7,7 +7,7 @@
 #
 # It installs Docker CE from Docker's official apt repository if Docker is
 # missing, installs the latest Hearthkeep .deb from GitHub Releases (verifying
-# its SHA-256 checksum), enables the systemd service and prints the panel URL
+# its signature and SHA-256 checksum), enables the systemd service and prints the panel URL
 # and the one-time setup token.
 #
 # Running it again updates Hearthkeep to the latest release. Game servers
@@ -21,6 +21,10 @@
 set -euo pipefail
 
 REPO="azzzooiho/hearthkeep"
+# Releases are signed with this minisign key (the second line of
+# internal/release/signing.pub; a test keeps the two equal).
+SIGNING_KEY=""
+HELPER_DIR="/var/lib/hearthkeep-helper"
 DEB_FILE=""
 HK_VERSION=""
 SKIP_DOCKER=0
@@ -150,12 +154,34 @@ download_deb() {
   got="$(sha256sum "$DEB_FILE" | awk '{print $1}')"
   [ -n "$want" ] && [ "$want" = "$got" ] || die "checksum mismatch for $(basename "$deb_url")"
   say "Checksum verified"
+  verify_signature "$tag" "$dir/checksums.txt" "$sums_url.minisig"
+}
+
+# verify_signature VERSION CHECKSUMS SIGNATURE_URL: checks that the checksums
+# were signed by the project, for exactly this version.
+verify_signature() {
+  if [ "$1" = "0.1.0" ] || [ -z "$SIGNING_KEY" ]; then
+    warn "version $1 was published before releases were signed; only its checksum was checked"
+    return
+  fi
+  apt_install minisign >/dev/null
+  curl -fsSL -o "$2.minisig" "$3" || die "version $1 is not signed; refusing to install it"
+  local comment
+  comment="$(minisign -V -Q -P "$SIGNING_KEY" -m "$2" -x "$2.minisig")" || die "the signature of version $1 is not valid; refusing to install it"
+  [ "$comment" = "hearthkeep $1" ] || die "the signature belongs to '$comment', not to version $1; refusing to install it"
+  say "Signature verified"
 }
 
 install_panel() {
   say "Installing the hearthkeep package"
   apt-get update -qq || true
-  DEBIAN_FRONTEND=noninteractive apt-get install -y "$DEB_FILE"
+  # Keep an edited config.yaml without asking: a question would read its
+  # answer from this script when it is piped into bash.
+  DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$DEB_FILE" </dev/null
+  # Kept so that "Update now" in the panel can go back to this version.
+  install -d -m 0700 "$HELPER_DIR"
+  install -m 0600 "$DEB_FILE" "$HELPER_DIR/installed.deb"
   # postinst adds the user to the docker group if Docker was already there;
   # make sure of it in case Docker was installed afterwards.
   if getent group docker >/dev/null && ! id -nG hearthkeep | grep -qw docker; then

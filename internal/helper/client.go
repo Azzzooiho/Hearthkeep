@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+package helper
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"time"
+)
+
+// ErrUnavailable means the helper is not installed or does not answer.
+var ErrUnavailable = errors.New("the update helper is not running on this machine")
+
+// Client talks to the helper; the panel uses it.
+type Client struct{ hc *http.Client }
+
+// NewClient returns a client for the helper's socket.
+func NewClient(socket string) *Client {
+	return &Client{hc: &http.Client{
+		Timeout: 3 * time.Minute,
+		Transport: &http.Transport{
+			DisableKeepAlives: true,
+			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+				return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", socket)
+			},
+		},
+	}}
+}
+
+// UpdateStatus returns the state of the last update.
+func (c *Client) UpdateStatus(ctx context.Context) (Status, error) {
+	var s Status
+	return s, c.do(ctx, http.MethodGet, nil, &s)
+}
+
+// Update asks the helper to install a staged release.
+func (c *Client) Update(ctx context.Context, r UpdateRequest) (State, error) {
+	var s State
+	return s, c.do(ctx, http.MethodPost, r, &s)
+}
+
+func (c *Client) do(ctx context.Context, method string, in, out any) error {
+	var body io.Reader
+	if in != nil {
+		b, err := json.Marshal(in)
+		if err != nil {
+			return err
+		}
+		body = bytes.NewReader(b)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, "http://helper/v1/update", body)
+	if err != nil {
+		return err
+	}
+	resp, err := c.hc.Do(req)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrUnavailable, err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	dec := json.NewDecoder(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode >= 300 {
+		var e errorBody
+		if dec.Decode(&e) != nil || e.Error == "" {
+			return fmt.Errorf("the update helper answered %s", resp.Status)
+		}
+		return userError{e.Error}
+	}
+	return dec.Decode(out)
+}

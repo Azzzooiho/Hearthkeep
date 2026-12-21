@@ -1,0 +1,38 @@
+[Unit]
+Description=Hearthkeep helper (jobs that need root)
+Documentation=https://github.com/azzzooiho/hearthkeep
+Requires=hearthkeep-helper.socket
+After=hearthkeep-helper.socket
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/hearthkeep/hearthkeep-helper serve
+StateDirectory=hearthkeep-helper
+StateDirectoryMode=0700
+UMask=0077
+
+# It runs as root but can do little: no network, no capabilities beyond
+# reading the panel's files, and only its own folder is writable. The
+# update itself runs in hearthkeep-update.service.
+CapabilityBoundingSet=CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+PrivateNetwork=yes
+RestrictAddressFamilies=AF_UNIX
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM

@@ -37,8 +37,8 @@ sftp:
   listen: ":2022"
 
 updates:
-  # Ask GitHub once a day whether a newer release exists (admins see a banner).
-  # Nothing is installed automatically.
+  # Ask GitHub once a day whether a newer release exists. Admins see it on the
+  # About page, where they can also turn on automatic updates at 4 AM.
   check: true
 
 log:

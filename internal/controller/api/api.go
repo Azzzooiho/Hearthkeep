@@ -49,10 +49,12 @@ type Deps struct {
 	Scheduler *scheduler.Scheduler
 	// SFTP describes the SFTP server; nil when it is turned off.
 	SFTP *SFTPInfo
-	// Updates is nil when the release check is turned off.
-	Updates   *updates.Checker
-	PublicURL string
-	Log       *slog.Logger
+	// Updates may be nil (when only the API document is built).
+	Updates *updates.Installer
+	// UpdateCheck is false when the daily release check is turned off.
+	UpdateCheck bool
+	PublicURL   string
+	Log         *slog.Logger
 }
 
 func init() {

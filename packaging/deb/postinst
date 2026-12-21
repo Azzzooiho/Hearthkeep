@@ -33,7 +33,11 @@ if [ "$1" = "configure" ]; then
 
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload >/dev/null || true
-        systemctl enable hearthkeep.service >/dev/null 2>&1 || true
+        systemctl enable hearthkeep.service hearthkeep-helper.socket hearthkeep-update.service >/dev/null 2>&1 || true
+        # The helper starts again by itself on the next request. The update
+        # unit is never touched here: it may be what is installing this.
+        systemctl stop hearthkeep-helper.service >/dev/null 2>&1 || true
+        systemctl restart hearthkeep-helper.socket || true
         if [ -n "$2" ]; then
             systemctl restart hearthkeep.service || true
         else

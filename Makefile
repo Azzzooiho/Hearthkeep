@@ -6,6 +6,11 @@ COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
 DATE ?= $(shell date -u +%Y-%m-%dT%H:%M:%SZ)
 PKG := github.com/azzzooiho/hearthkeep/internal/version
 LDFLAGS := -s -w -X $(PKG).Version=$(VERSION) -X $(PKG).Commit=$(COMMIT) -X $(PKG).Date=$(DATE)
+# Only for tests of the update itself: trust this minisign key instead of
+# internal/release/signing.pub.
+ifdef TEST_SIGNING_KEY
+LDFLAGS += -X github.com/azzzooiho/hearthkeep/internal/release.testKey=$(TEST_SIGNING_KEY)
+endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
@@ -38,6 +43,7 @@ web:
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep ./cmd/hearthkeep
+	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep-helper ./cmd/hearthkeep-helper
 
 ## dev: run the panel against ./dev-data on http://127.0.0.1:8420
 dev: build

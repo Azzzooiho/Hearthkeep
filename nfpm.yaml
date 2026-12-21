@@ -27,6 +27,22 @@ contents:
     dst: /usr/lib/systemd/system/hearthkeep.service
     file_info:
       mode: 0644
+  - src: ./bin/hearthkeep-helper
+    dst: /usr/lib/hearthkeep/hearthkeep-helper
+    file_info:
+      mode: 0755
+  - src: ./packaging/systemd/hearthkeep-helper.socket
+    dst: /usr/lib/systemd/system/hearthkeep-helper.socket
+    file_info:
+      mode: 0644
+  - src: ./packaging/systemd/hearthkeep-helper.service
+    dst: /usr/lib/systemd/system/hearthkeep-helper.service
+    file_info:
+      mode: 0644
+  - src: ./packaging/systemd/hearthkeep-update.service
+    dst: /usr/lib/systemd/system/hearthkeep-update.service
+    file_info:
+      mode: 0644
   - src: ./packaging/config.yaml
     dst: /etc/hearthkeep/config.yaml
     type: config|noreplace
