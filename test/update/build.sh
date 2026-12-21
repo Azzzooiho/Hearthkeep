@@ -18,6 +18,7 @@ repo="$out/repos/Azzzooiho/hearthkeep/releases"
 mkdir -p "$repo"
 
 for v in 0.9.0 0.9.1 0.9.2 0.9.3 0.9.4; do
+  rm -f bin/hearthkeep
   make -s build VERSION="$v" TEST_SIGNING_KEY="$key"
   if [ "$v" = 0.9.2 ]; then
     printf '#!/bin/sh\necho broken > /var/lib/hearthkeep/db/hearthkeep.db\necho "this version is broken on purpose"\nexit 1\n' > bin/hearthkeep

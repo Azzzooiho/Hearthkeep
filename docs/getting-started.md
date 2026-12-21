@@ -113,4 +113,5 @@ Logged in as `root` on the console (Debian has no `sudo` unless you installed it
 - Lost your phone and recovery codes: `runuser -u hearthkeep -- hearthkeep reset-2fa admin`
 - See the setup token again: `hearthkeep setup-token`
 
-To update later, run the install line from step 2 again. Your servers and settings are kept.
+To update later, open **About** in the panel and press **Update now**. If the panel itself does not
+open, run the install line from step 2 again. Your servers and settings are kept.

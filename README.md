@@ -77,17 +77,22 @@ sudo -u hearthkeep hearthkeep reset-2fa admin
 
 ### Updating
 
-When a new release is out, admins see a banner in the panel. To update, run the install
-command again:
+When a new release is out, admins see "Update available" in the panel. Open **About**, read
+what is new and press **Update now**. The panel is away for about a minute; game servers keep
+running. If the new version does not start, the panel goes back to the old version and its
+database by itself and tells you why. **About** can also install updates every night at 4 AM
+(off by default).
+
+Version 0.1.0 does not have this button. To update from it, or if the panel does not start any
+more, run the install command again:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/install.sh | sudo bash
 ```
 
-It downloads the newest release, checks its checksum, and installs it over the old one.
-Your settings, accounts, game servers and backups are kept, and game servers keep running
-while the panel restarts. The panel asks GitHub for new releases once a day; set
-`updates.check: false` in `/etc/hearthkeep/config.yaml` to turn that off.
+Both ways refuse a release that is not signed with the project's key or whose checksum is wrong,
+and keep your settings, accounts, game servers and backups. The panel asks GitHub for new releases
+once a day; set `updates.check: false` in `/etc/hearthkeep/config.yaml` to turn that off.
 
 ### Uninstall
 
@@ -172,7 +177,13 @@ Treat the panel like an SSH login:
   (`/var/lib/hearthkeep/clusters`) are shared by every server with the same cluster ID; use a
   hard-to-guess ID.
 - Once a day the panel asks GitHub's public API whether a newer release exists (`updates.check`).
-  The request carries only the panel's version. Nothing is downloaded or installed by itself.
+  The request carries only the panel's version. Nothing is installed by itself unless an admin
+  turns on automatic updates.
+- Installing an update needs root, which the panel does not have. A small separate service,
+  `hearthkeep-helper`, does it. It listens on a local socket that only the panel's user can open,
+  accepts only "install this version", and checks the signature, checksum and version itself, so
+  even a hijacked panel cannot make it install anything else (see D56). `sudo systemctl disable
+  --now hearthkeep-helper.socket` turns it off; you then update with the install command.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.
 

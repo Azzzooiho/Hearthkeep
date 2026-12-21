@@ -111,7 +111,7 @@ func (h *Helper) writeState(s State) error {
 // old or the new content.
 func writeSynced(path string, b []byte) error {
 	tmp := path + ".tmp"
-	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(tmp, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o600) //nolint:gosec // the helper's own folder
 	if err != nil {
 		return err
 	}

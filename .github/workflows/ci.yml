@@ -173,6 +173,28 @@ jobs:
         if: always()
         run: docker exec deb journalctl -u hearthkeep --no-pager -n 100 || true
 
+  update-test:
+    name: Update and roll back on Debian ${{ matrix.debian }}
+    needs: [web, go]
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        debian: ["12", "13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+      - run: make tools
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+      - run: test/update/build.sh /tmp/releases
+      - run: test/update/run.sh debian:${{ matrix.debian }} /tmp/releases
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'

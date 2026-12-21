@@ -4,6 +4,8 @@ name: Release
 #  - On GitHub: Actions -> Release -> Run workflow, type the version
 #    (e.g. 1.0.0). It builds main and creates the tag v1.0.0.
 #  - Push a tag like v1.0.0 (or v1.1.0-rc.1 for a test release).
+# The package is signed with the minisign key in the repository secret
+# MINISIGN_SECRET_KEY; panels only install releases signed with it.
 # First rename "## [Unreleased]" in CHANGELOG.md to
 # "## [1.0.0] - YYYY-MM-DD": that section becomes the release notes.
 
@@ -22,13 +24,13 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
-  id-token: write
-  attestations: write
+  contents: read
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -42,6 +44,7 @@ jobs:
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Check the version
+        id: version
         env:
           INPUT_VERSION: ${{ inputs.version }}
         run: |
@@ -56,9 +59,12 @@ jobs:
             echo "v$VERSION already exists"; exit 1
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "TAG=v$VERSION" >> "$GITHUB_ENV"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           # Debian sorts "~" before the release, so 1.0.0~rc.1 < 1.0.0.
           echo "DEB_VERSION=${VERSION/-/\~}" >> "$GITHUB_ENV"
+      - name: The public key is there
+        run: |
+          [ -n "$(sed -n 2p internal/release/signing.pub)" ] || { echo "internal/release/signing.pub has no public key (see CONTRIBUTING.md)"; exit 1; }
       - run: make tools
       - run: npm ci
         working-directory: web
@@ -71,9 +77,56 @@ jobs:
           make web
           make build deb VERSION="$VERSION" DEB_VERSION="$DEB_VERSION"
           cp bin/hearthkeep "dist/hearthkeep_${VERSION}_linux_amd64"
+          # GitHub changes "~" in file names, so test releases get "-" here.
+          [ "$DEB_VERSION" = "$VERSION" ] || mv "dist/hearthkeep_${DEB_VERSION}_amd64.deb" "dist/hearthkeep_${VERSION}_amd64.deb"
           (cd dist && sha256sum hearthkeep_* > checksums.txt)
           cat dist/checksums.txt
           ./bin/hearthkeep version | grep -F "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            dist/*.deb
+            dist/hearthkeep_*_linux_amd64
+            dist/checksums.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  # Its own job, so that no build tool or npm package ever runs on a machine
+  # that has the signing key or may write to the repository.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      TAG: v${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Sign
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          [ -n "$MINISIGN_SECRET_KEY" ] || { echo "the repository secret MINISIGN_SECRET_KEY is missing (see CONTRIBUTING.md)"; exit 1; }
+          [ -n "$(sed -n 2p internal/release/signing.pub)" ] || { echo "internal/release/signing.pub has no public key (see CONTRIBUTING.md)"; exit 1; }
+          (cd dist && sha256sum -c checksums.txt)
+          sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$key"
+          # The signed comment names the version, so an old release cannot be
+          # passed off as a new one.
+          minisign -S -s "$key" -m dist/checksums.txt -t "hearthkeep $VERSION" </dev/null
+          # Check it with the public key that panels have.
+          got="$(minisign -V -Q -p internal/release/signing.pub -m dist/checksums.txt)"
+          [ "$got" = "hearthkeep $VERSION" ]
       - name: Release notes
         run: |
           # The CHANGELOG section for this version, without its heading.
@@ -101,4 +154,4 @@ jobs:
           args=(--title "Hearthkeep $TAG" --target "$GITHUB_SHA")
           case "$VERSION" in *-*) args+=(--prerelease) ;; esac
           if [ -s dist/notes.md ]; then args+=(--notes-file dist/notes.md); else args+=(--generate-notes); fi
-          gh release create "$TAG" dist/*.deb dist/hearthkeep_*_linux_amd64 dist/checksums.txt "${args[@]}"
+          gh release create "$TAG" dist/*.deb dist/hearthkeep_*_linux_amd64 dist/checksums.txt dist/checksums.txt.minisig "${args[@]}"

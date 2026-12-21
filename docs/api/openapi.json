@@ -2232,6 +2232,52 @@
         ],
         "type": "object"
       },
+      "Progress": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "What went wrong, in plain words.",
+            "type": "string"
+          },
+          "finishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "from": {
+            "type": "string"
+          },
+          "log": {
+            "description": "End of the new version's log when it did not start.",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "downloading",
+              "queued",
+              "installing",
+              "checking",
+              "rolling-back",
+              "done",
+              "rolled-back",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "to",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "Project": {
         "additionalProperties": false,
         "properties": {
@@ -3255,8 +3301,20 @@
       "UpdateBody": {
         "additionalProperties": false,
         "properties": {
+          "auto": {
+            "description": "New releases are installed at 4 AM.",
+            "type": "boolean"
+          },
           "available": {
             "description": "A newer release than this panel exists.",
+            "type": "boolean"
+          },
+          "beta": {
+            "description": "Test releases are offered too.",
+            "type": "boolean"
+          },
+          "canInstall": {
+            "description": "The panel can install updates itself.",
             "type": "boolean"
           },
           "checkedAt": {
@@ -3268,7 +3326,7 @@
             "type": "string"
           },
           "enabled": {
-            "description": "False when updates.check is off in the configuration.",
+            "description": "False when the daily check is off in the configuration.",
             "type": "boolean"
           },
           "error": {
@@ -3279,15 +3337,69 @@
             "description": "Newest published release, once checked.",
             "type": "string"
           },
+          "latestBeta": {
+            "description": "The newest release is a test version.",
+            "type": "boolean"
+          },
+          "notes": {
+            "description": "Release notes (Markdown).",
+            "type": "string"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/Progress",
+            "description": "The running or the last update."
+          },
+          "publishedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it cannot.",
+            "type": "string"
+          },
           "url": {
-            "description": "Release notes page.",
+            "description": "Release page.",
             "type": "string"
           }
         },
         "required": [
           "current",
           "enabled",
-          "available"
+          "latestBeta",
+          "available",
+          "canInstall",
+          "beta",
+          "auto"
+        ],
+        "type": "object"
+      },
+      "UpdateInstallInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "description": "The version shown to the admin; it must still be the newest.",
+            "maxLength": 64,
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "UpdatePrefsInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "auto": {
+            "type": "boolean"
+          },
+          "beta": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "beta",
+          "auto"
         ],
         "type": "object"
       },
@@ -12131,7 +12243,7 @@
     },
     "/system/update": {
       "get": {
-        "description": "Admins only. The panel asks GitHub once a day; this returns the last answer.",
+        "description": "Admins only. Returns the last answer from GitHub (asked once a day) and the progress of a running update.",
         "operationId": "getUpdate",
         "responses": {
           "200": {
@@ -12155,7 +12267,123 @@
             "description": "Error"
           }
         },
-        "summary": "Newer release check",
+        "summary": "Panel version and updates",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/system/update/check": {
+      "post": {
+        "description": "Admins only.",
+        "operationId": "checkUpdate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Check for updates now",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/system/update/install": {
+      "post": {
+        "description": "Admins only. Returns at once; follow the progress with getUpdate. The panel restarts on the way, game servers keep running.",
+        "operationId": "installUpdate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateInstallInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateBody"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Install the newest release",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/system/update/preferences": {
+      "put": {
+        "description": "Admins only.",
+        "operationId": "setUpdatePreferences",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdatePrefsInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpdateBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "default": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorModel"
+                }
+              }
+            },
+            "description": "Error"
+          }
+        },
+        "summary": "Choose the update channel and automatic updates",
         "tags": [
           "System"
         ]

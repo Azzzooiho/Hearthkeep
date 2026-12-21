@@ -31,6 +31,7 @@ import { PlayersTab } from './pages/instance/PlayersTab'
 import { ModsTab } from './pages/instance/ModsTab'
 import { PacksTab } from './pages/instance/PacksTab'
 import { RacingTab } from './pages/instance/RacingTab'
+import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { ModSitesPage } from './pages/ModSitesPage'
@@ -147,6 +148,15 @@ const securityRoute = createRoute({
   component: SecurityPage,
 })
 
+const aboutRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/about',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: AboutPage,
+})
+
 const accountRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/account',
@@ -197,6 +207,7 @@ const routeTree = rootRoute.addChildren([
     steamRoute,
     modSitesRoute,
     securityRoute,
+    aboutRoute,
     accountRoute,
     instancesRoute,
     newInstanceRoute,

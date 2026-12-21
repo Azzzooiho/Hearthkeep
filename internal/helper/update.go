@@ -18,6 +18,10 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/release"
 )
 
+// maxCrashes is how many crashes in a row make a version count as broken
+// without waiting for the rest of HealthTimeout.
+const maxCrashes = 4
+
 // Helper does the privileged jobs.
 type Helper struct {
 	// Dir is the helper's own root-only folder.
@@ -287,22 +291,24 @@ func (h *Helper) rollBack(ctx context.Context, s State, cause error) error {
 		return h.finish(s, PhaseFailed, reason+" Going back also failed while "+step+
 			". Run the install command again on the machine to repair the panel. Your game servers and their files are not affected.", err)
 	}
-	if err := h.Sys.StopPanel(ctx); err != nil {
-		h.Log.Warn("stop panel", "err", err)
-	}
-	if err := h.Sys.Install(ctx, h.installedDeb()); err != nil {
-		h.Sys.Repair(ctx)
-		if err = h.Sys.Install(ctx, h.installedDeb()); err != nil {
-			return fail("reinstalling the previous version", err)
+	// Installing starts the old version, so its database must be back first:
+	// it must never see the new version's.
+	goBack := func() (string, error) {
+		if err := h.Sys.StopPanel(ctx); err != nil {
+			h.Log.Warn("stop panel", "err", err)
 		}
+		if err := h.restoreDB(); err != nil {
+			return "restoring the panel's database", err
+		}
+		return "reinstalling the previous version", h.Sys.Install(ctx, h.installedDeb())
 	}
-	// Installing starts the old version, which must not touch the new
-	// version's database: stop it again before restoring.
-	if err := h.Sys.StopPanel(ctx); err != nil {
-		return fail("stopping the panel", err)
-	}
-	if err := h.restoreDB(); err != nil {
-		return fail("restoring the panel's database", err)
+	if _, err := goBack(); err != nil {
+		h.Log.Warn("going back failed, trying once more", "err", err)
+		// Repairing may start the new version again, so do every step again.
+		h.Sys.Repair(ctx)
+		if step, err := goBack(); err != nil {
+			return fail(step, err)
+		}
 	}
 	err := h.Sys.StartPanel(ctx)
 	if err == nil {
@@ -336,7 +342,7 @@ func (h *Helper) waitHealthy(ctx context.Context) error {
 		switch {
 		case err != nil:
 			since = time.Time{}
-			if now.After(deadline) {
+			if now.After(deadline) || h.Sys.Crashes(ctx) >= maxCrashes {
 				return err
 			}
 		case since.IsZero():
@@ -402,7 +408,7 @@ func (h *Helper) restoreDB() error {
 		}
 	}
 	for _, name := range dbFiles {
-		in, err := os.Open(filepath.Join(h.dbCopy(), name))
+		in, err := os.Open(filepath.Join(h.dbCopy(), name)) //nolint:gosec // the helper's own folder
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}

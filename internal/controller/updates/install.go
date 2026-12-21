@@ -77,6 +77,8 @@ type Installer struct {
 	Audit func(ctx context.Context, action string, details map[string]any)
 	Now   func() time.Time
 
+	recordMu sync.Mutex // one record at a time
+
 	mu    sync.Mutex
 	local helper.State // the download, or why it failed
 }
@@ -154,6 +156,8 @@ func (i *Installer) Install(ctx context.Context, v string) error {
 	if err := i.checkBusy(ctx); err != nil {
 		return err
 	}
+	// The new update replaces the last one's result: note that first.
+	i.record(ctx, st)
 	i.mu.Lock()
 	defer i.mu.Unlock()
 	if i.local.Phase == PhaseDownloading {
@@ -180,15 +184,22 @@ func (i *Installer) checkBusy(ctx context.Context) error {
 
 func (i *Installer) run(ctx context.Context, v string) {
 	err := i.fetchAndHandOver(ctx, v)
-	i.mu.Lock()
-	defer i.mu.Unlock()
 	if err == nil {
+		i.mu.Lock()
+		defer i.mu.Unlock()
 		i.local = helper.State{} // the helper reports from here on
 		return
 	}
 	i.Log.Error("update not started", "version", v, "err", err)
-	i.local.Phase, i.local.FinishedAt = helper.PhaseFailed, i.Now().UTC()
-	i.local.Error = "Nothing was changed: " + err.Error() + "."
+	i.mu.Lock()
+	s := i.local
+	i.mu.Unlock()
+	s.Phase, s.FinishedAt = helper.PhaseFailed, i.Now().UTC()
+	s.Error = "Nothing was changed: " + err.Error() + "."
+	i.record(ctx, s)
+	i.mu.Lock()
+	defer i.mu.Unlock()
+	i.local = s
 }
 
 func (i *Installer) fetchAndHandOver(ctx context.Context, v string) error {
@@ -362,45 +373,50 @@ func (i *Installer) audit(ctx context.Context, action string, details map[string
 	}
 }
 
-// recordResult writes the end of an update to the activity log, once. The
-// panel restarts during an update, so this happens after the next start;
-// the helper is still watching the panel then, hence the wait.
+// recordResult notes how the update that restarted the panel ended. The
+// helper is still watching the panel right after the start, hence the wait.
 func (i *Installer) recordResult(ctx context.Context) {
 	for range 60 {
 		st, err := i.Helper.UpdateStatus(ctx)
 		if err != nil {
 			return
 		}
-		s := st.State
-		if s.Active() {
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(5 * time.Second):
-			}
-			continue
-		}
-		if s.Phase == helper.PhaseIdle {
+		if !st.State.Active() {
+			i.record(ctx, st.State)
 			return
 		}
-		key := s.StartedAt.Format(time.RFC3339Nano)
-		if seen, err := i.Store.GetSetting(ctx, seenSetting); err == nil && seen == key {
+		select {
+		case <-ctx.Done():
 			return
+		case <-time.After(5 * time.Second):
 		}
-		action := map[string]string{
-			helper.PhaseDone: "system.update_done", helper.PhaseRolledBack: "system.update_rolled_back",
-		}[s.Phase]
-		if action == "" {
-			action = "system.update_failed"
-		}
-		d := map[string]any{"from": s.From, "to": s.To}
-		if s.Error != "" {
-			d["error"] = s.Error
-		}
-		i.audit(ctx, action, d)
-		if err := i.Store.SetSetting(ctx, seenSetting, key); err != nil {
-			i.Log.Error("store update result", "err", err)
-		}
+	}
+}
+
+// record writes a finished update to the activity log, unless it or a later
+// one is there already.
+func (i *Installer) record(ctx context.Context, s helper.State) {
+	action := map[string]string{
+		helper.PhaseDone:       "system.update_done",
+		helper.PhaseRolledBack: "system.update_rolled_back",
+		helper.PhaseFailed:     "system.update_failed",
+	}[s.Phase]
+	if action == "" {
 		return
+	}
+	i.recordMu.Lock()
+	defer i.recordMu.Unlock()
+	if v, err := i.Store.GetSetting(ctx, seenSetting); err == nil {
+		if seen, err := time.Parse(time.RFC3339Nano, v); err == nil && !s.StartedAt.After(seen) {
+			return
+		}
+	}
+	d := map[string]any{"from": s.From, "to": s.To}
+	if s.Error != "" {
+		d["error"] = s.Error
+	}
+	i.audit(ctx, action, d)
+	if err := i.Store.SetSetting(ctx, seenSetting, s.StartedAt.Format(time.RFC3339Nano)); err != nil {
+		i.Log.Error("store update result", "err", err)
 	}
 }

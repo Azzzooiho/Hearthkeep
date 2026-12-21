@@ -65,3 +65,24 @@ reporting on this repository instead.
    version (`X.Y.Z`) and click **Run workflow**. It tests, builds the `.deb` and binary, creates
    the `vX.Y.Z` tag and publishes the release with that changelog section as its notes.
    Pushing a `vX.Y.Z` tag does the same.
+
+The workflow signs `checksums.txt`; panels refuse a release without a valid signature. It needs a
+[minisign](https://jedisct1.github.io/minisign/) key, made once:
+
+```bash
+minisign -G -W -p hearthkeep.pub -s hearthkeep.key
+```
+
+- Put the whole content of `hearthkeep.key` in the repository secret `MINISIGN_SECRET_KEY`
+  (**Settings → Secrets and variables → Actions**) and keep a copy somewhere safe and offline.
+  Never commit it or send it to anyone.
+- Put `hearthkeep.pub` in `internal/release/signing.pub`, and its second line in `SIGNING_KEY` in
+  `packaging/install.sh` (a test checks that they match).
+
+Replacing the key later means every install must run the install command once by hand.
+
+To try the whole update on a Debian container (good, broken, changed and unsigned releases):
+
+```bash
+make web && test/update/build.sh /tmp/releases && test/update/run.sh debian:13 /tmp/releases
+```

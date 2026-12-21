@@ -28,6 +28,8 @@ type fakeSys struct {
 	failInst  string // a version whose installation fails
 	stopErr   error
 	running   bool
+	crashes   int
+	startedOn []string // "version: database" at each start
 	calls     []string
 }
 
@@ -57,6 +59,8 @@ func (s *fakeSys) Repair(context.Context)          { s.calls = append(s.calls, "
 func (s *fakeSys) StopPanel(context.Context) error { s.running = false; return s.stopErr }
 func (s *fakeSys) StartPanel(context.Context) error {
 	s.running = true
+	b, _ := os.ReadFile(s.db)
+	s.startedOn = append(s.startedOn, s.installed+": "+string(b))
 	// A starting panel migrates its database.
 	return os.WriteFile(s.db, []byte("db of "+s.installed), 0o600)
 }
@@ -66,6 +70,7 @@ func (s *fakeSys) Healthy(context.Context) error {
 	}
 	return nil
 }
+func (s *fakeSys) Crashes(context.Context) int                { return s.crashes }
 func (s *fakeSys) PanelLog(context.Context, time.Time) string { return "panic: boom" }
 func (s *fakeSys) StartUpdate(context.Context) error          { s.calls = append(s.calls, "start"); return nil }
 
@@ -160,12 +165,6 @@ func TestBrokenVersionRollsBack(t *testing.T) {
 			if _, err := r.h.Prepare(ctx, UpdateRequest{Version: "1.1.0"}); err != nil {
 				t.Fatal(err)
 			}
-			restored := ""
-			// See the database at the moment the old version starts on it.
-			r.h.Sys = &watchStart{fakeSys: r.sys, onStart: func() {
-				b, _ := os.ReadFile(r.sys.db)
-				restored = string(b)
-			}}
 			if err := r.h.Apply(ctx); err != nil {
 				t.Fatal(err)
 			}
@@ -176,21 +175,24 @@ func TestBrokenVersionRollsBack(t *testing.T) {
 			if how == "unhealthy" && st.State.Log != "panic: boom" {
 				t.Fatalf("log %q", st.State.Log)
 			}
-			if restored != "original" {
-				t.Fatalf("old version started on database %q", restored)
+			i := slices.IndexFunc(r.sys.startedOn, func(s string) bool { return strings.HasPrefix(s, "1.0.0: ") })
+			if i < 0 || r.sys.startedOn[i] != "1.0.0: original" || slices.Contains(r.sys.startedOn, "1.0.0: db of 1.1.0") {
+				t.Fatalf("old version started on the wrong database: %q", r.sys.startedOn)
 			}
 		})
 	}
 }
 
-type watchStart struct {
-	*fakeSys
-	onStart func()
-}
-
-func (w *watchStart) StartPanel(ctx context.Context) error {
-	w.onStart()
-	return w.fakeSys.StartPanel(ctx)
+// A version that keeps crashing is given up on without the full wait.
+func TestCrashLoopEndsTheWait(t *testing.T) {
+	r := newRig(t)
+	r.sys.broken, r.sys.crashes = "1.0.0", maxCrashes
+	r.h.HealthTimeout = time.Hour
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if err := r.h.waitHealthy(ctx); err == nil || ctx.Err() != nil {
+		t.Fatalf("got %v", err)
+	}
 }
 
 func TestPowerCutDuringInstallRollsBack(t *testing.T) {

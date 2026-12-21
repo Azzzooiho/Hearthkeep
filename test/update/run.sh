@@ -71,7 +71,7 @@ offer() { sh_c "true"; cp "$site/repos/Azzzooiho/hearthkeep/releases/$1.json" "$
 update() {
   offer "$1"
   post system/update/install "{\"version\":\"$1\"}" >/dev/null
-  for _ in $(seq 240); do
+  for _ in $(seq 400); do
     v="$(view)"
     p="$(jq -r --arg v "$1" 'if .progress.to==$v then .progress.phase else "" end' <<<"$v" 2>/dev/null || true)"
     case "$p" in done|rolled-back|failed) echo "$p"; return ;; esac

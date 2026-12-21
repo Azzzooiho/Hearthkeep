@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import {
   Boxes,
   CircleUser,
+  Info,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -17,7 +18,7 @@ import {
 import { useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { Button, Logo } from './ui'
-import { UpdateBanner } from './UpdateBanner'
+import { UpdateBadge, UpdateOverlay } from './UpdateBanner'
 
 const nav = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
@@ -27,6 +28,7 @@ const nav = [
   { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
   { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
+  { to: '/about', label: 'About', icon: Info, adminOnly: true },
   { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
 ] as const
 
@@ -92,6 +94,11 @@ export function AppShell() {
             <Logo className="size-8" />
             <span className="text-lg font-semibold tracking-tight">Hearthkeep</span>
           </Link>
+          {session.user.isAdmin && (
+            <div className="-my-2 empty:hidden">
+              <UpdateBadge />
+            </div>
+          )}
           <div className="flex-1">{navList}</div>
           {userBox}
         </aside>
@@ -104,6 +111,7 @@ export function AppShell() {
             <Logo className="size-7" />
             <span className="font-semibold">Hearthkeep</span>
           </Link>
+          <div className="ml-auto">{session.user.isAdmin && <UpdateBadge />}</div>
           <Button
             variant="ghost"
             aria-label="Open menu"
@@ -144,10 +152,10 @@ export function AppShell() {
         </div>
 
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
-          {session.user.isAdmin && <UpdateBanner />}
           <Outlet />
         </main>
       </div>
+      {session.user.isAdmin && <UpdateOverlay />}
     </div>
   )
 }

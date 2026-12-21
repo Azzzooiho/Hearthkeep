@@ -413,3 +413,31 @@ The audit table grows with every action; it is pruned to one year during houseke
 long enough to investigate a break-in noticed late, and keeps the database small on a home
 server.
 
+## D56. Signed updates installed by a separate root helper
+This replaces the "no signing key" part of D54. "Update now" in the web page needs two things v1
+did not have: proof that a release is genuine, and root for a moment.
+
+- **Signature:** the release workflow signs `checksums.txt` with a minisign (Ed25519) key kept as
+  a GitHub secret and by the maintainer, never in the repository. The public key is compiled into
+  the panel and the helper and written in `install.sh`. The signed comment holds the version, so
+  an old, vulnerable release cannot be served as a new one. A minisign key was chosen over GPG
+  because it is one line and is checked with Go's standard Ed25519 plus BLAKE2b, and over GitHub
+  attestations because checking those needs GitHub to be reachable and a large dependency.
+  Signing runs in its own job, so no build tool or npm package ever shares a machine with the key.
+- **Root:** the panel stays unprivileged and sandboxed (D12). `hearthkeep-helper` is a second
+  binary, started by a systemd socket that only the `hearthkeep` user's group can open. It has a
+  fixed list of typed jobs and never runs a command it is given. It treats everything from the
+  panel as untrusted: it copies the staged files into its own root-only folder without following
+  links, and checks signature, checksum, package name, architecture and "newer than installed"
+  on that copy.
+- **Rollback:** the update runs in its own systemd unit, so restarting the panel cannot kill it.
+  It stops the panel, copies the database, installs with apt, and waits for `/readyz` to stay good
+  for 10 seconds. If that fails (2 minutes, or 4 crashes in a row) it puts the old database and
+  then the old package back. The unit also runs at boot and does the same if the power went out.
+- **What it does not protect from:** someone who controls the GitHub account can publish a signed
+  release, because the workflow can use the key. Signing by hand would prevent that at the cost of
+  a manual step for each release; the maintainer chose automatic signing and should use two-step
+  login on GitHub. Access to the Docker socket is still root-equivalent (D12); the helper does not
+  add to what a hijacked panel could do, and it does not widen the panel's own sandbox.
+- **Losing the key** (secret and spare copy) means a new key and one manual run of the install
+  command on every machine.

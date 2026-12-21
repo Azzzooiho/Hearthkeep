@@ -261,3 +261,19 @@ func TestResultIsRecordedOnce(t *testing.T) {
 		t.Fatalf("%v", f.audited)
 	}
 }
+
+// An update started right after another must not hide how that one ended,
+// and a failed download is recorded too.
+func TestNextUpdateKeepsTheLastResult(t *testing.T) {
+	f, ctx := newFixture(t), context.Background()
+	f.h.status.State = helper.State{Phase: helper.PhaseDone, From: "0.9.0", To: "1.0.0", StartedAt: time.Now().Add(-time.Minute)}
+	_ = f.i.Check(ctx)
+	if err := f.i.Install(ctx, "1.1.0"); err != nil { // nothing published: the download fails
+		t.Fatal(err)
+	}
+	f.settle(t)
+	f.i.recordResult(ctx)
+	if got := strings.Join(f.audited, " "); got != "system.update_done system.update_failed" {
+		t.Fatalf("activity log: %s", got)
+	}
+}

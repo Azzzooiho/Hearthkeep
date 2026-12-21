@@ -7,6 +7,22 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+### Added
+- **About** page: the panel's version, a "Check for updates" button, what is new, and
+  **Update now**. The panel installs the new version itself, and goes back to the old version
+  and its database if the new one does not start. Game servers keep running.
+- "Install updates automatically at 4 AM" and "Offer test versions too", both off by default.
+
+### Security
+- Releases are signed. The panel and the install script refuse a release that is not signed with
+  the project's key, was changed, or is older than it claims.
+- Updates are installed by a small separate service, `hearthkeep-helper`; the panel itself still
+  has no root rights.
+
+### Changed
+- An "Update available" badge replaces the banner.
+- The install script no longer stops to ask about an edited `config.yaml`; it keeps yours.
+
 ## [0.1.0] - 2026-12-20
 
 ### Security

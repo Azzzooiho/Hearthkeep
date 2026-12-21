@@ -83,7 +83,7 @@ func (h *Helper) Serve(ctx context.Context, lis net.Listener, idle time.Duration
 			t.Reset(idle)
 		}),
 	}
-	go func() {
+	go func() { //nolint:gosec // ctx has ended by then; shutdown needs its own
 		<-ctx.Done()
 		sctx, c := context.WithTimeout(context.Background(), time.Minute)
 		defer c()

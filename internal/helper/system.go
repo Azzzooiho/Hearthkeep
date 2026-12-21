@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -39,6 +40,9 @@ type System interface {
 	StartPanel(ctx context.Context) error
 	// Healthy reports whether the panel is up and says it is ready.
 	Healthy(ctx context.Context) error
+	// Crashes is how often systemd restarted the panel since it was
+	// last started on purpose.
+	Crashes(ctx context.Context) int
 	// PanelLog is the end of the panel's log since a time.
 	PanelLog(ctx context.Context, since time.Time) string
 	// StartUpdate starts the update unit and returns at once.
@@ -135,6 +139,16 @@ func (Debian) PanelLog(ctx context.Context, since time.Time) string {
 		return ""
 	}
 	return tail(out, 4000)
+}
+
+// Crashes implements System.
+func (Debian) Crashes(ctx context.Context) int {
+	out, err := run(ctx, "systemctl", "show", "-p", "NRestarts", "--value", panelUnit)
+	if err != nil {
+		return 0
+	}
+	n, _ := strconv.Atoi(out)
+	return n
 }
 
 // Healthy implements System.
