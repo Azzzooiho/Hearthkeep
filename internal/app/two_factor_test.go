@@ -50,7 +50,8 @@ func TestTwoFactorLogin(t *testing.T) {
 	secret := setup["secret"].(string)
 	// (Wrong passwords and codes count towards the sign-in limit of 5, so
 	// this test makes only three below.)
-	codes := admin.mustDo(200, "POST", "/api/v1/auth/two-factor/enable", map[string]any{"code": totpFor(t, secret, 0)})["recoveryCodes"].([]any)
+	used := totpFor(t, secret, 0)
+	codes := admin.mustDo(200, "POST", "/api/v1/auth/two-factor/enable", map[string]any{"code": used})["recoveryCodes"].([]any)
 	if len(codes) != 10 {
 		t.Fatalf("recovery codes: %v", codes)
 	}
@@ -71,8 +72,9 @@ func TestTwoFactorLogin(t *testing.T) {
 	if status, _ := g.login("admin", "a-long-password", "000000"); status != 401 {
 		t.Fatal("a wrong code signed in")
 	}
-	// The code used to turn it on cannot be used again.
-	if status, _ := g.login("admin", "a-long-password", totpFor(t, secret, 0)); status != 401 {
+	// The code used to turn it on cannot be used again. (The same text, not
+	// a new one: 30 seconds may have ended since, giving a fresh code.)
+	if status, _ := g.login("admin", "a-long-password", used); status != 401 {
 		t.Fatal("a used code signed in")
 	}
 	if status, out := g.login("admin", "a-long-password", totpFor(t, secret, 1)); status != 200 || out["user"].(map[string]any)["twoFactor"] != true {
