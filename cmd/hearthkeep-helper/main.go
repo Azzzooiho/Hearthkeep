@@ -18,8 +18,9 @@ import (
 )
 
 const usage = `hearthkeep-helper runs as root for the Hearthkeep panel. systemd starts it:
-  serve   answer the panel's requests (hearthkeep-helper.socket)
-  apply   carry out a prepared update (hearthkeep-update.service)
+  serve      answer the panel's requests (hearthkeep-helper.socket)
+  apply      carry out a prepared update (hearthkeep-update.service)
+  firewall   check, open or close a game port (hearthkeep-firewall.service)
 `
 
 func main() {
@@ -40,6 +41,7 @@ func run(args []string) error {
 		return err
 	}
 	h := helper.New(helper.StateDir, cfg.DataDir, helper.Debian{ConfigPath: config.DefaultPath}, log)
+	h.OwnPorts = cfg.OwnPorts()
 	switch args[0] {
 	case "serve":
 		ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGTERM, os.Interrupt)
@@ -52,6 +54,8 @@ func run(args []string) error {
 	case "apply":
 		// Not tied to a signal: stopping half-way is worse than finishing.
 		return h.Apply(context.Background())
+	case "firewall":
+		return h.ApplyFirewall(context.Background())
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])

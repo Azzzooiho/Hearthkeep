@@ -172,6 +172,8 @@ jobs:
       - name: Service logs
         if: always()
         run: docker exec deb journalctl -u hearthkeep --no-pager -n 100 || true
+      - name: Open and close ports in a real firewall
+        run: test/firewall/run.sh debian:${{ matrix.debian }} dist/*.deb
 
   update-test:
     name: Update and roll back on Debian ${{ matrix.debian }}

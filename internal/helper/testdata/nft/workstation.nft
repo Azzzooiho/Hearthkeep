@@ -1,0 +1,12 @@
+table inet filter {
+	chain input {
+		type filter hook input priority 0; policy drop;
+		ct state vmap { established : accept, related : accept, invalid : drop }
+		iif lo accept
+		ip protocol icmp accept
+		ip6 nexthdr icmpv6 accept
+		ip saddr 192.168.1.0/24 accept
+		tcp dport { 22, 25565-25570 } accept
+	}
+	chain forward { type filter hook forward priority 0; policy drop; }
+}
