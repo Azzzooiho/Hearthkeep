@@ -470,7 +470,7 @@ export interface paths {
         get: operations["getBridge"];
         /**
          * Let Bedrock players join, or stop doing so
-         * @description Installs or removes Geyser and Floodgate and gives the server a UDP port. The server must be stopped. Needs the settings and files permissions.
+         * @description Installs or removes Geyser and Floodgate and gives the server a TCP and a UDP port for them. The server must be stopped. Needs the settings and files permissions.
          */
         put: operations["setBridge"];
         post?: never;

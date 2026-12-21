@@ -7214,7 +7214,7 @@
         ]
       },
       "put": {
-        "description": "Installs or removes Geyser and Floodgate and gives the server a UDP port. The server must be stopped. Needs the settings and files permissions.",
+        "description": "Installs or removes Geyser and Floodgate and gives the server a TCP and a UDP port for them. The server must be stopped. Needs the settings and files permissions.",
         "operationId": "setBridge",
         "parameters": [
           {

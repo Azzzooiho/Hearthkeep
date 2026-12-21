@@ -263,7 +263,7 @@ func (s *Server) registerPeople(api huma.API) {
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "setBridge", Method: http.MethodPut, Path: "/instances/{id}/bridge",
 		Summary:     "Let Bedrock players join, or stop doing so",
-		Description: "Installs or removes Geyser and Floodgate and gives the server a UDP port. The server must be stopped. Needs the settings and files permissions.",
+		Description: "Installs or removes Geyser and Floodgate and gives the server a TCP and a UDP port for them. The server must be stopped. Needs the settings and files permissions.",
 		Errors:      []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *struct {
 		ID   string `path:"id"`

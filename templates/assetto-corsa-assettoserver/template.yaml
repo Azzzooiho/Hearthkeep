@@ -293,6 +293,7 @@ players:
     online: clients
     max: maxclients
 
+# The link is the one AssettoServer prints as its invite link (ACServer.cs).
 join:
   passwordSetting: password
   guides:

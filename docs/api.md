@@ -169,7 +169,20 @@ Needs the `schedule` permission plus the permission for the task's action: `powe
  "warnMinutes": 5, "onlyWhenEmpty": false}
 ```
 
-### Players, packs and the grid
+### Players and joining
+
+| Method and path | Permission | What it does |
+|---|---|---|
+| `GET /instances/{id}/people` | `instance.view` | Who plays or played, play time, whitelist, operators and bans, and the possible `actions` |
+| `POST /instances/{id}/people/action` | `console.write`; `settings` is enough for the whitelist | `{"action": "kick", "name": "Steve"}`. Actions: `kick`, `ban`, `unban`, `op`, `deop`, `allow`, `disallow`. `edition` (`java`, `bedrock`) says whose name it is. Returns the server's `reply` |
+| `GET /instances/{id}/people/lookup?edition=java&name=…` | as above | Checks a name: `found`, `unknown`, `invalid` or `unchecked` |
+| `GET /instances/{id}/bridge` | `instance.view` | Whether Bedrock players can join a Java server |
+| `PUT /instances/{id}/bridge` | `settings` and `files.write` | `{"enabled": true}`; the server must be stopped |
+| `GET /instances/{id}/join` | `instance.view` | How to join, and the public link's `token` if it is on |
+| `PUT /instances/{id}/join` | `settings` | `{"place": "internet", "link": true}`; `place` is `home`, `internet` or `tailscale` |
+| `GET /join/{token}` | Anyone with the link | The server's name, game, address and steps |
+
+### Player lists, packs and the grid
 
 These exist only for templates that have the feature (see `features` in `GET /templates`).
 

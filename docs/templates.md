@@ -359,6 +359,66 @@ access:
   levels: [visitor, member, operator]
 ```
 
+Minecraft Java's files have their own format:
+
+```yaml
+access:
+  format: java
+  allowlist: { path: whitelist.json, reload: whitelist reload }
+  operators: { path: ops.json }
+  bans: { path: banned-players.json }
+  setting: white_list       # the setting that turns the whitelist on
+  onlineSetting: online_mode  # off: account IDs are made from the name
+```
+
+### Buttons on the Players tab: `players.actions`
+
+Commands for one player. `.Player.Name` and `.Player.ID` are filled in after they matched
+`namePattern` and `idPattern`; line breaks, quotes and `;` are refused in any case. Use the ID
+where the game accepts it, because players choose their own names.
+
+```yaml
+players:
+  namePattern: '^\.?[A-Za-z0-9_]{1,16}$'
+  actions:
+    kick: 'kick {{ .Player.Name }}'
+    ban: 'ban {{ .Player.Name }}'
+```
+
+### Instructions for players: `join`
+
+One guide per kind of device, shown on the "How to join" tab and its public page. A guide is left
+out when the server does not have its port, and a step when it is empty.
+
+```yaml
+join:
+  passwordSetting: password   # only "a password is needed" is shown, never the password
+  guides:
+    - title: PC
+      port: game
+      address: split           # host and port apart; "none" if players search by name
+      steps:
+        - 'Type {{ .Join.Host }} as the address and {{ .Join.Port }} as the port.'
+```
+
+### Players of another edition: `bridge`
+
+A switch that installs add-ons and gives the server more ports. The ports are marked
+`optional: true`, so a new server does not get them.
+
+```yaml
+bridge:
+  ports: [bedrock, bedrock_udp]  # the first is the one players type
+  config:                        # kept while the switch is on
+    - { file: server.properties, key: enforce-secure-profile, "on": "false", "off": "true" }
+  addons:
+    - flavors: [paper, purpur]
+      mods:
+        - { source: modrinth, project: wKkoqHrH, name: Geyser }
+```
+
+`.Addresses` in `start.command` holds the machine's addresses that players can reach.
+
 ### Add-on packs: `packs`
 
 Shows the Packs tab. Uploaded `.mcpack`, `.mcaddon` and `.mcworld` files are unpacked into the

@@ -505,3 +505,31 @@ version and leave plugins behind that do not work with it.
   port (`onDemand` in the template) is not reported as a fault.
 - **DuckDNS** is updated by the panel every 5 minutes if the address changed, and once a day
   anyway. The token is in the address of DuckDNS's update page, so errors are written without it.
+
+## D59. Players: who does what, and letting Bedrock players in
+- **Commands are in the template** (`players.actions`), because each game has its own. A name is
+  typed by a stranger, so it must match the template's pattern, and quotes, line breaks and
+  command separators are refused whatever the pattern says. ARK's commands use only the ID.
+- **Java's whitelist is edited as a file**, then reloaded with `whitelist reload`. The command
+  `whitelist add` asks Mojang from inside the container and cannot add Bedrock players. Operators
+  and bans go through commands while the server runs, because it keeps those lists in memory and
+  overwrites the files; while it is stopped, the files are edited.
+- **Checking names:** Java names with Mojang (api.minecraftservices.com). Xbox has no free official
+  lookup, so gamertags are checked with GeyserMC (api.geysermc.org), which knows only people who
+  have used Geyser. Its "unknown" is a warning on a Bedrock server. For a Java whitelist it is an
+  error, because without the account's number there is nothing to write. Only the typed name is sent.
+- **Play time** is counted from what the panel sees: log lines with their own time, or the player
+  list every 30 seconds. A gap of up to 10 minutes (a panel restart or update) still counts.
+- **Letting Bedrock players in** installs Geyser, Floodgate and, on Paper, ViaVersion, so older
+  server versions work too. All of them must have a fitting version before anything changes. Tried
+  on 2026-12-21 with real servers: it works on Paper 26.3, and Geyser crashes on 26.4.1, which its
+  Modrinth page rightly leaves out.
+- **NetherNet.** Since Bedrock 26.60 (October 2026) players find a server over TCP and play over
+  UDP, so the switch adds two ports. The server tells players which address to use, and inside
+  Docker that would be a private one, so the panel passes its home, public and Tailscale addresses
+  at start (`-DgeyserAdvertiseAddresses`). Addresses nobody can use are left out: Geyser lets no
+  one in if it is given one. **If the public address changes, the server needs a restart.**
+  Not tested here: a real Bedrock game joining.
+- **The join page is public but says little:** the server's name, the game, the address and the
+  steps. Whether a password is needed is shown, never the password. The link is random (144 bits),
+  requests are limited per address, and turning it off throws the link away for good.

@@ -417,6 +417,7 @@ players:
     count: '(?P<online>\d+) client\(s\) online'
     maxSetting: car_slots
 
+# UNVERIFIED: the names of the menus in the game.
 join:
   passwordSetting: password
   guides:
