@@ -9,6 +9,7 @@ export const auditGroups = [
   { value: 'mod.', label: 'Mods' },
   { value: 'backup.', label: 'Backups' },
   { value: 'schedule.', label: 'Scheduled tasks' },
+  { value: 'network.', label: 'Network' },
   { value: 'user.', label: 'User accounts' },
   { value: 'grant.', label: 'Access' },
   { value: 'invite.', label: 'Invitations' },
@@ -45,6 +46,13 @@ const labels: Record<string, string> = {
   'instance.delete': 'Deleted a server',
   'instance.version': 'Changed the version',
   'instance.start': 'Started a server',
+  'instance.forwarding': 'Changed automatic port opening on the router',
+  'instance.firewall': "Opened a server's ports in the firewall",
+  'network.router_opened': 'Port opened on the router',
+  'network.router_closed': 'Port closed on the router',
+  'network.firewall_closed': 'Port closed in the firewall',
+  'network.settings': 'Changed the network settings',
+  'network.duckdns': 'Changed DuckDNS',
   'instance.command': 'Ran a console command',
 }
 

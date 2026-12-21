@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
+import { copyText } from '../lib/clipboard'
 import { Button } from './ui'
 
 /** Text with a copy button: addresses, invitation links. */
@@ -14,7 +15,8 @@ export function CopyLine({ text, label = 'Copy address' }: { text: string; label
         className="px-3"
         aria-label={label}
         onClick={() =>
-          void navigator.clipboard?.writeText(text).then(() => {
+          void copyText(text).then((ok) => {
+            if (!ok) return
             setCopied(true)
             setTimeout(() => setCopied(false), 1500)
           })

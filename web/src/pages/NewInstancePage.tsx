@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { hostQuery } from '../api/hooks'
+import { portPreviewQuery } from '../api/network'
 import { templatesQuery, useCreateInstance, type Setting, type Template } from '../api/instances'
 import { Toggle } from '../components/forms'
 import { SettingControl } from '../components/SettingEditors'
@@ -64,6 +65,7 @@ function CreateForm({ template: t }: { template: Template }) {
   const navigate = useNavigate()
   const create = useCreateInstance()
   const host = useQuery(hostQuery)
+  const preview = useQuery(portPreviewQuery(t.id))
   const [name, setName] = useState('')
   const [values, setValues] = useState<Record<string, unknown>>(() => defaultValues(t.settings))
   const [ports, setPorts] = useState<Record<string, string>>({})
@@ -181,25 +183,29 @@ function CreateForm({ template: t }: { template: Template }) {
         <details open={Object.keys(errors).some((k) => k.startsWith('port:')) && touched}>
           <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Ports</summary>
           <p className="mb-4 text-sm text-muted">
-            Leave empty to use the default, or the next free port if another server already uses it.
+            Leave these empty unless you know you need another port. The panel then uses the game's standard port, or
+            the next free one.
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {t.ports.map((p) => (
-              <Field
-                key={p.name}
-                label={`${p.label} (${p.protocol.toUpperCase()})`}
-                hint={
-                  p.public
-                    ? `Players connect here. Default ${p.default}.`
-                    : `Used only by the panel. Default ${p.default}.`
-                }
-                inputMode="numeric"
-                placeholder={String(p.default)}
-                value={ports[p.name] ?? ''}
-                onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
-                error={err(`port:${p.name}`)}
-              />
-            ))}
+            {t.ports.map((p) => {
+              const next = preview.data?.find((x) => x.name === p.name)
+              return (
+                <Field
+                  key={p.name}
+                  label={`${p.label} (${p.protocol.toUpperCase()})`}
+                  hint={
+                    p.public
+                      ? `Players connect here.${next?.note ? ` ${next.note} This server gets ${next.port}.` : ''}`
+                      : 'Used only by the panel.'
+                  }
+                  inputMode="numeric"
+                  placeholder={String(next?.port ?? p.default)}
+                  value={ports[p.name] ?? ''}
+                  onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
+                  error={err(`port:${p.name}`)}
+                />
+              )
+            })}
           </div>
         </details>
       </Card>

@@ -6,11 +6,12 @@ import { useState } from 'react'
 import { instanceQuery, networkQuery, useCloneInstance, useDeleteInstance, usePatchInstance } from '../../api/instances'
 import { useInstanceTemplate } from '../../api/games'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
+import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Meter } from '../../components/ui'
 import { can, canPanel } from '../../lib/permissions'
 import { formatBytes } from '../../lib/format'
-import { formatDuration, joinAddress } from '../../lib/instances'
+import { formatDuration } from '../../lib/instances'
 import { useNow } from '../../lib/useNow'
 
 export function OverviewTab() {
@@ -19,7 +20,6 @@ export function OverviewTab() {
   const net = useQuery(networkQuery(id))
   const now = useNow()
   if (!inst) return null
-  const game = inst.ports.find((p) => p.public)
   const running = inst.state === 'running'
   const memLimit = inst.usage?.memoryLimitBytes ?? 0
   return (
@@ -27,12 +27,6 @@ export function OverviewTab() {
       <Card>
         <CardTitle>Status</CardTitle>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          {game && (
-            <>
-              <dt className="text-muted">Address</dt>
-              <dd className="font-mono break-all">{joinAddress(net.data?.addresses, game.port)}</dd>
-            </>
-          )}
           <dt className="text-muted">Players</dt>
           <dd className="tabular-nums">
             {running && inst.players ? `${inst.players.online} of ${inst.players.max}` : '–'}
@@ -69,6 +63,13 @@ export function OverviewTab() {
           </div>
         )}
       </Card>
+
+      {net.data && net.data.addresses.length > 0 && (
+        <Card>
+          <CardTitle>How to join</CardTitle>
+          <JoinAddresses net={net.data} />
+        </Card>
+      )}
 
       <Card>
         <CardTitle>Resources</CardTitle>
