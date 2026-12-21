@@ -895,7 +895,7 @@ export interface paths {
         put?: never;
         /**
          * Find out why players cannot connect
-         * @description Runs the checks in order and stops at the first one that fails. It can take up to a minute.
+         * @description Runs the checks in order and stops at the first one that fails. It can take up to two minutes.
          */
         post: operations["checkInstanceNetwork"];
         delete?: never;
@@ -2500,6 +2500,11 @@ export interface components {
             forwarding: components["schemas"]["ForwardingView"];
             /** @description Why the internet address is missing */
             internetError?: string;
+            /**
+             * @description The website that can test the server from the internet; empty when none can
+             * @enum {string}
+             */
+            outsideTest: "" | "mcstatus.io" | "check-host.net";
             ports: components["schemas"]["PortView"][];
         };
         Option: {

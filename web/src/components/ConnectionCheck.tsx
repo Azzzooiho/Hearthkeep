@@ -17,10 +17,11 @@ const marks: Record<CheckStep['status'], { Icon: typeof CircleCheck; cls: string
 }
 
 /** The "Check connection" button and its checklist. */
-export function ConnectionCheck({ id, isAdmin }: { id: string; isAdmin: boolean }) {
+export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: boolean; site: string }) {
   const { data: inst } = useQuery(instanceQuery(id))
   const check = useNetworkCheck(id)
-  const [outside, setOutside] = useState(true)
+  // check-host.net publishes every test, so that one has to be chosen.
+  const [outside, setOutside] = useState(site === 'mcstatus.io')
   if (!inst) return null
   const failed = check.data?.some((s) => s.status === 'fail')
   const unsure = check.data?.some((s) => s.status === 'unsure' || s.status === 'skipped')
@@ -32,28 +33,35 @@ export function ConnectionCheck({ id, isAdmin }: { id: string; isAdmin: boolean 
           The panel checks everything between your friends and this server, one thing after the other, and tells you
           what to fix. The server must be running.
         </p>
-        <label className="flex min-h-11 items-start gap-3">
-          <input
-            type="checkbox"
-            className="mt-0.5 size-5 shrink-0 accent-accent"
-            checked={outside}
-            disabled={check.isPending}
-            onChange={(e) => setOutside(e.target.checked)}
-          />
-          <span>
-            Also test from the internet
-            <span className="block text-muted">
-              This sends your public address and the server's port to a website that tries to connect: mcstatus.io for
-              Minecraft, check-host.net for other games.
+        {site ? (
+          <label className="flex min-h-11 items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-5 shrink-0 accent-accent"
+              checked={outside}
+              disabled={check.isPending}
+              onChange={(e) => setOutside(e.target.checked)}
+            />
+            <span>
+              Also test from the internet
+              <span className="block text-muted">
+                {site === 'mcstatus.io'
+                  ? "This sends your public address and the server's port to mcstatus.io, which tries to connect."
+                  : "This sends your public address and the server's port to check-host.net, which tries to connect from a few countries. That site keeps each test, with your address, on a page anyone with the link can open."}
+              </span>
             </span>
-          </span>
-        </label>
+          </label>
+        ) : (
+          <p className="text-muted">
+            No website can test this game from the internet, so the panel checks everything else. Ask a friend to try.
+          </p>
+        )}
         <div>
-          <Button loading={check.isPending} onClick={() => check.mutate(outside)}>
+          <Button loading={check.isPending} onClick={() => check.mutate(outside && !!site)}>
             {check.data ? 'Check again' : 'Check connection'}
           </Button>
         </div>
-        {check.isPending && <Spinner label="Checking. This can take a minute" />}
+        {check.isPending && <Spinner label="Checking. This can take up to two minutes" />}
         {check.error && <Alert tone="critical">{check.error.message}</Alert>}
         {check.data && !check.isPending && (
           <div role="status" className="flex flex-col gap-4">
@@ -72,7 +80,7 @@ export function ConnectionCheck({ id, isAdmin }: { id: string; isAdmin: boolean 
                   id={id}
                   isAdmin={isAdmin}
                   canStart={can(inst, 'power')}
-                  onFixed={() => check.mutate(outside)}
+                  onFixed={() => check.mutate(outside && !!site)}
                 />
               ))}
             </ol>
@@ -194,7 +202,7 @@ function FixButton({
           </Button>
         </div>
         {forward.data?.forwarding.state === 'failed' && (
-          <Alert tone="warning">{forward.data.forwarding.message} Follow the steps under "Your router" instead.</Alert>
+          <Alert tone="warning">{forward.data.forwarding.message} The steps are under "Your router".</Alert>
         )}
         {forward.error && <Alert tone="critical">{forward.error.message}</Alert>}
       </div>

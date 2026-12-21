@@ -34,6 +34,7 @@ const network = (over: Record<string, unknown> = {}) => ({
   ],
   forwardTo: '192.168.1.20',
   forwarding: { enabled: false },
+  outsideTest: 'mcstatus.io',
   ...over,
 })
 
@@ -177,4 +178,23 @@ test('DuckDNS can be set up, shows a wrong token, and never shows the saved one'
   expect(await screen.findByText(/refused the name or the token/)).toBeInTheDocument()
   expect(body).toEqual({ name: 'myhome', token: 'secret-token' })
   expect(screen.getByLabelText('Token')).toHaveValue('')
+})
+
+test('a game check-host.net would test asks first, because the result is public', async () => {
+  let asked: unknown
+  mockApi(
+    routes({
+      'GET /api/v1/instances/abc123/network': () => json(200, network({ outsideTest: 'check-host.net' })),
+      'POST /api/v1/instances/abc123/network/check': async (req) => {
+        asked = await req.json()
+        return json(200, { steps: [] })
+      },
+    }),
+  )
+  const user = userEvent.setup()
+  renderAt(tab)
+  expect(await screen.findByText(/anyone with the link/)).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: /Also test from the internet/ })).not.toBeChecked()
+  await user.click(screen.getByRole('button', { name: 'Check connection' }))
+  await waitFor(() => expect(asked).toEqual({ outside: false }))
 })

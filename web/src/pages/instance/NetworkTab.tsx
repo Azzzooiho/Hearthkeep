@@ -27,7 +27,7 @@ export function NetworkTab() {
         <JoinAddresses net={net.data} />
       </Card>
       <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
-      {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} />}
+      {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} />}
       {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} net={net.data} />}
     </div>
   )
@@ -72,7 +72,7 @@ function RouterCard({ net, id, isAdmin }: { net: NetworkView; id: string; isAdmi
         )}
         {f.enabled && f.state === 'failed' && !forward.isPending && (
           <Alert tone="warning" title="Your router did not open the port">
-            {f.message} You can do it by hand with the steps below.
+            {f.message}
           </Alert>
         )}
         <details key={String(done)} open={!done}>
