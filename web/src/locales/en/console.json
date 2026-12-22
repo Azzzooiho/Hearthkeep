@@ -1,7 +1,7 @@
 {
   "serverConsole": "Server console",
   "connecting": "Connecting…",
-  "noOutputYetStartThe": "No output yet. Start the server to see its console here.",
+  "noOutputYetStartThe": "It is quiet here. Start the server to see what it says.",
   "text": ">",
   "latest": "Latest",
   "command": "Command",
@@ -10,8 +10,8 @@
   "send": "Send",
   "clearTheView": "Clear the view",
   "live": "Live",
-  "disconnectedRetrying": "Disconnected, retrying…",
+  "disconnectedRetrying": "Connection lost. Trying again…",
   "forEarlierCommands": "{{value}} · ↑/↓ for earlier commands",
   "thisGameDoesNotTake": "This game does not take console commands; this shows its output only",
-  "youCanReadThisConsole": "You can read this console but not send commands"
+  "youCanReadThisConsole": "You can read along here, but not send commands"
 }

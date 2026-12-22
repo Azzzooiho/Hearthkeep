@@ -60,7 +60,7 @@ test('lists backups and restores one after a safety backup', async () => {
     'href',
     '/api/v1/instances/abc123/backups/b1/download',
   )
-  expect(within(items[1]!).getByText('Failed: disk full')).toBeInTheDocument()
+  expect(within(items[1]!).getByText('This backup failed: disk full')).toBeInTheDocument()
   expect(within(items[1]!).queryByRole('button', { name: 'Restore' })).toBeNull()
   expect(screen.getByText(/Keeps the newest 7 backups, plus one from each of the last 7 days\./)).toBeInTheDocument()
 

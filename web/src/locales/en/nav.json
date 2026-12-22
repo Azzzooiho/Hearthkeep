@@ -1,14 +1,14 @@
 {
-  "dashboard": "Dashboard",
-  "gameServers": "Game servers",
-  "users": "Users",
+  "dashboard": "Home",
+  "gameServers": "Servers",
+  "users": "People",
   "steamAccounts": "Steam accounts",
   "network": "Network",
   "remoteAccess": "Remote access",
   "moreGames": "More games",
   "modSites": "Mod sites",
   "security": "Security",
-  "host": "Host",
+  "host": "Machine",
   "about": "About",
   "yourAccount": "Your account",
   "overview": "Overview",
@@ -23,6 +23,6 @@
   "carsGrid": "Cars & grid",
   "backups": "Backups",
   "schedule": "Schedule",
-  "metrics": "Metrics",
+  "metrics": "Activity charts",
   "access": "Access"
 }

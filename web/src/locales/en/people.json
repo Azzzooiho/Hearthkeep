@@ -1,6 +1,6 @@
 {
   "banS": "Ban %s?",
-  "theyAreThrownOutAnd": "They are thrown out and cannot join again until you lift the ban.",
+  "theyAreThrownOutAnd": "They have to leave now and cannot join again until you lift the ban.",
   "ban": "Ban",
   "makeSAnOperator": "Make %s an operator?",
   "operatorsCanUseCommandsIn": "Operators can use commands in the game: give items, change the world, ban others. Only do this for people you trust.",
@@ -14,7 +14,7 @@
   "of": "of {{max}}",
   "online": "{{online}}{{value}} online",
   "thisGameOnlyTellsThe": "This game only tells the panel how many people play, not who they are.",
-  "nobodyHasPlayedHereYet": "Nobody has played here yet. Players show up after they join.",
+  "nobodyHasPlayedHereYet": "Nobody has played here yet. Friends show up here once they join.",
   "operator": "Operator",
   "whitelist": "Whitelist",
   "banned": "Banned",

@@ -33,7 +33,7 @@ test('an operator sees only what they may use', async () => {
   })
   renderAt('/instances/abc123')
   const tabs = await screen.findByRole('navigation', { name: 'Server sections' })
-  for (const t of ['Overview', 'Console', 'Files', 'Backups', 'Metrics', 'Network']) {
+  for (const t of ['Overview', 'Console', 'Files', 'Backups', 'Activity charts', 'Network']) {
     expect(within(tabs).getByRole('link', { name: t })).toBeInTheDocument()
   }
   expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull()
@@ -59,7 +59,7 @@ test('a viewer can read the console but not type in it', async () => {
   await waitFor(() => expect(FakeSocket.last).not.toBeNull())
   act(() => FakeSocket.last!.open())
   const input = screen.getByLabelText('Command')
-  await waitFor(() => expect(input).toHaveAttribute('placeholder', 'You can read this console but not send commands'))
+  await waitFor(() => expect(input).toHaveAttribute('placeholder', 'You can read along here, but not send commands'))
   expect(input).toBeDisabled()
 })
 
@@ -222,5 +222,5 @@ test('an invitation link creates the account and signs in', async () => {
   await user.click(screen.getByRole('button', { name: 'Create account' }))
   expect(await screen.findByText('Welcome back, sam.')).toBeInTheDocument()
   expect(accepted).toEqual({ username: 'sam', password: 'friend-password' })
-  expect(screen.getByText('Servers that an administrator shares with you show up here.')).toBeInTheDocument()
+  expect(screen.getByText('When someone shares a server with you, it shows up here.')).toBeInTheDocument()
 })

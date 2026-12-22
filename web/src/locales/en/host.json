@@ -1,7 +1,7 @@
 {
   "host": "Host",
   "refresh": "Refresh",
-  "couldNotReadHostInformation": "Could not read host information",
+  "couldNotReadHostInformation": "The machine’s details could not be read",
   "machine": "Machine",
   "hostname": "Hostname",
   "operatingSystem": "Operating system",
@@ -21,6 +21,6 @@
   "rootless": "Rootless",
   "yes": "Yes",
   "no": "No",
-  "runningContainers": "Running containers",
-  "dockerIsNotReachable": "Docker is not reachable."
+  "runningContainers": "Programs Docker runs now",
+  "dockerIsNotReachable": "Docker does not answer. Docker runs your game servers, so they cannot be started or stopped until it is back."
 }

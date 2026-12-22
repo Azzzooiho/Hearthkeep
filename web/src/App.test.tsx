@@ -29,7 +29,7 @@ test('fresh install goes to the setup wizard and creates the admin', async () =>
   await user.click(screen.getByRole('button', { name: /create admin account/i }))
 
   expect(setupBody).toEqual({ token: 'ABCDE-FGHIJ-KLMNO-PQRST', username: 'admin', password: 'a-long-password' })
-  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument()
   expect(await screen.findByText('Running in a Proxmox LXC container')).toBeInTheDocument()
 })
 
@@ -59,7 +59,7 @@ test('mutating requests carry the CSRF token after sign-in', async () => {
     'POST /api/v1/auth/logout': () => new Response(null, { status: 204 }),
   })
   renderAt('/')
-  expect(await screen.findByRole('heading', { name: 'Dashboard' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument()
   const user = userEvent.setup()
   const signOut = screen.getAllByRole('button', { name: /sign out/i })[0]!
   await user.click(signOut)

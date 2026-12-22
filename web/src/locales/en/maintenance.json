@@ -3,7 +3,7 @@
   "maintenanceModeIsOn": "Maintenance mode is on.",
   "onlyAdministratorsCanStartServers2": "Only administrators can start servers.",
   "anAdministrator": "An administrator",
-  "isWorkingOnTheServers": "{{by}} is working on the servers, so you can't start them right now.",
+  "isWorkingOnTheServers": "{{by}} is working on the servers, so you can’t start them right now.",
   "turnOff": "Turn off",
   "maintenance": "Maintenance",
   "maintenanceModeForAllServers": "Maintenance mode for all servers",

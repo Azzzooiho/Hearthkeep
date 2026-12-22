@@ -167,7 +167,7 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
     settings: { flavor: 'vanilla', version: 'latest', memory: 2048, pvp: true },
   })
   expect(body.ports).toEqual({})
-  expect(await screen.findByText('Installing the server software')).toBeInTheDocument()
+  expect(await screen.findByText('Setting up your server')).toBeInTheDocument()
 })
 
 test('the console shows history, sends commands and replaces history on reconnect', async () => {
@@ -252,7 +252,7 @@ test('the list shows servers with their state', async () => {
   })
   renderAt('/instances')
   const running = (await screen.findByText('Survival')).closest('a')!
-  expect(within(running).getByText('Running')).toBeInTheDocument()
+  expect(within(running).getByText('Awake')).toBeInTheDocument()
   expect(within(running).getByText('2/20')).toBeInTheDocument()
   expect(within(screen.getByText('Creative').closest('a')!).getByText('Crashed')).toBeInTheDocument()
 })

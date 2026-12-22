@@ -10,7 +10,7 @@ have run a server before. All words live in `web/src/locales/<language>/`, one f
 3. **Talk to "you".** The panel is "Hearthkeep" or "the panel", never "we" or "I".
 4. **Use everyday words.** Keep a technical word only if the reader will meet it elsewhere (port, IP address,
    whitelist, seed), and explain it the first time.
-5. **Buttons say what happens:** "Wake up", "Put to sleep", "Delete forever". Not "OK", "Submit" or "Confirm".
+5. **Buttons say what happens:** "Start", "Import this world", "Delete forever". Not "OK", "Submit" or "Confirm".
    The same action has the same name on every page.
 6. **Sentence case, no exclamation marks,** except once when something big worked for the first time.
 7. **Times are honest.** "About 40 seconds" only comes from this server's earlier starts. No history, no number.
@@ -26,7 +26,8 @@ have run a server before. All words live in `web/src/locales/<language>/`, one f
 | stopping | Settling down |
 | crashed | Crashed |
 
-"Asleep" means it wakes when a friend joins. "Resting" means someone has to start it.
+"Asleep" means it wakes when a friend joins. "Resting" means someone has to start it. The buttons are
+plain "Start" and "Stop": what you press must be clear at once, how the server feels may be warm.
 
 ## When something goes wrong
 

@@ -11,11 +11,11 @@
   "stayStopped": "Stay stopped",
   "stop": "Stop",
   "restart": "Restart",
-  "kill": "Kill",
+  "kill": "Force stop",
   "update": "Update",
-  "killTheServer": "Kill the server?",
-  "theServerProcessIsStopped": "The server process is stopped at once, without saving. Players lose anything since the last autosave.",
-  "useStopForAClean": "Use Stop for a clean shutdown; Kill is for a server that no longer responds.",
+  "killTheServer": "Force the server to stop?",
+  "theServerProcessIsStopped": "The server stops at once, without saving. Players lose everything since the last automatic save.",
+  "useStopForAClean": "Use Stop to save first. Force stop is only for a server that no longer reacts.",
   "updateTheServer": "Update the server?",
-  "theServerSoftwareIsDownloaded": "The server software is downloaded again for the version in Settings. Worlds and config files are kept. If the download fails, the current install stays in place."
+  "theServerSoftwareIsDownloaded": "The game is downloaded again in the version chosen in Settings. Worlds and settings are kept. If the download fails, everything stays as it is now."
 }

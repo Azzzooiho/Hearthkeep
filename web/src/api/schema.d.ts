@@ -3008,6 +3008,11 @@ export interface components {
             stopWhenEmpty: number;
             templateId: string;
             templateName: string;
+            /**
+             * Format: int64
+             * @description Seconds from startedAt until players can usually join, from earlier starts. Only while starting
+             */
+            typicalStart?: number;
             usage?: components["schemas"]["UsageView"];
             /** @description After such a stop, a known player who joins starts the server */
             wakeOnJoin: boolean;

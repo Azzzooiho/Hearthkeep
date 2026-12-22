@@ -5,5 +5,5 @@
   "none": "None",
   "aRemovedAccount": "A removed account",
   "noSteamAccountIsSaved": "No Steam account is saved yet: an admin adds one on the Steam accounts page.",
-  "couldNotLoadTheSteam": "Could not load the Steam accounts: {{message}}"
+  "couldNotLoadTheSteam": "The Steam accounts could not be loaded: {{message}}"
 }

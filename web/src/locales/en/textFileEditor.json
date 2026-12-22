@@ -1,7 +1,7 @@
 {
   "opening": "Opening {{path}}",
   "doesNotExistYet": "{{path}} does not exist yet",
-  "couldNotOpen": "Could not open {{path}}",
+  "couldNotOpen": "{{path}} could not be opened",
   "itIsCreatedWhenThe": "It is created when the server is installed or first started.",
   "changed": "{{size}} · changed {{value}}{{value2}}",
   "reload": "Reload",

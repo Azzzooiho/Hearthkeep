@@ -26,7 +26,7 @@
   "uploading": "Uploading {{name}}",
   "cancel": "Cancel",
   "listingFiles": "Listing files",
-  "couldNotListThisFolder": "Could not list this folder",
+  "couldNotListThisFolder": "This folder could not be opened",
   "selectAll": "Select all",
   "name": "Name",
   "size": "Size",

@@ -193,6 +193,12 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	if err := m.d.Store.RunStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
 		m.d.Log.Warn("record start of run", "instance", id, "err", err)
 	}
+	if typical, err := m.d.Store.TypicalStart(ctx, id); err == nil {
+		l := m.get(id)
+		m.mu.Lock()
+		l.typicalStart = typical
+		m.mu.Unlock()
+	}
 	var ready *regexp.Regexp
 	var pl *playerLog
 	stages := newStageTracker(t.Lifecycle.Stages)
@@ -233,6 +239,10 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 					}
 					if ready != nil && ready.MatchString(line.GetText()) {
 						ready = nil
+						took := time.UnixMilli(line.GetTimeUnixMs()).Sub(time.Unix(startedAt, 0))
+						if err := m.d.Store.StartTook(ctx, id, time.Unix(startedAt, 0), max(took, time.Second)); err != nil {
+							m.d.Log.Debug("record start time", "instance", id, "err", err)
+						}
 						m.markReady(id, startedAt)
 						if pl != nil {
 							pl.sure = true

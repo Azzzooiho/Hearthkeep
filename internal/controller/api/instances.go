@@ -168,6 +168,8 @@ type InstanceView struct {
 	// Prompt is a question the install is waiting on, such as a Steam
 	// Guard code; answer it with answerInstancePrompt.
 	Prompt *PromptView `json:"prompt,omitempty"`
+	// TypicalStart is how many seconds this server usually needs to start.
+	TypicalStart int `json:"typicalStart,omitempty" doc:"Seconds from startedAt until players can usually join, from earlier starts. Only while starting"`
 	// Progress is how far a start or install is.
 	Progress *ProgressView `json:"progress,omitempty"`
 	// Problem explains a crash or failed start, when the cause is known.
@@ -210,6 +212,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance,
 		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
 	}
+	v.TypicalStart = int(st.TypicalStart / time.Second)
 	if p := st.Progress; p != nil {
 		v.Progress = &ProgressView{Label: p.Label, Step: p.Step, Steps: p.Steps, Done: p.Done, Total: p.Total}
 		if p.Percent >= 0 {

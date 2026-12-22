@@ -1,7 +1,7 @@
 {
   "runningInAProxmoxLxc": "Running in a Proxmox LXC container",
   "runningInsideAContainer": "Running inside a container",
-  "dockerIsNotReachable": "Docker is not reachable",
+  "dockerIsNotReachable": "Docker does not answer",
   "dockerIsOutOfDate": "Docker is out of date",
   "rootlessDocker": "Rootless Docker",
   "cgroupV1Host": "cgroup v1 host",

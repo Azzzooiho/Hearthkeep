@@ -166,9 +166,10 @@ type live struct {
 	answer chan string
 	// The start or install in progress, and what is known to be wrong
 	// (see runs.go).
-	progress *Progress
-	problem  *store.Problem
-	notices  []store.Problem
+	typicalStart time.Duration
+	progress     *Progress
+	problem      *store.Problem
+	notices      []store.Problem
 	// diskMu guards disk, the last measured size of the files.
 	diskMu sync.Mutex
 	disk   *diskUse
@@ -229,6 +230,9 @@ type Status struct {
 	Prompt *Prompt
 	// Progress is how far a start or install is, when known.
 	Progress *Progress
+	// TypicalStart is how long this server's starts usually take; 0 when
+	// it has not started before. Set while it starts.
+	TypicalStart time.Duration
 	// Problem explains a crash or a failed start, when the cause is known.
 	Problem *store.Problem
 	// Notices are problems of this run that did not stop the server.
@@ -318,6 +322,9 @@ func (m *Manager) Status(in store.Instance) Status {
 	if st.State == StateRunning && in.StopWhenEmpty > 0 && !l.emptySince.IsZero() {
 		at := l.emptySince.Add(time.Duration(in.StopWhenEmpty) * time.Minute)
 		st.EmptyStopAt = &at
+	}
+	if st.State == StateStarting && st.StartedAt != nil {
+		st.TypicalStart = l.typicalStart
 	}
 	if p := l.progress; p != nil && (st.State == StateStarting || st.State == StateInstalling) {
 		c := *p

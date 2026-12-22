@@ -20,7 +20,7 @@
   "theWholeMachineHasSo": "The whole machine has {{total}}, so it needs more memory for this game.",
   "thisServerNeedsAboutBut": "This server needs about <1>{{need}}</1>, but only <2>{{free}}</2> is free.{{tooBig}}",
   "stopOneOfTheseFirst": "Stop one of these first, then try again:",
-  "startingAnywayCanSlowEverything": "Starting anyway can slow everything down, and the system may stop a server to free memory.",
+  "startingAnywayCanSlowEverything": "Starting anyway can slow everything down, and the system may stop another server to free memory.",
   "notEnoughAlone": ", not enough alone",
   "nobodyPlaying": "nobody playing",
   "players": "{{players}} players",
@@ -54,5 +54,12 @@
   "mostCpuThisRun": "Most CPU this run",
   "mostCpuLastRun": "Most CPU last run",
   "filesOnDisk": "Files on disk",
-  "cpu": "CPU"
+  "cpu": "CPU",
+  "wakingUp": "{{name}} is waking up",
+  "aboutSeconds_one": "about 1 second",
+  "aboutSeconds_other": "about {{count}} seconds",
+  "aboutMinutes_one": "about a minute",
+  "aboutMinutes_other": "about {{count}} minutes",
+  "aLittleLonger": "a little longer than usual",
+  "basedOnEarlierStarts": "Based on its earlier starts."
 }

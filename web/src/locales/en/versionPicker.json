@@ -1,8 +1,8 @@
 {
   "recommended": "Recommended",
   "version": "Version",
-  "loadingTheVersionList": "Loading the version list",
-  "theVersionListCouldNot": "The version list could not be loaded. Type a version, or keep “latest”.",
+  "loadingTheVersionList": "Loading the versions",
+  "theVersionListCouldNot": "The list of versions could not be loaded. Type a version, or keep “latest”.",
   "latestRecommended": "Latest (recommended)",
   "now": "now {{latest}}",
   "searchVersions": "Search versions",

@@ -21,31 +21,62 @@ import { Alert, Button, Meter } from './ui'
 import { Trans } from './Trans'
 import { t } from '../lib/i18n'
 
-/** How far a start or download is. */
-export function StartProgress({ inst }: { inst: Pick<Instance, 'progress' | 'state'> }) {
+// eslint-disable-next-line react-refresh/only-export-components -- small helper, tested on its own
+/** "about 40 seconds": what is left of a start that usually takes this long. */
+export function timeLeft(seconds: number): string {
+  if (seconds <= 0) return t('running:aLittleLonger')
+  if (seconds < 55) return t('running:aboutSeconds', { count: seconds <= 5 ? 5 : Math.round(seconds / 5) * 5 })
+  return t('running:aboutMinutes', { count: Math.max(1, Math.round(seconds / 60)) })
+}
+
+/** How far a start or download is. The time comes only from this server's earlier starts. */
+export function StartProgress({
+  inst,
+}: {
+  inst: Pick<Instance, 'progress' | 'state' | 'name' | 'startedAt' | 'typicalStart'>
+}) {
+  const starting = inst.state === 'starting'
+  const usual = starting && inst.startedAt ? inst.typicalStart : undefined
+  const now = useNow(usual ? 1000 : 30_000)
   const p = inst.progress
-  if (!p || (inst.state !== 'starting' && inst.state !== 'installing')) return null
-  const detail = p.total
+  if (!starting && !(p && inst.state === 'installing')) return null
+  const detail = p?.total
     ? t('running:of', { done: p.done ?? 0, total: p.total })
-    : p.percent != null
+    : p?.percent != null
       ? `${p.percent}%`
       : ''
-  const part = p.total ? (p.done ?? 0) / p.total : (p.percent ?? 0) / 100
+  const part = p?.total ? (p.done ?? 0) / p.total : (p?.percent ?? 0) / 100
   // Without steps, as in a download, the bar is the percentage alone.
-  const value = p.steps && p.step ? ((p.step - 1 + Math.min(1, part)) / p.steps) * 100 : part * 100
+  let value = p?.steps && p.step ? ((p.step - 1 + Math.min(1, part)) / p.steps) * 100 : part * 100
+  let left = ''
+  if (usual && inst.startedAt) {
+    const gone = Math.max(0, (now - new Date(inst.startedAt).getTime()) / 1000)
+    left = timeLeft(usual - gone)
+    value = Math.max(value, Math.min(95, (gone / usual) * 100))
+  }
   return (
     <div className="rounded-lg border border-border bg-surface p-3 text-sm" role="status">
-      <div className="mb-2 flex flex-wrap justify-between gap-x-3">
-        <span className="font-medium">{p.label}…</span>
-        <span className="text-muted tabular-nums">
-          {detail}
-          {detail && p.steps ? ' · ' : ''}
-          {p.steps ? t('running:stepOf', { step: p.step, steps: p.steps }) : ''}
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.max(3, value)}%` }} />
-      </div>
+      {starting && (
+        <p className="mb-1 text-base font-medium" title={left && t('running:basedOnEarlierStarts')}>
+          {t('running:wakingUp', { name: inst.name })}
+          {left && <span className="font-normal text-muted">, {left}</span>}
+        </p>
+      )}
+      {p && (
+        <div className="mb-2 flex flex-wrap justify-between gap-x-3">
+          <span className={starting ? 'text-muted' : 'font-medium'}>{p.label}…</span>
+          <span className="text-muted tabular-nums">
+            {detail}
+            {detail && p.steps ? ' · ' : ''}
+            {p.steps ? t('running:stepOf', { step: p.step, steps: p.steps }) : ''}
+          </span>
+        </div>
+      )}
+      {(p || left) && (
+        <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.max(3, value)}%` }} />
+        </div>
+      )}
     </div>
   )
 }
