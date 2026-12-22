@@ -629,3 +629,28 @@ version and leave plugins behind that do not work with it.
   machine's network is asked separately.
 - **They cannot take the place of another template,** or existing servers would run something nobody chose
   for them.
+
+## D64. Terraria, Valheim, BeamMP and Palworld; no Hytale
+- **Hytale is left out.** A Linux server exists, but downloading it needs a Hytale account and so does
+  starting it (`/auth login device`), and an account may run a limited number of servers. It cannot be tested
+  here or in CI, and the panel would have to keep a login that is worth more than the server. To look at
+  again when Hytale offers a download without a login.
+- **Terraria is pinned by checksum.** Re-Logic publishes none, so the template lists the checksum of each
+  version as downloaded on 2026-12-22. A new Terraria version therefore needs a Hearthkeep release.
+- **BeamMP gets everything through environment variables** and is told to ignore its settings file. The key
+  then never touches the disk. That needed `secret` settings: encrypted like generated secrets, replaced by
+  dots everywhere else.
+- **BeamMP's console goes through a pipe** that closes after `exit`. Found with the real server: after `exit`
+  it waits for input that never comes, and on SIGTERM it ends without telling players or plugins.
+- **Palworld is started directly, not with PalServer.sh,** which does not pass the stop signal on. It is
+  stopped over RCON (`Save`, then `Shutdown`), because on SIGTERM nothing shows that it saves.
+- **Palworld's RCON answers with packet ID 0.** The client takes that as the whole answer; no other server
+  is affected, as the client never sends that ID.
+- **Palworld's settings are one line,** so the settings history splits it: a diff shows the setting that
+  changed, and both passwords in the line are hidden.
+- **Valheim does not say who leaves.** Names come from join lines and the number from a line the server
+  prints every few minutes. When fewer people are on than there are names, the names are dropped instead of
+  guessed.
+- **Matching ports** (`follows`) are chosen together, so a server never gets one of a pair.
+- **CI runs each real server on a machine of its own.** Unverified, for lack of accounts or players: a real
+  BeamMP key, and kick, ban and join lines with real players in all four games.

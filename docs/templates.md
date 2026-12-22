@@ -150,11 +150,11 @@ not an empty string. Available data:
 | `.Instance.ID`, `.Instance.Name` | The instance |
 | `.Settings.<key>` | Setting values (defaults filled in) |
 | `.Ports.<name>` | The host port; inside the container the game listens on the same number |
-| `.Secrets.<name>` | Generated secrets |
+| `.Secrets.<name>` | Generated secrets, and the values of `secret` settings |
 | `.Install.<key>` | What the installer recorded, e.g. `java`, `launch`, `version` |
 
 Functions: `quote` (make a value one word when the command is split), `default`, `join`
-(`{{ join "+" .Settings.platforms }}` joins a list), `lower`.
+(`{{ join "+" .Settings.platforms }}` joins a list), `lower`, `underscores` (spaces become `_`, for consoles that take one word).
 
 ### Setting types
 
@@ -162,6 +162,10 @@ Functions: `quote` (make a value one word when the command is split), `default`,
 `bool`, `enum` (one of `options`), `multiselect` (any of `options`, stored as a list in option
 order; `min` is the fewest that must be ticked) and `steamAccount` (one of the Steam accounts
 saved in the panel, by its ID, or empty).
+
+`secret` is for keys the user must get somewhere, such as BeamMP's. The value is stored encrypted
+and never sent back; use it as `.Secrets.<key>`, best in `runtime.env`. It has no `target` and no
+`default`, and copies and presets do not get it.
 
 Every setting can also have:
 
@@ -217,6 +221,29 @@ Ports are then not published by Docker; the game listens directly on the host. U
 the game cannot work otherwise (Bedrock must announce its real address and answer LAN
 broadcasts), because the container can then reach everything that listens on the host's
 `127.0.0.1`. See decision D30.
+
+### Ports that belong together: `follows`
+
+For games that take one number for two ports. The second is always the first plus `plus`, and
+people only choose the first:
+
+```yaml
+ports:
+  - {name: game, label: Game, protocol: udp, default: 2456, public: true}
+  - {name: query, label: Server list, protocol: udp, default: 2457, public: true, follows: game, plus: 1}
+```
+
+### Stopping with a signal: `lifecycle.stop.signal`
+
+Without a `command`, the game gets `SIGTERM`. Set `signal: SIGINT` for games that save only then
+(Valheim).
+
+### Many values in one ini entry
+
+Unreal Engine games can put all settings in one entry: `OptionSettings=(ExpRate=1.0,ServerName="x")`.
+Name one of them in parentheses, with quotes when the game wants the value in quotes:
+`SECTION.OptionSettings(ExpRate)` or `SECTION.OptionSettings("ServerName")`. Quotes and line breaks
+are left out of values, because the format cannot hold them.
 
 ### Console: `console.input`
 
@@ -279,7 +306,8 @@ the panel looks for updates. Without it, the newest version is installed.
 ### Built-in images
 
 `runtime.image` may name `hearthkeep/wine` (Wine with a virtual display), `hearthkeep/proton`
-(GE-Proton) or `hearthkeep/steamcmd`. The panel builds them on the node the first time a server
+(GE-Proton), `hearthkeep/steamlinux` (Debian with the libraries native Steam servers load) or
+`hearthkeep/steamcmd`. The panel builds them on the node the first time a server
 needs them (from `images/` in this repository; it takes a few minutes and downloads from Debian,
 Valve and GitHub). The Wine and Proton images run the start command as a Windows program, and
 print the file named by the `HK_LOG_FILE` environment variable in the console, for games that
@@ -357,6 +385,10 @@ players:
 # or a count only (ACC logs "3 client(s) online"):
   log:
     count: '(?P<online>\d+) client\(s\) online'
+# or join lines with a count, when nothing says who left (Valheim):
+  log:
+    join: 'Got character ZDOID from (?P<name>.+?) : '
+    count: 'Connections (?P<online>\d+) ZDOS'
 # or an RCON command whose reply has one line per player:
   command: ListPlayers
   each: '^\d+\.\s*(?P<name>.+?),'

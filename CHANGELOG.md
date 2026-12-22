@@ -8,6 +8,10 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 ## [Unreleased]
 
 ### Added
+- **New games**: Terraria, Valheim, BeamMP (BeamNG.drive) and Palworld. Each has settings in plain
+  words, player lists and join instructions.
+- Keys a game needs, such as BeamMP's, are stored encrypted and never shown again.
+- Games that need two matching ports get both from one number.
 - **Remote access**: install Tailscale, sign in and see whether it works, all from the panel, and play
   with friends without touching the router. A guide explains ZeroTier as an alternative.
 - **More games**: add game templates other people share on GitHub. You see what each one downloads and

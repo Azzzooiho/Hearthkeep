@@ -101,6 +101,23 @@ jobs:
       - name: Build the Wine and Proton images and run Windows programs
         run: make test-images
 
+  # One machine per game: the Steam ones need the disk and the memory.
+  games:
+    name: Real ${{ matrix.game }} server
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        game: [Terraria, BeamMP, Valheim, Palworld]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make test-e2e-game GAME=${{ matrix.game }}
+
   package:
     name: Debian package
     needs: [web, go]

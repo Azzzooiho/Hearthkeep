@@ -17,7 +17,7 @@ import (
 // SecretSet is the value of a "secret" setting that is filled in. The
 // real value is kept with the server's encrypted secrets, and is only
 // available to templates, as .Secrets.<key>.
-const SecretSet = "••••••••"
+const SecretSet = "••••••••" //nolint:gosec // not a password
 
 // Normalize converts a value from JSON or YAML into the setting's Go type
 // (string, int64 or bool) and validates it.
