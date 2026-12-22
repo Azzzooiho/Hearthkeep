@@ -20,6 +20,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
@@ -29,6 +30,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
 	"github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/tailscale"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -57,7 +59,16 @@ type Deps struct {
 	// UpdateCheck is false when the daily release check is turned off.
 	UpdateCheck bool
 	PublicURL   string
-	Log         *slog.Logger
+	// Listen is the address the panel listens on, ListenTLS whether it
+	// speaks HTTPS there itself.
+	Listen    string
+	ListenTLS bool
+	// Community installs templates from GitHub.
+	Community *community.Service
+	// Tailscale reads the Tailscale service, TailscaleHelper changes it.
+	Tailscale       *tailscale.Client
+	TailscaleHelper TailscaleHelper
+	Log             *slog.Logger
 }
 
 func init() {
@@ -125,6 +136,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerTwoFactor(api)
 	s.registerAudit(api)
 	s.registerActivity(api)
+	s.registerRemote(api)
+	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
