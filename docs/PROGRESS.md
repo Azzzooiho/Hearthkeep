@@ -1,0 +1,44 @@
+# v3 progress
+
+Read this and `git log` first when continuing the work. The brief is v3; the approved plan is
+summarised here. The code is the truth when the two disagree.
+
+## How v3 is built
+
+- All nine milestones in one go, without a review stop after each (owner's decision, December 2026).
+  One branch and pull request per milestone, `claude/v3-<n>-<topic>`. A finished pull request is
+  merged when every check is green.
+- One release at the end: 2.0.0. The owner publishes it (Actions → Release → Run workflow).
+- Still ask before anything that could destroy worlds, data or settings on a real install, weaken
+  security, or cost money.
+- Out of scope: backup features, notifications, new ARK features, multi-node, Velocity.
+
+## Approvals given
+
+| What | Decision |
+|---|---|
+| Overall plan | Approved |
+| Home screen look | Send two or three working versions, continue with the best, keep it swappable until milestone 9 |
+| Plugin bundles | HuskHomes; GriefPrevention, CoreProtect; GSit, AxGraves, HeadDB. Leave out what fails tests, add nothing else |
+| Public join page | Separate listener with only the join page, on the DuckDNS name, port 8443, off by default |
+| Crop growth | Our own Paper plugin (the existing Keep Me Growing uses fixed times and also ages animals) |
+| Signing key | Keep the current one for now; replace it before others install Hearthkeep |
+
+## Milestones
+
+| # | Content | Status |
+|---|---|---|
+| 1 | Wording and translation files, home screen directions, smart defaults | In progress |
+| 2 | Gamerules, plugin bundles, server personality | |
+| 3 | Modpacks | |
+| 4 | Join requests, stats, leaderboards | |
+| 5 | Lag finder, pre-generation, live map | |
+| 6 | Race weekend builder, results, championships | |
+| 7 | Season reset, memories, yearly recap | |
+| 8 | Offline crop growth plugin | |
+| 9 | Hearth animations and sounds, first-run tour | |
+
+## Known problems
+
+- The DuckDNS name in a join link reveals the home's internet address. The owner knows; the
+  whitelist is what keeps strangers out.
