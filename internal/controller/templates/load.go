@@ -205,6 +205,12 @@ func (t *Template) Validate() error {
 		} else {
 			s.Default = def
 		}
+		if err := s.fillRecommended(); err != nil {
+			bad("setting %s: recommended: %v", s.Key, err)
+		}
+		if s.Type == "steamAccount" || passwordRe.MatchString(s.Key) || s.Target != nil && passwordRe.MatchString(s.Target.Key) {
+			s.PerServer = true // passwords and accounts never go into presets
+		}
 		if s.Target != nil && !files[s.Target.File] {
 			bad("setting %s: target file %q is not in configFiles", s.Key, s.Target.File)
 		}
@@ -229,6 +235,17 @@ func (t *Template) Validate() error {
 					bad("setting %s: when %s=%q: %v", s.Key, k, v, err)
 				}
 			}
+		}
+	}
+	if w := t.Worlds; w != nil {
+		if w.Edition != "java" && w.Edition != "bedrock" {
+			bad("worlds.edition %q is not java or bedrock", w.Edition)
+		}
+		if w.Dir != "" && !safeRel(w.Dir) {
+			bad("worlds.dir %q is invalid", w.Dir)
+		}
+		if s := settings[w.Setting]; s == nil || s.Type != "string" || !s.PerServer {
+			bad("worlds.setting %q is not a string setting with perServer", w.Setting)
 		}
 	}
 	if m := t.Runtime.Memory.Setting; m != "" {
@@ -642,4 +659,23 @@ func (r *Registry) All() []*Template {
 func safeRel(p string) bool {
 	c := path.Clean(p)
 	return p != "" && !path.IsAbs(p) && c != "." && c != ".." && !strings.HasPrefix(c, "../")
+}
+
+var passwordRe = regexp.MustCompile(`(?i)passw|secret|token|api_?key`)
+
+// fillRecommended checks the recommended value, or takes the default for
+// settings with a limited choice.
+func (s *Setting) fillRecommended() error {
+	if s.Recommended == nil {
+		switch s.Type {
+		case "int", "float", "bool", "enum", "multiselect":
+			s.Recommended = s.Default
+		}
+		return nil
+	}
+	v, err := s.Normalize(s.Recommended)
+	if err == nil {
+		s.Recommended = v
+	}
+	return err
 }

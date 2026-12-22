@@ -196,6 +196,7 @@ settings:
     type: steamAccount
     default: ""
     help: An account that owns ACC, used to download the server. Only administrators can choose one. Leave empty to upload the server files yourself.
+    perServer: true
   - key: memory
     label: Memory limit (MiB)
     group: Server
@@ -203,12 +204,15 @@ settings:
     default: 1024
     min: 512
     max: 65536
+    help: "The server is stopped by the system if it uses more than this. The recommended amount is enough for a full grid."
 
   - key: server_name
     label: Server name
     group: Server
     type: string
     default: A Hearthkeep server
+    help: "The name drivers see in the server list."
+    perServer: true
     target: {file: server/cfg/settings.json, key: serverName}
   - key: password
     label: Join password
@@ -216,6 +220,7 @@ settings:
     type: string
     default: ""
     help: Empty makes a public server. With a password, it is a private server.
+    perServer: true
     target: {file: server/cfg/settings.json, key: password}
   - key: spectator_password
     label: Spectator password
@@ -224,12 +229,14 @@ settings:
     default: ""
     help: Must differ from the join password.
     advanced: true
+    perServer: true
     target: {file: server/cfg/settings.json, key: spectatorPassword}
   - key: register_to_lobby
     label: Show in the public server list
     group: Server
     type: bool
     default: true
+    help: "On: the server shows in the game's list, which is how friends find it. Off: for use on your home network."
     target: {file: server/cfg/configuration.json, key: registerToLobby}
   - key: max_connections
     label: Most connections
@@ -263,6 +270,7 @@ settings:
       - {value: GT2, label: GT2}
       - {value: GTC, label: GTC (Cup and Super Trofeo)}
       - {value: TCX, label: TCX}
+    help: "Which cars drivers may bring. One group gives fairer races than \"Any car\"."
     target: {file: server/cfg/settings.json, key: carGroup}
   - key: track_medals
     label: Track medals needed
@@ -271,6 +279,7 @@ settings:
     default: 0
     min: 0
     max: 3
+    help: "How many of the track's 3 medals a driver must have earned. 0 lets beginners join."
     target: {file: server/cfg/settings.json, key: trackMedalsRequirement}
   - key: safety_rating
     label: Safety rating needed
@@ -295,6 +304,7 @@ settings:
     group: Rules
     type: bool
     default: true
+    help: "On: people who arrive during the race wait for the next session. Off: they can join in the middle."
     target: {file: server/cfg/settings.json, key: isRaceLocked}
   - key: auto_dq
     label: Disqualify automatically
@@ -345,6 +355,7 @@ settings:
     default: 22
     min: 10
     max: 40
+    help: "Hot days wear tyres faster; cold days give less grip."
     target: {file: server/cfg/event.json, key: ambientTemp}
   - key: cloud_level
     label: Clouds (0 to 1)
@@ -353,6 +364,7 @@ settings:
     default: 0.1
     min: 0
     max: 1
+    help: "0 is a clear sky, 1 is fully cloudy. More clouds make rain more likely."
     target: {file: server/cfg/event.json, key: cloudLevel}
   - key: rain
     label: Rain (0 to 1)
@@ -361,6 +373,7 @@ settings:
     default: 0.0
     min: 0
     max: 1
+    help: "0 is dry, 1 is a storm."
     target: {file: server/cfg/event.json, key: rain}
   - key: weather_randomness
     label: Weather changes (0 = fixed, 7 = wild)
@@ -369,6 +382,7 @@ settings:
     default: 1
     min: 0
     max: 7
+    help: "0 keeps the weather as you set it. 1 to 4 changes it a little, 5 to 7 a lot."
     target: {file: server/cfg/event.json, key: weatherRandomness}
   - key: practice_minutes
     label: Practice (minutes)
@@ -377,6 +391,7 @@ settings:
     default: 10
     min: 1
     max: 1440
+    help: "Free driving before qualifying, to learn the track."
     target: {file: server/cfg/event.json, key: sessions.0.sessionDurationMinutes}
   - key: qualify_minutes
     label: Qualifying (minutes)
@@ -385,6 +400,7 @@ settings:
     default: 10
     min: 1
     max: 1440
+    help: "The fastest lap here decides who starts first in the race."
     target: {file: server/cfg/event.json, key: sessions.1.sessionDurationMinutes}
   - key: race_minutes
     label: Race (minutes)
@@ -393,6 +409,7 @@ settings:
     default: 20
     min: 1
     max: 1440
+    help: "How long the race lasts."
     target: {file: server/cfg/event.json, key: sessions.2.sessionDurationMinutes}
 
 start:

@@ -10,10 +10,16 @@ export function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
+/** Vitest cannot read a jsdom Blob, so uploads arrive without a body. */
+function withoutBlob(init?: RequestInit): RequestInit | undefined {
+  return init?.body instanceof Blob ? { ...init, body: null } : init
+}
+
 export function mockApi(routes: Record<string, Handler>) {
   const calls: Request[] = []
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-    const req = input instanceof Request ? input : new Request(new URL(String(input), 'http://panel.test'), init)
+    const req =
+      input instanceof Request ? input : new Request(new URL(String(input), 'http://panel.test'), withoutBlob(init))
     calls.push(req)
     const key = `${req.method} ${new URL(req.url).pathname}`
     const h = routes[key]

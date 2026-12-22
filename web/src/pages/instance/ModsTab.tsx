@@ -9,6 +9,7 @@ import {
   modsQuery,
   modUpdatesQuery,
   modVersionsQuery,
+  readyUpdates,
   sourceNames,
   useModOps,
   type Mod,
@@ -46,7 +47,9 @@ export function ModsTab() {
   const label = info.label || 'Mods'
   const one = label.toLowerCase().replace(/s$/, '')
   const updateFor = new Map((updates.data?.updates ?? []).map((u) => [u.file, u]))
-  const opError = ops.setEnabled.error ?? ops.remove.error ?? ops.update.error
+  const ready = readyUpdates(updates.data?.updates)
+  const failed = Object.entries(ops.updateAll.data?.failed ?? {})
+  const opError = ops.check.error ?? ops.updateAll.error ?? ops.setEnabled.error ?? ops.remove.error ?? ops.update.error
   const changedNote = running ? ` Restart the server to use new or changed ${label.toLowerCase()}.` : ''
 
   return (
@@ -55,14 +58,25 @@ export function ModsTab() {
         <CardTitle
           action={
             info.mods.some((m) => m.source) && (
-              <Button
-                variant="secondary"
-                icon={<RefreshCw className="size-4" />}
-                loading={updates.isFetching}
-                onClick={() => void updates.refetch()}
-              >
-                Check for updates
-              </Button>
+              <div className="flex flex-wrap justify-end gap-2">
+                <Button
+                  variant="secondary"
+                  icon={<RefreshCw className="size-4" />}
+                  loading={updates.isFetching || ops.check.isPending}
+                  onClick={() => ops.check.mutate()}
+                >
+                  Check for updates
+                </Button>
+                {editable && ready.length > 1 && (
+                  <Button
+                    icon={<Download className="size-4" />}
+                    loading={ops.updateAll.isPending}
+                    onClick={() => ops.updateAll.mutate()}
+                  >
+                    Update all ({ready.length})
+                  </Button>
+                )}
+              </div>
             )
           }
         >
@@ -73,12 +87,30 @@ export function ModsTab() {
           {info.gameVersion && ` and are matched to Minecraft ${info.gameVersion}`}. {label} run code on your server:
           only add ones you trust.{changedNote}
         </p>
-        {updates.data && (
+        {ops.updateAll.data && (
+          <div className="mb-3">
+            <Alert
+              tone={failed.length ? 'warning' : 'info'}
+              title={failed.length ? 'Some were not updated' : 'Updated'}
+            >
+              {failed.length
+                ? failed.map(([f, why]) => (
+                    <span key={f} className="block">
+                      {f}: {why}
+                    </span>
+                  ))
+                : running
+                  ? 'Restart the server to use them.'
+                  : 'They are used from the next start.'}
+            </Alert>
+          </div>
+        )}
+        {updates.data && info.mods.some((m) => m.source) && (
           <div className="mb-3">
             <Alert tone="info">
-              {updates.data.updates.filter((u) => u.latest).length === 0
-                ? 'Everything is up to date.'
-                : `${updates.data.updates.filter((u) => u.latest).length} update(s) available.`}
+              {ready.length === 0
+                ? 'No updates to install.'
+                : `${ready.length === 1 ? '1 update' : `${ready.length} updates`} available that fit this server.`}
               {Object.keys(updates.data.errors).length > 0 &&
                 ` Could not check: ${Object.keys(updates.data.errors).join(', ')}.`}
             </Alert>
@@ -102,7 +134,7 @@ export function ModsTab() {
               const u = updateFor.get(m.file)
               return (
                 <li key={m.file} className="flex flex-wrap items-center gap-3 px-3 py-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-48">
                     <p className="font-medium">
                       {m.name} {m.version && <span className="text-sm font-normal text-muted">{m.version}</span>}
                     </p>
@@ -272,7 +304,7 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
                 ) : (
                   <div className="size-10 shrink-0 rounded bg-surface-2" />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-48">
                   <p className="font-medium">
                     {p.name}
                     {p.pageUrl && (

@@ -52,8 +52,13 @@ export const modUpdatesQuery = (id: string) =>
   queryOptions({
     queryKey: ['instances', id, 'mods', 'updates'],
     queryFn: async () => unwrap(await api.GET('/instances/{id}/mods/updates', { params: { path: { id } } })),
-    enabled: false,
+    // The panel remembers the answer too, so this is cheap.
+    staleTime: 30 * 60_000,
+    retry: false,
   })
+
+/** Updates that can be installed now. */
+export const readyUpdates = (list?: ModUpdate[]) => (list ?? []).filter((u) => u.latest && !u.latest.unavailable)
 
 export function useModOps(id: string) {
   const qc = useQueryClient()
@@ -86,7 +91,19 @@ export function useModOps(id: string) {
       qc.invalidateQueries({ queryKey: modUpdatesQuery(id).queryKey })
     },
   })
-  return { install, setEnabled, remove, update }
+  const check = useMutation({
+    mutationFn: async () =>
+      unwrap(await api.GET('/instances/{id}/mods/updates', { params: { path: { id }, query: { refresh: true } } })),
+    onSuccess: (r) => qc.setQueryData(modUpdatesQuery(id).queryKey, r),
+  })
+  const updateAll = useMutation({
+    mutationFn: async () => unwrap(await api.POST('/instances/{id}/mods/updates', { params: { path: { id } } })),
+    onSettled: () => {
+      refresh()
+      qc.invalidateQueries({ queryKey: modUpdatesQuery(id).queryKey })
+    },
+  })
+  return { install, setEnabled, remove, update, check, updateAll }
 }
 
 export const integrationsQuery = queryOptions({

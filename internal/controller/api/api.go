@@ -108,6 +108,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerInstances(api)
 	s.registerRunning(api)
 	s.registerFiles(api)
+	s.registerContent(api)
 	s.registerBackups(api)
 	s.registerAccess(api)
 	s.registerPeople(api)
@@ -189,8 +190,8 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 // IsUploadPath reports whether a path is the file upload endpoint, which
 // takes raw bytes and larger bodies.
 func IsUploadPath(p string) bool {
-	return strings.HasPrefix(p, Prefix+"/instances/") && strings.HasSuffix(p, "/files/upload") ||
-		strings.HasPrefix(p, "/instances/") && strings.HasSuffix(p, "/files/upload")
+	p = strings.TrimPrefix(p, Prefix)
+	return strings.HasPrefix(p, "/instances/") && (strings.HasSuffix(p, "/files/upload") || strings.HasSuffix(p, "/worlds/upload"))
 }
 
 // MaxBodyBytes is the request body limit for a path.

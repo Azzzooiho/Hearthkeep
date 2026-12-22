@@ -91,7 +91,8 @@ func TestModsInstallWithDependency(t *testing.T) {
 		t.Fatalf("%v %+v", err, done)
 	}
 	// Updating fetches the dependency too and drops the old file.
-	ups, errs, err := h.m.ModUpdates(ctx, id)
+	found, err := h.m.ModUpdates(ctx, id, true)
+	ups, errs := found.Updates, found.Errs
 	if err != nil || len(errs) != 0 || len(ups) != 1 || ups[0].Latest.ID != "L2" {
 		t.Fatalf("updates: %v %v %+v", err, errs, ups)
 	}

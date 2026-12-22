@@ -501,6 +501,12 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 	if err := m.writeConfig(ctx, in, t, vals, sec, false); err != nil {
 		return err
 	}
+	if t.Worlds != nil {
+		// A world that was uploaded but never imported.
+		if err := m.removeIfThere(ctx, in.ID, worldsWork); err != nil {
+			m.d.Log.Warn("remove an unused upload", "instance", in.ID, "err", err)
+		}
+	}
 	if err := m.d.Store.SetWantRunning(ctx, in.ID, true); err != nil {
 		return err
 	}
@@ -771,6 +777,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 		l.stopMonitor()
 	}
 	delete(m.live, id)
+	delete(m.modUpdates, id)
 	m.mu.Unlock()
 	m.portsChanged()
 	m.d.Log.Info("instance deleted", "instance", id)

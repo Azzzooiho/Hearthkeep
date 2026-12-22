@@ -160,6 +160,7 @@ settings:
     reinstall: true
     pattern: '^(latest|[0-9]+\.[0-9]+\.[0-9]+(-pre[0-9]+)?)$'
     help: '"latest" for the newest stable release, or a version such as 0.0.54.'
+    recommended: "latest"
   - key: memory
     label: Memory limit (MiB)
     group: Server
@@ -167,12 +168,15 @@ settings:
     default: 1024
     min: 128
     max: 65536
+    help: "The server is stopped by the system if it uses more than this. More cars and traffic need more."
 
   - key: server_name
     label: Server name
     group: Race
     type: string
     default: A Hearthkeep server
+    help: "The name drivers see in the server list."
+    perServer: true
     target: {file: cfg/server_cfg.ini, key: SERVER.NAME}
   - key: password
     label: Join password
@@ -180,6 +184,7 @@ settings:
     type: string
     default: ""
     help: Empty lets anyone join.
+    perServer: true
     target: {file: cfg/server_cfg.ini, key: SERVER.PASSWORD}
   - key: track
     label: Track folder
@@ -204,6 +209,7 @@ settings:
     group: Race
     type: bool
     default: false
+    help: "On: anyone can find the server in the game. Off: friends join with your address or a link."
     target: {file: cfg/server_cfg.ini, key: SERVER.REGISTER_TO_LOBBY}
   - key: damage
     label: Damage (%)
@@ -212,6 +218,7 @@ settings:
     default: 0
     min: 0
     max: 100
+    help: "How much crashes hurt the cars. 0 is no damage, 100 is realistic. 0 suits relaxed driving."
     target: {file: cfg/server_cfg.ini, key: SERVER.DAMAGE_MULTIPLIER}
   - key: fuel_rate
     label: Fuel use (%)
@@ -220,6 +227,7 @@ settings:
     default: 0
     min: 0
     max: 500
+    help: "How fast fuel is used. 0 never runs out, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.FUEL_RATE}
   - key: tyre_wear
     label: Tyre wear (%)
@@ -228,6 +236,7 @@ settings:
     default: 0
     min: 0
     max: 500
+    help: "How fast tyres wear. 0 is never, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.TYRE_WEAR_RATE}
   - key: abs
     label: ABS
@@ -238,6 +247,7 @@ settings:
       - {value: "0", label: "Off"}
       - {value: "1", label: As the car has it}
       - {value: "2", label: On for every car}
+    help: "Brakes that do not lock up. \"As the car has it\" is the realistic choice; \"On for every car\" helps beginners."
     target: {file: cfg/server_cfg.ini, key: SERVER.ABS_ALLOWED}
   - key: tc
     label: Traction control
@@ -248,6 +258,7 @@ settings:
       - {value: "0", label: "Off"}
       - {value: "1", label: As the car has it}
       - {value: "2", label: On for every car}
+    help: "Stops the wheels spinning when you accelerate. \"As the car has it\" is realistic; \"On for every car\" helps beginners."
     target: {file: cfg/server_cfg.ini, key: SERVER.TC_ALLOWED}
   - key: time_of_day_mult
     label: Time speed

@@ -112,4 +112,27 @@ func TestBedrockEndToEnd(t *testing.T) {
 		t.Fatalf("stop: %d %v", code, body)
 	}
 	waitFor(t, p, base, "stop", 2*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
+
+	// Download the world, bring it back as a second one, and play in it.
+	code, file := p.raw("GET", base+"/worlds/download?folder="+strings.TrimPrefix(world, "worlds/"), "", nil)
+	if code != 200 {
+		t.Fatalf("download: %d %.300s", code, file)
+	}
+	sendE2E(t, p, base+"/worlds/upload?name=Mine.mcworld", []byte(file))
+	ws := p.mustDo(200, "POST", base+"/worlds/check", map[string]any{"name": "Mine.mcworld"})["worlds"].([]any)
+	t.Logf("found %v", ws)
+	if len(ws) != 1 || ws[0].(map[string]any)["version"] == nil {
+		t.Fatalf("check: %v", ws)
+	}
+	got := p.mustDo(200, "POST", base+"/worlds/import", map[string]any{"folder": ws[0].(map[string]any)["folder"]})
+	t.Logf("imported %v", got)
+	p.mustDo(202, "POST", base+"/actions/start", nil)
+	waitFor(t, p, base, "ready with the imported world", 5*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })
+	p.mustDo(202, "POST", base+"/actions/stop", nil)
+	waitFor(t, p, base, "stop", 2*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
+	list := p.mustDo(200, "GET", base+"/worlds", nil)["worlds"].([]any)
+	t.Logf("after %v", list)
+	if len(list) != 2 {
+		t.Errorf("worlds: %v", list)
+	}
 }

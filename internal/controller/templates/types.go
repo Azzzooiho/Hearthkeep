@@ -42,6 +42,8 @@ type Template struct {
 	Access *Access `yaml:"access" json:"access,omitempty"`
 	// Packs, for Bedrock: where add-on packs go and which world uses them.
 	Packs *Packs `yaml:"packs" json:"packs,omitempty"`
+	// Worlds says where the game keeps its worlds.
+	Worlds *Worlds `yaml:"worlds" json:"worlds,omitempty"`
 	// Content, for racing games: where cars and tracks are uploaded.
 	Content *Content `yaml:"content" json:"content,omitempty"`
 	// Mods says where mods or plugins go and which sites offer them, by
@@ -182,16 +184,24 @@ type ConfigFile struct {
 
 // Setting is one field of the instance's settings form.
 type Setting struct {
-	Key     string   `yaml:"key" json:"key"`
-	Label   string   `yaml:"label" json:"label"`
-	Group   string   `yaml:"group" json:"group"`
-	Type    string   `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount"`
-	Default any      `yaml:"default" json:"default"`
-	Help    string   `yaml:"help" json:"help,omitempty"`
-	Options []Option `yaml:"options" json:"options,omitempty"`
-	Min     *int64   `yaml:"min" json:"min,omitempty"`
-	Max     *int64   `yaml:"max" json:"max,omitempty"`
-	Pattern string   `yaml:"pattern" json:"pattern,omitempty"`
+	Key     string `yaml:"key" json:"key"`
+	Label   string `yaml:"label" json:"label"`
+	Group   string `yaml:"group" json:"group"`
+	Type    string `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount"`
+	Default any    `yaml:"default" json:"default"`
+	// Help says in plain words what the setting does and when to change it.
+	// Every setting of a built-in template has one.
+	Help string `yaml:"help" json:"help,omitempty"`
+	// Recommended is the value to pick when unsure. Without one it is the
+	// default, except for free text, which has none.
+	Recommended any `yaml:"recommended" json:"recommended,omitempty"`
+	// PerServer settings belong to one server (its name, passwords, world
+	// folder, accounts) and are never saved in a preset.
+	PerServer bool     `yaml:"perServer" json:"perServer,omitempty"`
+	Options   []Option `yaml:"options" json:"options,omitempty"`
+	Min       *int64   `yaml:"min" json:"min,omitempty"`
+	Max       *int64   `yaml:"max" json:"max,omitempty"`
+	Pattern   string   `yaml:"pattern" json:"pattern,omitempty"`
 	// Advanced settings are folded away in the form.
 	Advanced bool `yaml:"advanced" json:"advanced"`
 	// Reinstall settings take effect when the server is updated.
@@ -216,6 +226,17 @@ type Option struct {
 	// Description says in one line what the choice is good for. Options
 	// with descriptions are shown as cards.
 	Description string `yaml:"description" json:"description,omitempty"`
+}
+
+// Worlds says where the game keeps its worlds, so they can be imported,
+// downloaded and switched.
+type Worlds struct {
+	// Edition is the format of the worlds: java or bedrock (Minecraft).
+	Edition string `yaml:"edition" json:"edition" enum:"java,bedrock"`
+	// Dir holds the world folders; empty is the data folder.
+	Dir string `yaml:"dir" json:"dir,omitempty"`
+	// Setting is the setting that names the world in use.
+	Setting string `yaml:"setting" json:"setting"`
 }
 
 // Target is a key in one of the template's config files.

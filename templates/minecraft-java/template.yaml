@@ -147,6 +147,7 @@ settings:
       - {value: neoforge, label: NeoForge, description: For big mods and modpacks on newer versions.}
       - {value: forge, label: Forge, description: For big mods and modpacks on older versions.}
       - {value: purpur, label: Purpur, description: Paper with extra gameplay options.}
+    help: "The kind of server software. Pick Paper if you are not sure."
   - key: version
     label: Minecraft version
     group: Server
@@ -155,6 +156,8 @@ settings:
     reinstall: true
     pattern: '^(latest|[0-9][0-9a-z.\-]*)$'
     help: A version such as 1.21.4 or 26.1, or "latest" for the newest version the server type supports.
+    recommended: "latest"
+    perServer: true
   - key: loader_version
     label: Loader version
     group: Server
@@ -165,6 +168,7 @@ settings:
     pattern: '^[0-9a-zA-Z.\-+]*$'
     help: Fabric loader, Forge or NeoForge version. Empty picks the recommended or newest one.
     when: {flavor: [fabric, forge, neoforge]}
+    perServer: true
   - key: memory
     label: Memory for Java (MiB)
     group: Server
@@ -180,6 +184,7 @@ settings:
     default: ""
     advanced: true
     help: Added before the server jar, for example -XX:+UseG1GC. Split into words like a shell does.
+    perServer: true
 
   # ---- Game: written to server.properties ----
   - key: motd
@@ -187,6 +192,8 @@ settings:
     group: Game
     type: string
     default: A Hearthkeep server
+    help: "The line of text under the server's name in the player's server list."
+    perServer: true
     target: {file: server.properties, key: motd}
   - key: max_players
     label: Max players
@@ -195,6 +202,7 @@ settings:
     default: 20
     min: 1
     max: 1000
+    help: "How many can play at once. More players need more memory."
     target: {file: server.properties, key: max-players}
   - key: gamemode
     label: Game mode
@@ -206,6 +214,7 @@ settings:
       - {value: creative, label: Creative}
       - {value: adventure, label: Adventure}
       - {value: spectator, label: Spectator}
+    help: "Survival: gather, build and stay alive. Creative: unlimited blocks and flying. Adventure: for maps made by others. Spectator: only watch."
     target: {file: server.properties, key: gamemode}
   - key: difficulty
     label: Difficulty
@@ -217,18 +226,21 @@ settings:
       - {value: easy, label: Easy}
       - {value: normal, label: Normal}
       - {value: hard, label: Hard}
+    help: "How dangerous monsters and hunger are. Peaceful has no monsters."
     target: {file: server.properties, key: difficulty}
   - key: hardcore
     label: Hardcore
     group: Game
     type: bool
     default: false
+    help: "On: a player who dies can only watch afterwards. The difficulty is locked to Hard."
     target: {file: server.properties, key: hardcore}
   - key: pvp
     label: PvP
     group: Game
     type: bool
     default: true
+    help: "On: players can hurt each other. Only for versions before 1.21.9; on newer ones type \"gamerule pvp false\" (or true) in the Console."
     target: {file: server.properties, key: pvp}
   - key: online_mode
     label: Check accounts with Mojang (online mode)
@@ -243,6 +255,7 @@ settings:
     type: bool
     default: false
     help: Only players on the whitelist can join. Add them on the Players page.
+    recommended: true
     target: {file: server.properties, key: white-list}
   - key: enforce_whitelist
     label: Kick players not on the whitelist
@@ -250,6 +263,8 @@ settings:
     type: bool
     default: false
     advanced: true
+    help: "On: someone you take off the whitelist while they play is kicked at once."
+    recommended: true
     target: {file: server.properties, key: enforce-whitelist}
   - key: view_distance
     label: View distance (chunks)
@@ -258,6 +273,7 @@ settings:
     default: 10
     min: 2
     max: 32
+    help: "How far players can see, in blocks of 16. This has the biggest effect on speed: lower it to 6 or 8 if the server lags."
     target: {file: server.properties, key: view-distance}
   - key: simulation_distance
     label: Simulation distance (chunks)
@@ -267,6 +283,7 @@ settings:
     min: 2
     max: 32
     advanced: true
+    help: "How close to a player things keep happening: crops growing, monsters moving. Lower it first if the server lags."
     target: {file: server.properties, key: simulation-distance}
   - key: spawn_protection
     label: Spawn protection radius
@@ -276,6 +293,7 @@ settings:
     min: 0
     max: 1000
     advanced: true
+    help: "Only operators can build this close to where new players appear. 0 lets everyone build there. It does nothing until the server has an operator."
     target: {file: server.properties, key: spawn-protection}
   - key: allow_flight
     label: Allow flight
@@ -293,6 +311,8 @@ settings:
     type: string
     default: world
     pattern: '^[A-Za-z0-9_\-. ]{1,64}$'
+    help: "The folder the world is kept in. A new name starts a new world; the old one stays. The World tab switches between them."
+    perServer: true
     target: {file: server.properties, key: level-name}
   - key: level_seed
     label: Seed
@@ -300,7 +320,17 @@ settings:
     type: string
     default: ""
     help: Only used when the world is first created.
+    perServer: true
     target: {file: server.properties, key: level-seed}
+
+# World import, download and switching (the World tab).
+# https://minecraft.wiki/w/Java_Edition_level_format: a world is a folder with
+# level.dat. The Nether and End are in DIM-1 and DIM1; since 26.1 they are in
+# dimensions/minecraft/. https://minecraft.wiki/w/Server.properties: pvp became
+# a game rule in 1.21.9. Read 2026-12-22; imports tried on Vanilla and Paper.
+worlds:
+  edition: java
+  setting: level_name
 
 start:
   # Split into words like a shell would; no shell runs it.

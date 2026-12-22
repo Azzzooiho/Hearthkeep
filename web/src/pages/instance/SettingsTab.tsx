@@ -14,7 +14,9 @@ import {
 } from '../../api/instances'
 import { ApiError } from '../../api/client'
 import { ChangeVersionDialog } from '../../components/ChangeVersion'
+import { FileHistory } from '../../components/FileHistory'
 import { SelectField } from '../../components/forms'
+import { SavePresetDialog } from '../../components/Presets'
 import { SettingControl } from '../../components/SettingEditors'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
@@ -22,11 +24,13 @@ import { VersionFields } from '../../components/VersionPicker'
 import { can } from '../../lib/permissions'
 import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
 
+const views = { form: 'Form', raw: 'Config files', history: 'History' }
+
 export function SettingsTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { data: inst } = useQuery(instanceQuery(id))
   const templates = useQuery(templatesQuery)
-  const [mode, setMode] = useState<'form' | 'raw'>('form')
+  const [mode, setMode] = useState<keyof typeof views>('form')
   const template = templates.data?.find((t) => t.id === inst?.templateId)
   if (templates.isPending || !inst) return <Spinner label="Loading settings" />
   if (!template) return <Alert tone="critical">The template {inst.templateId} is not available.</Alert>
@@ -38,7 +42,7 @@ export function SettingsTab() {
           aria-label="Settings view"
           className="inline-flex w-fit rounded-lg border border-border bg-surface p-1"
         >
-          {(['form', 'raw'] as const).map((m) => (
+          {(Object.keys(views) as (keyof typeof views)[]).map((m) => (
             <button
               key={m}
               role="tab"
@@ -50,12 +54,14 @@ export function SettingsTab() {
                 mode === m ? 'bg-surface-2 text-fg' : 'text-muted hover:text-fg',
               )}
             >
-              {m === 'form' ? 'Form' : 'Config files'}
+              {views[m]}
             </button>
           ))}
         </div>
       )}
-      {mode === 'form' ? <SettingsForm inst={inst} template={template} /> : <RawFiles id={id} template={template} />}
+      {mode === 'form' && <SettingsForm inst={inst} template={template} />}
+      {mode === 'raw' && <RawFiles id={id} template={template} />}
+      {mode === 'history' && <HistoryView id={id} template={template} />}
     </div>
   )
 }
@@ -66,6 +72,8 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
   // config file view (or over SFTP) appear here.
   const settings = useQuery({ ...settingsQuery(id), refetchOnMount: 'always' })
   const save = useSaveSettings(id)
+  const [preset, setPreset] = useState(false)
+  const closePreset = useCallback(() => setPreset(false), [])
   const [edits, setEdits] = useState<Record<string, unknown>>({})
   const [result, setResult] = useState<{ restart: boolean; update: boolean } | null>(null)
   const values = useMemo(() => ({ ...(settings.data?.values ?? {}), ...edits }), [settings.data, edits])
@@ -191,6 +199,11 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
           <span className="mr-auto text-sm text-muted">
             {changed.length ? `${changed.length} unsaved change${changed.length > 1 ? 's' : ''}` : 'No changes'}
           </span>
+          {!changed.length && (
+            <Button variant="ghost" onClick={() => setPreset(true)}>
+              Save as preset
+            </Button>
+          )}
           <Button variant="ghost" onClick={() => setEdits({})} disabled={!changed.length || save.isPending}>
             Discard
           </Button>
@@ -203,6 +216,7 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
           </Button>
         </div>
       </div>
+      {preset && <SavePresetDialog id={id} onClose={closePreset} />}
     </div>
   )
 }
@@ -254,6 +268,26 @@ function VersionCard({
           onClose={close}
         />
       )}
+    </Card>
+  )
+}
+
+function HistoryView({ id, template: t }: { id: string; template: Template }) {
+  const [path, setPath] = useState(t.configFiles[0]?.path ?? '')
+  return (
+    <Card>
+      <CardTitle>Earlier versions</CardTitle>
+      {t.configFiles.length > 1 && (
+        <div className="mb-3 max-w-xs">
+          <SelectField
+            label="File"
+            value={path}
+            onChange={(e) => setPath(e.target.value)}
+            options={t.configFiles.map((f) => ({ value: f.path, label: f.path }))}
+          />
+        </div>
+      )}
+      <FileHistory key={path} id={id} path={path} editable />
     </Card>
   )
 }

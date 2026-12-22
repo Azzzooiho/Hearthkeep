@@ -558,3 +558,29 @@ version and leave plugins behind that do not work with it.
 - **Start stages and crash causes** are patterns in the template, tested with logs of real
   servers. Common causes (port, disk, memory, Wine) are built in. Only the game's own lines count,
   not what people type. ARK's mod lines are UNVERIFIED: no ARK server was run here.
+
+## D61. Settings history, presets, worlds, mod updates
+- **What a version is.** Every change to a text file through the form or the editor is kept, with who
+  made it: the last 50 per file, up to 512 KiB each, stored in the panel's database. Changes made
+  outside the panel are found when the server starts or the file is next saved. Minecraft writes
+  `server.properties` again at each start in its own order, so `.properties` files are compared by
+  their settings, not line by line. Otherwise every start would look like a change.
+- **Passwords.** Old versions can hold passwords, so their content is encrypted like other secrets,
+  and comparisons hide the values of keys that look like one. Going back needs the right to change
+  the file; for files of the settings form, the right to change settings is enough.
+- **Presets** hold settings, never what belongs to one server: name, passwords, accounts, world, version,
+  extra Java arguments, ports. Templates mark those `perServer`; for passwords and accounts the
+  panel does it itself, so a template cannot forget it. Everyone who can create servers sees all presets; only
+  their author or an admin replaces or deletes one.
+- **Recommended values** are the template's defaults unless it says otherwise. They are not tuned
+  advice for one machine.
+- **Worlds.** An upload is unpacked in a folder of its own and shown before anything changes. It then
+  gets a free folder name and becomes the world in use; the old one stays, so an import never
+  destroys anything. Name and version come from `level.dat`. A newer world needs a confirmation:
+  Minecraft does not support going back.
+- **Nether and End.** Paper used to keep them in folders beside the world. Imports put them inside it,
+  where the game looks for them, and Paper moves them itself. Downloads take all of them.
+- **The world in use can only be downloaded while the server is stopped,** or the copy could be broken.
+- **Mod updates** are looked up when a server's page is opened and remembered for 6 hours, so the mod
+  sites are not asked at each click. "Update all" goes on when one fails. Mods that are turned off
+  stay off.

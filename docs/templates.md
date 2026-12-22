@@ -163,6 +163,15 @@ Functions: `quote` (make a value one word when the command is split), `default`,
 order; `min` is the fewest that must be ticked) and `steamAccount` (one of the Steam accounts
 saved in the panel, by its ID, or empty).
 
+Every setting can also have:
+
+- `help`: one or two plain sentences on what it does. Write it for someone who has never run a
+  server. The built-in templates must have it on every setting.
+- `recommended`: the value to pick when unsure, shown under the setting. Numbers, switches and
+  choices use `default` when it is left out.
+- `perServer: true`: belongs to one server (its name, passwords, world), so presets leave it out.
+  Always on for settings whose key or target looks like a password, and for `steamAccount`.
+
 A `string` setting can also have:
 
 - `editor`: a richer control in the web form. `curseforgeMods` edits a comma-separated list of
@@ -475,6 +484,17 @@ packs:
   resourceDir: resource_packs
   worldsDir: worlds
   worldSetting: level_name
+```
+
+### Worlds: `worlds`
+
+Adds the Worlds tab: import, download and switch Minecraft worlds.
+
+```yaml
+worlds:
+  edition: java          # the format: java or bedrock
+  dir: ""                # the folder that holds the world folders; empty is the data folder
+  setting: level_name    # the string setting that names the world in use
 ```
 
 ### Mods and plugins: `mods`
