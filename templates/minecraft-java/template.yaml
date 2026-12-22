@@ -38,6 +38,11 @@
 #   (https://geysermc.org/wiki/geyser/supported-versions), and
 #   enforce-secure-profile must be off for chat
 #   (https://geysermc.org/wiki/geyser/secure-chat).
+# - Start stages and problems: lines printed by real servers in a container
+#   on 2026-12-22: Vanilla 26.4.1 (normal start, EULA not accepted, port
+#   taken, too little memory, wrong Java version, damaged level.dat), Paper
+#   26.3 build 277 (three broken plugins) and Fabric Loader 0.20.1 (a mod
+#   with missing dependencies).
 # - Joining from consoles: https://geysermc.org/wiki/geyser/using-geyser-with-consoles
 # - UNVERIFIED (no API key to check with): CurseForge class 6 (mods) and
 #   5 (Bukkit plugins), mod loader types 1 Forge, 4 Fabric, 6 NeoForge,
@@ -323,6 +328,47 @@ lifecycle:
     enable: save-on
   # https://minecraft.wiki/w/Commands/say
   broadcast: 'say {{ .Message }}'
+  stages:
+    - label: Starting the server program
+      pattern: 'Starting (net\.minecraft\.server\.|org\.bukkit\.craftbukkit\.|net\.fabricmc\.)|ModLauncher running'
+    - label: Loading mods and plugins
+      pattern: '\[PluginInitializerManager\] Initializing plugins|Loading \d+ mods?:|Loading Minecraft \S+ with Fabric Loader'
+    - label: Reading the settings
+      pattern: 'Starting minecraft server version '
+    - label: Loading the world
+      pattern: 'Preparing level "|Preparing spawn area: (?P<percent>\d+)%'
+  # The panel answers players on this port while the server sleeps.
+  sleep:
+    port: game
+    maxPlayersSetting: max_players
+
+problems:
+  - pattern: 'You need to agree to the EULA in order to run the server'
+    title: The Minecraft licence (EULA) is not accepted
+    fix: 'Open eula.txt on the Files tab and change it to eula=true, if you agree with the licence. Then start the server again.'
+  - pattern: "Mod '(?P<mod>[^']+)' \\S+ \\S+ requires .+ of (?P<needs>.+?), which is missing!"
+    title: 'The mod {mod} needs another mod: {needs}'
+    fix: 'Install {needs} on the Mods tab, or remove {mod}.'
+  - pattern: "Mod '(?P<mod>[^']+)' \\S+ \\S+ requires .+ but only the wrong version is present"
+    title: The mod {mod} does not fit this version
+    fix: 'Install another version of {mod} on the Mods tab, or remove it.'
+  - pattern: 'Incompatible mods? (found|set)|Some of your mods are incompatible'
+    title: Some mods do not work together or with this version
+    fix: The console says which ones. Update or remove them on the Mods tab.
+  - pattern: 'has been compiled by a more recent version of the Java Runtime'
+    title: A mod, a plugin or the server needs a newer Java version
+    fix: Press Update on this server so the panel picks the right Java version. If it still fails, a mod or plugin is too new for this Minecraft version.
+  - pattern: 'Failed to load world data\. World files may be corrupted'
+    title: The world is damaged and cannot be loaded
+    fix: Restore the newest working backup on the Backups tab.
+  - pattern: "Unknown/missing dependency plugins: \\[(?P<needs>[^\\]]+)\\]\\. .* to run '(?P<plugin>[^']+)'"
+    title: 'The plugin {plugin} is off: it needs {needs}'
+    fix: 'Install {needs} on the Mods tab and restart the server.'
+    minor: true
+  - pattern: "Could not load plugin '(?P<file>[^']+)' in folder"
+    title: 'The plugin file {file} could not be loaded'
+    fix: It is broken or made for another Minecraft version. Update or remove it on the Mods tab.
+    minor: true
 
 backup:
   # Logs and crash reports are not needed to restore a server. The server

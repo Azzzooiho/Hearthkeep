@@ -46,6 +46,7 @@ runtime:
     setting: memory
     overheadPercent: 0
     overheadMiB: 0
+    typicalMiB: 512
 
 console:
   input: rcon

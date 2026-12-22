@@ -65,6 +65,7 @@ runtime:
     setting: memory
     overheadPercent: 0
     overheadMiB: 0
+    typicalMiB: 256
 
 console:
   input: none
