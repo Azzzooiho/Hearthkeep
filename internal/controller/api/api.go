@@ -73,6 +73,8 @@ type Server struct {
 	policy atomic.Pointer[string]
 	// checking is held during a connection check: one at a time.
 	checking sync.Mutex
+	// searches limits how many file searches run at once.
+	searches chan struct{}
 }
 
 // New builds the API. The returned handler expects to be mounted at Prefix
@@ -81,7 +83,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
-	s := &Server{d: d}
+	s := &Server{d: d, searches: make(chan struct{}, 2)}
 	r := chi.NewRouter()
 	r.Use(s.loadSession, s.csrf, s.twoFactorGate)
 
@@ -122,6 +124,9 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerNetwork(api)
 	s.registerTwoFactor(api)
 	s.registerAudit(api)
+	s.registerActivity(api)
+	s.registerMaintenance(api)
+	s.registerSearch(api)
 	r.Get("/instances/{id}/console", s.consoleWS)
 	return r, api
 }

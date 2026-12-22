@@ -6,7 +6,12 @@ import { createRoot } from 'react-dom/client'
 import { onUnauthorized } from './api/client'
 import { sessionQuery } from './api/hooks'
 import './index.css'
+import { setUpApp } from './lib/install'
+import { syncBar } from './lib/theme'
 import { makeRouter } from './router'
+
+syncBar()
+setUpApp()
 
 const queryClient = new QueryClient({
   defaultOptions: {

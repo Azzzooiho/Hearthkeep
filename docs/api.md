@@ -79,6 +79,18 @@ your `permissions` on that server.
 Conflicts (the server is busy, running, or a port is taken) return `409`; invalid settings return
 `422` with one error per field in `errors[].location`, e.g. `body.settings.memory`.
 
+### Activity, search and maintenance
+
+| Endpoint | Needs | What it does |
+|---|---|---|
+| `GET /activity?instance=&before=&limit=` | Signed in | What happened on servers you can see, newest first; page with `next` |
+| `GET /search/files?q=…` | Signed in | Files by part of their name, on servers where you have `files.read` |
+| `GET /system/maintenance` | Signed in | Whether the whole panel is in maintenance mode |
+| `PUT /system/maintenance` | Admin | `{"on": true}` for all servers |
+| `PUT /instances/{id}/maintenance` | Admin | `{"on": true}` for one server |
+
+In maintenance mode, starting or restarting answers 409 unless an admin asks.
+
 ### Files
 
 All paths are relative to the server's data directory. A path that would leave it, through `..`

@@ -128,6 +128,15 @@ is asleep: this machine's firewall may block the port.
 **Users → Invite someone** makes a link. Choose what your friend may do (for example start and stop
 one server, but not delete it) and send them the link.
 
+## 9. Put the panel on your phone (optional)
+
+Open the panel on your phone and go to **Your account → Use it like an app**. It tells you the
+steps for your phone. On Android, a real app needs an address that starts with `https://` (see
+[reverse-proxy.md](reverse-proxy.md)). Without it you can still add a shortcut.
+
+Working on your servers and don't want friends to start them? Turn on **Maintenance mode**: under
+**Host** for all servers, or on one server's **Overview** page.
+
 ## Something went wrong?
 
 On the VM console, these show what the panel is doing:

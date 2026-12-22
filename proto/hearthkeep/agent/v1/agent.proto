@@ -89,6 +89,8 @@ service AgentService {
   // never leave it, through ".." or symbolic links.
 
   rpc ListFiles(ListFilesRequest) returns (ListFilesResponse) {}
+  // SearchFiles finds files by part of their name, nearest to the top first.
+  rpc SearchFiles(SearchFilesRequest) returns (SearchFilesResponse) {}
   // GetDiskUsage adds up the size of all the instance's files.
   rpc GetDiskUsage(GetDiskUsageRequest) returns (GetDiskUsageResponse) {}
   rpc StatFile(StatFileRequest) returns (StatFileResponse) {}
@@ -572,6 +574,17 @@ message ListFilesRequest {
 }
 
 message ListFilesResponse {
+  repeated FileInfo entries = 1;
+}
+
+message SearchFilesRequest {
+  string instance_id = 1;
+  // Part of a name; with a "/", part of the path. Case does not matter.
+  string query = 2;
+  uint32 limit = 3;
+}
+
+message SearchFilesResponse {
   repeated FileInfo entries = 1;
 }
 

@@ -17,7 +17,7 @@ export const auditGroups = [
   { value: 'grant.', label: 'Access' },
   { value: 'invite.', label: 'Invitations' },
   { value: 'security.', label: 'Security settings' },
-  { value: 'system.', label: 'Panel updates' },
+  { value: 'system.', label: 'Panel updates and maintenance' },
 ]
 
 const labels: Record<string, string> = {
@@ -42,6 +42,8 @@ const labels: Record<string, string> = {
   'system.update_done': 'Panel updated',
   'system.update_rolled_back': 'Panel update undone',
   'system.update_failed': 'Panel update failed',
+  'system.maintenance': 'Switched maintenance mode for the panel',
+  'instance.maintenance': 'Switched maintenance mode',
   'system.update_preferences': 'Changed the update settings',
   'setup.completed': 'Set up the panel',
   'setup.token_rejected': 'Wrong setup token',

@@ -6,6 +6,7 @@ import (
 	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -256,5 +257,45 @@ func TestExtractKeepsListedFiles(t *testing.T) {
 		if got, _ := d.ReadFile(p, 0); string(got) != want {
 			t.Errorf("%s = %q, want %q", p, got, want)
 		}
+	}
+}
+
+func TestSearch(t *testing.T) {
+	d, root := newDir(t)
+	outside := t.TempDir()
+	must(t, os.WriteFile(filepath.Join(outside, "config-secret.yml"), nil, 0o600))
+	must(t, os.MkdirAll(filepath.Join(root, "a", "deep"), 0o700))
+	for _, p := range []string{"a/deep/config.yml", "a/Config.txt", "zconfig", "other"} {
+		must(t, os.WriteFile(filepath.Join(root, p), nil, 0o600))
+	}
+	must(t, os.Symlink(outside, filepath.Join(root, "link")))
+	find := func(q string, n int) string {
+		t.Helper()
+		l, err := d.Search(context.Background(), q, n)
+		must(t, err)
+		var ps []string
+		for _, i := range l {
+			ps = append(ps, i.Path)
+		}
+		return strings.Join(ps, " ")
+	}
+	for _, tc := range []struct {
+		q    string
+		n    int
+		want string
+	}{
+		{"CONFIG", 10, "zconfig a/Config.txt a/deep/config.yml"},
+		{"config", 1, "zconfig"},
+		{"deep/con", 10, "a/deep/config.yml"},
+		{"nothing", 10, ""},
+	} {
+		if got := find(tc.q, tc.n); got != tc.want {
+			t.Errorf("%q: %q, want %q", tc.q, got, tc.want)
+		}
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if _, err := d.Search(ctx, "config", 1); err == nil {
+		t.Error("a cancelled search went on")
 	}
 }

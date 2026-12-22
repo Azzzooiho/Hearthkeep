@@ -24,6 +24,7 @@ type fakeInstances struct {
 	running      bool
 	players      *instances.Players
 	canBroadcast bool
+	maintenance  bool
 	update       instances.UpdateInfo
 	updateErr    error
 	calls        []string
@@ -45,6 +46,13 @@ func (f *fakeInstances) Calls() []string {
 
 func (f *fakeInstances) Get(_ context.Context, id string) (store.Instance, error) {
 	return store.Instance{ID: id}, nil
+}
+
+func (f *fakeInstances) CheckMaintenance(ctx context.Context, _ string) error {
+	if f.maintenance && !instances.IsAdmin(ctx) {
+		return instances.ErrMaintenance
+	}
+	return nil
 }
 
 func (f *fakeInstances) IsRunning(string) bool {
@@ -405,5 +413,26 @@ func TestZoneName(t *testing.T) {
 	}
 	if got := ZoneName(time.Local); got == "" || got == "Local" {
 		t.Fatalf("local zone: %q", got)
+	}
+}
+
+func TestMaintenanceSkipsStarts(t *testing.T) {
+	h := newHarness(t)
+	h.fake.maintenance = true
+	for _, tc := range []struct {
+		action  string
+		running bool
+		want    string
+	}{
+		{store.ActionStart, false, store.RunSkipped},
+		{store.ActionRestart, true, store.RunSkipped},
+		{store.ActionUpdate, true, store.RunSkipped},
+		{store.ActionStop, true, store.RunOK},
+	} {
+		h.fake.setRunning(tc.running)
+		sc := h.run(t, h.add(t, store.Schedule{Name: tc.action, Cron: "0 4 * * *", Action: tc.action}))
+		if sc.LastResult != tc.want {
+			t.Errorf("%s: %s %s", tc.action, sc.LastResult, sc.LastMessage)
+		}
 	}
 }

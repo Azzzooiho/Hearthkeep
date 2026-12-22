@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouteContext } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
 import { type Action, type Instance, memoryShortage, templatesQuery, useInstanceAction } from '../api/instances'
+import { maintenanceQuery } from '../api/maintenance'
 import { availableActions, stateInfo, type StateTone } from '../lib/instances'
 import { useNow } from '../lib/useNow'
 import { can as allowed } from '../lib/permissions'
@@ -65,15 +66,19 @@ export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLo
 /** Start/stop/restart/kill and install, with confirmation for the rough ones. */
 export function PowerControls({ inst, compact }: { inst: Instance; compact?: boolean }) {
   const act = useInstanceAction(inst.id)
+  const { session } = useRouteContext({ from: '/app' })
+  const { data: maintenance } = useQuery(maintenanceQuery)
   const [confirm, setConfirm] = useState<Action | null>(null)
   const close = useCallback(() => setConfirm(null), [])
   const avail = availableActions(inst)
   const power = allowed(inst, 'power')
   const manage = allowed(inst, 'instance.manage')
+  // The panel refuses these too; this only says so beforehand.
+  const held = !session.user.isAdmin && (inst.maintenance || !!maintenance?.on)
   const can = {
-    start: power && avail.start,
+    start: power && avail.start && !held,
     stop: power && avail.stop,
-    restart: power && avail.restart,
+    restart: power && avail.restart && !held,
     kill: power && avail.kill,
     install: manage && avail.install,
   }
@@ -87,7 +92,6 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
       },
     )
   const pending = (a: Action) => act.isPending && act.variables.action === a
-  const { session } = useRouteContext({ from: '/app' })
   const shortage = memoryShortage(act.error)
   const installed = !!inst.installedAt
   const { data: templates } = useQuery(templatesQuery)

@@ -254,7 +254,7 @@ func (s *Store) FindAudit(ctx context.Context, f AuditFilter) ([]AuditEntry, err
 	if beforeID <= 0 {
 		beforeID = 1<<63 - 1
 	}
-	q := `SELECT id, ts, user_id, username, ip, action, target, details FROM audit_log WHERE id < ?`
+	q := `SELECT ` + auditCols + ` FROM audit_log WHERE id < ?`
 	args := []any{beforeID}
 	if f.Username != "" {
 		q += ` AND username = ? COLLATE NOCASE`
@@ -273,6 +273,47 @@ func (s *Store) FindAudit(ctx context.Context, f AuditFilter) ([]AuditEntry, err
 		q += ` AND target = ?`
 		args = append(args, f.Target)
 	}
+	return s.queryAudit(ctx, q, args, limit)
+}
+
+// AuditScope is a set of actions on a set of targets; no targets means any.
+type AuditScope struct {
+	Targets []string
+	Actions []string
+}
+
+// AuditIn returns entries that fall in any of the scopes, newest first.
+func (s *Store) AuditIn(ctx context.Context, scopes []AuditScope, beforeID int64, limit int) ([]AuditEntry, error) {
+	if beforeID <= 0 {
+		beforeID = 1<<63 - 1
+	}
+	args := []any{beforeID}
+	list := func(vs []string) string {
+		for _, v := range vs {
+			args = append(args, v)
+		}
+		return "(?" + strings.Repeat(", ?", len(vs)-1) + ")"
+	}
+	var parts []string
+	for _, sc := range scopes {
+		if len(sc.Actions) == 0 {
+			continue
+		}
+		p := `action IN ` + list(sc.Actions)
+		if len(sc.Targets) > 0 {
+			p += ` AND target IN ` + list(sc.Targets)
+		}
+		parts = append(parts, `(`+p+`)`)
+	}
+	if len(parts) == 0 {
+		return nil, nil
+	}
+	return s.queryAudit(ctx, `SELECT `+auditCols+` FROM audit_log WHERE id < ? AND (`+strings.Join(parts, ` OR `)+`)`, args, limit)
+}
+
+const auditCols = `id, ts, user_id, username, ip, action, target, details`
+
+func (s *Store) queryAudit(ctx context.Context, q string, args []any, limit int) ([]AuditEntry, error) {
 	rows, err := s.DB.QueryContext(ctx, q+` ORDER BY id DESC LIMIT ?`, append(args, limit)...)
 	if err != nil {
 		return nil, err

@@ -584,3 +584,25 @@ version and leave plugins behind that do not work with it.
 - **Mod updates** are looked up when a server's page is opened and remembered for 6 hours, so the mod
   sites are not asked at each click. "Update all" goes on when one fails. Mods that are turned off
   stay off.
+
+## D62. Phone app, themes, quick search, activity, maintenance mode
+- **The service worker keeps two files:** the "can't be reached" page and an icon. It never stores a page or
+  an answer of the API, so nothing about the servers stays on a shared phone, and an update of the
+  panel shows at once. It is there to say so when the panel is unreachable.
+- **Installing needs HTTPS.** Browsers other than Safari on iPhone and iPad install apps only from
+  secure addresses. On plain `http://` the account page says so and explains the shortcut instead.
+- **The theme** is kept on the device, not in the account. A small script file applies it before the page is
+  drawn; an inline script would need a weaker content security policy.
+- **Quick search** builds servers, pages and settings in the browser from what the API already gave that
+  user. Only file names are searched on the machine: on servers whose files the user may read, at
+  most two searches at a time, for at most 4 seconds, without following links to folders. File
+  contents are not searched.
+- **Activity is a filtered view of the audit log,** with a list of what may be shown and the permission each
+  kind needs. New actions stay hidden until someone adds them. Addresses, console commands and error
+  texts never appear. Everyone who can see a server does see the usernames of the people who use it,
+  which is the point of the feed.
+- **Maintenance mode** blocks every start that is not an admin's own click: other users, autostart, restart
+  after a crash, schedules (also when an admin presses "Run now") and waking up. Scheduled restarts
+  and updates are skipped before they stop anything. Running servers go on, and people who may stop
+  them still can. Turning it off starts nothing. A copy of a server in maintenance is in maintenance
+  too, so copying is no way around it.

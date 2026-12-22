@@ -109,6 +109,9 @@ func (s *Server) registerRunning(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
+		if cur.User.IsAdmin {
+			ctx = instances.AsAdmin(ctx)
+		}
 		if _, err := s.d.Scheduler.RestartSoon(ctx, in.ID, in.Body.Minutes, cur.User.Username); err != nil {
 			return nil, s.instErr(err)
 		}

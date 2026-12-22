@@ -96,6 +96,21 @@ func (m *Manager) ListFiles(ctx context.Context, id, dir string) ([]FileInfo, er
 	return out, nil
 }
 
+// SearchFiles finds up to limit files by part of their name.
+func (m *Manager) SearchFiles(ctx context.Context, id, query string, limit int) ([]FileInfo, error) {
+	res, err := m.d.Agent.SearchFiles(ctx, connect.NewRequest(&agentv1.SearchFilesRequest{
+		InstanceId: id, Query: query, Limit: uint32(max(limit, 0)), //nolint:gosec // small
+	}))
+	if err != nil {
+		return nil, fileErr(err)
+	}
+	out := make([]FileInfo, 0, len(res.Msg.GetEntries()))
+	for _, e := range res.Msg.GetEntries() {
+		out = append(out, fileInfo(e))
+	}
+	return out, nil
+}
+
 // TextFile is a file opened in the editor.
 type TextFile struct {
 	Info    FileInfo

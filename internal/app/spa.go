@@ -19,7 +19,7 @@ or install a release package. The API is available at <code>/api/v1</code>.</p><
 
 // spaHandler serves the embedded UI. Unknown paths that look like client
 // routes get index.html so deep links work. Hashed assets are cached for a
-// year; index.html is never cached so upgrades take effect immediately.
+// year; everything else is never cached so upgrades take effect immediately.
 func spaHandler(files fs.FS) http.Handler {
 	index, err := fs.ReadFile(files, "index.html")
 	if err != nil {
@@ -45,6 +45,12 @@ func spaHandler(files fs.FS) http.Handler {
 				if statErr == nil && !st.IsDir() {
 					if strings.HasPrefix(p, "assets/") {
 						w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+					} else {
+						// Fixed names, such as sw.js: always ask for the current one.
+						w.Header().Set("Cache-Control", "no-cache")
+					}
+					if path.Ext(p) == ".webmanifest" {
+						w.Header().Set("Content-Type", "application/manifest+json")
 					}
 					http.ServeFileFS(w, r, files, p) //nolint:gosec // p is cleaned and files is an fs.FS, which rejects ".." paths
 					return

@@ -138,6 +138,10 @@ func (m *Manager) onUnexpectedExit(id string, rt *agentv1.InstanceRuntime) {
 		m.panel(ctx, id, "Automatic restart after a crash is off for this server.")
 		return
 	}
+	if err := m.checkMaintenance(ctx, in); err != nil {
+		m.panel(ctx, id, "Not restarted automatically: maintenance mode is on.")
+		return
+	}
 	d := p.delay(streak)
 	m.panel(ctx, id, fmt.Sprintf("Restarting automatically in %s.", humanDuration(d)))
 	m.scheduleRestart(id, d)

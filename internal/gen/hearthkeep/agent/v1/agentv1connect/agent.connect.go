@@ -101,6 +101,9 @@ const (
 	AgentServiceRemoveSteamProfileProcedure = "/hearthkeep.agent.v1.AgentService/RemoveSteamProfile"
 	// AgentServiceListFilesProcedure is the fully-qualified name of the AgentService's ListFiles RPC.
 	AgentServiceListFilesProcedure = "/hearthkeep.agent.v1.AgentService/ListFiles"
+	// AgentServiceSearchFilesProcedure is the fully-qualified name of the AgentService's SearchFiles
+	// RPC.
+	AgentServiceSearchFilesProcedure = "/hearthkeep.agent.v1.AgentService/SearchFiles"
 	// AgentServiceGetDiskUsageProcedure is the fully-qualified name of the AgentService's GetDiskUsage
 	// RPC.
 	AgentServiceGetDiskUsageProcedure = "/hearthkeep.agent.v1.AgentService/GetDiskUsage"
@@ -202,6 +205,8 @@ type AgentServiceClient interface {
 	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
 	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	// SearchFiles finds files by part of their name, nearest to the top first.
+	SearchFiles(context.Context, *connect.Request[v1.SearchFilesRequest]) (*connect.Response[v1.SearchFilesResponse], error)
 	// GetDiskUsage adds up the size of all the instance's files.
 	GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
@@ -391,6 +396,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
 			connect.WithClientOptions(opts...),
 		),
+		searchFiles: connect.NewClient[v1.SearchFilesRequest, v1.SearchFilesResponse](
+			httpClient,
+			baseURL+AgentServiceSearchFilesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("SearchFiles")),
+			connect.WithClientOptions(opts...),
+		),
 		getDiskUsage: connect.NewClient[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse](
 			httpClient,
 			baseURL+AgentServiceGetDiskUsageProcedure,
@@ -499,6 +510,7 @@ type agentServiceClient struct {
 	sendTaskInput      *connect.Client[v1.SendTaskInputRequest, v1.SendTaskInputResponse]
 	removeSteamProfile *connect.Client[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse]
 	listFiles          *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
+	searchFiles        *connect.Client[v1.SearchFilesRequest, v1.SearchFilesResponse]
 	getDiskUsage       *connect.Client[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse]
 	statFile           *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
 	readFile           *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
@@ -639,6 +651,11 @@ func (c *agentServiceClient) ListFiles(ctx context.Context, req *connect.Request
 	return c.listFiles.CallUnary(ctx, req)
 }
 
+// SearchFiles calls hearthkeep.agent.v1.AgentService.SearchFiles.
+func (c *agentServiceClient) SearchFiles(ctx context.Context, req *connect.Request[v1.SearchFilesRequest]) (*connect.Response[v1.SearchFilesResponse], error) {
+	return c.searchFiles.CallUnary(ctx, req)
+}
+
 // GetDiskUsage calls hearthkeep.agent.v1.AgentService.GetDiskUsage.
 func (c *agentServiceClient) GetDiskUsage(ctx context.Context, req *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error) {
 	return c.getDiskUsage.CallUnary(ctx, req)
@@ -770,6 +787,8 @@ type AgentServiceHandler interface {
 	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
 	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	// SearchFiles finds files by part of their name, nearest to the top first.
+	SearchFiles(context.Context, *connect.Request[v1.SearchFilesRequest]) (*connect.Response[v1.SearchFilesResponse], error)
 	// GetDiskUsage adds up the size of all the instance's files.
 	GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
@@ -955,6 +974,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceSearchFilesHandler := connect.NewUnaryHandler(
+		AgentServiceSearchFilesProcedure,
+		svc.SearchFiles,
+		connect.WithSchema(agentServiceMethods.ByName("SearchFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceGetDiskUsageHandler := connect.NewUnaryHandler(
 		AgentServiceGetDiskUsageProcedure,
 		svc.GetDiskUsage,
@@ -1085,6 +1110,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceRemoveSteamProfileHandler.ServeHTTP(w, r)
 		case AgentServiceListFilesProcedure:
 			agentServiceListFilesHandler.ServeHTTP(w, r)
+		case AgentServiceSearchFilesProcedure:
+			agentServiceSearchFilesHandler.ServeHTTP(w, r)
 		case AgentServiceGetDiskUsageProcedure:
 			agentServiceGetDiskUsageHandler.ServeHTTP(w, r)
 		case AgentServiceStatFileProcedure:
@@ -1218,6 +1245,10 @@ func (UnimplementedAgentServiceHandler) RemoveSteamProfile(context.Context, *con
 
 func (UnimplementedAgentServiceHandler) ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListFiles is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) SearchFiles(context.Context, *connect.Request[v1.SearchFilesRequest]) (*connect.Response[v1.SearchFilesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.SearchFiles is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error) {

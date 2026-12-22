@@ -269,6 +269,9 @@ func TestHealthOpenAPIAndSPA(t *testing.T) {
 		"index.html":      {Data: []byte("<html>app</html>")},
 		"assets/app-1.js": {Data: []byte("console.log(1)")},
 		"favicon.svg":     {Data: []byte("<svg/>")},
+		"sw.js":           {Data: []byte("//")},
+
+		"manifest.webmanifest": {Data: []byte("{}")},
 	}
 	p := newPanel(t, ui)
 	if code, body, _ := p.do("GET", "/healthz", nil, nil); code != 200 || body["status"] != "ok" {
@@ -302,6 +305,12 @@ func TestHealthOpenAPIAndSPA(t *testing.T) {
 	}
 	if code, _, h := get("/assets/app-1.js"); code != 200 || !strings.Contains(h.Get("Cache-Control"), "immutable") {
 		t.Fatalf("asset: %d %v", code, h)
+	}
+	if code, _, h := get("/sw.js"); code != 200 || h.Get("Cache-Control") != "no-cache" || !strings.Contains(h.Get("Content-Type"), "javascript") {
+		t.Fatalf("service worker: %d %v", code, h)
+	}
+	if code, _, h := get("/manifest.webmanifest"); code != 200 || h.Get("Content-Type") != "application/manifest+json" {
+		t.Fatalf("manifest: %d %v", code, h)
 	}
 	if code, _, _ := get("/missing.js"); code != 404 {
 		t.Fatalf("missing asset: %d", code)

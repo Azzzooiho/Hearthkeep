@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import uPlot from 'uplot'
 import 'uplot/dist/uPlot.min.css'
+import { useDark } from '../lib/theme'
 
 export interface Series {
   label: string
@@ -35,6 +36,8 @@ export function Chart({
   const box = useRef<HTMLDivElement>(null)
   const plot = useRef<uPlot | null>(null)
   const fmt = useRef(format)
+  // Colours are read when the chart is made.
+  const dark = useDark()
   useLayoutEffect(() => {
     fmt.current = format
   })
@@ -87,11 +90,11 @@ export function Chart({
       plot.current = null
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- shape stands for series
-  }, [shape, height])
+  }, [shape, height, dark])
 
   useEffect(() => {
     plot.current?.setData([times, ...series.map((s) => s.values)] as uPlot.AlignedData)
-  }, [times, series, shape])
+  }, [times, series, shape, dark])
 
   return <div ref={box} role="img" aria-label={label} className="hk-chart w-full" />
 }

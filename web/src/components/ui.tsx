@@ -9,7 +9,7 @@ const variants: Record<Variant, string> = {
   primary: 'bg-accent text-accent-fg hover:brightness-110 disabled:opacity-60',
   secondary: 'bg-surface-2 text-fg border border-border hover:bg-border/60 disabled:opacity-60',
   ghost: 'text-fg hover:bg-surface-2 disabled:opacity-60',
-  danger: 'bg-danger text-white hover:brightness-110 disabled:opacity-60',
+  danger: 'bg-danger text-danger-fg hover:brightness-110 disabled:opacity-60',
 }
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

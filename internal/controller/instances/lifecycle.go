@@ -327,6 +327,9 @@ func (m *Manager) start(ctx context.Context, id string, force bool) error {
 	if err != nil {
 		return err
 	}
+	if err := m.checkMaintenance(ctx, in); err != nil {
+		return err
+	}
 	// Starting by hand clears a crash loop.
 	if err := m.resetCrashes(ctx, in); err != nil {
 		return err
@@ -380,6 +383,9 @@ func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *te
 	}
 	t, err := m.Template(in)
 	if err != nil {
+		return in, nil, err
+	}
+	if err := m.checkMaintenance(ctx, in); err != nil {
 		return in, nil, err
 	}
 	if in.InstallState != store.InstallInstalled {

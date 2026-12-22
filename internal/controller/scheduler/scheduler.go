@@ -62,6 +62,8 @@ func NextRuns(expr string, t time.Time, n int) ([]time.Time, error) {
 // Instances is what the scheduler needs from the instance manager.
 type Instances interface {
 	Get(ctx context.Context, id string) (store.Instance, error)
+	// CheckMaintenance fails when maintenance mode forbids a start.
+	CheckMaintenance(ctx context.Context, id string) error
 	IsRunning(id string) bool
 	StartedAt(id string) time.Time
 	Players(id string) *instances.Players
@@ -258,6 +260,15 @@ func (s *Scheduler) execute(ctx context.Context, sc store.Schedule) (string, str
 	in, err := m.Get(ctx, sc.InstanceID)
 	if err != nil {
 		return store.RunFailed, err.Error()
+	}
+	switch sc.Action {
+	case store.ActionStart, store.ActionRestart, store.ActionUpdate:
+		// Checked first, so a server is not stopped that cannot start again.
+		if err := m.CheckMaintenance(ctx, sc.InstanceID); errors.Is(err, instances.ErrMaintenance) {
+			return store.RunSkipped, "Skipped: maintenance mode is on."
+		} else if err != nil {
+			return store.RunFailed, err.Error()
+		}
 	}
 	running := m.IsRunning(sc.InstanceID)
 	if sc.OnlyWhenEmpty && running {
