@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Valheim dedicated server (Iron Gate), native Linux.
+#
+# Sources, checked 2026-12-22:
+# - lloesche/valheim-server-docker (commit 0ab6cdc): Steam app 896660
+#   without login, SteamAppId=892970 and LD_LIBRARY_PATH, the start
+#   arguments, UDP 2456 and the port after it, SIGINT to stop, the
+#   libraries (see images/steamlinux), "Got character ZDOID from" when
+#   someone enters the world, and the password rule (5 characters or more).
+# - The download, start, ready line and a clean stop on SIGINT:
+#   internal/app/valheim_e2e_test.go, run by CI. Steam cannot be reached
+#   from where this template was written.
+# - UNVERIFIED: that a password may be left out, and the "Connections <n>
+#   ZDOS" line that counts players. Without that line the panel keeps
+#   showing players who left, so it never stops a server too early.
+apiVersion: hearthkeep/v1
+id: valheim
+name: Valheim
+summary: Viking survival and building for you and your friends.
+description: |
+  The official Valheim server. PC players join with your address. Turn on
+  crossplay to let Xbox and other players in too; the game then uses its
+  own relay, so you don't need to change your router. It needs about 4 GB
+  of memory. No Steam account needed.
+category: Survival
+icon: axe
+requirements:
+  minMemoryMiB: 3072
+  recommendedMemoryMiB: 6144
+
+installer: steamcmd
+steam:
+  app: 896660
+  platform: linux
+
+runtime:
+  image: "hearthkeep/steamlinux"
+  env:
+    # The game's own number; the server's start script sets it too.
+    SteamAppId: "892970"
+    LD_LIBRARY_PATH: /data/linux64
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+    typicalMiB: 3072
+
+console:
+  input: none
+
+ports:
+  - name: game
+    label: Game
+    protocol: udp
+    default: 2456
+    public: true
+    description: Players connect here. Forward it on your router. Not needed with crossplay.
+  - name: query
+    label: Server list
+    protocol: udp
+    default: 2457
+    public: true
+    follows: game
+    plus: 1
+    description: Steam reads the server's details here. Always the game port plus one. Forward it too.
+
+settings:
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 6144
+    min: 2048
+    max: 65536
+    help: "The server is stopped by the system if it uses more than this. Big worlds with many buildings need the most."
+    recommended: 6144
+  - key: server_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep server
+    pattern: '^[^"\\\-][^"\\]{0,63}$'
+    perServer: true
+    help: "The name players see in the server list."
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    pattern: '^([^"\\\s\-][^"\\\s]{4,63})?$'
+    help: "Players type this to join. At least 5 characters, and not a part of the server's name, or Valheim does not start. Set one before you invite people."
+  - key: public
+    label: Show in the public server list
+    group: Server
+    type: bool
+    default: false
+    help: "On: anyone can find the server in the game, and it needs a password. Off: friends join with your address."
+  - key: crossplay
+    label: Crossplay
+    group: Server
+    type: bool
+    default: false
+    help: "On: players from Xbox and other stores can join with a code, which the Console tab shows after the start. Off: Steam players join with your address."
+
+  - key: world
+    label: World name
+    group: World
+    type: string
+    default: World
+    pattern: '^[A-Za-z0-9][A-Za-z0-9_]{0,31}$'
+    perServer: true
+    help: "Each name is its own world. A new name makes a new world at the next start; the old one is kept and comes back when you type its name again."
+  - key: preset
+    label: Difficulty
+    group: World
+    type: enum
+    default: keep
+    options:
+      - {value: keep, label: As the world has it}
+      - {value: normal, label: Normal}
+      - {value: casual, label: Casual}
+      - {value: easy, label: Easy}
+      - {value: hard, label: Hard}
+      - {value: hardcore, label: Hardcore}
+      - {value: immersive, label: Immersive (no map or portals)}
+      - {value: hammer, label: Hammer (build freely)}
+    help: "Sets how hard the world is at every start. \"As the world has it\" changes nothing; a new world is then Normal."
+  - key: save_interval
+    label: How often to save
+    group: World
+    type: enum
+    default: "1200"
+    options:
+      - {value: "300", label: Every 5 minutes}
+      - {value: "600", label: Every 10 minutes}
+      - {value: "1200", label: Every 20 minutes}
+      - {value: "1800", label: Every 30 minutes}
+    advanced: true
+    help: "If the server crashes, players lose at most this much. Stopping it normally always saves."
+
+start:
+  command: "./valheim_server.x86_64 -nographics -batchmode -name {{ quote .Settings.server_name }} -port {{ .Ports.game }} -world {{ .Settings.world }} -savedir /data/saves -public {{ if .Settings.public }}1{{ else }}0{{ end }} -saveinterval {{ .Settings.save_interval }}{{ if .Settings.password }} -password {{ quote .Settings.password }}{{ end }}{{ if .Settings.crossplay }} -crossplay{{ end }}{{ if ne .Settings.preset \"keep\" }} -preset {{ .Settings.preset }}{{ end }}"
+  requires: [valheim_server.x86_64]
+
+lifecycle:
+  ready: 'Game server connected'
+  stop:
+    signal: SIGINT
+    timeoutSeconds: 120
+
+backup:
+  exclude:
+    - .cache/
+    - .config/
+  program:
+    - valheim_server_Data/
+    - valheim_server.x86_64
+    - UnityPlayer.so
+    - linux64/
+    - steamapps/
+
+players:
+  log:
+    join: 'Got character ZDOID from (?P<name>.+?) : '
+    count: '\bConnections (?P<online>\d+) ZDOS'
+
+join:
+  passwordSetting: password
+  guides:
+    - title: Valheim on PC (Steam)
+      port: game
+      steps:
+        - Open Valheim, pick your character and choose Join Game.
+        - 'Choose Add Server and type: {{ .Join.Host }}:{{ .Join.Port }}'
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'

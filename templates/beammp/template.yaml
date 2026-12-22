@@ -1,0 +1,244 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# BeamMP server: multiplayer for BeamNG.drive, native Linux.
+#
+# Sources, checked 2026-12-22:
+# - Releases and checksums: https://github.com/BeamMP/BeamMP-Server/releases
+#   (BeamMP-Server.debian.12.x86_64, v3.9.4).
+# - Settings: https://docs.beammp.com/server/create-a-server/ and the
+#   server's source (src/Env.cpp, src/TConfig.cpp): every setting can come
+#   from a BEAMMP_ environment variable, and
+#   BEAMMP_PROVIDER_DISABLE_CONFIG=1 keeps it from using ServerConfig.toml,
+#   so the key is never written to a file.
+# - Log lines: src/TNetwork.cpp ("<name> : Connected", "<name> Connection
+#   Terminated") and a real start of v3.9.4 in a container.
+# - The listen address must be 0.0.0.0: with the default "::" the server
+#   fails where there is no IPv6 ("Failed to open socket").
+# - UNVERIFIED: signing in with a real key and a real player joining. That
+#   needs a BeamMP account.
+apiVersion: hearthkeep/v1
+id: beammp
+name: BeamMP (BeamNG.drive)
+summary: Drive and crash together in BeamNG.drive.
+description: |
+  The server for BeamMP, the multiplayer mod for BeamNG.drive. You need a
+  free key: sign in with Discord on keymaster.beammp.com, make a key and
+  paste it in the settings. One key works for one server at a time.
+category: Racing
+icon: car
+requirements:
+  minMemoryMiB: 256
+  recommendedMemoryMiB: 1024
+
+installer: download
+download:
+  github:
+    repo: BeamMP/BeamMP-Server
+    asset: 'BeamMP-Server\.debian\.12\.x86_64'
+  path: BeamMP-Server
+  executable: [BeamMP-Server]
+
+runtime:
+  # Docker's official Debian 12 image with curl and CA certificates.
+  image: "buildpack-deps:bookworm-curl"
+  env:
+    BEAMMP_PROVIDER_DISABLE_CONFIG: "1"
+    BEAMMP_AUTH_KEY: "{{ .Secrets.auth_key }}"
+    BEAMMP_IP: "0.0.0.0"
+    BEAMMP_PORT: "{{ .Ports.game }}"
+    BEAMMP_NAME: "{{ .Settings.server_name }}"
+    # An empty variable counts as missing, which logs a warning.
+    BEAMMP_DESCRIPTION: '{{ default " " .Settings.description }}'
+    BEAMMP_RESOURCE_FOLDER: "Resources"
+    BEAMMP_DEBUG: "0"
+    BEAMMP_INFORMATION_PACKET: "1"
+    BEAMMP_UPDATE_REMINDER_TIME: "24h"
+    BEAMMP_TAGS: "{{ .Settings.tags }}"
+    BEAMMP_MAP: "/levels/{{ .Settings.map }}/info.json"
+    BEAMMP_MAX_PLAYERS: "{{ .Settings.max_players }}"
+    BEAMMP_MAX_CARS: "{{ .Settings.max_cars }}"
+    BEAMMP_PRIVATE: "{{ if .Settings.public }}0{{ else }}1{{ end }}"
+    BEAMMP_ALLOW_GUESTS: "{{ if .Settings.allow_guests }}1{{ else }}0{{ end }}"
+    BEAMMP_LOG_CHAT: "{{ if .Settings.log_chat }}1{{ else }}0{{ end }}"
+    # The panel shows and installs updates.
+    BEAMMP_IM_SCARED_OF_UPDATES: "1"
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+    typicalMiB: 150
+
+console:
+  input: stdin
+
+ports:
+  - name: game
+    label: Game (TCP)
+    protocol: tcp
+    default: 30814
+    public: true
+    description: Players connect here. Forward it on your router, together with the UDP port.
+  - name: game_udp
+    label: Game (UDP)
+    protocol: udp
+    default: 30814
+    public: true
+    follows: game
+    description: Car positions while driving. The same number as the TCP port. Forward it too.
+
+settings:
+  - key: version
+    label: BeamMP server version
+    group: Server
+    type: string
+    default: latest
+    reinstall: true
+    pattern: '^(latest|v?[0-9]+(\.[0-9]+){1,3})$'
+    help: '"latest" for the newest version, or one such as v3.9.4. Players always use the newest BeamMP, so "latest" is best.'
+    recommended: latest
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 1024
+    min: 128
+    max: 32768
+    help: "The server is stopped by the system if it uses more than this. Plugins need the most."
+  - key: auth_key
+    label: BeamMP key
+    group: Server
+    type: secret
+    pattern: '^[0-9A-Za-z\-]{36}$'
+    help: "Required, and free: open keymaster.beammp.com, sign in with Discord, make a key and paste it here. Use each key for one server only. It is stored encrypted and never shown again."
+  - key: server_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep server
+    perServer: true
+    help: "The name players see in the server list."
+  - key: description
+    label: Description
+    group: Server
+    type: string
+    default: ""
+    perServer: true
+    help: "A short text shown with the server in the list."
+  - key: public
+    label: Show in the public server list
+    group: Server
+    type: bool
+    default: false
+    help: "On: anyone can find the server in BeamMP. Off: friends join with your address."
+  - key: allow_guests
+    label: Let guests in
+    group: Server
+    type: bool
+    default: true
+    help: "On: people without a BeamMP account can join too."
+  - key: tags
+    label: Search tags
+    group: Server
+    type: string
+    default: Freeroam
+    pattern: '^[A-Za-z0-9 ,:\-]{0,200}$'
+    advanced: true
+    help: "Words that help people find a public server, with commas between them."
+  - key: log_chat
+    label: Show the chat in the console
+    group: Server
+    type: bool
+    default: true
+    advanced: true
+    help: "On: what players write in the chat also appears in the Console tab."
+
+  - key: map
+    label: Map
+    group: Driving
+    type: string
+    default: gridmap_v2
+    pattern: '^[A-Za-z0-9_\-]{1,64}$'
+    # https://docs.beammp.com/server/create-a-server/, "All vanilla maps names"
+    suggestions:
+      - {value: gridmap_v2, label: Grid Map}
+      - {value: automation_test_track, label: Automation Test Track}
+      - {value: derby, label: Derby arenas}
+      - {value: driver_training, label: ETK Driver Experience Center}
+      - {value: east_coast_usa, label: East Coast USA}
+      - {value: hirochi_raceway, label: Hirochi Raceway}
+      - {value: industrial, label: Industrial Site}
+      - {value: italy, label: Italy}
+      - {value: johnson_valley, label: Johnson Valley}
+      - {value: jungle_rock_island, label: Jungle Rock Island}
+      - {value: small_island, label: Small Island}
+      - {value: smallgrid, label: Small Grid}
+      - {value: snowy_mountain, label: Snowy Mountain}
+      - {value: utah, label: Utah}
+      - {value: west_coast_usa, label: West Coast USA}
+    help: "The map everyone drives on. For a map from a mod, put the mod's zip in Resources/Client on the Files tab (the folder appears after the first start) and type the map's folder name here."
+  - key: max_players
+    label: Most players
+    group: Driving
+    type: int
+    default: 8
+    min: 1
+    max: 255
+    help: "How many people can play at the same time. Every car costs each player's own computer power."
+  - key: max_cars
+    label: Cars per player
+    group: Driving
+    type: int
+    default: 1
+    min: 1
+    max: 50
+    help: "How many cars each player can have at once. Extra cars are removed right away."
+
+start:
+  # After "exit" the server shuts down, but v3.9.4 only ends once its input
+  # does (a real start shows "Shutdown." and then nothing). On SIGTERM it
+  # ends at once, without telling players or plugins. So console lines go
+  # through a pipe that closes after "exit".
+  command: >-
+    sh -c 'mkfifo /tmp/in; exec 3<&0;
+    while IFS= read -r l; do printf "%s\n" "$l"; [ "$l" != exit ] || break; done <&3 >/tmp/in &
+    exec ./BeamMP-Server </tmp/in 3<&-'
+  requires: [BeamMP-Server]
+
+lifecycle:
+  ready: 'ALL SYSTEMS STARTED SUCCESSFULLY'
+  stop:
+    command: exit
+    timeoutSeconds: 45
+  broadcast: 'say {{ .Message }}'
+
+problems:
+  - pattern: 'No AuthKey specified|AuthKey (is empty|cannot be empty)'
+    title: The BeamMP key is missing
+    fix: 'Make a free key on keymaster.beammp.com (sign in with Discord), paste it under Settings, BeamMP key, and start the server again.'
+
+players:
+  log:
+    join: '\] \[INFO\] (?P<name>[^\s:<>]+) : Connected$'
+    leave: '\] \[INFO\] (?P<name>[^\s:<>]+) Connection Terminated$'
+    maxSetting: max_players
+  namePattern: '^[A-Za-z0-9_.\-]{1,40}$'
+  actions:
+    kick: 'kick {{ .Player.Name }}'
+
+backup:
+  program:
+    - BeamMP-Server # one file
+  exclude:
+    - Server.log
+    - Server.old.log
+
+join:
+  guides:
+    - title: BeamNG.drive on PC
+      port: game
+      steps:
+        - You need BeamNG.drive and the free BeamMP mod from beammp.com.
+        - Start the BeamMP launcher. BeamNG.drive opens with it.
+        - Choose Multiplayer, then Direct Connect.
+        - 'Address: {{ .Join.Host }}'
+        - 'Port: {{ .Join.Port }}'

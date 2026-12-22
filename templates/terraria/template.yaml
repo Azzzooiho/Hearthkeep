@@ -1,0 +1,232 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Terraria dedicated server (Re-Logic), native Linux.
+#
+# Sources, checked 2026-12-22:
+# - Newest version: https://terraria.org/api/get/dedicated-servers-names,
+#   which the download link on terraria.org uses. Files:
+#   https://terraria.org/api/download/pc-dedicated-server/terraria-server-<version>.zip
+#   Re-Logic publishes no checksums; the ones below are of the files as
+#   downloaded over HTTPS that day.
+# - The settings: serverconfig.txt inside the 1.4.6.2 download, whose
+#   comments describe each key. The file is plain "key=value" without
+#   escapes, so it is edited as ini.
+# - Checked with the real 1.4.6.2 server by internal/app/terraria_e2e_test.go
+#   (container, no root, read-only system): start, world creation, ready
+#   line, say, save, exit. "exit" saves the world and ends with code 0.
+# - Join and leave lines: the texts "{0} has joined." and "{0} has left." in
+#   the server program. UNVERIFIED with a real player.
+apiVersion: hearthkeep/v1
+id: terraria
+name: Terraria
+summary: 2D adventure and building. Very light, runs next to anything.
+description: |
+  The official Terraria server for the PC version. It needs little memory
+  and no account. The first start makes the world, which takes a minute or
+  so. Players need the same Terraria version as the server.
+category: Survival
+icon: tree
+requirements:
+  minMemoryMiB: 512
+  recommendedMemoryMiB: 2048
+
+installer: download
+download:
+  versions:
+    - {id: "1462", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1462.zip", sha256: 51a1f96c9f2c781cfaa28bd2467d4d11427fad3da90c3e6d21984ba6278deb80}
+    - {id: "1461", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1461.zip", sha256: 0fb586dfbf2bcee448612c90768648d89532eed6ab345aadbbb0829f9d447476}
+    - {id: "1458", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1458.zip", sha256: f513a4ac9789d34af766291ae217c9cd7d9472e13782a0e2b17512f70d7a8334}
+    - {id: "1457", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1457.zip", sha256: c6a67b7355a6c2a1069ba3653ed4a17bd81be3cfb920a73408aade3c5a41a546}
+    - {id: "1456", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1456.zip", sha256: d75c455ac217fd3434448c8f8251c1347f0875a85c438589dc71b557777e9155}
+    - {id: "1455", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1455.zip", sha256: 0662d3e404c1be249f62e7370b1fda30750d4c1b3a4b9e861c917c60825786d5}
+    - {id: "1449", url: "https://terraria.org/api/download/pc-dedicated-server/terraria-server-1449.zip", sha256: 324fb9b3d3a59324cb5d96154f4fbc41c8f2d926f9bb2da1702f0230bd1b88d6}
+  from: "{{ .Install.version }}/Linux"
+  keep: [serverconfig.txt]
+  executable: [TerrariaServer.bin.x86_64, TerrariaServer]
+
+runtime:
+  image: "debian:bookworm-slim"
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+    typicalMiB: 700
+
+console:
+  input: stdin
+
+ports:
+  - name: game
+    label: Game
+    protocol: tcp
+    default: 7777
+    public: true
+    description: Players connect here. Forward it on your router to play over the internet.
+
+configFiles:
+  - path: serverconfig.txt
+    format: ini
+    managed:
+      world: "/data/worlds/{{ .Settings.world }}.wld"
+      worldpath: /data/worlds
+      worldname: "{{ .Settings.world }}"
+      port: "{{ .Ports.game }}"
+      secure: "{{ if .Settings.secure }}1{{ else }}0{{ end }}"
+      banlist: banlist.txt
+      # The panel forwards ports itself, when asked.
+      upnp: "0"
+      # 0 to 5; above "normal" the system refuses without root.
+      priority: "3"
+
+settings:
+  - key: version
+    label: Terraria version
+    group: Server
+    type: string
+    default: latest
+    reinstall: true
+    pattern: '^(latest|[0-9]{4,5})$'
+    suggestions:
+      - {value: latest, label: Newest}
+      - {value: "1462", label: 1.4.6.2}
+      - {value: "1461", label: 1.4.6.1}
+      - {value: "1458", label: 1.4.5.8}
+      - {value: "1449", label: 1.4.4.9}
+    help: "Players need exactly this version. The number is the version without dots: 1462 is Terraria 1.4.6.2."
+    recommended: latest
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 2048
+    min: 384
+    max: 32768
+    help: "The server is stopped by the system if it uses more than this. Large worlds need the most."
+  - key: max_players
+    label: Most players
+    group: Server
+    type: int
+    default: 8
+    min: 1
+    max: 255
+    help: "How many people can play at the same time."
+    target: {file: serverconfig.txt, key: maxplayers}
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    help: "Players type this to join. Empty lets anyone in who knows the address."
+    target: {file: serverconfig.txt, key: password}
+  - key: motd
+    label: Welcome message
+    group: Server
+    type: string
+    default: "Welcome!"
+    perServer: true
+    help: "Shown in the chat when someone joins."
+    target: {file: serverconfig.txt, key: motd}
+  - key: secure
+    label: Extra cheat protection
+    group: Server
+    type: bool
+    default: false
+    help: "Blocks some cheats, but can also remove players who did nothing wrong. Leave it off among friends."
+
+  - key: world
+    label: World name
+    group: World
+    type: string
+    default: World
+    pattern: '^[A-Za-z0-9][A-Za-z0-9 _\-]{0,26}$'
+    perServer: true
+    help: "Each name is its own world. A new name makes a new world at the next start; the old one is kept and comes back when you type its name again."
+  - key: world_size
+    label: World size
+    group: World
+    type: enum
+    default: "2"
+    options:
+      - {value: "1", label: Small}
+      - {value: "2", label: Medium}
+      - {value: "3", label: Large}
+    help: "Only used when a world is made. Large worlds need more memory and take longer to make."
+    target: {file: serverconfig.txt, key: autocreate}
+  - key: difficulty
+    label: Difficulty
+    group: World
+    type: enum
+    default: "0"
+    options:
+      - {value: "0", label: Classic}
+      - {value: "1", label: Expert}
+      - {value: "2", label: Master}
+      - {value: "3", label: Journey}
+    help: "Only used when a world is made. Classic is the normal game. A Journey world only lets Journey characters in."
+    target: {file: serverconfig.txt, key: difficulty}
+  - key: seed
+    label: World seed
+    group: World
+    type: string
+    default: ""
+    perServer: true
+    help: "Only used when a world is made. The same seed gives the same world. Empty is random."
+    target: {file: serverconfig.txt, key: seed}
+  - key: npcstream
+    label: Smoother enemies
+    group: World
+    type: int
+    default: 60
+    min: 0
+    max: 120
+    advanced: true
+    help: "Lower numbers make enemies skip less on slow connections but use more internet. 0 turns it off."
+    target: {file: serverconfig.txt, key: npcstream}
+
+start:
+  command: "./TerrariaServer.bin.x86_64 -config serverconfig.txt"
+  requires: [TerrariaServer.bin.x86_64]
+
+lifecycle:
+  ready: '(^|: )Server started$'
+  stop:
+    command: exit
+    timeoutSeconds: 90
+  save:
+    flush: save
+    flushSeconds: 10
+  broadcast: 'say {{ .Message }}'
+  stages:
+    - label: Making the world
+      pattern: '^(?P<percent>\d+)(\.\d+)?% - '
+    - label: Loading the world
+      pattern: '^(Loading world data|Settling liquids)'
+    - label: Almost ready
+      pattern: 'Listening on port'
+
+backup:
+  exclude:
+    - Logs/
+
+players:
+  log:
+    # Chat lines start with "<name>", so a player cannot fake these.
+    join: '^(?:: )*(?P<name>[^<>:][^<>]{0,19}) has joined\.$'
+    leave: '^(?:: )*(?P<name>[^<>:][^<>]{0,19}) has left\.$'
+    maxSetting: max_players
+  namePattern: '^[^\pC<>]{1,20}$'
+  actions:
+    kick: 'kick {{ .Player.Name }}'
+    ban: 'ban {{ .Player.Name }}'
+
+join:
+  passwordSetting: password
+  guides:
+    - title: Terraria on PC
+      port: game
+      steps:
+        - Open Terraria and choose Multiplayer, then Join via IP.
+        - Pick your character.
+        - 'Type this address: {{ .Join.Host }}'
+        - 'Type this port: {{ .Join.Port }}'
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'

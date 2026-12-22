@@ -1,0 +1,309 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Palworld dedicated server (Pocketpair), native Linux.
+#
+# Sources, checked 2026-12-22:
+# - https://docs.palworldgame.com: Steam app 2394010 without login, memory
+#   (16 GB recommended, 8 GB the least), UDP 8211, the start arguments, the
+#   settings and the RCON commands. Performance arguments such as
+#   -useperfthreads are no longer advised since 1.0.
+# - Setting names and defaults: DefaultPalWorldSettings.ini of 1.1.1.
+# - Crossplay: CrossplayPlatforms defaults to Steam, Xbox, PS5, Mac and Epic
+#   in that file, so everyone can join together. Left at its default.
+# - The official container image ghcr.io/pocketpairjp/palserver 1.1.1, run
+#   for real: ready line, RCON replies (packet ID 0), Save, "Shutdown 1 x"
+#   (exit code 0), SIGTERM (exit 143, no sign of saving), a settings file
+#   with only some of the values, and that Broadcast cuts the text at the
+#   first space.
+# - The SteamCMD download itself: internal/app/palworld_e2e_test.go.
+# - UNVERIFIED with a real player: the ID column in ShowPlayers and the ID
+#   the kick and ban commands take.
+apiVersion: hearthkeep/v1
+id: palworld
+name: Palworld
+summary: Catch creatures and build bases, with crossplay. Needs lots of memory.
+description: |
+  The official Palworld server. PC, Xbox, PlayStation and Mac players can
+  play together. It needs a lot of memory (16 GB is recommended, 8 GB is
+  the least) and about 8 GB of disk. No Steam account needed.
+category: Survival
+icon: paw
+requirements:
+  minMemoryMiB: 8192
+  recommendedMemoryMiB: 16384
+
+installer: steamcmd
+steam:
+  app: 2394010
+  platform: linux
+
+runtime:
+  image: "hearthkeep/steamlinux"
+  env:
+    # Where steamclient.so is. PalServer.sh copies it instead, but does not
+    # pass the stop signal on.
+    LD_LIBRARY_PATH: /data/linux64
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+    typicalMiB: 6144
+
+console:
+  input: rcon
+
+ports:
+  - name: game
+    label: Game
+    protocol: udp
+    default: 8211
+    public: true
+    description: Players connect here. Forward it on your router to play over the internet.
+  - name: rcon
+    label: RCON
+    protocol: tcp
+    default: 25575
+    public: false
+    description: Only the panel uses it; it is not opened to the internet.
+
+secrets:
+  - name: admin
+    length: 24
+
+configFiles:
+  - path: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini
+    format: ini
+    managed:
+      /Script/Pal.PalGameWorldSettings.OptionSettings(RCONEnabled): "True"
+      /Script/Pal.PalGameWorldSettings.OptionSettings(RCONPort): "{{ .Ports.rcon }}"
+      /Script/Pal.PalGameWorldSettings.OptionSettings(PublicPort): "{{ .Ports.game }}"
+      /Script/Pal.PalGameWorldSettings.OptionSettings("AdminPassword"): "{{ .Secrets.admin }}"
+
+settings:
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 16384
+    min: 6144
+    max: 262144
+    help: "The server is stopped by the system if it uses more than this. Palworld uses more the longer it runs and the more bases there are."
+    recommended: 16384
+  - key: server_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep server
+    pattern: '^[^"\\]{1,100}$'
+    perServer: true
+    help: "The name players see in the server list."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: '/Script/Pal.PalGameWorldSettings.OptionSettings("ServerName")'}
+  - key: description
+    label: Description
+    group: Server
+    type: string
+    default: ""
+    pattern: '^[^"\\]{0,200}$'
+    perServer: true
+    help: "A short text shown with the server in the list."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: '/Script/Pal.PalGameWorldSettings.OptionSettings("ServerDescription")'}
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    pattern: '^[^"\\\s]{0,64}$'
+    help: "Players type this to join. Empty lets anyone in who knows the address."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: '/Script/Pal.PalGameWorldSettings.OptionSettings("ServerPassword")'}
+  - key: public
+    label: Show in the community server list
+    group: Server
+    type: bool
+    default: false
+    help: "On: anyone can find the server in the game. Off: friends join with your address."
+  - key: max_players
+    label: Most players
+    group: Server
+    type: int
+    default: 16
+    min: 1
+    max: 32
+    help: "How many people can play at the same time. More players need more memory."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(ServerPlayerMaxNum)}
+
+  - key: exp_rate
+    label: Experience
+    group: Game rules
+    type: float
+    default: 1
+    min: 0
+    max: 20
+    help: "How fast players and Pals level up. 1 is normal, 2 is twice as fast."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(ExpRate)}
+  - key: capture_rate
+    label: Catching Pals
+    group: Game rules
+    type: float
+    default: 1
+    min: 0
+    max: 10
+    help: "How easily Pals are caught. 1 is normal, higher is easier."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(PalCaptureRate)}
+  - key: spawn_rate
+    label: Number of Pals
+    group: Game rules
+    type: float
+    default: 1
+    min: 0
+    max: 5
+    help: "How many wild Pals there are. 1 is normal. More Pals need more memory and power."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(PalSpawnNumRate)}
+  - key: drop_rate
+    label: Items found
+    group: Game rules
+    type: float
+    default: 1
+    min: 0
+    max: 10
+    help: "How much you get from trees, rocks and ore. 1 is normal, 2 is twice as much."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(CollectionDropRate)}
+  - key: egg_hours
+    label: Hours to hatch a huge egg
+    group: Game rules
+    type: float
+    default: 1
+    min: 0
+    max: 240
+    help: "How long the biggest eggs take. Smaller eggs are faster. 0 hatches right away."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(PalEggDefaultHatchingTime)}
+  - key: day_speed
+    label: Speed of the day
+    group: Game rules
+    type: float
+    default: 1
+    min: 0.1
+    max: 10
+    help: "1 is normal. A higher number makes days shorter."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(DayTimeSpeedRate)}
+  - key: night_speed
+    label: Speed of the night
+    group: Game rules
+    type: float
+    default: 1
+    min: 0.1
+    max: 10
+    help: "1 is normal. A higher number makes nights shorter."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(NightTimeSpeedRate)}
+  - key: death_penalty
+    label: What you lose when you die
+    group: Game rules
+    type: enum
+    default: Item
+    options:
+      - {value: None, label: Nothing}
+      - {value: Item, label: Items}
+      - {value: ItemAndEquipment, label: Items and equipment}
+      - {value: All, label: "Items, equipment and the Pals in your team"}
+    help: "What stays behind where a player died. They can go back and pick it up."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(DeathPenalty)}
+  - key: raids
+    label: Raids on bases
+    group: Game rules
+    type: bool
+    default: true
+    help: "On: groups of enemies attack bases from time to time."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(bEnableInvaderEnemy)}
+  - key: pvp
+    label: Players can fight each other
+    group: Game rules
+    type: bool
+    default: false
+    help: "On: players can hurt each other. Leave it off to play together."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(bIsPvP)}
+  - key: guild_players
+    label: Most players in a guild
+    group: Game rules
+    type: int
+    default: 20
+    min: 1
+    max: 100
+    advanced: true
+    help: "How many players can share a guild and its bases."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(GuildPlayerMaxNum)}
+  - key: guild_bases
+    label: Most bases per guild
+    group: Game rules
+    type: int
+    default: 4
+    min: 1
+    max: 10
+    advanced: true
+    help: "More bases need more memory and power."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(BaseCampMaxNumInGuild)}
+  - key: base_workers
+    label: Most Pals working in a base
+    group: Game rules
+    type: int
+    default: 15
+    min: 1
+    max: 50
+    advanced: true
+    help: "More working Pals need more memory and power."
+    target: {file: Pal/Saved/Config/LinuxServer/PalWorldSettings.ini, key: /Script/Pal.PalGameWorldSettings.OptionSettings(BaseCampWorkerMaxNum)}
+
+start:
+  # SteamCMD does not always mark the program as executable; PalServer.sh
+  # does the same chmod.
+  command: "sh -c 'X=Pal/Binaries/Linux/PalServer-Linux-Shipping; chmod +x $X; exec ./$X \"$@\"' sh Pal -port={{ .Ports.game }} -players={{ .Settings.max_players }}{{ if .Settings.public }} -publiclobby{{ end }}"
+  requires: [Pal/Binaries/Linux/PalServer-Linux-Shipping]
+
+lifecycle:
+  ready: 'Running Palworld dedicated server on'
+  stop:
+    before:
+      - Save
+    command: Shutdown 1 Stopping
+    timeoutSeconds: 120
+  save:
+    flush: Save
+  # Broadcast shows only the first word, so spaces become underscores.
+  broadcast: 'Broadcast {{ underscores .Message }}'
+
+rcon:
+  port: rcon
+  secret: admin
+
+backup:
+  exclude:
+    - .steam/
+    - .cache/
+    - Pal/Saved/Logs/
+    - Pal/Saved/Crashes/
+  program:
+    - Engine/
+    - Pal/Binaries/
+    - Pal/Content/
+    - Pal/Plugins/
+    - linux64/
+    - steamapps/
+
+players:
+  command: ShowPlayers
+  # name,playeruid,steamid - a name can have commas, the other two cannot.
+  each: '^(?P<name>.+),[0-9A-Fa-f]{32},(?P<id>[A-Za-z0-9]+_[A-Za-z0-9]+)\s*$'
+  maxSetting: max_players
+  idPattern: '^[A-Za-z0-9]+_[A-Za-z0-9]{1,64}$'
+  actions:
+    kick: 'KickPlayer {{ .Player.ID }}'
+    ban: 'BanPlayer {{ .Player.ID }}'
+    unban: 'UnBanPlayer {{ .Player.ID }}'
+
+join:
+  passwordSetting: password
+  guides:
+    - title: Palworld on PC, Xbox, PlayStation or Mac
+      port: game
+      steps:
+        - Open Palworld and choose Join Multiplayer Game.
+        - 'Type this address in the box at the bottom and connect: {{ .Join.Host }}:{{ .Join.Port }}'
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'
