@@ -20,6 +20,15 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   together, and everything goes back to how it was if a step fails.
 - A clear warning, and an extra confirmation, before going to an older version.
 
+- **Stop when nobody plays**: a server saves and stops after the minutes you choose, so others can
+  use its memory. For Minecraft Java, it can also **start again when a friend joins**.
+- The panel refuses to start a server that does not fit into the machine's memory, and says which
+  running server to stop. Admins can start it anyway.
+- While a server starts, you see what it is doing ("Loading mods, 3 of 5"). When it crashes, the
+  panel explains known problems in plain words, with a fix.
+- Restart can warn players first: messages in the game, then the restart. You can cancel it.
+- A stopped server shows how much memory it may use, what its last run used, and its disk space.
+
 - **Check connection** on a server's Network tab finds out why friends can't join: is the server
   listening, does the home network reach it, does the firewall block it, is your provider in the
   way (CGNAT), and can the internet reach it. Each problem comes with a fix.

@@ -533,3 +533,28 @@ version and leave plugins behind that do not work with it.
 - **The join page is public but says little:** the server's name, the game, the address and the
   steps. Whether a password is needed is shown, never the password. The link is random (144 bits),
   requests are limited per address, and turning it off throws the link away for good.
+
+## D60. Running servers: sleep, memory check, start stages, crash causes
+- **Sleeping.** A stopped game holds no memory, so an empty server is saved and stopped, not
+  paused. While it sleeps, the agent answers on the game's port: the server list, and the name in
+  the first login packet. It gives the port back right before the game starts, so nothing stands
+  between players and a running game (D16 stays true), and it needs no Minecraft version support:
+  tried with a client of 1.8, 1.16, 1.20 and 1.21. The player has to join again, because holding
+  a connection open through a minute of loading fails with mods and newer versions.
+- **Who wakes it.** The name is not proven at that point. With the whitelist on: people on it and
+  operators. With it off: also everyone who has played there. Never someone banned. A stranger who
+  knows a friend's name could start the server, not enter it. At most 6 starts per hour,
+  64 connections, 8 per address, 10 seconds and 1 KB per packet.
+- **Bedrock players cannot wake a server.** They connect over NetherNet, where the name comes only
+  after an encrypted WebRTC setup. Bedrock servers can stop when empty, not wake.
+- **Firewall.** Docker opens the VM's firewall for its own ports, but not for the panel. With ufw
+  on, a sleeping server's port must be opened; Check connection finds and fixes that.
+- **Never stop on a guess.** An unknown player count (no answer, or a panel restart with a game
+  that only logs joins) starts the wait again.
+- **Memory check.** A server needs what its template calls typical, or its last run's peak if that
+  was more, but at most its limit. Free is what Linux calls available, minus 512 MB, minus what
+  running servers are still expected to grow by. Admins may start anyway. A restart after a crash
+  is not checked: the server was running a moment ago. If the machine cannot be read, it starts.
+- **Start stages and crash causes** are patterns in the template, tested with logs of real
+  servers. Common causes (port, disk, memory, Wine) are built in. Only the game's own lines count,
+  not what people type. ARK's mod lines are UNVERIFIED: no ARK server was run here.

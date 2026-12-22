@@ -347,6 +347,51 @@ backup:
   program: [bedrock_server, definitions/]   # left out of backups, kept on restore
 ```
 
+### Start stages: `lifecycle.stages`
+
+What the panel shows while a server starts. Each pattern is matched against the game's console
+lines until the `ready` line. Named groups are optional: `done` and `total` count things such as
+mods, `percent` moves the bar. `count` is a second pattern: every line that matches it adds one to
+`done`.
+
+```yaml
+lifecycle:
+  stages:
+    - label: Loading mods
+      pattern: 'Loading mod (?P<done>\d+) of (?P<total>\d+)'
+    - label: Loading the world
+      pattern: 'Preparing spawn area: (?P<percent>\d+)%'
+```
+
+### Known problems: `problems`
+
+Explains a crash in plain words. The first pattern that matches the last run's console wins; a
+named group can be used as `{name}` in `title` and `fix`. With `minor: true` it is shown while the
+server starts and runs, for problems that do not stop it. A taken port, a full disk, too little
+memory and missing Wine are known without it.
+
+```yaml
+problems:
+  - pattern: "Could not load plugin '(?P<file>[^']+)'"
+    title: 'The plugin file {file} could not be loaded'
+    fix: Update or remove it on the Mods tab.
+    minor: true
+```
+
+### Memory: `runtime.memory.typicalMiB`
+
+What a server normally uses, for the check before a start. Without it, the memory `setting` counts.
+
+### Waking up: `lifecycle.sleep`
+
+Lets a stopped server start when someone joins. Works only for Minecraft Java's protocol: `port`
+must be a public port with `probe: minecraft-java`, and the template needs `players`.
+
+```yaml
+lifecycle:
+  sleep: { port: game, maxPlayersSetting: max_players }
+```
+
 ### Player lists: `access`
 
 Shows the Players tab with an allow list and/or a permissions list stored in JSON files. If
