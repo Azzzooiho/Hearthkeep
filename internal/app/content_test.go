@@ -3,6 +3,8 @@
 package app
 
 import (
+	"archive/zip"
+	"bytes"
 	"fmt"
 	"testing"
 )
@@ -67,4 +69,32 @@ func TestPresetOwnership(t *testing.T) {
 	if l := p.mustDo(200, "GET", "/api/v1/presets", nil)["presets"].([]any); len(l) != 1 {
 		t.Fatalf("%v", l)
 	}
+}
+
+func TestWorldUploadAPI(t *testing.T) {
+	p := adminPanel(t)
+	base := "/api/v1/instances/" + p.newInstance("Survival")
+	var b bytes.Buffer
+	zw := zip.NewWriter(&b)
+	w, err := zw.Create("My World/level.dat")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The end of a compressed file's header is enough for "a Java world".
+	_, _ = w.Write([]byte{0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0xff})
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	up := base + "/worlds/upload?name=a.zip&offset=0&final=true"
+	if code, out := p.raw("PUT", up, "text/plain", b.Bytes()); code != 415 {
+		t.Fatalf("a form-like upload: %d %s", code, out)
+	}
+	if code, out := p.raw("PUT", up, "application/octet-stream", b.Bytes()); code != 200 {
+		t.Fatalf("upload: %d %s", code, out)
+	}
+	ws := p.mustDo(200, "POST", base+"/worlds/check", map[string]any{"name": "a.zip"})["worlds"].([]any)
+	if len(ws) != 1 || ws[0].(map[string]any)["folder"] != "My World" {
+		t.Fatalf("%v", ws)
+	}
+	p.mustDo(204, "DELETE", base+"/worlds/upload", nil)
 }
