@@ -143,6 +143,9 @@ func (s *Service) Check(ctx context.Context, id string, outside bool) ([]Step, e
 
 func (s *Service) checkServer(ctx context.Context, t *target) Step {
 	isRunning, ready := s.d.Instances.Running(t.in)
+	if !isRunning && t.in.Asleep {
+		return Step{Status: StepOK, Detail: "The server is asleep. The panel answers players and starts it when someone it knows joins."}
+	}
 	if !isRunning {
 		return Step{Status: StepFail, Detail: "The server is not running.", Action: FixStart,
 			Fixes: []string{"Start the server, wait until it is ready, then check again."}}

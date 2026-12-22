@@ -1,0 +1,7 @@
+Starting net.minecraft.server.Main
+
+[06:15:37] [ServerMain/WARN]: Failed to load world data from ./world/level.dat
+java.util.zip.ZipException: Not in GZIP format
+[06:15:37] [ServerMain/INFO]: Attempting to use fallback ./world/level.dat_old
+[06:15:37] [ServerMain/ERROR]: Failed to load world data. World files may be corrupted. Shutting down.
+java.util.zip.ZipException: Not in GZIP format

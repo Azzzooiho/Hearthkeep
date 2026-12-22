@@ -314,6 +314,15 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 // before it returns; the rest (image download, container start) continues
 // in the background.
 func (m *Manager) Start(ctx context.Context, id string) error {
+	return m.start(ctx, id, false)
+}
+
+// StartAnyway starts an instance even when memory is short.
+func (m *Manager) StartAnyway(ctx context.Context, id string) error {
+	return m.start(ctx, id, true)
+}
+
+func (m *Manager) start(ctx context.Context, id string, force bool) error {
 	in, err := m.Get(ctx, id)
 	if err != nil {
 		return err
@@ -322,10 +331,12 @@ func (m *Manager) Start(ctx context.Context, id string) error {
 	if err := m.resetCrashes(ctx, in); err != nil {
 		return err
 	}
-	return m.startOp(ctx, id, opStarting)
+	return m.startOp(ctx, id, opStarting, force)
 }
 
-func (m *Manager) startOp(ctx context.Context, id, op string) error {
+// startOp starts an instance in the background; force skips the memory
+// check.
+func (m *Manager) startOp(ctx context.Context, id, op string, force bool) error {
 	in, t, err := m.startable(ctx, id)
 	if err != nil {
 		return err
@@ -344,6 +355,12 @@ func (m *Manager) startOp(ctx context.Context, id, op string) error {
 	if err := m.checkStartPorts(ctx, in); err != nil {
 		m.release(l, "")
 		return err
+	}
+	if !force {
+		if err := m.checkMemory(ctx, in, t); err != nil {
+			m.release(l, "")
+			return err
+		}
 	}
 	jobCtx, cancel := context.WithCancel(m.bg())
 	m.mu.Lock()
@@ -411,6 +428,13 @@ func (m *Manager) finishStart(ctx context.Context, l *live, in store.Instance, t
 	}
 	msg := err.Error()
 	m.panel(ctx, in.ID, "Could not start the server: "+msg)
+	if title, fix, ok := t.Explain([]string{msg}); ok {
+		m.setProblem(context.WithoutCancel(ctx), in.ID, 0, store.Problem{Title: title, Fix: fix})
+	} else {
+		m.mu.Lock()
+		l.problem = nil
+		m.mu.Unlock()
+	}
 	m.d.Log.Warn("start failed", "instance", in.ID, "err", err)
 	if serr := m.d.Store.SetWantRunning(context.WithoutCancel(ctx), in.ID, false); serr != nil {
 		m.d.Log.Error("record start failure", "instance", in.ID, "err", serr)
@@ -480,6 +504,14 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 	if err := m.d.Store.SetWantRunning(ctx, in.ID, true); err != nil {
 		return err
 	}
+	if in.Asleep {
+		// Free the port for the game. From here on the server no longer
+		// sleeps, even if the start fails.
+		if err := m.d.Store.SetAsleep(ctx, in.ID, false); err != nil {
+			return err
+		}
+		m.closeDoor(in.ID)
+	}
 	m.panel(ctx, in.ID, "Starting the server…")
 	res, err := m.d.Agent.StartInstance(ctx, connect.NewRequest(&agentv1.StartInstanceRequest{Spec: &agentv1.InstanceSpec{
 		InstanceId:  in.ID,
@@ -503,6 +535,11 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 // Stop stops a running instance gracefully, killing it if it does not stop
 // within the template's timeout.
 func (m *Manager) Stop(ctx context.Context, id string) error {
+	return m.stop(ctx, id, false)
+}
+
+// stop stops an instance. With sleep, it waits for players afterwards.
+func (m *Manager) stop(ctx context.Context, id string, sleep bool) error {
 	in, err := m.Get(ctx, id)
 	if err != nil {
 		return err
@@ -524,16 +561,23 @@ func (m *Manager) Stop(ctx context.Context, id string) error {
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if !isRunning {
+		err := m.endSleep(ctx, in)
 		m.release(l, "")
-		return nil
+		return err
 	}
 	go func() {
 		ctx := m.bg()
 		err := m.doStop(ctx, in, t)
 		msg := ""
-		if err != nil {
+		switch {
+		case err != nil:
 			msg = "Could not stop the server: " + err.Error()
 			m.panel(ctx, id, msg)
+		case sleep:
+			if err := m.d.Store.SetAsleep(context.WithoutCancel(ctx), id, true); err != nil {
+				m.d.Log.Error("record sleep", "instance", id, "err", err)
+			}
+			defer m.kickDoors()
 		}
 		m.release(l, msg)
 	}()
@@ -599,6 +643,15 @@ func (m *Manager) waitStopped(ctx context.Context, id string, timeout time.Durat
 
 // Restart stops the instance if it runs, then starts it.
 func (m *Manager) Restart(ctx context.Context, id string) error {
+	return m.restart(ctx, id, false)
+}
+
+// RestartAnyway restarts an instance even when memory is short.
+func (m *Manager) RestartAnyway(ctx context.Context, id string) error {
+	return m.restart(ctx, id, true)
+}
+
+func (m *Manager) restart(ctx context.Context, id string, force bool) error {
 	in, t, err := m.startable(ctx, id)
 	if err != nil {
 		return err
@@ -609,6 +662,12 @@ func (m *Manager) Restart(ctx context.Context, id string) error {
 	l, err := m.claim(id, opRestarting)
 	if err != nil {
 		return err
+	}
+	if !force {
+		if err := m.checkMemory(ctx, in, t); err != nil {
+			m.release(l, "")
+			return err
+		}
 	}
 	go func() {
 		ctx := m.bg()
@@ -636,7 +695,8 @@ func (m *Manager) Restart(ctx context.Context, id string) error {
 // Kill stops the instance immediately, without saving. It also cancels a
 // running install or start.
 func (m *Manager) Kill(ctx context.Context, id string) error {
-	if _, err := m.Get(ctx, id); err != nil {
+	in, err := m.Get(ctx, id)
+	if err != nil {
 		return err
 	}
 	m.cancelRestart(id)
@@ -651,7 +711,7 @@ func (m *Manager) Kill(ctx context.Context, id string) error {
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if !isRunning {
-		return nil
+		return m.endSleep(ctx, in)
 	}
 	m.panel(ctx, id, "Killing the server (the world is not saved)…")
 	if _, err := m.d.Agent.KillInstance(ctx, connect.NewRequest(&agentv1.KillInstanceRequest{InstanceId: id})); err != nil && !isNotFound(err) {
@@ -662,7 +722,8 @@ func (m *Manager) Kill(ctx context.Context, id string) error {
 
 // Delete removes a stopped instance, its container and its files.
 func (m *Manager) Delete(ctx context.Context, id string) error {
-	if _, err := m.Get(ctx, id); err != nil {
+	in, err := m.Get(ctx, id)
+	if err != nil {
 		return err
 	}
 	m.cancelRestart(id)
@@ -682,7 +743,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 		}
 		time.Sleep(100 * time.Millisecond)
 	}
-	l, err := m.claim(id, opDeleting)
+	l, err = m.claim(id, opDeleting)
 	if err != nil {
 		return err
 	}
@@ -692,6 +753,10 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	if isRunning {
 		m.release(l, "")
 		return fmt.Errorf("%w: stop the server before deleting it", ErrState)
+	}
+	if err := m.endSleep(ctx, in); err != nil {
+		m.release(l, "")
+		return err
 	}
 	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true, DeleteBackups: true})); err != nil && !isNotFound(err) {
 		m.release(l, "")
@@ -757,7 +822,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	}
 	in := src
 	in.ID, in.Name, in.Ports = newID(), name, ports
-	in.WantRunning, in.Autostart, in.AutoForward, in.CrashLoopAt = false, false, false, nil
+	in.WantRunning, in.Autostart, in.AutoForward, in.CrashLoopAt, in.Asleep = false, false, false, nil, false
 	if src.EULAAcceptedAt != nil {
 		now := time.Now()
 		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by

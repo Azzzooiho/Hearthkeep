@@ -215,6 +215,9 @@ func (m *Manager) openTask(ctx context.Context, id string, req *agentv1.RunTaskR
 			texts := make([]string, 0, len(msg.GetLines()))
 			for _, l := range msg.GetLines() {
 				texts = append(texts, l.GetText())
+				if p := steamProgress(l.GetText()); p != nil {
+					m.setProgress(id, p)
+				}
 			}
 			if len(texts) > 0 {
 				m.consoleLines(ctx, id, agentv1.ConsoleStream_CONSOLE_STREAM_STDOUT, texts...)

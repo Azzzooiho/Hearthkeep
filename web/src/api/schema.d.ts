@@ -354,7 +354,7 @@ export interface paths {
         put?: never;
         /**
          * Start, stop, restart, kill or install/update an instance
-         * @description Returns once the action has begun. start, stop, restart and install continue in the background: watch the instance's state or console.
+         * @description Returns once the action has begun. start, stop, restart and install continue in the background: watch the instance's state or console. When a start or restart would overload the machine's memory, the answer is 409 with a detail at location "memory" and one at "memory.stop" for each running server you may see.
          */
         post: operations["instanceAction"];
         delete?: never;
@@ -533,6 +533,27 @@ export interface paths {
          */
         post: operations["installContent"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/countdown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Warn players, then restart
+         * @description Shows a message in the game at set points (such as 5 minutes, 1 minute and 10 seconds before) and then restarts the server.
+         */
+        post: operations["startRestartCountdown"];
+        /** Cancel a restart that is counting down */
+        delete: operations["cancelRestartCountdown"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1149,6 +1170,23 @@ export interface paths {
         put?: never;
         /** Answer the question an install is waiting on (a Steam Guard code) */
         post: operations["answerInstancePrompt"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Memory limit, last run's peak use and size on disk */
+        get: operations["getInstanceResources"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2136,6 +2174,10 @@ export interface components {
             cars: components["schemas"]["CarView"][];
             tracks: components["schemas"]["TrackView"][];
         };
+        CountdownInputBody: {
+            /** Format: int64 */
+            minutes: number;
+        };
         CreateBackupInputBody: {
             /** @description A note to recognise the backup by */
             note?: string;
@@ -2296,6 +2338,8 @@ export interface components {
             bridge: boolean;
             /** @description Car and track upload (/content) */
             content: boolean;
+            /** @description Players can be warned before a restart (/countdown) */
+            countdown: boolean;
             /** @description Assetto Corsa grid (/entry-list) */
             entryList: boolean;
             /** @description Mods or plugins (/mods), for some server types */
@@ -2306,6 +2350,10 @@ export interface components {
             playerAccess: boolean;
             /** @description Players page (/people) */
             players: boolean;
+            /** @description The server can stop when nobody plays */
+            stopWhenEmpty: boolean;
+            /** @description A sleeping server can start when a player joins */
+            wakeOnJoin: boolean;
         };
         File: {
             name: string;
@@ -2439,9 +2487,19 @@ export interface components {
             autostart: boolean;
             /** @description The operation in progress, if any */
             busy?: string;
+            /**
+             * Format: date-time
+             * @description When a restart that is counting down happens
+             */
+            countdownAt?: string;
             crashLoop: boolean;
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description When the empty server stops if nobody joins
+             */
+            emptyStopAt?: string;
             eulaAccepted: boolean;
             /** Format: int64 */
             exitCode?: number;
@@ -2454,10 +2512,13 @@ export interface components {
             /** @description Why the instance is in its state, e.g. an install error */
             message?: string;
             name: string;
+            notices: components["schemas"]["ProblemView"][];
             oomKilled: boolean;
             permissions: string[];
             players?: components["schemas"]["PlayersView"];
             ports: components["schemas"]["PortView"][];
+            problem?: components["schemas"]["ProblemView"];
+            progress?: components["schemas"]["ProgressView"];
             prompt?: components["schemas"]["PromptView"];
             /** Format: date-time */
             restartAt?: string;
@@ -2465,10 +2526,17 @@ export interface components {
             /** Format: date-time */
             startedAt?: string;
             /** @enum {string} */
-            state: "new" | "installing" | "install_failed" | "stopped" | "starting" | "running" | "stopping" | "crashed";
+            state: "new" | "installing" | "install_failed" | "stopped" | "sleeping" | "starting" | "running" | "stopping" | "crashed";
+            /**
+             * Format: int64
+             * @description Minutes without players after which the server stops; 0 for never
+             */
+            stopWhenEmpty: number;
             templateId: string;
             templateName: string;
             usage?: components["schemas"]["UsageView"];
+            /** @description After such a stop, a known player who joins starts the server */
+            wakeOnJoin: boolean;
         };
         IntegrationsOutputBody: {
             curseforgeKey: boolean;
@@ -2729,6 +2797,13 @@ export interface components {
             name?: string;
             /** @description Restart the server after a crash, waiting longer each time. */
             restartOnCrash?: boolean;
+            /**
+             * Format: int64
+             * @description Minutes without players after which the server stops; 0 for never
+             */
+            stopWhenEmpty?: number;
+            /** @description Start the server again when a known player joins (Minecraft Java) */
+            wakeOnJoin?: boolean;
         };
         PathBodyBody: {
             path: string;
@@ -2844,6 +2919,10 @@ export interface components {
             nextRuns: string[];
             timeZone: string;
         };
+        ProblemView: {
+            fix: string;
+            title: string;
+        };
         Progress: {
             /** @description What went wrong, in plain words. */
             error?: string;
@@ -2857,6 +2936,25 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
             to: string;
+        };
+        ProgressView: {
+            /** Format: int64 */
+            done?: number;
+            label: string;
+            /** Format: int64 */
+            percent?: number;
+            /**
+             * Format: int64
+             * @description Which step of steps this is, from 1
+             */
+            step?: number;
+            /** Format: int64 */
+            steps?: number;
+            /**
+             * Format: int64
+             * @description How many things (such as mods) there are to do
+             */
+            total?: number;
         };
         Project: {
             author?: string;
@@ -2900,6 +2998,20 @@ export interface components {
         ResetUserPasswordRequest: {
             password: string;
         };
+        ResourcesView: {
+            /**
+             * Format: int64
+             * @description Size of the server's files, measured at most a minute ago
+             */
+            diskBytes?: number;
+            /**
+             * Format: int64
+             * @description The most memory the server may use; 0 for no limit
+             */
+            memoryLimitBytes: number;
+            /** @description The current or last run */
+            run?: components["schemas"]["RunView"];
+        };
         RestoreInputBody: {
             /** @description Back up the current files first, so the restore can be undone */
             safetyBackup: boolean;
@@ -2937,6 +3049,19 @@ export interface components {
         };
         RolesOutBody: {
             roles: components["schemas"]["RoleView"][];
+        };
+        RunView: {
+            /** Format: date-time */
+            endedAt?: string;
+            /**
+             * Format: double
+             * @description 100 = one CPU core
+             */
+            peakCpuPercent: number;
+            /** Format: int64 */
+            peakMemoryBytes: number;
+            /** Format: date-time */
+            startedAt: string;
         };
         ScheduleBody: {
             /** @enum {string} */
@@ -4646,7 +4771,10 @@ export interface operations {
     };
     instanceAction: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Start or restart even when memory is short (administrators only) */
+                force?: boolean;
+            };
             header?: never;
             path: {
                 /** @description Instance ID */
@@ -5776,6 +5904,162 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    startRestartCountdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CountdownInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    cancelRestartCountdown: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8640,6 +8924,74 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getInstanceResources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResourcesView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

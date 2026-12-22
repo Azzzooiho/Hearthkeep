@@ -28,6 +28,7 @@ type fakeInstances struct {
 	updateErr    error
 	calls        []string
 	lastError    string
+	started      time.Time
 }
 
 func (f *fakeInstances) call(s string) {
@@ -50,6 +51,12 @@ func (f *fakeInstances) IsRunning(string) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return f.running
+}
+
+func (f *fakeInstances) StartedAt(string) time.Time {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.started
 }
 
 func (f *fakeInstances) Players(string) *instances.Players {

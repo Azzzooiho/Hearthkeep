@@ -1,0 +1,4 @@
+Starting net.minecraft.server.Main
+
+[06:14:39] [ServerMain/ERROR]: Failed to start the minecraft server
+java.lang.OutOfMemoryError: Java heap space

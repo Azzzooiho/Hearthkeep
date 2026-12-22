@@ -1,0 +1,25 @@
+Installing Fabric Loader 0.20.1(26.3) on the server
+Downloading required files
+Downloading library org.ow2.asm:asm:9.10.1
+Downloading library org.ow2.asm:asm-analysis:9.10.1
+Downloading library org.ow2.asm:asm-commons:9.10.1
+Downloading library org.ow2.asm:asm-tree:9.10.1
+Downloading library org.ow2.asm:asm-util:9.10.1
+Downloading library net.fabricmc:sponge-mixin:0.17.5+mixin.0.8.7
+Downloading library net.fabricmc:fabric-loader:0.20.1
+Generating server launch JAR
+Starting net.fabricmc.loader.impl.game.minecraft.BundlerClassPathCapture
+[06:15:49] [main/INFO]: Loading Minecraft 26.3 with Fabric Loader 0.20.1
+[06:15:49] [main/INFO]: Mappings not present!
+[06:15:49] [main/WARN]: Mod resolution failed
+[06:15:49] [main/INFO]: Immediate reason: [HARD_DEP_NO_CANDIDATE needsapi 1.0.0 {depends fabric-api @ [*]}, ROOT_FORCELOAD_SINGLE needsapi 1.0.0]
+[06:15:49] [main/INFO]: Reason: [HARD_DEP needsapi 1.0.0 {depends fabric-api @ [*]}, HARD_DEP needsapi 1.0.0 {depends minecraft @ [>=99]}]
+[06:15:49] [main/INFO]: Fix: add [add:fabric-api 1 ([(-∞,∞)])], remove [], replace [[minecraft 26.3] -> add:minecraft 99 ([[99,∞)])]
+[06:15:49] [main/ERROR]: Incompatible mods found!
+net.fabricmc.loader.impl.FormattedException: Some of your mods are incompatible with the game or each other!
+A potential solution has been determined, this may resolve your problem:
+	 - Install fabric-api, any version.
+	 - Replace 'Minecraft' (minecraft) 26.3 with version 99 or later.
+More details:
+	 - Mod 'Needs API' (needsapi) 1.0.0 requires any version of fabric-api, which is missing!
+	 - Mod 'Needs API' (needsapi) 1.0.0 requires version 99 or later of 'Minecraft' (minecraft), but only the wrong version is present: 26.3!

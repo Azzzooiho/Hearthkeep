@@ -64,6 +64,12 @@ type fakeAgent struct {
 	downloads    []*agentv1.DownloadFileRequest
 	// onInput, when set, answers console input; it runs with mu held.
 	onInput func(id, line string)
+	// memFree and memTotal are the machine's memory in MiB; stats is what
+	// GetStats returns.
+	memFree, memTotal uint64
+	stats             []*agentv1.InstanceStats
+	// list is the reply to the RCON command "list".
+	list string
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
@@ -79,7 +85,9 @@ func newFakeAgent(t *testing.T) *fakeAgent {
 		inputs:     map[string][]string{},
 		starts:     map[string]int{},
 		subs:       map[string][]chan []*agentv1.ConsoleLine{},
-		readyLine:  `[12:00:00] [Server thread/INFO]: Done (3.210s)! For help, type "help"`,
+		memFree:    60000, memTotal: 64000,
+		list:      "There are 2 of a max of 20 players online: Alex, Steve",
+		readyLine: `[12:00:00] [Server thread/INFO]: Done (3.210s)! For help, type "help"`,
 	}
 }
 
@@ -152,7 +160,7 @@ func (f *fakeAgent) StartInstance(_ context.Context, req *connect.Request[agentv
 
 func (f *fakeAgent) exit(id string, code int32) *agentv1.InstanceRuntime {
 	rt := &agentv1.InstanceRuntime{InstanceId: id, State: agentv1.ContainerState_CONTAINER_STATE_EXITED,
-		ContainerId: "c-" + id, ExitCode: code, FinishedAtUnix: time.Now().Unix()}
+		ContainerId: "c-" + id, ExitCode: code, StartedAtUnix: f.rts[id].GetStartedAtUnix(), FinishedAtUnix: time.Now().Unix()}
 	f.rts[id] = rt
 	f.emit(rt, "die")
 	return rt
@@ -263,7 +271,12 @@ func (f *fakeAgent) SendInput(_ context.Context, req *connect.Request[agentv1.Se
 
 func (f *fakeAgent) RconCommand(_ context.Context, req *connect.Request[agentv1.RconCommandRequest]) (*connect.Response[agentv1.RconCommandResponse], error) {
 	if req.Msg.GetCommand() == "list" {
-		return connect.NewResponse(&agentv1.RconCommandResponse{Output: "There are 2 of a max of 20 players online: Alex, Steve"}), nil
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if f.list == "" {
+			return nil, connect.NewError(connect.CodeUnavailable, errors.New("no reply"))
+		}
+		return connect.NewResponse(&agentv1.RconCommandResponse{Output: f.list}), nil
 	}
 	f.mu.Lock()
 	f.rcons[req.Msg.GetInstanceId()] = append(f.rcons[req.Msg.GetInstanceId()], req.Msg.GetCommand())
@@ -282,7 +295,17 @@ func (f *fakeAgent) CreateBackup(ctx context.Context, req *connect.Request[agent
 }
 
 func (f *fakeAgent) GetStats(context.Context, *connect.Request[agentv1.GetStatsRequest]) (*connect.Response[agentv1.GetStatsResponse], error) {
-	return connect.NewResponse(&agentv1.GetStatsResponse{}), nil
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return connect.NewResponse(&agentv1.GetStatsResponse{Stats: f.stats}), nil
+}
+
+func (f *fakeAgent) GetHostInfo(context.Context, *connect.Request[agentv1.GetHostInfoRequest]) (*connect.Response[agentv1.GetHostInfoResponse], error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return connect.NewResponse(&agentv1.GetHostInfoResponse{Host: &agentv1.HostInfo{
+		MemoryTotalBytes: f.memTotal << 20, MemoryAvailableBytes: f.memFree << 20,
+	}}), nil
 }
 
 func (f *fakeAgent) file(id, p string) string {

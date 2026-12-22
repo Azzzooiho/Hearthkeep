@@ -48,13 +48,16 @@ type TemplateView struct {
 
 // FeaturesView says which game-specific pages apply.
 type FeaturesView struct {
-	Players      bool `json:"players" doc:"Players page (/people)"`
-	PlayerAccess bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
-	Bridge       bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
-	Packs        bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
-	Mods         bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
-	EntryList    bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
-	Content      bool `json:"content" doc:"Car and track upload (/content)"`
+	Players       bool `json:"players" doc:"Players page (/people)"`
+	PlayerAccess  bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
+	Bridge        bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
+	Packs         bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
+	Mods          bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
+	EntryList     bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
+	Content       bool `json:"content" doc:"Car and track upload (/content)"`
+	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
+	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
+	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
 }
 
 // EULAView is a licence the user must accept.
@@ -76,7 +79,8 @@ func templateView(t *templates.Template) TemplateView {
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload,
-		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil},
+		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != ""},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -132,7 +136,7 @@ type InstanceView struct {
 	Name         string `json:"name"`
 	TemplateID   string `json:"templateId"`
 	TemplateName string `json:"templateName"`
-	State        string `json:"state" enum:"new,installing,install_failed,stopped,starting,running,stopping,crashed"`
+	State        string `json:"state" enum:"new,installing,install_failed,stopped,sleeping,starting,running,stopping,crashed"`
 	Message      string `json:"message,omitempty" doc:"Why the instance is in its state, e.g. an install error"`
 	Busy         string `json:"busy,omitempty" doc:"The operation in progress, if any"`
 	Autostart    bool   `json:"autostart"`
@@ -160,6 +164,32 @@ type InstanceView struct {
 	// Prompt is a question the install is waiting on, such as a Steam
 	// Guard code; answer it with answerInstancePrompt.
 	Prompt *PromptView `json:"prompt,omitempty"`
+	// Progress is how far a start or install is.
+	Progress *ProgressView `json:"progress,omitempty"`
+	// Problem explains a crash or failed start, when the cause is known.
+	Problem *ProblemView `json:"problem,omitempty"`
+	// Notices are problems of this run that did not stop the server.
+	Notices       []ProblemView `json:"notices"`
+	StopWhenEmpty int           `json:"stopWhenEmpty" doc:"Minutes without players after which the server stops; 0 for never"`
+	WakeOnJoin    bool          `json:"wakeOnJoin" doc:"After such a stop, a known player who joins starts the server"`
+	EmptyStopAt   *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
+	CountdownAt   *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
+}
+
+// ProgressView is how far a start or install is.
+type ProgressView struct {
+	Label   string `json:"label"`
+	Step    int    `json:"step,omitempty" doc:"Which step of steps this is, from 1"`
+	Steps   int    `json:"steps,omitempty"`
+	Done    int    `json:"done,omitempty"`
+	Total   int    `json:"total,omitempty" doc:"How many things (such as mods) there are to do"`
+	Percent *int   `json:"percent,omitempty"`
+}
+
+// ProblemView is a known fault in plain words.
+type ProblemView struct {
+	Title string `json:"title"`
+	Fix   string `json:"fix"`
 }
 
 func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceView {
@@ -172,6 +202,20 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
+		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt,
+		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
+	}
+	if p := st.Progress; p != nil {
+		v.Progress = &ProgressView{Label: p.Label, Step: p.Step, Steps: p.Steps, Done: p.Done, Total: p.Total}
+		if p.Percent >= 0 {
+			v.Progress.Percent = &p.Percent
+		}
+	}
+	if p := st.Problem; p != nil {
+		v.Problem = &ProblemView{Title: p.Title, Fix: p.Fix}
+	}
+	for _, p := range st.Notices {
+		v.Notices = append(v.Notices, ProblemView{Title: p.Title, Fix: p.Fix})
 	}
 	if p := st.Prompt; p != nil {
 		v.Prompt = &PromptView{Kind: p.Kind, Message: p.Message, Since: p.Since}
@@ -364,12 +408,15 @@ type patchInput struct {
 		Name           *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
 		Autostart      *bool   `json:"autostart,omitempty"`
 		RestartOnCrash *bool   `json:"restartOnCrash,omitempty" doc:"Restart the server after a crash, waiting longer each time."`
+		StopWhenEmpty  *int    `json:"stopWhenEmpty,omitempty" minimum:"0" maximum:"1440" doc:"Minutes without players after which the server stops; 0 for never"`
+		WakeOnJoin     *bool   `json:"wakeOnJoin,omitempty" doc:"Start the server again when a known player joins (Minecraft Java)"`
 	}
 }
 
 type actionInput struct {
 	ID     string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
 	Action string `path:"action" enum:"start,stop,restart,kill,install"`
+	Force  bool   `query:"force" doc:"Start or restart even when memory is short (administrators only)"`
 }
 
 type cloneInput struct {
@@ -611,7 +658,23 @@ func (s *Server) registerInstances(api huma.API) {
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart, "restart_on_crash": inst.RestartOnCrash})
+		if b := in.Body; b.StopWhenEmpty != nil || b.WakeOnJoin != nil {
+			minutes, wake := inst.StopWhenEmpty, inst.WakeOnJoin
+			if b.StopWhenEmpty != nil {
+				minutes = *b.StopWhenEmpty
+			}
+			if b.WakeOnJoin != nil {
+				wake = *b.WakeOnJoin
+			}
+			if err := s.d.Instances.SetSleep(ctx, in.ID, minutes, wake); err != nil {
+				return nil, s.instErr(err)
+			}
+			if inst, err = s.d.Instances.Get(ctx, in.ID); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
+		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart, "restart_on_crash": inst.RestartOnCrash,
+			"stop_when_empty": inst.StopWhenEmpty, "wake_on_join": inst.WakeOnJoin})
 		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 
@@ -637,34 +700,54 @@ func (s *Server) registerInstances(api huma.API) {
 		OperationID: "instanceAction", Method: http.MethodPost, Path: "/instances/{id}/actions/{action}", DefaultStatus: http.StatusAccepted,
 		Summary: "Start, stop, restart, kill or install/update an instance",
 		Description: "Returns once the action has begun. start, stop, restart and install continue in the background: " +
-			"watch the instance's state or console.",
+			"watch the instance's state or console. When a start or restart would overload the machine's memory, the answer is " +
+			"409 with a detail at location \"memory\" and one at \"memory.stop\" for each running server you may see.",
 		Errors: []int{401, 403, 404, 409, 422, 502},
 	}), func(ctx context.Context, in *actionInput) (*instanceOutput, error) {
 		need := rbac.Power
 		if in.Action == "install" {
 			need = rbac.InstanceManage
 		}
-		if _, _, err := s.authorize(ctx, in.ID, need); err != nil {
+		cur, set, err := s.authorize(ctx, in.ID, need)
+		if err != nil {
 			return nil, err
 		}
+		if in.Force && !cur.User.IsAdmin {
+			return nil, huma.Error403Forbidden("only administrators can start a server when memory is short")
+		}
 		m := s.d.Instances
-		var err error
 		switch in.Action {
 		case "start":
-			err = m.Start(ctx, in.ID)
+			if in.Force {
+				err = m.StartAnyway(ctx, in.ID)
+			} else {
+				err = m.Start(ctx, in.ID)
+			}
 		case "stop":
 			err = m.Stop(ctx, in.ID)
 		case "restart":
-			err = m.Restart(ctx, in.ID)
+			if in.Force {
+				err = m.RestartAnyway(ctx, in.ID)
+			} else {
+				err = m.Restart(ctx, in.ID)
+			}
 		case "kill":
 			err = m.Kill(ctx, in.ID)
 		case "install":
 			err = m.Install(ctx, in.ID)
 		}
+		var me *instances.MemoryError
+		if errors.As(err, &me) {
+			return nil, memoryErr(me, set)
+		}
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		s.audit(ctx, "instance."+in.Action, "instance:"+in.ID, nil)
+		var details map[string]any
+		if in.Force {
+			details = map[string]any{"force": true}
+		}
+		s.audit(ctx, "instance."+in.Action, "instance:"+in.ID, details)
 		inst, err := m.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
