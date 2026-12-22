@@ -6,6 +6,7 @@ import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { ApiError } from '../../api/client'
 import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
+import { Notices, ProblemText, StartProgress, WaitingNote } from '../../components/Running'
 import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
@@ -81,7 +82,15 @@ export function InstanceLayout() {
           </Alert>
         )}
         <SteamGuardPrompt inst={inst} />
+        <StartProgress inst={inst} />
+        <WaitingNote inst={inst} />
+        <Notices inst={inst} />
         {inst.state === 'crashed' && <CrashAlert inst={inst} />}
+        {inst.state === 'stopped' && (inst.problem || inst.message) && (
+          <Alert tone="critical" title="The server did not start">
+            {inst.problem ? <ProblemText problem={inst.problem} /> : inst.message}
+          </Alert>
+        )}
         {inst.message && (inst.state === 'install_failed' || inst.state === 'new') && (
           <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>
         )}

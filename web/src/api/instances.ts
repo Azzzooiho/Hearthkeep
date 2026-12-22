@@ -155,8 +155,12 @@ export type Action = 'start' | 'stop' | 'restart' | 'kill' | 'install'
 export function useInstanceAction(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (action: Action) =>
-      unwrap(await api.POST('/instances/{id}/actions/{action}', { params: { path: { id, action } } })),
+    mutationFn: async ({ action, force }: { action: Action; force?: boolean }) =>
+      unwrap(
+        await api.POST('/instances/{id}/actions/{action}', {
+          params: { path: { id, action }, query: force ? { force } : {} },
+        }),
+      ),
     onSuccess: (inst) => {
       qc.setQueryData(instanceQuery(id).queryKey, inst)
       void qc.invalidateQueries({ queryKey: ['instances'], exact: true })
@@ -164,10 +168,58 @@ export function useInstanceAction(id: string) {
   })
 }
 
+export interface MemoryShortage {
+  need: number
+  free: number
+  total: number
+  stoppable: { id: string; name: string; frees: number; enough: boolean; players?: number; canStop: boolean }[]
+}
+
+/** The details of a refused start when memory is short, or null for other errors. */
+export function memoryShortage(error: unknown): MemoryShortage | null {
+  if (!(error instanceof ApiError) || error.status !== 409) return null
+  const details = error.problem.errors ?? []
+  const main = details.find((d) => d.location === 'memory')?.value as Omit<MemoryShortage, 'stoppable'> | undefined
+  if (!main) return null
+  return {
+    ...main,
+    stoppable: details
+      .filter((d) => d.location === 'memory.stop')
+      .map((d) => d.value as MemoryShortage['stoppable'][0]),
+  }
+}
+
+export const resourcesQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['instances', id, 'resources'],
+    queryFn: async () => unwrap(await api.GET('/instances/{id}/resources', { params: { path: { id } } })),
+    refetchInterval: 60_000,
+  })
+
+export function useCountdown(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (minutes: number) =>
+      unwrap(await api.POST('/instances/{id}/countdown', { params: { path: { id } }, body: { minutes } })),
+    onSuccess: (inst) => qc.setQueryData(instanceQuery(id).queryKey, inst),
+  })
+}
+
+export function useCancelCountdown(id: string) {
+  const invalidate = useInvalidateInstance(id)
+  return useMutation({
+    mutationFn: async () => {
+      const res = await api.DELETE('/instances/{id}/countdown', { params: { path: { id } } })
+      if (!res.response.ok) unwrap(res)
+    },
+    onSettled: invalidate,
+  })
+}
+
 export function usePatchInstance(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { name?: string; autostart?: boolean; restartOnCrash?: boolean }) =>
+    mutationFn: async (body: Schemas['PatchInputBody']) =>
       unwrap(await api.PATCH('/instances/{id}', { params: { path: { id } }, body })),
     onSuccess: (inst) => {
       qc.setQueryData(instanceQuery(id).queryKey, inst)
