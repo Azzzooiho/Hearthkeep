@@ -9,21 +9,26 @@ import (
 	"io"
 	"io/fs"
 	"log/slog"
+	"net/url"
 	"os"
 	"path"
 	"regexp"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"text/template"
 
 	"gopkg.in/yaml.v3"
 )
 
 var (
+	repoRe    = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9-]{0,38}/[A-Za-z0-9._-]{1,100}$`)
+	sha256Re  = regexp.MustCompile(`^[0-9a-f]{64}$`)
+	versionRe = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$`)
 	idRe      = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,47}$`)
 	keyRe     = regexp.MustCompile(`^[a-z][a-z0-9_]{0,47}$`)
-	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true, "steamcmd": true}
+	installer = map[string]bool{"minecraft-java": true, "minecraft-bedrock": true, "assettoserver": true, "manual": true, "steamcmd": true, "download": true}
 )
 
 // Parse decodes and validates one template. Unknown fields are errors, so
@@ -174,6 +179,13 @@ func (t *Template) Validate() error {
 		}
 	}
 
+	if (t.Installer == "download") != (t.Download != nil) {
+		bad("installer download and the download section go together")
+	}
+	if t.Download != nil {
+		t.Download.validate(bad)
+	}
+
 	settings := map[string]*Setting{}
 	for i := range t.Settings {
 		s := &t.Settings[i]
@@ -237,6 +249,11 @@ func (t *Template) Validate() error {
 			}
 		}
 	}
+	if t.Download != nil {
+		if s := settings["version"]; s != nil && (s.Type != "string" || !s.Reinstall || s.Default != "latest") {
+			bad("setting version must be a string setting with reinstall and default latest")
+		}
+	}
 	if w := t.Worlds; w != nil {
 		if w.Edition != "java" && w.Edition != "bedrock" {
 			bad("worlds.edition %q is not java or bedrock", w.Edition)
@@ -255,6 +272,9 @@ func (t *Template) Validate() error {
 	}
 	if t.EULA != nil && (t.EULA.URL == "" || (t.EULA.File == "") != (t.EULA.Key == "")) {
 		bad("eula needs url, and file and key together (or neither, when the game keeps no record)")
+	}
+	if t.EULA != nil && !strings.HasPrefix(t.EULA.URL, "https://") {
+		bad("eula.url must start with https://") // the web page links to it
 	}
 	if err := checkExpr(t.Runtime.Image); err != nil {
 		bad("runtime.image: %v", err)
@@ -564,6 +584,56 @@ func (t *Template) Validate() error {
 	return errors.Join(errs...)
 }
 
+func (d *Download) validate(bad func(string, ...any)) {
+	if (len(d.Versions) > 0) == (d.GitHub != nil) {
+		bad("download needs either versions or github")
+	}
+	seen, archives := map[string]bool{}, 0
+	for i, v := range d.Versions {
+		if !versionRe.MatchString(v.ID) || v.ID == "latest" || seen[v.ID] {
+			bad("download.versions[%d].id %q is invalid or repeated", i, v.ID)
+		}
+		seen[v.ID] = true
+		u, err := url.Parse(v.URL)
+		if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {
+			bad("download.versions[%d].url must start with https://", i)
+		} else if IsArchive(u.Path) {
+			archives++
+		}
+		if !sha256Re.MatchString(v.SHA256) {
+			bad("download.versions[%d].sha256 must be the file's SHA-256 checksum, 64 lowercase hex digits", i)
+		}
+	}
+	if d.Path != "" && !safeRel(d.Path) {
+		bad("download.path %q is invalid", d.Path)
+	}
+	if archives < len(d.Versions) && d.Path == "" {
+		bad("download.path is required for files that are not archives")
+	}
+	if g := d.GitHub; g != nil {
+		if !repoRe.MatchString(g.Repo) {
+			bad("download.github.repo %q must be owner/name", g.Repo)
+		}
+		if _, err := regexp.Compile(g.Asset); err != nil || g.Asset == "" {
+			bad("download.github.asset must be a regular expression for the file's name")
+		}
+	}
+	if err := checkExpr(d.From); err != nil {
+		bad("download.from: %v", err)
+	}
+	for _, p := range slices.Concat(d.Keep, d.Executable) {
+		if !safeRel(p) {
+			bad("download: path %q is invalid", p)
+		}
+	}
+}
+
+// IsArchive says whether a download is unpacked, by its name.
+func IsArchive(name string) bool {
+	name = strings.ToLower(name)
+	return slices.ContainsFunc([]string{".zip", ".tar", ".tar.gz", ".tgz"}, func(e string) bool { return strings.HasSuffix(name, e) })
+}
+
 func checkExpr(s string) error {
 	_, err := template.New("").Funcs(funcs).Option("missingkey=error").Parse(s)
 	return err
@@ -571,6 +641,7 @@ func checkExpr(s string) error {
 
 // Registry holds the available templates.
 type Registry struct {
+	mu   sync.RWMutex
 	byID map[string]*Template
 }
 
@@ -636,12 +707,37 @@ func Load(builtin fs.FS, userDir string, log *slog.Logger) (*Registry, error) {
 
 // Get returns a template by ID.
 func (r *Registry) Get(id string) (*Template, bool) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	t, ok := r.byID[id]
 	return t, ok
 }
 
+// Put adds a community template or replaces one. The panel's own templates
+// and the ones in the templates folder cannot be replaced.
+func (r *Registry) Put(t *Template) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if old := r.byID[t.ID]; old != nil && !old.Community() {
+		return fmt.Errorf("the panel already has a template with the ID %q", t.ID)
+	}
+	r.byID[t.ID] = t
+	return nil
+}
+
+// Remove takes a community template away.
+func (r *Registry) Remove(id string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if t := r.byID[id]; t != nil && t.Community() {
+		delete(r.byID, id)
+	}
+}
+
 // All returns the templates sorted by category and name.
 func (r *Registry) All() []*Template {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
 	out := make([]*Template, 0, len(r.byID))
 	for _, t := range r.byID {
 		out = append(out, t)

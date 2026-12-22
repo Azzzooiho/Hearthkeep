@@ -39,6 +39,8 @@ func (m *Manager) Versions(ctx context.Context, t *templates.Template, flavor st
 		return m.d.Bedrock.List(ctx)
 	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
 		return m.d.AssettoServer.List(ctx)
+	case t.Installer == "download" && m.d.Downloads != nil:
+		return m.d.Downloads.List(ctx, t.Download)
 	}
 	return nil, ErrNoVersions
 }
@@ -69,6 +71,9 @@ func (m *Manager) VersionDetails(ctx context.Context, t *templates.Template, fla
 	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
 		v, err := m.d.AssettoServer.Resolve(ctx, version)
 		return VersionDetails{Version: v}, err
+	case t.Installer == "download" && m.d.Downloads != nil:
+		f, err := m.d.Downloads.Resolve(ctx, t.Download, version)
+		return VersionDetails{Version: f.Version}, err
 	}
 	return VersionDetails{}, ErrNoVersions
 }

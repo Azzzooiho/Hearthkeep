@@ -299,3 +299,31 @@ func TestSearch(t *testing.T) {
 		t.Error("a cancelled search went on")
 	}
 }
+
+func TestExtractFromFolder(t *testing.T) {
+	d, data := newDir(t)
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	for _, name := range []string{"1449/Linux/server", "1449/Linux/lib/a.so", "1449/Windows/server.exe", "1449/Linux2/no", "1449/Linux/../../../out"} {
+		w, _ := zw.Create(name)
+		_, _ = w.Write([]byte(name))
+	}
+	must(t, zw.Close())
+	must(t, os.WriteFile(filepath.Join(data, "u.zip"), buf.Bytes(), 0o644))
+	lim := DefaultLimits
+	lim.From = "1449/Linux/"
+	st, err := d.Extract("u.zip", ".", lim)
+	if err != nil || st.Files != 2 {
+		t.Fatalf("%+v %v", st, err)
+	}
+	must(t, d.SetExecutable("server"))
+	if fi, err := os.Stat(filepath.Join(data, "server")); err != nil || fi.Mode().Perm() != 0o755 {
+		t.Errorf("%v %v", fi, err)
+	}
+	must(t, os.Symlink("/etc/passwd", filepath.Join(data, "link")))
+	for _, p := range []string{"link", "lib", "../x"} {
+		if err := d.SetExecutable(p); err == nil {
+			t.Errorf("%s was marked", p)
+		}
+	}
+}

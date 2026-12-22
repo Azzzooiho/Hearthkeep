@@ -97,6 +97,9 @@ func (m *Manager) CheckUpdate(ctx context.Context, id string) (UpdateInfo, error
 		return info, err
 	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
 		return simple(m.d.AssettoServer.Resolve(ctx, str("version")))
+	case t.Installer == "download" && m.d.Downloads != nil:
+		f, err := m.d.Downloads.Resolve(ctx, t.Download, str("version"))
+		return simple(f.Version, err)
 	case t.Installer != "minecraft-java" || m.d.Minecraft == nil:
 		return UpdateInfo{}, ErrNoUpdateCheck
 	}
