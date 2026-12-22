@@ -7,6 +7,8 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-22
+
 ### Added
 - **Remote access**: install Tailscale, sign in and see whether it works, all from the panel, and play
   with friends without touching the router. A guide explains ZeroTier as an alternative.
@@ -64,34 +66,28 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   web page with a secret link you can turn off.
 - **Let Bedrock players join** a Java server with one switch, for friends on phones, consoles and
   the Windows app. Works for Paper, Purpur, Fabric and NeoForge.
+- **About** page: the panel's version, a "Check for updates" button, what is new, and
+  **Update now**. The panel installs the new version itself, and goes back to the old version
+  and its database if the new one does not start. Game servers keep running.
+- "Install updates automatically at 4 AM" and "Offer test versions too", both off by default.
 
 ### Changed
 - Scheduled updates no longer move a Minecraft: Java Edition server to a new Minecraft version.
   They install new builds of the version it runs, and say when a newer one is waiting for you.
 - API: `GET /templates/{id}/versions` now returns `{latest, versions: [{id, group, …}]}`, and
   `actions/install` answers `409` when it would change an installed server's Minecraft version.
+- An "Update available" badge replaces the banner.
+- The install script no longer stops to ask about an edited `config.yaml`; it keeps yours.
 
 ### Fixed
 - Text in the file editor and on red buttons is easy to read in dark mode.
 - Copy buttons did nothing when the panel was opened over plain `http://`.
-
-## [0.2.0] - 2026-12-22
-
-### Added
-- **About** page: the panel's version, a "Check for updates" button, what is new, and
-  **Update now**. The panel installs the new version itself, and goes back to the old version
-  and its database if the new one does not start. Game servers keep running.
-- "Install updates automatically at 4 AM" and "Offer test versions too", both off by default.
 
 ### Security
 - Releases are signed. The panel and the install script refuse a release that is not signed with
   the project's key, was changed, or is older than it claims.
 - Updates are installed by a small separate service, `hearthkeep-helper`; the panel itself still
   has no root rights.
-
-### Changed
-- An "Update available" badge replaces the banner.
-- The install script no longer stops to ask about an edited `config.yaml`; it keeps yours.
 
 ## [0.1.0] - 2026-12-20
 
