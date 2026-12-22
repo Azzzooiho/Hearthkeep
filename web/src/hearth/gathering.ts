@@ -13,7 +13,8 @@ export function colorOf(name: string): string {
 }
 
 const awake = (i: Instance) => i.state === 'running'
-const list = (names: string[]) => new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'conjunction' }).format(names)
+const list = (names: string[]) =>
+  new Intl.ListFormat(document.documentElement.lang || 'en', { type: 'conjunction' }).format(names)
 
 /** Turns the servers into what the scene shows and what is written beside it. */
 export function gathering(servers: Instance[]): SceneProps & { title: string; text: string } {

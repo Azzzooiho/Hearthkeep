@@ -6,7 +6,10 @@ import { i18nLanguage } from './i18n'
 // English text in src/locales/<language>/templates.json; src/locales/templates.json
 // lists every text of the built-in games. Without one, English is shown.
 // Names of games and servers stay as they are.
-const files = import.meta.glob<Record<string, string>>('../locales/*/templates.json', { eager: true, import: 'default' })
+const files = import.meta.glob<Record<string, string>>('../locales/*/templates.json', {
+  eager: true,
+  import: 'default',
+})
 
 const fields = new Set(['label', 'help', 'summary', 'description', 'instructions', 'title', 'fix', 'message', 'note'])
 
