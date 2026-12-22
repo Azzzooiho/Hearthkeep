@@ -37,6 +37,7 @@ linters:
     generated: lax
     paths:
       - internal/gen
+      - web/node_modules
     rules:
       - path: _test\.go
         linters: [gosec, noctx, bodyclose, unparam]

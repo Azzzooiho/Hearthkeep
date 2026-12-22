@@ -76,6 +76,13 @@ func TestMinecraftSleepEndToEnd(t *testing.T) {
 	time.Sleep(2 * time.Second)
 	waitFor(t, p, base, "still asleep", time.Second, is("sleeping"))
 
+	// Maintenance mode keeps it asleep, also for players it knows.
+	p.mustDo(200, "PUT", base+"/maintenance", map[string]any{"on": true})
+	if said = joinMinecraft(port, "Notch"); !strings.Contains(said, "closed for maintenance") {
+		t.Fatalf("in maintenance, a known player was told %q", said)
+	}
+	p.mustDo(200, "PUT", base+"/maintenance", map[string]any{"on": false})
+
 	if said = joinMinecraft(port, "Notch"); !strings.Contains(said, "Starting up, join again in a moment") {
 		t.Fatalf("a known player was told %q", said)
 	}
