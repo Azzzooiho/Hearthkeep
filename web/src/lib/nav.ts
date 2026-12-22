@@ -2,6 +2,8 @@
 import {
   Boxes,
   CircleUser,
+  Gamepad2,
+  Globe,
   Info,
   KeyRound,
   LayoutDashboard,
@@ -21,6 +23,8 @@ export const pages = [
   { to: '/users', label: 'Users', icon: Users, adminOnly: true },
   { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
   { to: '/network', label: 'Network', icon: Network, adminOnly: true },
+  { to: '/remote', label: 'Remote access', icon: Globe, adminOnly: true },
+  { to: '/games', label: 'More games', icon: Gamepad2, adminOnly: true },
   { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
   { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
   { to: '/host', label: 'Host', icon: Server, adminOnly: true },
