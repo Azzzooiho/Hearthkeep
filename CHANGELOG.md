@@ -8,6 +8,12 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 ## [Unreleased]
 
 ### Added
+- **Remote access**: install Tailscale, sign in and see whether it works, all from the panel, and play
+  with friends without touching the router. A guide explains ZeroTier as an alternative.
+- **More games**: add game templates other people share on GitHub. You see what each one downloads and
+  runs before you add it, and changes are shown to you again.
+- Templates can download servers from a web address or from GitHub releases
+  (`installer: download`), always checked against a checksum.
 - **Use it like an app**: put the panel on your phone's home screen, and it opens full screen. Your
   account page explains how. Real installing needs an `https://` address.
 - **Light and dark** follow your device, or pick one yourself at the bottom of the menu.

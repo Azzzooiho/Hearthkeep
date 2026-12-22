@@ -110,6 +110,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 
 - **[Getting started](docs/getting-started.md): from an empty Proxmox to friends playing, no experience needed**
 - [Configuration](docs/configuration.md)
+- [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Proxmox notes](docs/proxmox.md)
 - [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)

@@ -243,6 +243,39 @@ code twice. When it does ask, the server's page asks the person installing. With
 `accountSetting` and an `upload` section, a server with no account chosen uses uploaded files
 instead.
 
+### Downloads from the web: `installer: download`
+
+For servers that are one file or one archive. List fixed versions with their checksums, newest first:
+
+```yaml
+installer: download
+download:
+  versions:
+    - id: "1449"
+      url: https://example.com/server-1449.zip   # https only, also after redirects
+      sha256: 0123…                              # required: sha256sum of the file
+  from: "{{ .Install.version }}/Linux"   # unpack only this folder of the archive
+  keep: [serverconfig.txt]               # files an update must not overwrite
+  executable: [server.x86_64]            # programs, when the archive forgets to mark them
+```
+
+or take the releases of a GitHub repository:
+
+```yaml
+download:
+  github:
+    repo: owner/name
+    asset: 'server\.debian\.12\.x86_64'   # regular expression for the whole file name; one match per release
+  path: server                          # where a file that is not an archive goes
+  executable: [server]
+```
+
+GitHub publishes a checksum for files uploaded since June 2025; older releases are shown but cannot
+be installed. `.zip`, `.tar`, `.tar.gz` and `.tgz` are unpacked, everything else is saved as `path`.
+
+With a string setting `version` (`default: latest`, `reinstall: true`) users can choose the version, and
+the panel looks for updates. Without it, the newest version is installed.
+
 ### Built-in images
 
 `runtime.image` may name `hearthkeep/wine` (Wine with a virtual display), `hearthkeep/proton`
@@ -537,3 +570,16 @@ entryList:
   carsKey: SERVER.CARS
   maxClientsKey: SERVER.MAX_CLIENTS
 ```
+
+## Sharing templates on GitHub
+
+Put each game in its own folder of a public repository, as `my-game/template.yaml`. In the panel, an
+admin opens **More games**, enters `owner/name`, reviews a template and adds it.
+
+- The panel reads the newest commit and keeps its own copy of exactly the text that was reviewed. Later
+  changes have no effect until an admin looks again, sees the differences and accepts them.
+- `id` must be unique. A template cannot replace a built-in one, one in the templates folder, or one
+  from another repository.
+- `network: host` needs a second confirmation, because the game then shares the machine's network. Avoid it.
+- Reviewers are warned about images that are not pinned. Write `image: name@sha256:…` to avoid that.
+- Only `template.yaml` is used; templates cannot bring files of their own.

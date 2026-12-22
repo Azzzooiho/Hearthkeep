@@ -606,3 +606,26 @@ version and leave plugins behind that do not work with it.
   and updates are skipped before they stop anything. Running servers go on, and people who may stop
   them still can. Turning it off starts nothing. A copy of a server in maintenance is in maintenance
   too, so copying is no way around it.
+
+## D63. Remote access, downloads and community templates
+- **Tailscale is installed by the root helper, from Tailscale's own package source.** The helper knows five
+  fixed jobs and takes no other input from the panel. The source's signing key is part of Hearthkeep, not
+  downloaded, so a changed download cannot swap it. Only Debian 12 and 13 are supported.
+- **The panel reads the state itself.** Tailscale lets every user of the machine read it; only changes need
+  root. The sign-in page is shown to admins only, and only if it is an `https://` address.
+- **Tailscale does not manage the machine's DNS** (`--accept-dns=false`): a game host should not lose
+  name lookups because of a VPN. Sharing is done on Tailscale's site; doing it from the panel would
+  need a powerful API key.
+- **ZeroTier is a guide only.** Its self-hosted controller needs more rights over the machine's network
+  than game servers get here, and belongs on a machine of its own.
+- **`installer: download`** accepts https addresses with a checksum in the template, or GitHub releases with
+  the checksum GitHub publishes. The latter protects against broken or swapped downloads, not against the
+  publisher; the review says so.
+- **Community templates are pinned.** A template chooses the program that runs, so an admin reviews the exact
+  text at an exact commit. Installing names its hash; other text is refused. The panel keeps the text in its
+  database and never updates it alone.
+- **Their limits are those of every template:** no root, no extra rights, no Docker socket. What remains is
+  the image and the program themselves, which is why the page asks whether you trust the author. Sharing the
+  machine's network is asked separately.
+- **They cannot take the place of another template,** or existing servers would run something nobody chose
+  for them.
