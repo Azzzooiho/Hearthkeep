@@ -125,10 +125,23 @@ type ModUpdateView struct {
 	Incompatible bool          `json:"incompatible" doc:"The installed version is not listed for this server's game version."`
 }
 
+type modUpdatesInput struct {
+	ID      string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
+	Refresh bool   `query:"refresh" doc:"Ask the sites again now"`
+}
+
+type modUpdateAllOutput struct {
+	Body struct {
+		Installed []ModView         `json:"installed"`
+		Failed    map[string]string `json:"failed" doc:"Why a mod could not be checked or updated, by file"`
+	}
+}
+
 type modUpdatesOutput struct {
 	Body struct {
-		Updates []ModUpdateView   `json:"updates"`
-		Errors  map[string]string `json:"errors" doc:"Mods that could not be checked, by file."`
+		Updates   []ModUpdateView   `json:"updates"`
+		Errors    map[string]string `json:"errors" doc:"Mods that could not be checked, by file."`
+		CheckedAt time.Time         `json:"checkedAt"`
 	}
 }
 
@@ -319,17 +332,18 @@ func (s *Server) registerMods(api huma.API) {
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "checkModUpdates", Method: http.MethodGet, Path: "/instances/{id}/mods/updates",
 		Summary: "Check the sites for newer versions of the server's mods", Errors: []int{401, 403, 404, 422},
-	}), func(ctx context.Context, in *idPath) (*modUpdatesOutput, error) {
+		Description: "Only versions that fit the server's game version. The answer is remembered for up to six hours unless refresh is set.",
+	}), func(ctx context.Context, in *modUpdatesInput) (*modUpdatesOutput, error) {
 		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesRead); err != nil {
 			return nil, err
 		}
-		ups, errs, err := s.d.Instances.ModUpdates(ctx, in.ID)
+		list, err := s.d.Instances.ModUpdates(ctx, in.ID, in.Refresh)
 		if err != nil {
 			return nil, s.modErr(err)
 		}
 		out := &modUpdatesOutput{}
-		out.Body.Updates, out.Body.Errors = []ModUpdateView{}, errs
-		for _, u := range ups {
+		out.Body.Updates, out.Body.Errors, out.Body.CheckedAt = []ModUpdateView{}, list.Errs, list.CheckedAt
+		for _, u := range list.Updates {
 			v := ModUpdateView{File: u.File, Current: u.Current, Incompatible: u.Incompatible}
 			if u.Latest.ID != "" {
 				l := u.Latest
@@ -356,6 +370,27 @@ func (s *Server) registerMods(api huma.API) {
 			return nil, s.modErr(err)
 		}
 		return installed(es), nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "updateAllMods", Method: http.MethodPost, Path: "/instances/{id}/mods/updates",
+		Summary: "Install every update that fits the server", Errors: []int{401, 403, 404, 409, 422, 502},
+		Description: "One that fails does not stop the others. Mods that are turned off are updated and stay off. Restart the server to load them.",
+	}), func(ctx context.Context, in *idPath) (*modUpdateAllOutput, error) {
+		cur, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite)
+		if err != nil {
+			return nil, err
+		}
+		es, failed, err := s.d.Instances.UpdateAllMods(ctx, in.ID, cur.User.Username)
+		for _, e := range es {
+			s.audit(ctx, "mod.install", "instance:"+in.ID, map[string]any{"source": e.Source, "project": e.ProjectID, "name": e.Name, "version": e.Version, "file": e.File})
+		}
+		if err != nil {
+			return nil, s.modErr(err)
+		}
+		out := &modUpdateAllOutput{}
+		out.Body.Installed, out.Body.Failed = installed(es).Body.Installed, failed
+		return out, nil
 	})
 
 	// ---- panel-wide: the CurseForge key and lookups ----

@@ -175,10 +175,11 @@ func (s *Server) registerFiles(api huma.API) {
 		Description: "With hash, the save fails with 409 if the file changed since it was opened.",
 		Errors:      []int{401, 403, 404, 409, 422},
 	}), func(ctx context.Context, in *textFileInput) (*textSavedOutput, error) {
-		if _, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite); err != nil {
+		cur, _, err := s.authorize(ctx, in.ID, rbac.FilesWrite)
+		if err != nil {
 			return nil, err
 		}
-		h, err := m().WriteText(ctx, in.ID, in.Body.Path, in.Body.Content, in.Body.Hash)
+		h, err := m().WriteText(instances.WithEditor(ctx, cur.User.Username), in.ID, in.Body.Path, in.Body.Content, in.Body.Hash)
 		if err != nil {
 			return nil, s.instErr(err)
 		}

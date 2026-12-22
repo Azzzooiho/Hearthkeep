@@ -42,7 +42,9 @@ type TemplateView struct {
 	// HasVersions says GET /templates/{id}/versions lists versions.
 	HasVersions bool `json:"hasVersions"`
 	// Upload is set for games whose server files the user uploads.
-	Upload   *templates.Upload `json:"upload,omitempty"`
+	Upload *templates.Upload `json:"upload,omitempty"`
+	// Worlds is set for games whose worlds can be imported.
+	Worlds   *templates.Worlds `json:"worlds,omitempty"`
 	Features FeaturesView      `json:"features"`
 }
 
@@ -54,6 +56,7 @@ type FeaturesView struct {
 	Packs         bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
 	Mods          bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
 	EntryList     bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
+	Worlds        bool `json:"worlds" doc:"World import and download (/worlds)"`
 	Content       bool `json:"content" doc:"Car and track upload (/content)"`
 	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
 	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
@@ -78,8 +81,8 @@ func templateView(t *templates.Template) TemplateView {
 		ID: t.ID, Name: t.Name, Summary: t.Summary, Description: t.Description, Category: t.Category, Icon: t.Icon,
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
-		HasVersions: instances.HasVersions(t), Upload: t.Upload,
-		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
+		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
+		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
 			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != ""},
 	}
 	if v.Ports == nil {
@@ -854,7 +857,7 @@ func (s *Server) registerInstances(api huma.API) {
 		if err := s.checkSteamChoice(cur, inst.TemplateID, inst.Settings, in.Body.Values); err != nil {
 			return nil, err
 		}
-		res, err := s.d.Instances.SaveSettings(ctx, in.ID, in.Body.Values)
+		res, err := s.d.Instances.SaveSettings(instances.WithEditor(ctx, cur.User.Username), in.ID, in.Body.Values)
 		if err != nil {
 			return nil, s.instErr(err)
 		}
