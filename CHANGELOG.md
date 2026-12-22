@@ -7,6 +7,8 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 - **About** page: the panel's version, a "Check for updates" button, what is new, and
   **Update now**. The panel installs the new version itself, and goes back to the old version
