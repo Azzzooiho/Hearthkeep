@@ -42,6 +42,7 @@ const (
 
 	sayWaking   = "Starting up, join again in a moment."
 	sayStranger = "This server is asleep, and it only starts for players it knows. Ask the owner to start it or to add you."
+	sayClosed   = "This server is closed for maintenance. Try again later."
 	sayBusy     = "The server is busy right now. Try again in a few minutes."
 	sayMemory   = "The server cannot start: other servers use the memory it needs. Ask the owner."
 	sayTooOften = "This server was started too often in the last hour. Ask the owner to start it."
@@ -340,6 +341,8 @@ func (m *Manager) wake(ctx context.Context, id, name, addr string, d *door) stri
 		return sayStranger
 	case busy == opStarting:
 		return sayWaking
+	case m.checkMaintenance(ctx, in) != nil:
+		return sayClosed
 	case busy != "":
 		return sayBusy
 	}

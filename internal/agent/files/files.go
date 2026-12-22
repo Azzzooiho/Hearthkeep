@@ -7,6 +7,7 @@
 package files
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -144,6 +145,55 @@ func (d *Dir) List(p string) ([]Info, error) {
 		}
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
+	return out, nil
+}
+
+// maxSearched bounds how many files one search looks at.
+const maxSearched = 200_000
+
+// Search finds up to limit files and folders whose name contains query,
+// ignoring case; a query with a "/" is looked for in the whole path. Those
+// nearest to the top come first. Links to folders are not followed.
+func (d *Dir) Search(ctx context.Context, query string, limit int) ([]Info, error) {
+	query = strings.ToLower(query)
+	byPath := strings.Contains(query, "/")
+	var out []Info
+	seen := 0
+	for queue := []string{"."}; len(queue) > 0; queue = queue[1:] {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		f, err := d.root.Open(queue[0])
+		if err != nil {
+			continue // removed while searching, or not readable
+		}
+		ents, _ := f.ReadDir(-1)
+		_ = f.Close()
+		slices.SortFunc(ents, func(a, b fs.DirEntry) int { return strings.Compare(a.Name(), b.Name()) })
+		for _, e := range ents {
+			if seen++; seen > maxSearched {
+				return out, nil
+			}
+			p := path.Join(queue[0], e.Name())
+			if e.IsDir() {
+				queue = append(queue, p)
+			}
+			in := e.Name()
+			if byPath {
+				in = p
+			}
+			if !strings.Contains(strings.ToLower(in), query) {
+				continue
+			}
+			fi, err := e.Info()
+			if err != nil {
+				continue
+			}
+			if out = append(out, info(p, fi)); len(out) >= limit {
+				return out, nil
+			}
+		}
+	}
 	return out, nil
 }
 

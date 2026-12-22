@@ -548,6 +548,24 @@ func (a *Agent) ListFiles(_ context.Context, req *connect.Request[agentv1.ListFi
 	return connect.NewResponse(&agentv1.ListFilesResponse{Entries: out}), nil
 }
 
+// SearchFiles implements AgentService.SearchFiles.
+func (a *Agent) SearchFiles(ctx context.Context, req *connect.Request[agentv1.SearchFilesRequest]) (*connect.Response[agentv1.SearchFilesResponse], error) {
+	d, err := a.dir(req.Msg.GetInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = d.Close() }()
+	list, err := d.Search(ctx, req.Msg.GetQuery(), int(min(max(req.Msg.GetLimit(), 1), 200)))
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	out := make([]*agentv1.FileInfo, len(list))
+	for i, e := range list {
+		out[i] = toProtoInfo(e)
+	}
+	return connect.NewResponse(&agentv1.SearchFilesResponse{Entries: out}), nil
+}
+
 // StatFile implements AgentService.StatFile.
 func (a *Agent) StatFile(_ context.Context, req *connect.Request[agentv1.StatFileRequest]) (*connect.Response[agentv1.StatFileResponse], error) {
 	d, err := a.dir(req.Msg.GetInstanceId())

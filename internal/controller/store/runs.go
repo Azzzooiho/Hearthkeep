@@ -125,3 +125,8 @@ func (s *Store) SetSleep(ctx context.Context, id string, minutes int, wake bool)
 func (s *Store) SetAsleep(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `asleep = ?`, b2i(on))
 }
+
+// SetMaintenance changes whether only administrators can start a server.
+func (s *Store) SetMaintenance(ctx context.Context, id string, on bool) error {
+	return s.update(ctx, id, `maintenance = ?`, b2i(on))
+}

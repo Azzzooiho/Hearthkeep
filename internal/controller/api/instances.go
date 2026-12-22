@@ -176,6 +176,7 @@ type InstanceView struct {
 	StopWhenEmpty int           `json:"stopWhenEmpty" doc:"Minutes without players after which the server stops; 0 for never"`
 	WakeOnJoin    bool          `json:"wakeOnJoin" doc:"After such a stop, a known player who joins starts the server"`
 	EmptyStopAt   *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
+	Maintenance   bool          `json:"maintenance" doc:"Only administrators can start this server"`
 	CountdownAt   *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
 }
 
@@ -205,7 +206,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
-		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt,
+		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance,
 		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
 	}
 	if p := st.Progress; p != nil {
@@ -717,6 +718,9 @@ func (s *Server) registerInstances(api huma.API) {
 		}
 		if in.Force && !cur.User.IsAdmin {
 			return nil, huma.Error403Forbidden("only administrators can start a server when memory is short")
+		}
+		if cur.User.IsAdmin {
+			ctx = instances.AsAdmin(ctx)
 		}
 		m := s.d.Instances
 		switch in.Action {

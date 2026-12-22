@@ -36,6 +36,10 @@ func (s *Scheduler) RestartSoon(ctx context.Context, id string, minutes int, by 
 	case !m.CanBroadcast(in):
 		return time.Time{}, fmt.Errorf("%w: the panel cannot send messages to players of this game", instances.ErrInvalid)
 	}
+	if err := m.CheckMaintenance(ctx, id); err != nil {
+		return time.Time{}, err
+	}
+	asAdmin := instances.IsAdmin(ctx)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.ctx.Err() != nil {
@@ -59,6 +63,9 @@ func (s *Scheduler) RestartSoon(ctx context.Context, id string, minutes int, by 
 		s.mu.Unlock()
 		cancel()
 		bg := context.WithoutCancel(rctx)
+		if asAdmin {
+			bg = instances.AsAdmin(bg)
+		}
 		switch {
 		case stopping:
 			return
