@@ -1432,11 +1432,71 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Newer release check
-         * @description Admins only. The panel asks GitHub once a day; this returns the last answer.
+         * Panel version and updates
+         * @description Admins only. Returns the last answer from GitHub (asked once a day) and the progress of a running update.
          */
         get: operations["getUpdate"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/update/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check for updates now
+         * @description Admins only.
+         */
+        post: operations["checkUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/update/install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install the newest release
+         * @description Admins only. Returns at once; follow the progress with getUpdate. The panel restarts on the way, game servers keep running.
+         */
+        post: operations["installUpdate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/update/preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the update channel and automatic updates
+         * @description Admins only.
+         */
+        put: operations["setUpdatePreferences"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2245,6 +2305,20 @@ export interface components {
             nextRuns: string[];
             timeZone: string;
         };
+        Progress: {
+            /** @description What went wrong, in plain words. */
+            error?: string;
+            /** Format: date-time */
+            finishedAt?: string;
+            from?: string;
+            /** @description End of the new version's log when it did not start. */
+            log?: string;
+            /** @enum {string} */
+            phase: "downloading" | "queued" | "installing" | "checking" | "rolling-back" | "done" | "rolled-back" | "failed";
+            /** Format: date-time */
+            startedAt: string;
+            to: string;
+        };
         Project: {
             author?: string;
             /** Format: int64 */
@@ -2543,20 +2617,44 @@ export interface components {
             name: string;
         };
         UpdateBody: {
+            /** @description New releases are installed at 4 AM. */
+            auto: boolean;
             /** @description A newer release than this panel exists. */
             available: boolean;
+            /** @description Test releases are offered too. */
+            beta: boolean;
+            /** @description The panel can install updates itself. */
+            canInstall: boolean;
             /** Format: date-time */
             checkedAt?: string;
             /** @description Version of this panel. */
             current: string;
-            /** @description False when updates.check is off in the configuration. */
+            /** @description False when the daily check is off in the configuration. */
             enabled: boolean;
             /** @description Why the last check failed. */
             error?: string;
             /** @description Newest published release, once checked. */
             latest?: string;
-            /** @description Release notes page. */
+            /** @description The newest release is a test version. */
+            latestBeta: boolean;
+            /** @description Release notes (Markdown). */
+            notes?: string;
+            /** @description The running or the last update. */
+            progress?: components["schemas"]["Progress"];
+            /** Format: date-time */
+            publishedAt?: string;
+            /** @description Why it cannot. */
+            reason?: string;
+            /** @description Release page. */
             url?: string;
+        };
+        UpdateInstallInputBody: {
+            /** @description The version shown to the admin; it must still be the newest. */
+            version: string;
+        };
+        UpdatePrefsInputBody: {
+            auto: boolean;
+            beta: boolean;
         };
         UpdateUserRequest: {
             disabled?: boolean;
@@ -9115,6 +9213,101 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    installUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstallInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpdateBody"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setUpdatePreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePrefsInputBody"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

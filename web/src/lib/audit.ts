@@ -13,6 +13,7 @@ export const auditGroups = [
   { value: 'grant.', label: 'Access' },
   { value: 'invite.', label: 'Invitations' },
   { value: 'security.', label: 'Security settings' },
+  { value: 'system.', label: 'Panel updates' },
 ]
 
 const labels: Record<string, string> = {
@@ -33,6 +34,11 @@ const labels: Record<string, string> = {
   'user.password_reset': "Set someone's password",
   'user.password_reset_cli': 'Password reset from the server',
   'security.update': 'Changed security settings',
+  'system.update_started': 'Started a panel update',
+  'system.update_done': 'Panel updated',
+  'system.update_rolled_back': 'Panel update undone',
+  'system.update_failed': 'Panel update failed',
+  'system.update_preferences': 'Changed the update settings',
   'setup.completed': 'Set up the panel',
   'setup.token_rejected': 'Wrong setup token',
   'instance.create': 'Created a server',
@@ -48,5 +54,7 @@ export function describeAction(action: string): string {
 
 /** Actions worth a second look: failures and security changes. */
 export function isNotable(action: string): boolean {
-  return /failed|throttled|rejected|two_factor_(disabled|reset)|recovery_code_used|security\.update/.test(action)
+  return /failed|throttled|rejected|two_factor_(disabled|reset)|recovery_code_used|security\.update|update_rolled_back/.test(
+    action,
+  )
 }

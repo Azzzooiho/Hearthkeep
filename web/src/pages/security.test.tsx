@@ -130,30 +130,3 @@ test('the Security page sets the policy and filters the activity log', async () 
   await vi.waitFor(() => expect(queries.at(-1)).toContain('username=bob'))
   expect(queries.at(-1)).toContain('action=auth.')
 })
-
-test('admins see a banner when a newer release exists, and can hide it', async () => {
-  mockApi({
-    ...status,
-    'GET /api/v1/auth/session': () => json(200, { ...admin, twoFactorSetupRequired: false }),
-    'GET /api/v1/instances': () => json(200, { instances: [] }),
-    'GET /api/v1/host': () => json(200, { host: {}, docker: {}, warnings: [] }),
-    'GET /api/v1/system/update': () =>
-      json(200, {
-        current: '1.0.0',
-        enabled: true,
-        latest: '1.1.0',
-        available: true,
-        url: 'https://github.com/Azzzooiho/hearthkeep/releases/tag/v1.1.0',
-      }),
-  })
-  localStorage.clear()
-  renderAt('/')
-  const user = userEvent.setup()
-  const banner = await screen.findByText('Hearthkeep 1.1.0 is available')
-  expect(
-    within(banner.closest('[role=status]') as HTMLElement).getByRole('link', { name: 'How to update' }),
-  ).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Hide until the next release' }))
-  expect(screen.queryByText('Hearthkeep 1.1.0 is available')).toBeNull()
-  expect(localStorage.getItem('hearthkeep.update-dismissed')).toBe('1.1.0')
-})

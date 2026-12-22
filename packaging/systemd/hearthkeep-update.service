@@ -1,0 +1,20 @@
+[Unit]
+Description=Install a prepared Hearthkeep update
+Documentation=https://github.com/azzzooiho/hearthkeep
+# Started by the helper. It is also started at boot, to put the old version
+# back if the machine went down in the middle of an update; otherwise it
+# finds nothing to do.
+ConditionPathExists=/var/lib/hearthkeep-helper/state.json
+After=local-fs.target network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hearthkeep/hearthkeep-helper apply
+# Never cut it off half-way.
+TimeoutStartSec=infinity
+TimeoutStopSec=15min
+KillMode=process
+UMask=0022
+
+[Install]
+WantedBy=multi-user.target

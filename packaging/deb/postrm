@@ -11,6 +11,8 @@ case "$1" in
         ;;
     purge)
         rm -f /etc/hearthkeep/config.yaml
+        # The helper's folder holds only its last update's package and state.
+        rm -rf /var/lib/hearthkeep-helper
         # Keep the secret key while data exists: without it, stored secrets
         # (Steam logins, API keys) cannot be decrypted after a reinstall.
         if [ -d /var/lib/hearthkeep/db ]; then

@@ -43,6 +43,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 	builtintemplates "github.com/azzzooiho/hearthkeep/templates"
@@ -60,8 +61,8 @@ type App struct {
 	// Instances manages game servers.
 	Instances *instances.Manager
 	Scheduler *scheduler.Scheduler
-	// Updates is nil when the release check is turned off.
-	Updates *updates.Checker
+	// Updates finds and installs new releases of the panel.
+	Updates *updates.Installer
 
 	agent      *agent.Agent
 	sftp       *sftpd.Server
@@ -88,6 +89,8 @@ type Options struct {
 	AssettoServer *assettoserver.Resolver
 	// ModBases overrides the mod sites' base URLs by name (tests).
 	ModBases map[string]string
+	// Updates changes the update installer before it is used (tests).
+	Updates func(*updates.Installer)
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -183,12 +186,19 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		}
 		sftpInfo = &api.SFTPInfo{Port: cfg.SFTPPort(), Fingerprint: a.sftp.Fingerprint()}
 	}
-	if cfg.Updates.Check {
-		a.Updates = updates.New(log)
+	a.Updates = updates.NewInstaller(updates.New(log.With("component", "updates")), a.Store, helper.NewClient(helper.SocketPath), cfg.DataDir)
+	a.Updates.Busy = a.Instances.Busy
+	a.Updates.Audit = func(ctx context.Context, action string, details map[string]any) {
+		if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Details: details}); err != nil {
+			log.Error("audit write failed", "action", action, "err", err)
+		}
+	}
+	if opts.Updates != nil {
+		opts.Updates(a.Updates)
 	}
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI
@@ -373,9 +383,10 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.agent.Run(ctx)
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
-		if a.Updates != nil {
+		if a.Cfg.Updates.Check {
 			go a.Updates.Run(ctx)
 		}
+		go a.Updates.RunAuto(ctx, a.Cfg.Updates.Check)
 	})
 }
 
