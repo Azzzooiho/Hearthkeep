@@ -141,7 +141,6 @@ func (m *Manager) saveConfig(ctx context.Context, id, path string, e *configEdit
 // and when the user saves the settings form). Settings hidden by their
 // "when" conditions are left alone.
 func (m *Manager) writeConfig(ctx context.Context, in store.Instance, t *templates.Template, vals templates.Values, sec map[string]string, withSettings bool) error {
-	fillSecrets(t, sec)
 	rc := renderContext(in, vals, sec)
 	l := m.get(in.ID)
 	m.mu.Lock()
@@ -295,20 +294,6 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, changes map[strin
 	vals, err := t.Apply(cur.Values, changes)
 	if err != nil {
 		return SettingsResult{}, errors.Join(ErrInvalid, err)
-	}
-	kept, err := m.openSecrets(in)
-	if err != nil {
-		return SettingsResult{}, err
-	}
-	if takeSecrets(t, vals, kept) {
-		enc, err := m.sealSecrets(id, kept)
-		if err != nil {
-			return SettingsResult{}, err
-		}
-		if err := m.d.Store.SetSecrets(ctx, id, enc); err != nil {
-			return SettingsResult{}, err
-		}
-		in.SecretsEnc = enc
 	}
 	m.mu.Lock()
 	isRunning := running(l.rt)

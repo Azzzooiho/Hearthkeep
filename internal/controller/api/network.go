@@ -112,7 +112,7 @@ func portView(t *templates.Template, p store.Port) PortView {
 	pv := PortView{Name: p.Name, Label: p.Name, Protocol: p.Protocol, Port: p.Port, Public: p.Public, Standard: p.Port}
 	if t != nil {
 		if tp := t.PortByName(p.Name); tp != nil {
-			pv.Standard, pv.implied, pv.Follows = tp.Default, tp.Implied, tp.Follows
+			pv.Standard, pv.implied = tp.Default, tp.Implied
 			if tp.Label != "" {
 				pv.Label = tp.Label
 			}

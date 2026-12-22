@@ -14,11 +14,6 @@ import (
 	"text/template"
 )
 
-// SecretSet is the value of a "secret" setting that is filled in. The
-// real value is kept with the server's encrypted secrets, and is only
-// available to templates, as .Secrets.<key>.
-const SecretSet = "••••••••" //nolint:gosec // not a password
-
 // Normalize converts a value from JSON or YAML into the setting's Go type
 // (string, int64 or bool) and validates it.
 func (s *Setting) Normalize(v any) (any, error) {
@@ -170,24 +165,6 @@ func (s *Setting) Normalize(v any) (any, error) {
 			return nil, fmt.Errorf("choose at least %d", *s.Min)
 		}
 		return out, nil
-	case "secret":
-		str, ok := v.(string)
-		if v != nil && !ok {
-			return nil, fmt.Errorf("expected text, got %T", v)
-		}
-		if str = strings.TrimSpace(str); str == "" || str == SecretSet {
-			return str, nil
-		}
-		if len(str) > 1024 || strings.ContainsAny(str, "\r\n") || strings.Contains(str, SecretSet[:len("•")]) {
-			return nil, errors.New("clear the field, then paste the whole value")
-		}
-		if s.Pattern != "" {
-			// The message must not repeat the value.
-			if ok, _ := regexp.MatchString(s.Pattern, str); !ok {
-				return nil, errors.New("this does not look right; copy the whole value again")
-			}
-		}
-		return str, nil
 	case "steamAccount":
 		// The ID of a Steam account saved in the panel, or "" for anonymous.
 		var str string
@@ -349,8 +326,6 @@ var funcs = template.FuncMap{
 		return Format(v)
 	},
 	"lower": strings.ToLower,
-	// underscores is for consoles that take only one word (Palworld).
-	"underscores": func(v any) string { return strings.Join(strings.Fields(Format(v)), "_") },
 }
 
 // Render evaluates a template expression.

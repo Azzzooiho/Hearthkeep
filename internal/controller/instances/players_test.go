@@ -4,7 +4,6 @@ package instances
 
 import (
 	"regexp"
-	"slices"
 	"strings"
 	"testing"
 
@@ -67,32 +66,6 @@ func TestPlayerLogCount(t *testing.T) {
 	}
 	if p := pl.players(); p.Online != 3 || len(p.Names) != 0 {
 		t.Fatalf("online: %+v", p)
-	}
-}
-
-// Valheim logs who joins and, every few minutes, how many are on, but not
-// who leaves.
-func TestPlayerLogJoinAndCount(t *testing.T) {
-	tpl := &templates.Template{Players: &templates.Players{Log: &templates.PlayersLog{
-		Join: `Got character ZDOID from (?P<name>.+) : `, Count: `Connections (?P<online>\d+) ZDOS`,
-	}}}
-	pl := newPlayerLog(tpl, nil)
-	pl.line("Connections 0 ZDOS:5")
-	for _, l := range []string{"Got character ZDOID from Ann : 1:1", "Got character ZDOID from Bo B : 2:1", "Got character ZDOID from Ann : 0:0"} {
-		if ev := pl.line(l); ev == nil || !ev.joined {
-			t.Fatalf("%q: %+v", l, ev)
-		}
-	}
-	if p := pl.players(); p.Online != 2 || !slices.Equal(p.Names, []string{"Ann", "Bo B"}) {
-		t.Fatalf("after joins: %+v", p)
-	}
-	ev := pl.line("Connections 1 ZDOS:5")
-	if p := pl.players(); p.Online != 1 || len(p.Names) != 0 || len(ev.left) != 2 {
-		t.Fatalf("one left: %+v %+v", p, ev)
-	}
-	pl.line("Connections 0 ZDOS:5")
-	if p := pl.players(); p.Online != 0 {
-		t.Fatalf("empty: %+v", p)
 	}
 }
 

@@ -852,10 +852,7 @@ type InstanceSpec struct {
 	// cluster names a folder the node keeps for servers that share data
 	// (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
 	// and "_". Empty mounts nothing.
-	Cluster string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
-	// Signal that asks the game to stop when there is no stop command, e.g.
-	// "SIGINT". Empty is SIGTERM.
-	StopSignal    string `protobuf:"bytes,12,opt,name=stop_signal,json=stopSignal,proto3" json:"stop_signal,omitempty"`
+	Cluster       string `protobuf:"bytes,11,opt,name=cluster,proto3" json:"cluster,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -963,13 +960,6 @@ func (x *InstanceSpec) GetHostNetwork() bool {
 func (x *InstanceSpec) GetCluster() string {
 	if x != nil {
 		return x.Cluster
-	}
-	return ""
-}
-
-func (x *InstanceSpec) GetStopSignal() string {
-	if x != nil {
-		return x.StopSignal
 	}
 	return ""
 }
@@ -1155,7 +1145,7 @@ type StopInstanceRequest struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	// Line written to the console to ask the game to stop, e.g. "stop".
-	// Empty sends the instance's stop signal instead.
+	// Empty sends SIGTERM instead.
 	StopCommand string `protobuf:"bytes,2,opt,name=stop_command,json=stopCommand,proto3" json:"stop_command,omitempty"`
 	// How long to wait for a clean exit before killing, in seconds.
 	TimeoutSeconds uint32 `protobuf:"varint,3,opt,name=timeout_seconds,json=timeoutSeconds,proto3" json:"timeout_seconds,omitempty"`
@@ -5606,7 +5596,7 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x129\n" +
 	"\bprotocol\x18\x02 \x01(\x0e2\x1d.hearthkeep.agent.v1.ProtocolR\bprotocol\x12\x1b\n" +
 	"\thost_port\x18\x03 \x01(\rR\bhostPort\x12%\n" +
-	"\x0econtainer_port\x18\x04 \x01(\rR\rcontainerPort\"\x80\x03\n" +
+	"\x0econtainer_port\x18\x04 \x01(\rR\rcontainerPort\"\xdf\x02\n" +
 	"\fInstanceSpec\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x14\n" +
@@ -5621,9 +5611,7 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"pids_limit\x18\t \x01(\x03R\tpidsLimit\x12!\n" +
 	"\fhost_network\x18\n" +
 	" \x01(\bR\vhostNetwork\x12\x18\n" +
-	"\acluster\x18\v \x01(\tR\acluster\x12\x1f\n" +
-	"\vstop_signal\x18\f \x01(\tR\n" +
-	"stopSignal\"9\n" +
+	"\acluster\x18\v \x01(\tR\acluster\"9\n" +
 	"\x16PrepareInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"4\n" +

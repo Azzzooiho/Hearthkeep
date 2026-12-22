@@ -45,12 +45,6 @@ mod manager and per-server permissions for your friends.
 | Assetto Corsa (official server and AssettoServer) | Native | 4 |
 | Assetto Corsa Competizione | Wine + Xvfb | 5 |
 | ARK: Survival Ascended (crossplay incl. Xbox app / `WINGDK`) | GE-Proton | 5 |
-| Terraria | Native | v2 |
-| Valheim | Native | v2 |
-| BeamMP (BeamNG.drive; needs a free key) | Native | v2 |
-| Palworld (crossplay) | Native | v2 |
-
-Hytale is not included: its server can only be downloaded and started with a Hytale account.
 
 ## Install (Debian 12/13, x86_64)
 
@@ -184,12 +178,6 @@ Treat the panel like an SSH login:
   install them, the same as uploading a `.jar`. The panel downloads them only over HTTPS from
   the mod sites' own download hosts and checks their checksums. The CurseForge key is stored
   encrypted and never shown again.
-- BeamMP: the key is stored encrypted and never shown again. The game gets it as an environment
-  variable, not in a file, so it is not in backups or over SFTP. A copied server does not get it.
-- Palworld: the admin password (also the RCON password) is made by the panel and stored encrypted,
-  but the game needs it in plain text in `PalWorldSettings.ini`. RCON stays on a private port.
-- Valheim takes its join password on the command line, so administrators of the machine can see it
-  in the process list. Use a password you use nowhere else.
 - Steam accounts are saved by an admin and stored encrypted; the password is never shown again
   and never passed on a command line. Only administrators choose which server downloads with a
   saved account; others can only clear the choice. A cloned server keeps its account. Prefer an

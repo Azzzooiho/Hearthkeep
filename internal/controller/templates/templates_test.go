@@ -335,7 +335,7 @@ func TestSettingsHaveHelp(t *testing.T) {
 			if len(s.Help) < 10 {
 				t.Errorf("%s: %s has no help", tpl.ID, s.Key)
 			}
-			if s.Recommended == nil && s.Type != "string" && s.Type != "text" && s.Type != "steamAccount" && s.Type != "secret" {
+			if s.Recommended == nil && s.Type != "string" && s.Type != "text" && s.Type != "steamAccount" {
 				t.Errorf("%s: %s has no recommended value", tpl.ID, s.Key)
 			}
 		}

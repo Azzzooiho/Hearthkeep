@@ -468,7 +468,6 @@ func (m *Manager) ensureSecrets(ctx context.Context, in *store.Instance, t *temp
 			changed = true
 		}
 	}
-	fillSecrets(t, sec)
 	if changed {
 		enc, err := m.sealSecrets(in.ID, sec)
 		if err != nil {
@@ -480,45 +479,6 @@ func (m *Manager) ensureSecrets(ctx context.Context, in *store.Instance, t *temp
 		in.SecretsEnc = enc
 	}
 	return sec, nil
-}
-
-// fillSecrets makes "secret" settings that are not filled in empty instead
-// of missing, so templates can use them.
-func fillSecrets(t *templates.Template, sec map[string]string) {
-	for i := range t.Settings {
-		if s := &t.Settings[i]; s.Type == "secret" && sec[s.Key] == "" {
-			sec[s.Key] = ""
-		}
-	}
-}
-
-// takeSecrets moves the values of "secret" settings from vals to sec and
-// leaves templates.SecretSet or "" in their place. It reports whether sec
-// changed.
-func takeSecrets(t *templates.Template, vals templates.Values, sec map[string]string) bool {
-	changed := false
-	for i := range t.Settings {
-		s := &t.Settings[i]
-		if s.Type != "secret" {
-			continue
-		}
-		switch v, _ := vals[s.Key].(string); v {
-		case templates.SecretSet:
-			if sec[s.Key] == "" {
-				vals[s.Key] = ""
-			}
-		case "":
-			vals[s.Key] = ""
-			if sec[s.Key] != "" {
-				delete(sec, s.Key)
-				changed = true
-			}
-		default:
-			sec[s.Key], vals[s.Key] = v, templates.SecretSet
-			changed = true
-		}
-	}
-	return changed
 }
 
 // newID returns a short random instance ID (lowercase letters and digits).

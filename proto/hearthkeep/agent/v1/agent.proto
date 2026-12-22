@@ -230,9 +230,6 @@ message InstanceSpec {
   // (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
   // and "_". Empty mounts nothing.
   string cluster = 11;
-  // Signal that asks the game to stop when there is no stop command, e.g.
-  // "SIGINT". Empty is SIGTERM.
-  string stop_signal = 12;
 }
 
 message PrepareInstanceRequest {
@@ -255,7 +252,7 @@ message StartInstanceResponse {
 message StopInstanceRequest {
   string instance_id = 1;
   // Line written to the console to ask the game to stop, e.g. "stop".
-  // Empty sends the instance's stop signal instead.
+  // Empty sends SIGTERM instead.
   string stop_command = 2;
   // How long to wait for a clean exit before killing, in seconds.
   uint32 timeout_seconds = 3;

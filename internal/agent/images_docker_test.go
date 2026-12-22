@@ -17,7 +17,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/agent/console"
 )
 
-// TestDockerRuntimeImages builds the native, Wine and Proton images and runs a
+// TestDockerRuntimeImages builds the Wine and Proton images and runs a
 // Windows command in each, as a task runs: non-root, read-only root file
 // system, no capabilities. Building needs Debian's mirrors and GitHub
 // (Proton), so it only runs with HEARTHKEEP_E2E_IMAGES=1. To test images
@@ -31,7 +31,6 @@ func TestDockerRuntimeImages(t *testing.T) {
 		name, env string
 		command   []string
 	}{
-		{"steamlinux", "HEARTHKEEP_IMAGE_STEAMLINUX", []string{"sh", "-c", "ldconfig -p | grep libSDL2-2.0.so.0 && echo hello-from-windows"}},
 		{"wine", "HEARTHKEEP_IMAGE_WINE", []string{"cmd", "/c", "echo", "hello-from-windows"}},
 		// Proton does not pass a console program's output on, so the
 		// command writes a file instead (Z: is the root file system).

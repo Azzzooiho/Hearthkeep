@@ -93,7 +93,6 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 	for _, s := range t.Secrets {
 		sec[s.Name] = randomString(s.Length)
 	}
-	takeSecrets(t, in.Settings, sec)
 	if in.SecretsEnc, err = m.sealSecrets(in.ID, sec); err != nil {
 		return store.Instance{}, err
 	}
@@ -556,7 +555,6 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		PidsLimit:   defaultPidsLimit,
 		HostNetwork: t.Runtime.Network == templates.NetworkHost,
 		Cluster:     cluster,
-		StopSignal:  t.Lifecycle.Stop.Signal,
 	}}))
 	if err != nil {
 		return err
@@ -864,15 +862,6 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	sec := map[string]string{}
 	for _, s := range t.Secrets {
 		sec[s.Name] = randomString(s.Length)
-	}
-	// Keys the user typed in stay with the original: they are often
-	// allowed for one server only.
-	in.Settings = maps.Clone(src.Settings)
-	takeSecrets(t, in.Settings, sec)
-	for i := range t.Settings {
-		if st := &t.Settings[i]; st.Type == "secret" {
-			sec[st.Key] = ""
-		}
 	}
 	if in.SecretsEnc, err = m.sealSecrets(in.ID, sec); err != nil {
 		return store.Instance{}, err

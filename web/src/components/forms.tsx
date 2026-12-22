@@ -215,22 +215,6 @@ export function SettingInput({
       </Wrap>
     )
   }
-  if (s.type === 'secret') {
-    return (
-      <Wrap id={id} label={s.label} hint={hint} error={error}>
-        <input
-          {...common}
-          type="password"
-          value={String(value ?? '')}
-          // A saved value is never sent back, only dots. Typing replaces it.
-          onFocus={(e) => e.target.select()}
-          onChange={(e) => onChange(e.target.value.replaceAll('•', ''))}
-          autoComplete="new-password"
-          spellCheck={false}
-        />
-      </Wrap>
-    )
-  }
   const list = s.suggestions ?? []
   const listId = list.length ? `${id}-list` : undefined
   return (

@@ -127,23 +127,20 @@ function PortsCard({ net }: { net: NetworkView }) {
   const [saved, setSaved] = useState(false)
   if (!inst) return null
   const stopped = !['running', 'starting', 'stopping', 'installing'].includes(inst.state)
-  // Ports tied to another one move with it.
-  const own = inst.ports.filter((p) => !p.follows)
-  const tied = inst.ports.filter((p) => p.follows)
   const invalid = Object.values(values).some((v) => !/^\d+$/.test(v) || Number(v) < 1024 || Number(v) > 65535)
-  const changed = own.some((p) => String(p.port) !== values[p.name])
+  const changed = inst.ports.some((p) => String(p.port) !== values[p.name])
   const fieldError = (name: string) =>
     setPorts.error instanceof ApiError
       ? setPorts.error.problem.errors?.find((e) => e.location === `body.ports.${name}`)?.message
       : undefined
   const notes = net.ports.filter((p) => p.public && p.port !== p.standard)
-  const moved = net.ports.filter((p) => p.public && !p.follows && values[p.name] !== String(p.standard))
+  const moved = net.ports.filter((p) => p.public && values[p.name] !== String(p.standard))
   return (
     <Card className="lg:col-span-2">
       <CardTitle>Ports</CardTitle>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {own.map((p) => (
+          {inst.ports.map((p) => (
             <Field
               key={p.name}
               label={`${p.label} (${p.protocol.toUpperCase()})`}
@@ -159,12 +156,6 @@ function PortsCard({ net }: { net: NetworkView }) {
             />
           ))}
         </div>
-        {tied.map((p) => (
-          <p key={p.name} className="text-sm text-muted">
-            {p.label} ({p.protocol.toUpperCase()}) is now {p.port}. It always moves together with{' '}
-            {inst.ports.find((x) => x.name === p.follows)?.label ?? p.follows}.
-          </p>
-        ))}
         {notes.map((p) => (
           <p key={p.name} className="text-sm text-muted">
             {p.label} is not on the standard port {p.standard}, so players must type the port too.
@@ -197,7 +188,7 @@ function PortsCard({ net }: { net: NetworkView }) {
             disabled={!stopped || invalid || !changed}
             loading={setPorts.isPending}
             onClick={() =>
-              setPorts.mutate(Object.fromEntries(own.map((p) => [p.name, Number(values[p.name])])), {
+              setPorts.mutate(Object.fromEntries(Object.entries(values).map(([k, v]) => [k, Number(v)])), {
                 onSuccess: () => setSaved(true),
               })
             }

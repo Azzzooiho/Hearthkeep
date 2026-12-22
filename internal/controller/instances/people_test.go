@@ -305,11 +305,12 @@ func TestJoinGuides(t *testing.T) {
 	}
 	h := newHarness(t)
 	ctx := context.Background()
-	for n, tpl := range reg.All() {
-		in := store.Instance{ID: newID(), Name: "X", TemplateID: tpl.ID, NodeID: "local", Settings: map[string]any{}, Install: map[string]string{}}
+	for _, tpl := range reg.All() {
+		in := store.Instance{ID: "x" + strings.ReplaceAll(tpl.ID, "-", "")[:8], Name: "X", TemplateID: tpl.ID, NodeID: "local", Settings: map[string]any{}, Install: map[string]string{}}
+		in.ID += string(rune('a' + len(tpl.ID)%26))
 		for i, p := range tpl.Ports {
 			if !p.Optional {
-				in.Ports = append(in.Ports, store.Port{Name: p.Name, Protocol: p.Protocol, Port: 30000 + n*20 + i, Public: p.Public})
+				in.Ports = append(in.Ports, store.Port{Name: p.Name, Protocol: p.Protocol, Port: 30000 + len(tpl.ID)*20 + i, Public: p.Public})
 			}
 		}
 		if tpl.Join == nil {
