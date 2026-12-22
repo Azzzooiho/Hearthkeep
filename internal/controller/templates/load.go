@@ -99,6 +99,9 @@ func (t *Template) Validate() error {
 		if p.Default < 1 || p.Default > 65535 {
 			bad("port %s: default %d out of range", p.Name, p.Default)
 		}
+		if p.Probe != "" && p.Probe != ProbeMinecraftJava {
+			bad("port %s: unknown probe %q", p.Name, p.Probe)
+		}
 	}
 	secrets := map[string]bool{}
 	for _, s := range t.Secrets {

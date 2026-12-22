@@ -874,9 +874,69 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** How to make the server reachable: ports and host addresses */
+        /** How to make the server reachable: ports, addresses and port forwarding */
         get: operations["getInstanceNetwork"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/network/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find out why players cannot connect
+         * @description Runs the checks in order and stops at the first one that fails. It can take up to two minutes.
+         */
+        post: operations["checkInstanceNetwork"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/network/firewall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open the server's public ports in this machine's firewall
+         * @description Admins only. Works with ufw. The ports are closed again when the server is deleted or gets other ports.
+         */
+        post: operations["openInstanceFirewall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/network/forwarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn automatic port forwarding on the router on or off
+         * @description Admins only. Only the server's public ports are forwarded, never the panel's own.
+         */
+        put: operations["setInstanceForwarding"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1255,6 +1315,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public address and DuckDNS settings (admins) */
+        get: operations["getNetworkSettings"];
+        /** Allow or stop looking up the public address (admins) */
+        put: operations["setNetworkSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/duckdns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set up DuckDNS (admins)
+         * @description Saves the name and token and updates DuckDNS at once. An empty name turns it off and deletes the token.
+         */
+        put: operations["setDuckDNS"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/duckdns/update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update DuckDNS now (admins) */
+        post: operations["updateDuckDNS"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/permissions": {
         parameters: {
             query?: never;
@@ -1561,6 +1676,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/templates/{id}/ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The ports a new server would get now, and why when they are not the standard ones */
+        get: operations["previewTemplatePorts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/templates/{id}/versions": {
         parameters: {
             query?: never;
@@ -1817,6 +1949,21 @@ export interface components {
             /** @description A version, or latest */
             version: string;
         };
+        CheckStep: {
+            /**
+             * @description What the panel can do about it
+             * @enum {string}
+             */
+            action?: "start" | "firewall" | "forward" | "duckdns";
+            /** @description A command for this machine's terminal */
+            command?: string;
+            detail?: string;
+            fixes: string[];
+            id: string;
+            /** @enum {string} */
+            status: "ok" | "fail" | "unsure" | "skipped";
+            title: string;
+        };
         CloneInputBody: {
             name?: string;
         };
@@ -1899,6 +2046,18 @@ export interface components {
             rootless: boolean;
             serverVersion?: string;
             storageDriver?: string;
+        };
+        DuckDNSView: {
+            /** Format: date-time */
+            checkedAt?: string;
+            error?: string;
+            hasToken: boolean;
+            /** @description The address the name was last pointed to */
+            ip?: string;
+            /** @description The part before .duckdns.org; empty when DuckDNS is off */
+            name: string;
+            /** Format: date-time */
+            updatedAt?: string;
         };
         EULAView: {
             title: string;
@@ -2019,6 +2178,18 @@ export interface components {
             size: number;
             /** @description Symbolic links are listed but never followed */
             symlink: boolean;
+        };
+        ForwardingInputBody: {
+            enabled: boolean;
+        };
+        ForwardingView: {
+            /** Format: date-time */
+            at?: string;
+            enabled: boolean;
+            /** @description What went wrong, in plain words */
+            message?: string;
+            /** @enum {string} */
+            state?: "ok" | "working" | "failed";
         };
         GameVersion: {
             experimental?: boolean;
@@ -2172,6 +2343,15 @@ export interface components {
         InvitesOutBody: {
             invites: components["schemas"]["InviteView"][];
         };
+        JoinAddress: {
+            /** @description What players type; the port is left out when the game assumes it */
+            address: string;
+            /**
+             * @description Who can use it: people at home, anyone (once the port is open on the router), or people on your Tailscale network
+             * @enum {string}
+             */
+            place: "home" | "internet" | "tailscale";
+        };
         ListPermissionsResponse: {
             permissions: components["schemas"]["Info"][];
         };
@@ -2299,10 +2479,32 @@ export interface components {
             from: string;
             to: string;
         };
+        NetworkCheckInputBody: {
+            /** @description Allow sending the public address and port to a website (mcstatus.io or check-host.net) that tries to connect */
+            outside: boolean;
+        };
+        NetworkCheckOutputBody: {
+            steps: components["schemas"]["CheckStep"][];
+        };
+        NetworkSettings: {
+            duckdns: components["schemas"]["DuckDNSView"];
+            publicIp?: string;
+            /** @description The panel may ask a website for the home connection's public address */
+            publicLookup: boolean;
+        };
         NetworkView: {
-            /** @description The host's LAN addresses: forward the public ports to one of these on your router */
-            addresses: string[];
-            notes: string[];
+            /** @description What players use to join, for the server's first public port */
+            addresses: components["schemas"]["JoinAddress"][];
+            /** @description This machine's address in the home network, for the router's port forwarding rules */
+            forwardTo?: string;
+            forwarding: components["schemas"]["ForwardingView"];
+            /** @description Why the internet address is missing */
+            internetError?: string;
+            /**
+             * @description The website that can test the server from the internet; empty when none can
+             * @enum {string}
+             */
+            outsideTest: "" | "mcstatus.io" | "check-host.net";
             ports: components["schemas"]["PortView"][];
         };
         Option: {
@@ -2368,21 +2570,35 @@ export interface components {
             /** Format: int64 */
             default: number;
             description: string;
+            implied: boolean;
             label: string;
             name: string;
+            onDemand?: boolean;
+            /** @enum {string} */
+            probe?: "minecraft-java";
             /** @enum {string} */
             protocol: "tcp" | "udp";
             public: boolean;
         };
+        PortPreviewOutputBody: {
+            ports: components["schemas"]["PortView"][];
+        };
         PortView: {
             label: string;
             name: string;
+            /** @description Why this is not the standard port */
+            note?: string;
             /** Format: int64 */
             port: number;
             /** @enum {string} */
             protocol: "tcp" | "udp";
             /** @description Published on the host for players; others are reachable only by the panel */
             public: boolean;
+            /**
+             * Format: int64
+             * @description The game's standard port
+             */
+            standard: number;
         };
         PortsInputBody: {
             /** @description Host ports by template port name */
@@ -2552,6 +2768,15 @@ export interface components {
             user: components["schemas"]["UserView"];
             /** @description Panel version. */
             version: string;
+        };
+        SetDuckDNSRequest: {
+            /** @description With or without .duckdns.org */
+            name: string;
+            /** @description Stored encrypted; never shown again. Leave empty to keep the saved one. */
+            token?: string;
+        };
+        SetNetworkSettingsRequest: {
+            publicLookup: boolean;
         };
         Setting: {
             advanced: boolean;
@@ -6878,6 +7103,232 @@ export interface operations {
             };
         };
     };
+    checkInstanceNetwork: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NetworkCheckInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkCheckOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    openInstanceFirewall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setInstanceForwarding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForwardingInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     listPacks: {
         parameters: {
             query?: never;
@@ -8652,6 +9103,220 @@ export interface operations {
             };
         };
     };
+    getNetworkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setNetworkSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetNetworkSettingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    setDuckDNS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetDuckDNSRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    updateDuckDNS: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     listPermissions: {
         parameters: {
             query?: never;
@@ -9656,6 +10321,74 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    previewTemplatePorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PortPreviewOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

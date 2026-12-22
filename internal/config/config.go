@@ -299,6 +299,21 @@ func (c Config) SFTPPort() int {
 	return n
 }
 
+// OwnPorts are the TCP ports the panel itself listens on. They are never
+// opened in a firewall or on a router.
+func (c Config) OwnPorts() []int {
+	_, port, _ := net.SplitHostPort(c.HTTP.Listen)
+	n, _ := strconv.Atoi(port)
+	out := []int{n}
+	if c.SFTP.Enabled {
+		out = append(out, c.SFTPPort())
+	}
+	if c.TLS.Mode == TLSACME {
+		out = append(out, 80)
+	}
+	return out
+}
+
 // ResolveListen returns the address to bind, applying HTTP.Interface.
 func (c Config) ResolveListen() (string, error) {
 	host, port, err := net.SplitHostPort(c.HTTP.Listen)

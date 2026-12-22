@@ -15,12 +15,26 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   ones work, which get an update, and which have no version yet. Minecraft and all plugins update
   together, and everything goes back to how it was if a step fails.
 - A clear warning, and an extra confirmation, before going to an older version.
+- **Check connection** on a server's Network tab finds out why friends can't join: is the server
+  listening, does the home network reach it, does the firewall block it, is your provider in the
+  way (CGNAT), and can the internet reach it. Each problem comes with a fix.
+- The server's page shows the address for people at home, over the internet and over Tailscale,
+  each with a copy button. The port is hidden when the game does not need it.
+- "Open this port on my router automatically", per server and off by default. The panel closes the
+  port again when you turn it off or delete the server.
+- **Network** page with DuckDNS: a free name that keeps pointing to your home.
+- One click opens a server's ports in the machine's firewall (ufw).
+- When a server does not get the game's standard port, the panel says why, and one click puts the
+  standard port back.
 
 ### Changed
 - Scheduled updates no longer move a Minecraft: Java Edition server to a new Minecraft version.
   They install new builds of the version it runs, and say when a newer one is waiting for you.
 - API: `GET /templates/{id}/versions` now returns `{latest, versions: [{id, group, …}]}`, and
   `actions/install` answers `409` when it would change an installed server's Minecraft version.
+
+### Fixed
+- Copy buttons did nothing when the panel was opened over plain `http://`.
 
 ## [0.2.0] - 2026-12-22
 

@@ -35,6 +35,7 @@ import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { ModSitesPage } from './pages/ModSitesPage'
+import { NetworkPage } from './pages/NetworkPage'
 import { SecurityPage } from './pages/SecurityPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { UsersPage } from './pages/UsersPage'
@@ -130,6 +131,15 @@ const steamRoute = createRoute({
   component: SteamAccountsPage,
 })
 
+const networkRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/network',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: NetworkPage,
+})
+
 const modSitesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/mod-sites',
@@ -205,6 +215,7 @@ const routeTree = rootRoute.addChildren([
     hostRoute,
     usersRoute,
     steamRoute,
+    networkRoute,
     modSitesRoute,
     securityRoute,
     aboutRoute,

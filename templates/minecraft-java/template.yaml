@@ -68,6 +68,8 @@ ports:
     protocol: tcp
     default: 25565
     public: true
+    implied: true
+    probe: minecraft-java
     description: Players connect to this port. Forward it on your router to play over the internet.
   - name: rcon
     label: RCON

@@ -31,6 +31,14 @@ type fakeSys struct {
 	crashes   int
 	startedOn []string // "version: database" at each start
 	calls     []string
+
+	ufw         *fakeUFW
+	runFirewall func() error
+}
+
+func (s *fakeSys) RunFirewall(context.Context) error { return s.runFirewall() }
+func (s *fakeSys) Command(ctx context.Context, name string, args ...string) (string, error) {
+	return s.ufw.run(ctx, name, args...)
 }
 
 func (s *fakeSys) Installed(context.Context) (string, error) { return s.installed, nil }
@@ -342,6 +350,21 @@ func TestRestoreDoesNotFollowLinks(t *testing.T) {
 		t.Fatalf("victim overwritten with %q", b)
 	}
 	r.dbIs(t, "original")
+}
+
+// serveRig runs the helper on a socket for the length of the test.
+func serveRig(t *testing.T, r rig) *Client {
+	t.Helper()
+	sock := filepath.Join(t.TempDir(), "h.sock")
+	lis, err := (&net.ListenConfig{}).Listen(context.Background(), "unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() { defer close(done); _ = r.h.Serve(ctx, lis, time.Minute) }()
+	t.Cleanup(func() { stop(); <-done })
+	return NewClient(sock)
 }
 
 func TestClientAndServer(t *testing.T) {

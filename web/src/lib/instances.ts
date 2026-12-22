@@ -138,10 +138,3 @@ export function looksLikeText(name: string): boolean {
 export function isArchive(name: string): boolean {
   return /\.(zip|jar|mrpack|mcpack|mcaddon|mcworld|tar|tar\.gz|tgz)$/i.test(name)
 }
-
-/** The address players connect to, e.g. 192.168.1.10:25565. */
-export function joinAddress(addresses: string[] | undefined, port: number): string {
-  const ip = addresses?.find((a) => !a.includes(':')) ?? addresses?.[0]
-  if (!ip) return `:${port}`
-  return ip.includes(':') ? `[${ip}]:${port}` : `${ip}:${port}`
-}

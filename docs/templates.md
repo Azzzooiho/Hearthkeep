@@ -65,6 +65,9 @@ ports:
     default: 25565              # the next free port is used if this one is taken
     public: true                # published on the host for players
     description: Players connect to this port.
+    implied: true               # players need not type it while it is the default
+    probe: minecraft-java       # optional: how a website can test it (minecraft-java)
+    onDemand: false             # true if the game opens the port only when someone joins
   - name: rcon
     label: RCON
     protocol: tcp

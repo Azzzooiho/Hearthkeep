@@ -21,6 +21,7 @@ import (
 const (
 	panelUnit  = "hearthkeep.service"
 	updateUnit = "hearthkeep-update.service"
+	fwUnit     = "hearthkeep-firewall.service"
 	pkgName    = "hearthkeep"
 )
 
@@ -47,6 +48,10 @@ type System interface {
 	PanelLog(ctx context.Context, since time.Time) string
 	// StartUpdate starts the update unit and returns at once.
 	StartUpdate(ctx context.Context) error
+	// RunFirewall runs the firewall unit and waits for it.
+	RunFirewall(ctx context.Context) error
+	// Command runs a fixed program with arguments the helper made.
+	Command(ctx context.Context, name string, args ...string) (string, error)
 }
 
 // Debian is the real System.
@@ -129,6 +134,18 @@ func (Debian) StartUpdate(ctx context.Context) error {
 	_, _ = run(ctx, "systemctl", "reset-failed", updateUnit)
 	_, err := run(ctx, "systemctl", "start", "--no-block", updateUnit)
 	return err
+}
+
+// RunFirewall implements System.
+func (Debian) RunFirewall(ctx context.Context) error {
+	_, _ = run(ctx, "systemctl", "reset-failed", fwUnit)
+	_, err := run(ctx, "systemctl", "start", fwUnit)
+	return err
+}
+
+// Command implements System.
+func (Debian) Command(ctx context.Context, name string, args ...string) (string, error) {
+	return run(ctx, name, args...)
 }
 
 // PanelLog implements System.

@@ -41,6 +41,9 @@ service AgentService {
   rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
   // CheckPorts reports which host ports are already in use on the node.
   rpc CheckPorts(CheckPortsRequest) returns (CheckPortsResponse) {}
+  // ListListeners reports which ports programs inside a running instance
+  // are listening on.
+  rpc ListListeners(ListListenersRequest) returns (ListListenersResponse) {}
 
   // AttachConsole streams recent console output, then new output until the
   // client cancels or the container exits.
@@ -317,6 +320,21 @@ message CheckPortsRequest {
 message CheckPortsResponse {
   // The ports from the request that are in use on the node.
   repeated PortBinding in_use = 1;
+}
+
+message ListListenersRequest {
+  string instance_id = 1;
+}
+
+message ListListenersResponse {
+  repeated Listener listeners = 1;
+}
+
+message Listener {
+  Protocol protocol = 1;
+  uint32 port = 2;
+  // Only programs in the same container can connect.
+  bool loopback_only = 3;
 }
 
 // ---- Console and monitoring ----

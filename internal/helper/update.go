@@ -33,6 +33,9 @@ type Helper struct {
 	KeyErr  error
 	Sys     System
 	Log     *slog.Logger
+	// OwnPorts are the panel's TCP ports, which are never opened in the
+	// firewall.
+	OwnPorts []int
 
 	// HealthTimeout is how long a new version may take to become ready,
 	// HealthEvery how often to look, and Settle how long it must stay so.
@@ -52,6 +55,9 @@ func New(dir, dataDir string, sys System, log *slog.Logger) *Helper {
 type userError struct{ msg string }
 
 func (e userError) Error() string { return e.msg }
+
+// HelperMessage marks the error as one to show to the admin.
+func (e userError) HelperMessage() string { return e.msg }
 
 func userErrorf(format string, a ...any) error { return userError{fmt.Sprintf(format, a...)} }
 

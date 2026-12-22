@@ -15,7 +15,7 @@ import (
 )
 
 // ErrUnavailable means the helper is not installed or does not answer.
-var ErrUnavailable = errors.New("the update helper is not running on this machine")
+var ErrUnavailable = errors.New("the helper service is not running on this machine")
 
 // Client talks to the helper; the panel uses it.
 type Client struct{ hc *http.Client }
@@ -36,16 +36,22 @@ func NewClient(socket string) *Client {
 // UpdateStatus returns the state of the last update.
 func (c *Client) UpdateStatus(ctx context.Context) (Status, error) {
 	var s Status
-	return s, c.do(ctx, http.MethodGet, nil, &s)
+	return s, c.do(ctx, http.MethodGet, "update", nil, &s)
 }
 
 // Update asks the helper to install a staged release.
 func (c *Client) Update(ctx context.Context, r UpdateRequest) (State, error) {
 	var s State
-	return s, c.do(ctx, http.MethodPost, r, &s)
+	return s, c.do(ctx, http.MethodPost, "update", r, &s)
 }
 
-func (c *Client) do(ctx context.Context, method string, in, out any) error {
+// Firewall asks what the firewall does with a game port, or changes it.
+func (c *Client) Firewall(ctx context.Context, r FirewallRequest) (FirewallResult, error) {
+	var s FirewallResult
+	return s, c.do(ctx, http.MethodPost, "firewall", r, &s)
+}
+
+func (c *Client) do(ctx context.Context, method, job string, in, out any) error {
 	var body io.Reader
 	if in != nil {
 		b, err := json.Marshal(in)
@@ -54,7 +60,7 @@ func (c *Client) do(ctx context.Context, method string, in, out any) error {
 		}
 		body = bytes.NewReader(b)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, "http://helper/v1/update", body)
+	req, err := http.NewRequestWithContext(ctx, method, "http://helper/v1/"+job, body)
 	if err != nil {
 		return err
 	}
@@ -67,7 +73,7 @@ func (c *Client) do(ctx context.Context, method string, in, out any) error {
 	if resp.StatusCode >= 300 {
 		var e errorBody
 		if dec.Decode(&e) != nil || e.Error == "" {
-			return fmt.Errorf("the update helper answered %s", resp.Status)
+			return fmt.Errorf("the helper answered %s", resp.Status)
 		}
 		return userError{e.Error}
 	}

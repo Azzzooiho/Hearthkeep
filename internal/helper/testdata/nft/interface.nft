@@ -1,0 +1,6 @@
+table inet filter {
+	chain input {
+		type filter hook input priority 0; policy drop;
+		iifname "ens18" udp dport 19132 accept
+	}
+}

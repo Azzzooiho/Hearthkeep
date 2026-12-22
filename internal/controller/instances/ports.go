@@ -114,6 +114,12 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 		if want < minPort || want > maxPort {
 			return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 		}
+		note := ""
+		skip := func(owner string) {
+			if note == "" {
+				note = fmt.Sprintf("The standard port %d is already used by %s.", tp.Default, m.portUser(ctx, owner))
+			}
+		}
 		for p := want; ; p++ {
 			if p > maxPort {
 				return nil, fmt.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
@@ -126,6 +132,7 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 				break
 			}
 			if busy {
+				skip(owner)
 				continue
 			}
 			if tp.Public {
@@ -138,11 +145,15 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 						conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol})
 						break
 					}
+					skip("")
 					continue
 				}
 			}
 			used[key] = true
-			out = append(out, store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: tp.Public})
+			if !tp.Public {
+				note = "" // nobody types these
+			}
+			out = append(out, store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: tp.Public, Note: note})
 			break
 		}
 	}
@@ -152,6 +163,17 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 	// Keep the template's order.
 	sort.SliceStable(out, func(i, j int) bool { return portIndex(t, out[i].Name) < portIndex(t, out[j].Name) })
 	return out, nil
+}
+
+// portUser names who uses a port, for people.
+func (m *Manager) portUser(ctx context.Context, owner string) string {
+	if owner == "" {
+		return "another program on this machine"
+	}
+	if in, err := m.d.Store.Instance(ctx, owner); err == nil {
+		return "your server “" + in.Name + "”"
+	}
+	return "another server"
 }
 
 func portIndex(t *templates.Template, name string) int {
@@ -246,6 +268,9 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 			if v < minPort || v > maxPort {
 				return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 			}
+			if p.Port != v {
+				p.Note = ""
+			}
 			p.Port = v
 		}
 		p.Public, p.Protocol = tp.Public, tp.Protocol
@@ -267,5 +292,52 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 	if err := m.d.Store.SetPorts(ctx, id, out); err != nil {
 		return nil, err
 	}
+	m.portsChanged()
 	return out, nil
+}
+
+// PreviewPorts returns the ports a new server would get now, with the
+// reason when one is not the standard port.
+func (m *Manager) PreviewPorts(ctx context.Context, templateID string) ([]store.Port, error) {
+	t, ok := m.d.Templates.Get(templateID)
+	if !ok {
+		return nil, ErrUnknownTemplate
+	}
+	return m.allocatePorts(ctx, t, nil)
+}
+
+func (m *Manager) portsChanged() {
+	if m.d.PortsChanged != nil {
+		m.d.PortsChanged()
+	}
+}
+
+// Listeners returns the ports open inside a running server, as
+// "port/protocol", with true for those only the server itself can reach.
+func (m *Manager) Listeners(ctx context.Context, id string) (map[string]bool, error) {
+	res, err := m.d.Agent.ListListeners(ctx, connect.NewRequest(&agentv1.ListListenersRequest{InstanceId: id}))
+	if err != nil {
+		return nil, fmt.Errorf("%w: list open ports: %w", ErrAgent, err)
+	}
+	out := map[string]bool{}
+	for _, l := range res.Msg.GetListeners() {
+		proto := "tcp"
+		if l.GetProtocol() == agentv1.Protocol_PROTOCOL_UDP {
+			proto = "udp"
+		}
+		out[portKey(int(l.GetPort()), proto)] = l.GetLoopbackOnly()
+	}
+	return out, nil
+}
+
+// OnHost returns which of a server's public ports are taken on the host,
+// which they are while the server runs.
+func (m *Manager) OnHost(ctx context.Context, in store.Instance) (map[string]bool, error) {
+	return m.hostBusy(ctx, in.Ports)
+}
+
+// Running reports whether a server runs, and whether it finished starting.
+func (m *Manager) Running(in store.Instance) (isRunning, ready bool) {
+	st := m.Status(in)
+	return st.StartedAt != nil, st.State == StateRunning
 }

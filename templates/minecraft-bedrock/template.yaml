@@ -21,6 +21,9 @@
 # - The "save query" reply, checked against the real 1.26.71.1 server by
 #   internal/app/bedrock_e2e_test.go: "Data saved. Files are now ready to be
 #   copied." then one line of "path:length, ..." relative to worlds/.
+# - Checked 2026-12-21 with the 1.26.71.1 server: it no longer answers the
+#   old RakNet ping, listens on TCP server-port only while nobody plays, and
+#   opens the UDP port when a player connects.
 # - The server signs in to Microsoft's Minecraft services at start; in
 #   online mode it stops after a minute when it cannot reach them.
 apiVersion: hearthkeep/v1
@@ -68,12 +71,15 @@ ports:
     protocol: tcp
     default: 19132
     public: true
+    implied: true
     description: Players' games contact this port first. Forward it on your router to play over the internet.
   - name: game_udp
     label: Game (gameplay)
     protocol: udp
     default: 19132
     public: true
+    implied: true
+    onDemand: true
     description: The game itself. Forward it on your router too.
 
 configFiles:

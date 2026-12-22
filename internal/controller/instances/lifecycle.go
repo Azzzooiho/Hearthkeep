@@ -704,6 +704,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 	delete(m.live, id)
 	m.mu.Unlock()
+	m.portsChanged()
 	m.d.Log.Info("instance deleted", "instance", id)
 	return nil
 }
@@ -745,7 +746,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	}
 	in := src
 	in.ID, in.Name, in.Ports = newID(), name, ports
-	in.WantRunning, in.Autostart, in.CrashLoopAt = false, false, nil
+	in.WantRunning, in.Autostart, in.AutoForward, in.CrashLoopAt = false, false, false, nil
 	if src.EULAAcceptedAt != nil {
 		now := time.Now()
 		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by

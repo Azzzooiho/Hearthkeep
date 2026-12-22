@@ -110,6 +110,9 @@ type Console struct {
 	Input string `yaml:"input" json:"input" enum:"stdin,rcon,none"`
 }
 
+// ProbeMinecraftJava asks for the server list entry, as the game does.
+const ProbeMinecraftJava = "minecraft-java"
+
 // Port is a network port the game listens on. Inside the container the
 // game listens on the same number as on the host.
 type Port struct {
@@ -119,7 +122,16 @@ type Port struct {
 	Default  int    `yaml:"default" json:"default"`
 	// Public ports are published on the host for players. Non-public ports
 	// (RCON, admin) are reachable only on the instance's private network.
-	Public      bool   `yaml:"public" json:"public"`
+	Public bool `yaml:"public" json:"public"`
+	// Implied means the game assumes the default port when players do not
+	// type one, so addresses are shown without it.
+	Implied bool `yaml:"implied" json:"implied"`
+	// Probe is how to ask the game on this port whether it answers, for
+	// checking connections.
+	Probe string `yaml:"probe" json:"probe,omitempty" enum:"minecraft-java"`
+	// OnDemand means the game opens the port only when someone joins, so a
+	// closed one is no fault.
+	OnDemand    bool   `yaml:"onDemand" json:"onDemand,omitempty"`
 	Description string `yaml:"description" json:"description"`
 }
 

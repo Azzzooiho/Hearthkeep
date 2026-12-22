@@ -471,3 +471,37 @@ version and leave plugins behind that do not work with it.
   worked out from the 16 newest versions and remembered for a day. Nothing about the server is sent.
 - **"Latest" can be older than Minecraft's newest version.** It is the newest version that is
   stable for the server type; Paper, for example, first publishes test builds for a new version.
+
+## D58. Reaching a server from outside: what the panel does, and whom it asks
+- **The check runs in order and stops at the first problem**, because later answers mean nothing
+  when an earlier step fails. "Could not tell" is a result of its own: the panel never turns a
+  missing answer into "good" or "broken".
+- **Asking the router:** PCP and NAT-PMP first, then UPnP, written in Go in `internal/portmap`
+  without a dependency. It only talks to the default gateway's own address, so another device
+  cannot pose as the router and send the panel elsewhere. It never takes a port that is forwarded
+  to another device. Leases last an hour and are renewed (routers that only know
+  permanent UPnP rules get one of those); what was opened is stored, so
+  it is closed after a restart too. The panel's web and SFTP ports are refused in the code that
+  opens ports, not only in the page.
+- **The firewall** belongs to root, so it is a job of `hearthkeep-helper` (D56): check, open or
+  close one port of 1024 or higher that is not the panel's. It changes ufw rules only, marks them
+  "Hearthkeep" and removes only marked ones. For rules written by hand in nftables or iptables it
+  shows a command, because it cannot know what they are meant to do. Docker publishes ports past
+  ufw, so for most games the firewall is only a problem with hand-written rules; Bedrock (D30) is
+  the exception.
+- **Who sees what:** the public address comes from api.ipify.org, or icanhazip.com if that fails.
+  The outside test uses mcstatus.io for Minecraft Java and check-host.net for other TCP games, and only
+  runs when asked to. Both get the address and port and nothing else. Tried on 2026-12-21:
+  mcstatus.io (5 requests a second, no key) really speaks the game's language and was right about
+  8 of 9 large servers; the ninth seems to block it, so a "no" is worded as "could not be reached".
+  It repeats an answer for a minute, so a second check waits that long. check-host.net works
+  without a key too, but **keeps every test on a public page with a permanent link**. So it is
+  never used when mcstatus.io can answer, and its box starts unticked with a warning. Other games on UDP cannot be
+  tested by a website, because a port that stays silent looks the same as a blocked one, so the
+  panel says so.
+- **Bedrock** players connect over NetherNet since 26.60 (October 2026): TCP to find the server,
+  then UDP. The 1.26.71.1 server does not answer the old UDP ping any more, and opens the UDP port
+  only when someone joins. So the check tests its TCP port like any other game's, and a closed UDP
+  port (`onDemand` in the template) is not reported as a fault.
+- **DuckDNS** is updated by the panel every 5 minutes if the address changed, and once a day
+  anyway. The token is in the address of DuckDNS's update page, so errors are written without it.

@@ -99,6 +99,14 @@ const instance = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
+const network = (over: Record<string, unknown> = {}) => ({
+  ports: instance().ports.map((p) => ({ ...p, standard: p.port })),
+  addresses: [{ place: 'home', address: '192.168.1.20' }],
+  forwardTo: '192.168.1.20',
+  forwarding: { enabled: false },
+  ...over,
+})
+
 const base = {
   'GET /api/v1/status': () => json(200, { setupRequired: false }),
   'GET /api/v1/auth/session': () => json(200, admin),
@@ -113,8 +121,7 @@ const base = {
       ],
     }),
   'GET /api/v1/templates/minecraft-java/versions/latest': () => json(200, { version: '1.21.4', java: '21' }),
-  'GET /api/v1/instances/abc123/network': () =>
-    json(200, { ports: instance().ports, addresses: ['192.168.1.20'], notes: ['Docker bypasses ufw.'] }),
+  'GET /api/v1/instances/abc123/network': () => json(200, network()),
 }
 
 /** A WebSocket stand-in the test drives by hand. */
