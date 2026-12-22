@@ -31,12 +31,11 @@ export function useOpenFirewall(id: string) {
   })
 }
 
-/** The ports a new server would get right now. */
-export const portPreviewQuery = (templateId: string) =>
+/** The memory and ports a new server would get right now. */
+export const defaultsQuery = (templateId: string) =>
   queryOptions({
-    queryKey: ['templates', templateId, 'ports'],
-    queryFn: async () =>
-      unwrap(await api.GET('/templates/{id}/ports', { params: { path: { id: templateId } } })).ports ?? [],
+    queryKey: ['templates', templateId, 'defaults'],
+    queryFn: async () => unwrap(await api.GET('/templates/{id}/defaults', { params: { path: { id: templateId } } })),
     staleTime: 0,
     retry: false,
   })

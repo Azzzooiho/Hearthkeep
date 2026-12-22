@@ -3,21 +3,23 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 import { hostQuery } from '../api/hooks'
+import { instancesQuery } from '../api/instances'
 import { ActivityFeed } from '../components/ActivityFeed'
 import { HostWarnings } from '../components/HostWarnings'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
+import { Hearth } from '../hearth/Hearth'
 import { formatBytes, usedPercent } from '../lib/format'
 import { InstanceList, NewServerLink } from './InstancesPage'
 import { t } from '../lib/i18n'
 
 export function DashboardPage() {
   const { session } = useRouteContext({ from: '/app' })
+  const servers = useQuery(instancesQuery)
   return (
     <div className="flex flex-col gap-5">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('dashboard:dashboard')}</h1>
-        <p className="text-sm text-muted">{t('dashboard:welcomeBack', { username: session.user.username })}</p>
-      </header>
+      <h1 className="sr-only">{t('dashboard:dashboard')}</h1>
+      {/* A waiting or failed list is explained below, by the list itself. */}
+      <Hearth servers={servers.data ?? []} username={session.user.username} />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">

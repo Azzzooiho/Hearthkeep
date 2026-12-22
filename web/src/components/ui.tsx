@@ -156,7 +156,7 @@ export function Meter({ label, value, detail }: { label: string; value: number; 
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#1f1915" />
+      <rect width="64" height="64" rx="14" fill="#28160f" />
       <path
         d="M14 50h36M20 50V30l12-10 12 10v20"
         fill="none"

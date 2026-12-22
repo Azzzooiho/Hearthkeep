@@ -1,0 +1,221 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* The hearth on the home screen. --fire (0 to 1) is how strongly it burns. */
+.hearth {
+  --wall1: #e9cfa6;
+  --wall2: #dcb988;
+  --wall-line: #d0aa77;
+  --wood: #8b5530;
+  --wood-d: #5d351d;
+  --wood-hi: #b57a4b;
+  --floor: #a8713f;
+  --floor-line: #8f5c31;
+  --st1: #b7a18b;
+  --st2: #a68f79;
+  --st3: #c5b19b;
+  --st-sh: #6d5846;
+  --st-hi: #e6d6c2;
+  --iron: #2f2320;
+  --pane: #5a4638;
+  --rug1: #a23f2a;
+  --rug2: #e2b46a;
+  --ch1: #4a7a76;
+  --ch2: #33595a;
+  --ch-hi: #7fae9f;
+  --cat: #3a2a24;
+  --cat-hi: #6b5146;
+  --log: #5b321c;
+  --logend: #c69460;
+  --steam: #fff8ea;
+  --sky1: #8fc0d6;
+  --sky2: #f6d9ae;
+  --sky3: #fbe6c4;
+  --moon: #fff3cf;
+  --far: #a9bda9;
+  --near: #7f9d78;
+  --pine: #456a4c;
+}
+:root[data-theme='dark'] .hearth {
+  --wall1: #2c1710;
+  --wall2: #4a2716;
+  --wall-line: #23110b;
+  --wood: #5f331b;
+  --wood-d: #2d160c;
+  --wood-hi: #a05c2f;
+  --floor: #3f2012;
+  --floor-line: #2a130a;
+  --st1: #6a4b3b;
+  --st2: #573c30;
+  --st3: #7a5846;
+  --st-sh: #26140d;
+  --st-hi: #a77b5d;
+  --iron: #120b09;
+  --pane: #24150f;
+  --rug1: #6e2418;
+  --rug2: #a86a2e;
+  --ch1: #2f5552;
+  --ch2: #1d3939;
+  --ch-hi: #5a8d80;
+  --cat: #120b09;
+  --cat-hi: #5b3a28;
+  --log: #3c1d10;
+  --logend: #8a5430;
+  --steam: #ffdcb0;
+  --sky1: #141a3a;
+  --sky2: #4a2f55;
+  --sky3: #a85a4a;
+  --moon: #ffeec4;
+  --far: #2b2b4a;
+  --near: #1d2438;
+  --pine: #101a26;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hearth {
+    --wall1: #2c1710;
+    --wall2: #4a2716;
+    --wall-line: #23110b;
+    --wood: #5f331b;
+    --wood-d: #2d160c;
+    --wood-hi: #a05c2f;
+    --floor: #3f2012;
+    --floor-line: #2a130a;
+    --st1: #6a4b3b;
+    --st2: #573c30;
+    --st3: #7a5846;
+    --st-sh: #26140d;
+    --st-hi: #a77b5d;
+    --iron: #120b09;
+    --pane: #24150f;
+    --rug1: #6e2418;
+    --rug2: #a86a2e;
+    --ch1: #2f5552;
+    --ch2: #1d3939;
+    --ch-hi: #5a8d80;
+    --cat: #120b09;
+    --cat-hi: #5b3a28;
+    --log: #3c1d10;
+    --logend: #8a5430;
+    --steam: #ffdcb0;
+    --sky1: #141a3a;
+    --sky2: #4a2f55;
+    --sky3: #a85a4a;
+    --moon: #ffeec4;
+    --far: #2b2b4a;
+    --near: #1d2438;
+    --pine: #101a26;
+  }
+}
+.hearth {
+  position: relative;
+  overflow: hidden;
+  height: clamp(300px, 46vw, 560px);
+  background: var(--wall2);
+}
+.hearth > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hearth canvas {
+  position: absolute;
+  pointer-events: none;
+}
+.hearth .cast {
+  opacity: calc(0.12 + var(--fire) * 0.62);
+  animation: hearth-flicker 2.6s infinite;
+}
+.hearth .cast.in {
+  opacity: calc(0.3 + var(--fire) * 0.7);
+}
+:root:not([data-theme='dark']) .hearth .cast:not(.in) {
+  opacity: calc(var(--fire) * 0.42);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .hearth .cast:not(.in) {
+    opacity: calc(0.12 + var(--fire) * 0.62);
+  }
+}
+.hearth .glowline {
+  opacity: calc(0.35 + var(--fire) * 0.65);
+}
+.hearth .halo,
+.hearth .wick {
+  opacity: 0;
+  transition: opacity 1.2s;
+}
+.hearth .lit .halo,
+.hearth .lit .wick {
+  opacity: 1;
+}
+.hearth .waking .halo {
+  animation: hearth-waking 1.6s infinite ease-in-out;
+}
+.hearth .waking .wick {
+  opacity: 0.6;
+}
+.hearth .steam {
+  stroke: var(--steam);
+  fill: none;
+  opacity: 0.6;
+  animation: hearth-steam 3.4s infinite ease-in-out;
+}
+.hearth .breath {
+  animation: hearth-breath 3.6s infinite ease-in-out;
+}
+.hearth .snow circle {
+  animation: hearth-snow 7s linear infinite;
+}
+.hearth .snow circle:nth-child(2n) {
+  animation-duration: 10s;
+}
+.hearth .snow circle:nth-child(3n) {
+  animation-duration: 13s;
+}
+.hearth.paused * {
+  animation-play-state: paused !important;
+}
+@keyframes hearth-flicker {
+  23% {
+    transform: translate(2px, -1px);
+  }
+  51% {
+    transform: translate(-3px, 1px);
+  }
+  77% {
+    transform: translate(1px, 2px);
+  }
+}
+@keyframes hearth-waking {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+@keyframes hearth-steam {
+  50% {
+    opacity: 0.15;
+    translate: 0 -4px;
+  }
+}
+@keyframes hearth-breath {
+  50% {
+    translate: 0 -2px;
+  }
+}
+@keyframes hearth-snow {
+  from {
+    translate: 0 -20px;
+  }
+  to {
+    translate: 6px 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hearth * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

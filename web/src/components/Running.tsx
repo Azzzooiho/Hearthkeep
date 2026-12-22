@@ -11,7 +11,7 @@ import {
 } from '../api/instances'
 import { useInstanceTemplate } from '../api/games'
 import { formatBytes } from '../lib/format'
-import { formatDuration } from '../lib/instances'
+import { formatDuration, timeLeft } from '../lib/instances'
 import { can } from '../lib/permissions'
 import { useNow } from '../lib/useNow'
 import { useState } from 'react'
@@ -20,14 +20,6 @@ import { SelectField, Toggle } from './forms'
 import { Alert, Button, Meter } from './ui'
 import { Trans } from './Trans'
 import { t } from '../lib/i18n'
-
-// eslint-disable-next-line react-refresh/only-export-components -- small helper, tested on its own
-/** "about 40 seconds": what is left of a start that usually takes this long. */
-export function timeLeft(seconds: number): string {
-  if (seconds <= 0) return t('running:aLittleLonger')
-  if (seconds < 55) return t('running:aboutSeconds', { count: seconds <= 5 ? 5 : Math.round(seconds / 5) * 5 })
-  return t('running:aboutMinutes', { count: Math.max(1, Math.round(seconds / 60)) })
-}
 
 /** How far a start or download is. The time comes only from this server's earlier starts. */
 export function StartProgress({

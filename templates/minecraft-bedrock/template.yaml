@@ -111,6 +111,7 @@ settings:
     max: 262144
     help: The server is stopped by the system if it uses more than this.
   - key: public_ip
+    advanced: true
     label: Public IP address
     group: Server
     type: string
@@ -183,6 +184,7 @@ settings:
     help: "Checks that players really are who they say. Turn it off only for a home network without internet."
     target: {file: server.properties, key: online-mode}
   - key: default_permission
+    advanced: true
     label: Permission for new players
     group: Game
     type: enum
@@ -232,6 +234,7 @@ settings:
     target: {file: server.properties, key: texturepack-required}
 
   - key: level_name
+    advanced: true
     label: World folder
     group: World
     type: string

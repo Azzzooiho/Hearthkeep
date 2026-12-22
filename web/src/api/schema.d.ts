@@ -2222,15 +2222,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/templates/{id}/ports": {
+    "/templates/{id}/defaults": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The ports a new server would get now, and why when they are not the standard ones */
-        get: operations["previewTemplatePorts"];
+        /** The memory and ports a new server would get now, and why */
+        get: operations["previewTemplateDefaults"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3126,6 +3126,24 @@ export interface components {
             /** Format: date-time */
             since?: string;
         };
+        MemoryDefaults: {
+            /**
+             * Format: int64
+             * @description What the machine can give away now
+             */
+            freeMib: number;
+            /** Format: int64 */
+            mib: number;
+            /** @enum {string} */
+            reason: "recommended" | "less" | "tight" | "unknown";
+            /**
+             * Format: int64
+             * @description What the game runs well with
+             */
+            recommendedMib: number;
+            /** @description Key of the template's memory setting */
+            setting: string;
+        };
         MetricPointView: {
             /** Format: date-time */
             at: string;
@@ -3393,6 +3411,8 @@ export interface components {
             public: boolean;
         };
         PortPreviewOutputBody: {
+            /** @description Absent when the game has no memory setting */
+            memory?: components["schemas"]["MemoryDefaults"];
             ports: components["schemas"]["PortView"][];
         };
         PortView: {
@@ -13829,7 +13849,7 @@ export interface operations {
             };
         };
     };
-    previewTemplatePorts: {
+    previewTemplateDefaults: {
         parameters: {
             query?: never;
             header?: never;

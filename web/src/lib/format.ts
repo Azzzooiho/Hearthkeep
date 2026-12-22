@@ -14,6 +14,11 @@ export function formatBytes(n: number, digits = 1): string {
   return `${i === 0 ? v : v.toFixed(digits)} ${units[i]}`
 }
 
+/** Memory the way people say it: 4096 is "4 GB". */
+export function formatMiB(mib: number): string {
+  return mib < 1024 ? `${mib} MB` : `${Math.round((mib / 1024) * 10) / 10} GB`
+}
+
 /** Percentage of used = total - free, 0..100. */
 export function usedPercent(total: number, free: number): number {
   if (total <= 0) return 0

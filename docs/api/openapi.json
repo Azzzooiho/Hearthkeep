@@ -2424,6 +2424,46 @@
         ],
         "type": "object"
       },
+      "MemoryDefaults": {
+        "additionalProperties": false,
+        "properties": {
+          "freeMib": {
+            "description": "What the machine can give away now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "mib": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "reason": {
+            "enum": [
+              "recommended",
+              "less",
+              "tight",
+              "unknown"
+            ],
+            "type": "string"
+          },
+          "recommendedMib": {
+            "description": "What the game runs well with",
+            "format": "int64",
+            "type": "integer"
+          },
+          "setting": {
+            "description": "Key of the template's memory setting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "setting",
+          "mib",
+          "reason",
+          "recommendedMib",
+          "freeMib"
+        ],
+        "type": "object"
+      },
       "MetricPointView": {
         "additionalProperties": false,
         "properties": {
@@ -3319,6 +3359,10 @@
       "PortPreviewOutputBody": {
         "additionalProperties": false,
         "properties": {
+          "memory": {
+            "$ref": "#/components/schemas/MemoryDefaults",
+            "description": "Absent when the game has no memory setting"
+          },
           "ports": {
             "items": {
               "$ref": "#/components/schemas/PortView"
@@ -18421,9 +18465,9 @@
         ]
       }
     },
-    "/templates/{id}/ports": {
+    "/templates/{id}/defaults": {
       "get": {
-        "operationId": "previewTemplatePorts",
+        "operationId": "previewTemplateDefaults",
         "parameters": [
           {
             "description": "Instance ID",
@@ -18504,7 +18548,7 @@
             "session": []
           }
         ],
-        "summary": "The ports a new server would get now, and why when they are not the standard ones",
+        "summary": "The memory and ports a new server would get now, and why",
         "tags": [
           "Templates"
         ]

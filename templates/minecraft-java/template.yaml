@@ -243,6 +243,7 @@ settings:
     help: "On: players can hurt each other. Only for versions before 1.21.9; on newer ones type \"gamerule pvp false\" (or true) in the Console."
     target: {file: server.properties, key: pvp}
   - key: online_mode
+    advanced: true
     label: Check accounts with Mojang (online mode)
     group: Game
     type: bool
@@ -306,6 +307,7 @@ settings:
 
   # ---- World: read when a new world is created ----
   - key: level_name
+    advanced: true
     label: World folder
     group: World
     type: string

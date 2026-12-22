@@ -4,15 +4,14 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import clsx from 'clsx'
 import { ArrowLeft, ExternalLink } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { hostQuery } from '../api/hooks'
-import { portPreviewQuery } from '../api/network'
+import { defaultsQuery } from '../api/network'
 import { templatesQuery, useCreateInstance, type Setting, type Template } from '../api/instances'
 import { Toggle } from '../components/forms'
 import { SettingControl } from '../components/SettingEditors'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
 import { PresetPicker } from '../components/Presets'
 import { VersionFields } from '../components/VersionPicker'
-import { formatBytes } from '../lib/format'
+import { formatMiB } from '../lib/format'
 import { coerceValue, defaultValues, settingVisible, validateSetting } from '../lib/instances'
 import { Trans } from '../components/Trans'
 import { t } from '../lib/i18n'
@@ -67,20 +66,27 @@ export function NewInstancePage() {
 function CreateForm({ template: item }: { template: Template }) {
   const navigate = useNavigate()
   const create = useCreateInstance()
-  const host = useQuery(hostQuery)
-  const preview = useQuery(portPreviewQuery(item.id))
+  const smart = useQuery(defaultsQuery(item.id))
   const [name, setName] = useState('')
-  const [values, setValues] = useState<Record<string, unknown>>(() => defaultValues(item.settings))
+  const [chosen, setValues] = useState<Record<string, unknown>>(() => defaultValues(item.settings))
+  const [ownMemory, setOwnMemory] = useState(false)
   const [ports, setPorts] = useState<Record<string, string>>({})
   const [eula, setEula] = useState(false)
   const [autostart, setAutostart] = useState(false)
   const [touched, setTouched] = useState(false)
 
+  // Until someone picks an amount, the server gets what fits the machine now.
+  const memory = smart.data?.memory
+  const values = memory && !ownMemory ? { ...chosen, [memory.setting]: memory.mib } : chosen
+
   const visible = item.settings.filter((s) => settingVisible(s, values))
-  // The wizard asks for the server group; the rest can be changed later.
   const picker = (s: Setting) => item.hasVersions && (s.key === 'flavor' || s.key === 'version')
-  const basic = visible.filter((s) => s.group === 'Server' && !s.advanced && !picker(s))
-  const more = visible.filter((s) => !basic.includes(s) && !picker(s))
+  // Only what has no usable default (such as a Steam account) must be asked.
+  const standard = defaultValues(item.settings)
+  const needed = visible.filter((s) => !picker(s) && validateSetting(s, standard[s.key]))
+  const more = visible.filter((s) => !needed.includes(s) && !picker(s))
+  const common = more.filter((s) => s.group === 'Server' && !s.advanced)
+  const rest = more.filter((s) => !common.includes(s))
 
   const errors: Record<string, string> = {}
   for (const s of visible) {
@@ -95,17 +101,13 @@ function CreateForm({ template: item }: { template: Template }) {
   }
   if (item.eula && !eula) errors._eula = t('newInstance:youMustAcceptTheLicence')
 
-  const memoryHint = (s: Setting) => {
-    if (s.key !== 'memory' || !host.data) return undefined
-    const total = host.data.host.memoryTotalBytes
-    const want = Number(values[s.key]) * 1024 * 1024
-    return (
-      <>
-        {t('newInstance:thisHostHasInTotal', { total: formatBytes(total) })}
-        {want > total * 0.9 && <span className="text-warn">{t('newInstance:thatIsMoreThanThis')}</span>}
-      </>
-    )
-  }
+  const memoryHint = (s: Setting) =>
+    memory && s.key === memory.setting && !ownMemory
+      ? t(`newInstance:memoryWhy_${memory.reason}`, {
+          recommended: formatMiB(memory.recommendedMib),
+          free: formatMiB(memory.freeMib),
+        })
+      : undefined
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -127,26 +129,29 @@ function CreateForm({ template: item }: { template: Template }) {
   }
 
   const err = (k: string) => (touched ? errors[k] : undefined)
-  const set = (k: string) => (v: unknown) => setValues((p) => ({ ...p, [k]: v }))
+  const set = (k: string) => (v: unknown) => {
+    if (k === memory?.setting) setOwnMemory(true)
+    setValues((p) => ({ ...p, [k]: v }))
+  }
+  const flavor = item.settings.find((s) => s.key === 'flavor')?.options?.find((o) => o.value === values.flavor)
+  const game = smart.data?.ports?.find((p) => p.public)
+  const port = game && (ports[game.name] || game.port)
+  const summary = [
+    flavor?.label,
+    item.hasVersions &&
+      (values.version === 'latest'
+        ? t('newInstance:latestVersion')
+        : t('newInstance:versionNumber', { version: values.version })),
+    memory && t('newInstance:memoryAmount', { amount: formatMiB(Number(values[memory.setting])) }),
+    port && t('newInstance:portNumber', { port }),
+  ].filter(Boolean)
+  const hidden =
+    more.some((s) => errors[s.key]) || !!errors.version || Object.keys(errors).some((k) => k.startsWith('port:'))
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <PresetPicker
-        templateId={item.id}
-        onPick={(p) =>
-          // Keep what belongs to this server; the rest starts again from the
-          // standard settings, so nothing of an earlier preset stays behind.
-          setValues((old) => ({
-            ...defaultValues(item.settings),
-            ...Object.fromEntries(item.settings.filter((s) => s.perServer).map((s) => [s.key, old[s.key]])),
-            ...p?.settings,
-            ...(item.hasVersions ? { version: 'latest' } : {}),
-          }))
-        }
-      />
       <Card>
         <CardTitle>{item.name}</CardTitle>
-        {item.description && <p className="mb-4 text-sm whitespace-pre-line text-muted">{item.description}</p>}
         <div className="flex flex-col gap-4">
           <Field
             label={t('newInstance:name')}
@@ -157,80 +162,9 @@ function CreateForm({ template: item }: { template: Template }) {
             error={err('_name')}
             autoFocus
           />
-          {item.hasVersions && (
-            <VersionFields
-              template={item}
-              flavor={String(values.flavor ?? '')}
-              version={String(values.version ?? 'latest')}
-              // Another server type may not have the chosen version.
-              onFlavor={(v) => setValues((p) => ({ ...p, flavor: v, version: 'latest', loader_version: '' }))}
-              onVersion={set('version')}
-              error={err('version')}
-            />
-          )}
-          {basic.map((s) => (
-            <SettingControl
-              key={s.key}
-              setting={s}
-              value={values[s.key]}
-              onChange={set(s.key)}
-              error={err(s.key)}
-              extraHint={memoryHint(s)}
-            />
+          {needed.map((s) => (
+            <SettingControl key={s.key} setting={s} value={values[s.key]} onChange={set(s.key)} error={err(s.key)} />
           ))}
-        </div>
-      </Card>
-
-      <Card>
-        <details>
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-            {t('newInstance:moreSettings')}
-          </summary>
-          <p className="mb-4 text-sm text-muted">{t('newInstance:allOfTheseCanBe')}</p>
-          <div className="flex flex-col gap-4">
-            {more.map((s) => (
-              <SettingControl key={s.key} setting={s} value={values[s.key]} onChange={set(s.key)} error={err(s.key)} />
-            ))}
-          </div>
-        </details>
-      </Card>
-
-      <Card>
-        <details open={Object.keys(errors).some((k) => k.startsWith('port:')) && touched}>
-          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
-            {t('newInstance:ports')}
-          </summary>
-          <p className="mb-4 text-sm text-muted">{t('newInstance:leaveTheseEmptyUnlessYou')}</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {item.ports.map((p) => {
-              const next = preview.data?.find((x) => x.name === p.name)
-              return (
-                <Field
-                  key={p.name}
-                  label={`${p.label} (${p.protocol.toUpperCase()})`}
-                  hint={
-                    p.public
-                      ? t('newInstance:playersConnectHere', {
-                          value: next?.note
-                            ? ' ' + t('newInstance:thisServerGets', { note: next.note, port: next.port })
-                            : '',
-                        })
-                      : t('newInstance:usedOnlyByThePanel')
-                  }
-                  inputMode="numeric"
-                  placeholder={String(next?.port ?? p.default)}
-                  value={ports[p.name] ?? ''}
-                  onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
-                  error={err(`port:${p.name}`)}
-                />
-              )
-            })}
-          </div>
-        </details>
-      </Card>
-
-      <Card>
-        <div className="flex flex-col gap-4">
           {item.eula && (
             <div className="flex flex-col gap-1.5">
               <label className="flex min-h-11 items-start gap-3 text-sm">
@@ -262,13 +196,103 @@ function CreateForm({ template: item }: { template: Template }) {
               {err('_eula') && <p className="text-sm text-danger">{err('_eula')}</p>}
             </div>
           )}
-          <Toggle
-            label={t('newInstance:startWithThePanel')}
-            hint={t('newInstance:startThisServerWhenThe')}
-            checked={autostart}
-            onChange={setAutostart}
-          />
+          {summary.length > 0 && (
+            <p className="rounded-lg bg-surface-2 px-3 py-2.5">
+              <span className="block text-sm text-muted">{t('newInstance:youGet')}</span>
+              <span className="font-medium">{summary.join(', ')}</span>
+            </p>
+          )}
+          {memory?.reason === 'tight' && !ownMemory && (
+            <Alert tone="warning">
+              {t('newInstance:memoryWhy_tight', {
+                free: formatMiB(memory.freeMib),
+                recommended: formatMiB(memory.recommendedMib),
+              })}
+            </Alert>
+          )}
         </div>
+      </Card>
+
+      <Card>
+        <details open={(touched && hidden) || undefined}>
+          <summary className="flex min-h-11 cursor-pointer items-center font-semibold">
+            {t('newInstance:advanced')}
+          </summary>
+          <p className="mb-4 text-sm text-muted">{t('newInstance:allOfTheseCanBe')}</p>
+          <div className="flex flex-col gap-4">
+            <PresetPicker
+              templateId={item.id}
+              onPick={(p) => {
+                setOwnMemory(!!memory && p?.settings?.[memory.setting] !== undefined)
+                // Keep what belongs to this server; the rest starts again from the
+                // standard settings, so nothing of an earlier preset stays behind.
+                setValues((old) => ({
+                  ...defaultValues(item.settings),
+                  ...Object.fromEntries(item.settings.filter((s) => s.perServer).map((s) => [s.key, old[s.key]])),
+                  ...p?.settings,
+                  ...(item.hasVersions ? { version: 'latest' } : {}),
+                }))
+              }}
+            />
+            {item.hasVersions && (
+              <VersionFields
+                template={item}
+                flavor={String(values.flavor ?? '')}
+                version={String(values.version ?? 'latest')}
+                // Another server type may not have the chosen version.
+                onFlavor={(v) => setValues((p) => ({ ...p, flavor: v, version: 'latest', loader_version: '' }))}
+                onVersion={set('version')}
+                error={err('version')}
+              />
+            )}
+            {common.map((s) => (
+              <SettingControl
+                key={s.key}
+                setting={s}
+                value={values[s.key]}
+                onChange={set(s.key)}
+                error={err(s.key)}
+                extraHint={memoryHint(s)}
+              />
+            ))}
+            <Toggle
+              label={t('newInstance:startWithThePanel')}
+              hint={t('newInstance:startThisServerWhenThe')}
+              checked={autostart}
+              onChange={setAutostart}
+            />
+            {rest.map((s) => (
+              <SettingControl key={s.key} setting={s} value={values[s.key]} onChange={set(s.key)} error={err(s.key)} />
+            ))}
+          </div>
+          <h3 className="mt-6 font-semibold">{t('newInstance:ports')}</h3>
+          <p className="mb-4 text-sm text-muted">{t('newInstance:leaveTheseEmptyUnlessYou')}</p>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {item.ports.map((p) => {
+              const next = smart.data?.ports?.find((x) => x.name === p.name)
+              return (
+                <Field
+                  key={p.name}
+                  label={`${p.label} (${p.protocol.toUpperCase()})`}
+                  hint={
+                    p.public
+                      ? t('newInstance:playersConnectHere', {
+                          value: next?.note
+                            ? ' ' + t('newInstance:thisServerGets', { note: next.note, port: next.port })
+                            : '',
+                        })
+                      : t('newInstance:usedOnlyByThePanel')
+                  }
+                  inputMode="numeric"
+                  placeholder={String(next?.port ?? p.default)}
+                  value={ports[p.name] ?? ''}
+                  onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
+                  error={err(`port:${p.name}`)}
+                />
+              )
+            })}
+          </div>
+        </details>
       </Card>
 
       {touched && Object.keys(errors).length > 0 && (

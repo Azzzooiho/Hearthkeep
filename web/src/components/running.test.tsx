@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { render, screen } from '@testing-library/react'
-import { StartProgress, timeLeft } from './Running'
+import { timeLeft } from '../lib/instances'
+import { StartProgress } from './Running'
 
 const inst = { name: 'Cobble & Co', state: 'starting' as const, startedAt: new Date(Date.now() - 10_000).toISOString() }
 

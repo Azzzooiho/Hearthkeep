@@ -140,3 +140,10 @@ export function looksLikeText(name: string): boolean {
 export function isArchive(name: string): boolean {
   return /\.(zip|jar|mrpack|mcpack|mcaddon|mcworld|tar|tar\.gz|tgz)$/i.test(name)
 }
+
+/** "about 40 seconds": what is left of a start that usually takes this long. */
+export function timeLeft(seconds: number): string {
+  if (seconds <= 0) return t('running:aLittleLonger')
+  if (seconds < 55) return t('running:aboutSeconds', { count: seconds <= 5 ? 5 : Math.round(seconds / 5) * 5 })
+  return t('running:aboutMinutes', { count: Math.max(1, Math.round(seconds / 60)) })
+}

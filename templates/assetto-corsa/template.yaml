@@ -266,6 +266,7 @@ settings:
     help: For tracks with several layouts, the layout folder. Empty for tracks with one layout.
     target: {file: cfg/server_cfg.ini, key: SERVER.CONFIG_TRACK}
   - key: register_to_lobby
+    advanced: true
     label: Show in the public server list
     group: Race
     type: bool
@@ -273,6 +274,7 @@ settings:
     help: "On: anyone can find the server in the game. Off: friends join with your address."
     target: {file: cfg/server_cfg.ini, key: SERVER.REGISTER_TO_LOBBY}
   - key: pickup_mode
+    advanced: true
     label: Join any time (booking off)
     group: Race
     type: bool
@@ -316,6 +318,7 @@ settings:
     help: "How much crashes hurt the cars. 0 is no damage, 100 is realistic. Lower it for beginners."
     target: {file: cfg/server_cfg.ini, key: SERVER.DAMAGE_MULTIPLIER}
   - key: fuel_rate
+    advanced: true
     label: Fuel use (%)
     group: Rules
     type: int
@@ -325,6 +328,7 @@ settings:
     help: "How fast fuel is used. 0 never runs out, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.FUEL_RATE}
   - key: tyre_wear
+    advanced: true
     label: Tyre wear (%)
     group: Rules
     type: int
@@ -334,6 +338,7 @@ settings:
     help: "How fast tyres wear. 0 is never, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.TYRE_WEAR_RATE}
   - key: tyres_out
+    advanced: true
     label: Tyres allowed off track
     group: Rules
     type: int

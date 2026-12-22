@@ -130,6 +130,11 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
   mockApi({
     ...base,
     'GET /api/v1/instances': () => json(200, { instances: [] }),
+    'GET /api/v1/templates/minecraft-java/defaults': () =>
+      json(200, {
+        ports: [{ name: 'game', label: 'Game', protocol: 'tcp', port: 25566, public: true }],
+        memory: { setting: 'memory', mib: 3072, reason: 'less', recommendedMib: 4096, freeMib: 4608 },
+      }),
     'POST /api/v1/instances': async (req) => {
       body = (await req.json()) as Record<string, unknown>
       return json(201, instance({ state: 'installing', installedAt: undefined, installed: {} }))
@@ -141,6 +146,10 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
   const user = userEvent.setup()
 
   await user.type(await screen.findByLabelText('Name'), 'Survival')
+  // One line says what the server gets; the memory fits what is free.
+  expect(await screen.findByText('Paper, latest version, 3 GB memory, port 25566')).toBeInTheDocument()
+  await user.click(screen.getByText('Advanced'))
+  expect(screen.getByText(/would like 4 GB, but the machine has 4.5 GB to spare/)).toBeInTheDocument()
   // The version list comes from the resolver.
   expect(await screen.findByText(/Installs 1\.21\.4 with Java 21/)).toBeInTheDocument()
   // The loader version only shows for mod loaders.
@@ -168,6 +177,32 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
   })
   expect(body.ports).toEqual({})
   expect(await screen.findByText('Setting up your server')).toBeInTheDocument()
+})
+
+test('a game and a name are enough', async () => {
+  let body: Record<string, unknown> = {}
+  mockApi({
+    ...base,
+    'GET /api/v1/instances': () => json(200, { instances: [] }),
+    'GET /api/v1/templates/minecraft-java/defaults': () =>
+      json(200, {
+        ports: [],
+        memory: { setting: 'memory', mib: 2048, reason: 'less', recommendedMib: 4096, freeMib: 3300 },
+      }),
+    'POST /api/v1/instances': async (req) => {
+      body = (await req.json()) as Record<string, unknown>
+      return json(201, instance({ state: 'installing' }))
+    },
+    'GET /api/v1/instances/abc123': () => json(200, instance({ state: 'installing' })),
+  })
+  renderAt('/instances/new')
+  const user = userEvent.setup()
+  await user.type(await screen.findByLabelText('Name'), 'Survival')
+  await screen.findByText(/2 GB memory/)
+  await user.click(screen.getByRole('checkbox', { name: /accept/ }))
+  await user.click(screen.getByRole('button', { name: 'Create server' }))
+  await waitFor(() => expect(body.name).toBe('Survival'))
+  expect(body.settings).toMatchObject({ memory: 2048, version: 'latest' })
 })
 
 test('the console shows history, sends commands and replaces history on reconnect', async () => {
