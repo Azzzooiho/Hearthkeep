@@ -324,6 +324,10 @@ settings:
     target: {file: server.properties, key: level-seed}
 
 # World import, download and switching (the World tab).
+# https://minecraft.wiki/w/Java_Edition_level_format: a world is a folder with
+# level.dat. The Nether and End are in DIM-1 and DIM1; since 26.1 they are in
+# dimensions/minecraft/. https://minecraft.wiki/w/Server.properties: pvp became
+# a game rule in 1.21.9. Read 2026-12-22; imports tried on Vanilla and Paper.
 worlds:
   edition: java
   setting: level_name

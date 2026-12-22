@@ -329,6 +329,9 @@ func TestASARendering(t *testing.T) {
 func TestSettingsHaveHelp(t *testing.T) {
 	for _, tpl := range loadBuiltin(t).All() {
 		for _, s := range tpl.Settings {
+			if strings.Contains(strings.ToLower(s.Key), "password") && !s.PerServer {
+				t.Errorf("%s: %s can end up in a preset", tpl.ID, s.Key)
+			}
 			if len(s.Help) < 10 {
 				t.Errorf("%s: %s has no help", tpl.ID, s.Key)
 			}

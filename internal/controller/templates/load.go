@@ -208,8 +208,8 @@ func (t *Template) Validate() error {
 		if err := s.fillRecommended(); err != nil {
 			bad("setting %s: recommended: %v", s.Key, err)
 		}
-		if !s.PerServer && (s.Type == "steamAccount" || passwordRe.MatchString(s.Key) || s.Target != nil && passwordRe.MatchString(s.Target.Key)) {
-			bad("setting %s holds a password or account: set perServer, so presets leave it out", s.Key)
+		if s.Type == "steamAccount" || passwordRe.MatchString(s.Key) || s.Target != nil && passwordRe.MatchString(s.Target.Key) {
+			s.PerServer = true // passwords and accounts never go into presets
 		}
 		if s.Target != nil && !files[s.Target.File] {
 			bad("setting %s: target file %q is not in configFiles", s.Key, s.Target.File)
