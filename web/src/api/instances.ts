@@ -282,6 +282,7 @@ export function useSaveTextFile(id: string) {
       unwrap(await api.PUT('/instances/{id}/files/text', { params: { path: { id } }, body })),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['instances', id, 'settings'] })
+      void qc.invalidateQueries({ queryKey: ['instances', id, 'history'] })
       void qc.invalidateQueries({ queryKey: ['instances', id, 'files'] })
     },
   })
@@ -337,9 +338,18 @@ export const UPLOAD_CHUNK = 4 << 20
  * Upload a file in chunks. The file only appears under its name once the
  * last chunk arrives, so an interrupted upload never leaves half a file.
  */
-export async function uploadFile(
+export const uploadFile = (
   id: string,
   path: string,
+  file: Blob,
+  onProgress?: (sent: number) => void,
+  signal?: AbortSignal,
+): Promise<void> => sendChunks(`/instances/${encodeURIComponent(id)}/files/upload`, { path }, file, onProgress, signal)
+
+/** Send a file to an endpoint that takes chunks with an offset. */
+export async function sendChunks(
+  endpoint: string,
+  query: Record<string, string>,
   file: Blob,
   onProgress?: (sent: number) => void,
   signal?: AbortSignal,
@@ -348,13 +358,11 @@ export async function uploadFile(
   do {
     const chunk = file.slice(offset, offset + UPLOAD_CHUNK)
     const final = offset + chunk.size >= file.size
-    const url = `${window.location.origin}/api/v1/instances/${encodeURIComponent(id)}/files/upload?${new URLSearchParams(
-      {
-        path,
-        offset: String(offset),
-        final: String(final),
-      },
-    )}`
+    const url = `${window.location.origin}/api/v1${endpoint}?${new URLSearchParams({
+      ...query,
+      offset: String(offset),
+      final: String(final),
+    })}`
     const res = await globalThis.fetch(url, {
       method: 'PUT',
       credentials: 'same-origin',

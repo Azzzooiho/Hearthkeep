@@ -12,6 +12,7 @@ import {
   Folder,
   FolderPlus,
   HardDriveUpload,
+  History,
   Link2,
   MoreHorizontal,
   PackageOpen,
@@ -31,6 +32,8 @@ import {
 } from '../../api/instances'
 import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
+import { DropZone } from '../../components/DropZone'
+import { FileHistory } from '../../components/FileHistory'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
@@ -100,6 +103,7 @@ function SFTPCard({ serverName, writable }: { serverName: string; writable: bool
 
 function EditView({ id, path, writable }: { id: string; path: string; writable: boolean }) {
   const navigate = useNavigate()
+  const [history, setHistory] = useState(false)
   return (
     <Card>
       <TextFileEditor
@@ -123,9 +127,22 @@ function EditView({ id, path, writable }: { id: string; path: string; writable: 
               Back
             </Button>
             <span className="min-w-0 truncate font-mono text-sm">{path}</span>
+            <Button
+              variant="ghost"
+              icon={<History className="size-4" />}
+              aria-expanded={history}
+              onClick={() => setHistory(!history)}
+            >
+              History
+            </Button>
           </>
         }
       />
+      {history && (
+        <div className="mt-4">
+          <FileHistory id={id} path={path} editable={writable} />
+        </div>
+      )}
     </Card>
   )
 }
@@ -224,341 +241,346 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
     ops.mkdir.isPending || ops.move.isPending || ops.remove.isPending || ops.extract.isPending || ops.compress.isPending
 
   return (
-    <Card className="!p-0">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-        <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
-          <button
-            type="button"
-            onClick={() => go('')}
-            className="min-h-9 rounded px-1.5 font-medium hover:bg-surface-2"
-          >
-            data
-          </button>
-          {crumbs.map((c, i) => (
-            <span key={i} className="flex items-center gap-0.5">
-              <ChevronRight className="size-3.5 text-muted" aria-hidden />
-              <button
-                type="button"
-                onClick={() => go(crumbs.slice(0, i + 1).join('/'))}
-                className="min-h-9 max-w-40 truncate rounded px-1.5 hover:bg-surface-2"
-                aria-current={i === crumbs.length - 1 ? 'page' : undefined}
-              >
-                {c}
-              </button>
-            </span>
-          ))}
-        </nav>
-        <div className="flex flex-wrap gap-2">
-          {!writable ? null : selected.size > 0 ? (
-            <>
-              <Button
-                variant="secondary"
-                icon={<Archive className="size-4" />}
-                onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}
-              >
-                Zip ({selected.size})
-              </Button>
-              <Button
-                variant="danger"
-                icon={<Trash2 className="size-4" />}
-                onClick={() => start({ kind: 'delete', paths: [...selected] })}
-              >
-                Delete ({selected.size})
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button
-                variant="secondary"
-                icon={<FolderPlus className="size-4" />}
-                onClick={() => start({ kind: 'mkdir' })}
-              >
-                New folder
-              </Button>
-              <Button
-                icon={<Upload className="size-4" />}
-                onClick={() => fileInput.current?.click()}
-                disabled={!!upload}
-              >
-                Upload
-              </Button>
-            </>
-          )}
-          <input ref={fileInput} type="file" multiple hidden onChange={(e) => void onUpload(e.target.files)} />
-        </div>
-      </div>
-
-      {upload && (
-        <div className="flex items-center gap-3 border-b border-border p-3 text-sm">
-          <div className="min-w-0 flex-1">
-            <p className="truncate">Uploading {upload.name}</p>
-            <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-              <div
-                className="h-full bg-accent transition-all"
-                style={{ width: `${upload.total ? (upload.sent / upload.total) * 100 : 100}%` }}
-              />
-            </div>
+    <DropZone onFiles={(f) => void onUpload(f)} disabled={!writable || !!upload}>
+      <Card className="!p-0">
+        {/* Toolbar */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+          <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
+            <button
+              type="button"
+              onClick={() => go('')}
+              className="min-h-9 rounded px-1.5 font-medium hover:bg-surface-2"
+            >
+              data
+            </button>
+            {crumbs.map((c, i) => (
+              <span key={i} className="flex items-center gap-0.5">
+                <ChevronRight className="size-3.5 text-muted" aria-hidden />
+                <button
+                  type="button"
+                  onClick={() => go(crumbs.slice(0, i + 1).join('/'))}
+                  className="min-h-9 max-w-40 truncate rounded px-1.5 hover:bg-surface-2"
+                  aria-current={i === crumbs.length - 1 ? 'page' : undefined}
+                >
+                  {c}
+                </button>
+              </span>
+            ))}
+          </nav>
+          <div className="flex flex-wrap gap-2">
+            {!writable ? null : selected.size > 0 ? (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<Archive className="size-4" />}
+                  onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}
+                >
+                  Zip ({selected.size})
+                </Button>
+                <Button
+                  variant="danger"
+                  icon={<Trash2 className="size-4" />}
+                  onClick={() => start({ kind: 'delete', paths: [...selected] })}
+                >
+                  Delete ({selected.size})
+                </Button>
+              </>
+            ) : (
+              <>
+                <Button
+                  variant="secondary"
+                  icon={<FolderPlus className="size-4" />}
+                  onClick={() => start({ kind: 'mkdir' })}
+                >
+                  New folder
+                </Button>
+                <Button
+                  icon={<Upload className="size-4" />}
+                  onClick={() => fileInput.current?.click()}
+                  disabled={!!upload}
+                >
+                  Upload
+                </Button>
+              </>
+            )}
+            <input ref={fileInput} type="file" multiple hidden onChange={(e) => void onUpload(e.target.files)} />
           </div>
-          <span className="text-muted tabular-nums">
-            {formatBytes(upload.sent)} / {formatBytes(upload.total)}
-          </span>
-          <Button variant="ghost" onClick={() => abort.current?.abort()}>
-            Cancel
-          </Button>
         </div>
-      )}
-      {(opError || notice) && !pending && (
-        <div className="border-b border-border p-3">
-          <Alert tone={opError ? 'critical' : 'info'}>{opError || notice}</Alert>
-        </div>
-      )}
 
-      {/* Listing */}
-      {list.isPending ? (
-        <Spinner label="Listing files" />
-      ) : list.error ? (
-        <div className="p-3">
-          <Alert tone="critical" title="Could not list this folder">
-            {list.error.message}
-          </Alert>
-        </div>
-      ) : (
-        <table className="w-full table-fixed text-sm">
-          <thead className="sr-only sm:not-sr-only">
-            <tr className="border-b border-border text-left text-xs text-muted">
-              <th className="w-12 p-2 pl-3">
-                {writable && (
-                  <input
-                    type="checkbox"
-                    aria-label="Select all"
-                    checked={allSelected}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
-                    className="size-4 accent-[var(--hk-accent)]"
-                  />
-                )}
-              </th>
-              <th className="p-2 font-medium">Name</th>
-              <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">Size</th>
-              <th className="hidden w-44 p-2 font-medium md:table-cell">Changed</th>
-              <th className="w-14 p-2">
-                <span className="sr-only">Actions</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {dir && (
-              <tr className="border-b border-border/60">
-                <td />
-                <td colSpan={4} className="p-0">
-                  <button
-                    type="button"
-                    onClick={() => go(parentPath(dir))}
-                    className="flex min-h-11 w-full items-center gap-2 px-2 text-muted hover:text-fg"
-                  >
-                    <ArrowLeft className="size-4" aria-hidden /> Up one folder
-                  </button>
-                </td>
-              </tr>
-            )}
-            {entries.length === 0 && (
-              <tr>
-                <td colSpan={5} className="p-6 text-center text-muted">
-                  This folder is empty.
-                </td>
-              </tr>
-            )}
-            {entries.map((e) => {
-              const Icon = e.symlink ? Link2 : e.isDir ? Folder : looksLikeText(e.name) ? FileText : FileIcon
-              const canOpen = !e.symlink && (e.isDir || looksLikeText(e.name))
-              return (
-                <tr key={e.path} className={clsx('border-b border-border/60', selected.has(e.path) && 'bg-accent/5')}>
-                  <td className="p-2 pl-3">
-                    {writable && (
-                      <input
-                        type="checkbox"
-                        aria-label={`Select ${e.name}`}
-                        checked={selected.has(e.path)}
-                        onChange={() => toggle(e.path)}
-                        className="size-4 accent-[var(--hk-accent)]"
-                      />
-                    )}
-                  </td>
-                  <td className="p-0">
-                    <button
-                      type="button"
-                      disabled={!canOpen}
-                      onClick={() => (e.isDir ? go(e.path) : open(e))}
-                      className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2 text-left enabled:hover:text-accent disabled:cursor-default"
-                      title={e.symlink ? 'Symbolic links are not followed' : undefined}
-                    >
-                      <Icon className={clsx('size-4 shrink-0', e.isDir ? 'text-accent' : 'text-muted')} aria-hidden />
-                      <span className="truncate">{e.name}</span>
-                      <span className="ml-auto pl-2 text-xs text-muted tabular-nums sm:hidden">
-                        {e.isDir ? '' : formatBytes(e.size)}
-                      </span>
-                    </button>
-                  </td>
-                  <td className="hidden p-2 text-right text-muted tabular-nums sm:table-cell">
-                    {e.isDir ? '' : formatBytes(e.size)}
-                  </td>
-                  <td className="hidden p-2 text-muted md:table-cell">{new Date(e.modifiedAt).toLocaleString()}</td>
-                  <td className="relative p-1 text-right">
-                    <Button
-                      variant="ghost"
-                      className="px-3"
-                      aria-label={`Actions for ${e.name}`}
-                      aria-expanded={menu === e.path}
-                      onClick={() => setMenu(menu === e.path ? null : e.path)}
-                    >
-                      <MoreHorizontal className="size-4" />
-                    </Button>
-                    {menu === e.path && (
-                      <RowMenu
-                        onClose={() => setMenu(null)}
-                        items={[
-                          !e.isDir &&
-                            canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
-                          !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
-                          writable &&
-                            isArchive(e.name) && {
-                              label: 'Extract here',
-                              icon: PackageOpen,
-                              onClick: () => start({ kind: 'extract', entry: e }, dir),
-                            },
-                          writable && {
-                            label: 'Rename or move',
-                            icon: Pencil,
-                            onClick: () => start({ kind: 'rename', entry: e }, e.path),
-                          },
-                          writable && {
-                            label: 'Zip',
-                            icon: Archive,
-                            onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`),
-                          },
-                          writable && {
-                            label: 'Delete',
-                            icon: Trash2,
-                            danger: true,
-                            onClick: () => start({ kind: 'delete', paths: [e.path] }),
-                          },
-                        ]}
-                      />
-                    )}
-                  </td>
-                </tr>
-              )
-            })}
-          </tbody>
-        </table>
-      )}
-
-      {/* Dialogs */}
-      <Dialog
-        open={
-          pending?.kind === 'mkdir' ||
-          pending?.kind === 'rename' ||
-          pending?.kind === 'compress' ||
-          pending?.kind === 'extract'
-        }
-        onClose={() => setPending(null)}
-        title={
-          pending?.kind === 'mkdir'
-            ? 'New folder'
-            : pending?.kind === 'rename'
-              ? `Rename or move ${pending.entry.name}`
-              : pending?.kind === 'compress'
-                ? `Zip ${pending.paths.length} item${pending.paths.length > 1 ? 's' : ''}`
-                : pending?.kind === 'extract'
-                  ? `Extract ${pending.entry.name}`
-                  : ''
-        }
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setPending(null)}>
+        {upload && (
+          <div className="flex items-center gap-3 border-b border-border p-3 text-sm">
+            <div className="min-w-0 flex-1">
+              <p className="truncate">Uploading {upload.name}</p>
+              <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
+                <div
+                  className="h-full bg-accent transition-all"
+                  style={{ width: `${upload.total ? (upload.sent / upload.total) * 100 : 100}%` }}
+                />
+              </div>
+            </div>
+            <span className="text-muted tabular-nums">
+              {formatBytes(upload.sent)} / {formatBytes(upload.total)}
+            </span>
+            <Button variant="ghost" onClick={() => abort.current?.abort()}>
               Cancel
             </Button>
-            <Button
-              loading={busy}
-              disabled={pending?.kind !== 'extract' && !input.trim()}
-              onClick={() => {
-                if (!pending) return
-                const v = input.trim().replace(/^\/+/, '')
-                if (pending.kind === 'mkdir')
-                  ops.mkdir.mutate(joinPath(dir, v), { onSuccess: () => done(), onError: fail })
-                if (pending.kind === 'rename')
-                  ops.move.mutate({ from: pending.entry.path, to: v }, { onSuccess: () => done(), onError: fail })
-                if (pending.kind === 'compress')
-                  ops.compress.mutate(
-                    { paths: pending.paths, destination: joinPath(dir, v.endsWith('.zip') ? v : `${v}.zip`) },
-                    { onSuccess: (r) => done(`Zipped ${r.files} files (${formatBytes(r.bytes)}).`), onError: fail },
-                  )
-                if (pending.kind === 'extract')
-                  ops.extract.mutate(
-                    { path: pending.entry.path, destination: v },
-                    { onSuccess: (r) => done(`Extracted ${r.files} files (${formatBytes(r.bytes)}).`), onError: fail },
-                  )
-              }}
-            >
-              {pending?.kind === 'mkdir'
-                ? 'Create'
-                : pending?.kind === 'rename'
-                  ? 'Save'
-                  : pending?.kind === 'compress'
-                    ? 'Zip'
-                    : 'Extract'}
-            </Button>
-          </>
-        }
-      >
-        <div className="flex flex-col gap-3">
-          <Field
-            label={
-              pending?.kind === 'mkdir'
-                ? 'Folder name'
-                : pending?.kind === 'rename'
-                  ? 'New path, from the data folder'
-                  : pending?.kind === 'compress'
-                    ? 'Zip file name'
-                    : 'Extract into (empty is the data folder)'
-            }
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-            hint={pending?.kind === 'extract' ? 'Existing files with the same names are replaced.' : undefined}
-          />
-          {opError && <Alert tone="critical">{opError}</Alert>}
-        </div>
-      </Dialog>
-      <ConfirmDialog
-        open={pending?.kind === 'delete'}
-        onClose={() => setPending(null)}
-        onConfirm={() =>
-          pending?.kind === 'delete' && ops.remove.mutate(pending.paths, { onSuccess: () => done(), onError: fail })
-        }
-        title="Delete?"
-        confirmLabel="Delete"
-        danger
-        pending={ops.remove.isPending}
-        error={opError}
-      >
-        {pending?.kind === 'delete' && (
-          <>
-            <p>
-              {pending.paths.length === 1 ? (
-                <>
-                  <span className="font-mono">{pending.paths[0]}</span> is deleted
-                </>
-              ) : (
-                `${pending.paths.length} items are deleted`
-              )}
-              , folders with everything in them. This cannot be undone.
-            </p>
-          </>
+          </div>
         )}
-      </ConfirmDialog>
-    </Card>
+        {(opError || notice) && !pending && (
+          <div className="border-b border-border p-3">
+            <Alert tone={opError ? 'critical' : 'info'}>{opError || notice}</Alert>
+          </div>
+        )}
+
+        {/* Listing */}
+        {list.isPending ? (
+          <Spinner label="Listing files" />
+        ) : list.error ? (
+          <div className="p-3">
+            <Alert tone="critical" title="Could not list this folder">
+              {list.error.message}
+            </Alert>
+          </div>
+        ) : (
+          <table className="w-full table-fixed text-sm">
+            <thead className="sr-only sm:not-sr-only">
+              <tr className="border-b border-border text-left text-xs text-muted">
+                <th className="w-12 p-2 pl-3">
+                  {writable && (
+                    <input
+                      type="checkbox"
+                      aria-label="Select all"
+                      checked={allSelected}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
+                      className="size-4 accent-[var(--hk-accent)]"
+                    />
+                  )}
+                </th>
+                <th className="p-2 font-medium">Name</th>
+                <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">Size</th>
+                <th className="hidden w-44 p-2 font-medium md:table-cell">Changed</th>
+                <th className="w-14 p-2">
+                  <span className="sr-only">Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {dir && (
+                <tr className="border-b border-border/60">
+                  <td />
+                  <td colSpan={4} className="p-0">
+                    <button
+                      type="button"
+                      onClick={() => go(parentPath(dir))}
+                      className="flex min-h-11 w-full items-center gap-2 px-2 text-muted hover:text-fg"
+                    >
+                      <ArrowLeft className="size-4" aria-hidden /> Up one folder
+                    </button>
+                  </td>
+                </tr>
+              )}
+              {entries.length === 0 && (
+                <tr>
+                  <td colSpan={5} className="p-6 text-center text-muted">
+                    This folder is empty.{writable && ' Drop files here to upload them.'}
+                  </td>
+                </tr>
+              )}
+              {entries.map((e) => {
+                const Icon = e.symlink ? Link2 : e.isDir ? Folder : looksLikeText(e.name) ? FileText : FileIcon
+                const canOpen = !e.symlink && (e.isDir || looksLikeText(e.name))
+                return (
+                  <tr key={e.path} className={clsx('border-b border-border/60', selected.has(e.path) && 'bg-accent/5')}>
+                    <td className="p-2 pl-3">
+                      {writable && (
+                        <input
+                          type="checkbox"
+                          aria-label={`Select ${e.name}`}
+                          checked={selected.has(e.path)}
+                          onChange={() => toggle(e.path)}
+                          className="size-4 accent-[var(--hk-accent)]"
+                        />
+                      )}
+                    </td>
+                    <td className="p-0">
+                      <button
+                        type="button"
+                        disabled={!canOpen}
+                        onClick={() => (e.isDir ? go(e.path) : open(e))}
+                        className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2 text-left enabled:hover:text-accent disabled:cursor-default"
+                        title={e.symlink ? 'Symbolic links are not followed' : undefined}
+                      >
+                        <Icon className={clsx('size-4 shrink-0', e.isDir ? 'text-accent' : 'text-muted')} aria-hidden />
+                        <span className="truncate">{e.name}</span>
+                        <span className="ml-auto pl-2 text-xs text-muted tabular-nums sm:hidden">
+                          {e.isDir ? '' : formatBytes(e.size)}
+                        </span>
+                      </button>
+                    </td>
+                    <td className="hidden p-2 text-right text-muted tabular-nums sm:table-cell">
+                      {e.isDir ? '' : formatBytes(e.size)}
+                    </td>
+                    <td className="hidden p-2 text-muted md:table-cell">{new Date(e.modifiedAt).toLocaleString()}</td>
+                    <td className="relative p-1 text-right">
+                      <Button
+                        variant="ghost"
+                        className="px-3"
+                        aria-label={`Actions for ${e.name}`}
+                        aria-expanded={menu === e.path}
+                        onClick={() => setMenu(menu === e.path ? null : e.path)}
+                      >
+                        <MoreHorizontal className="size-4" />
+                      </Button>
+                      {menu === e.path && (
+                        <RowMenu
+                          onClose={() => setMenu(null)}
+                          items={[
+                            !e.isDir &&
+                              canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
+                            !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
+                            writable &&
+                              isArchive(e.name) && {
+                                label: 'Extract here',
+                                icon: PackageOpen,
+                                onClick: () => start({ kind: 'extract', entry: e }, dir),
+                              },
+                            writable && {
+                              label: 'Rename or move',
+                              icon: Pencil,
+                              onClick: () => start({ kind: 'rename', entry: e }, e.path),
+                            },
+                            writable && {
+                              label: 'Zip',
+                              icon: Archive,
+                              onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`),
+                            },
+                            writable && {
+                              label: 'Delete',
+                              icon: Trash2,
+                              danger: true,
+                              onClick: () => start({ kind: 'delete', paths: [e.path] }),
+                            },
+                          ]}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+
+        {/* Dialogs */}
+        <Dialog
+          open={
+            pending?.kind === 'mkdir' ||
+            pending?.kind === 'rename' ||
+            pending?.kind === 'compress' ||
+            pending?.kind === 'extract'
+          }
+          onClose={() => setPending(null)}
+          title={
+            pending?.kind === 'mkdir'
+              ? 'New folder'
+              : pending?.kind === 'rename'
+                ? `Rename or move ${pending.entry.name}`
+                : pending?.kind === 'compress'
+                  ? `Zip ${pending.paths.length} item${pending.paths.length > 1 ? 's' : ''}`
+                  : pending?.kind === 'extract'
+                    ? `Extract ${pending.entry.name}`
+                    : ''
+          }
+          footer={
+            <>
+              <Button variant="secondary" onClick={() => setPending(null)}>
+                Cancel
+              </Button>
+              <Button
+                loading={busy}
+                disabled={pending?.kind !== 'extract' && !input.trim()}
+                onClick={() => {
+                  if (!pending) return
+                  const v = input.trim().replace(/^\/+/, '')
+                  if (pending.kind === 'mkdir')
+                    ops.mkdir.mutate(joinPath(dir, v), { onSuccess: () => done(), onError: fail })
+                  if (pending.kind === 'rename')
+                    ops.move.mutate({ from: pending.entry.path, to: v }, { onSuccess: () => done(), onError: fail })
+                  if (pending.kind === 'compress')
+                    ops.compress.mutate(
+                      { paths: pending.paths, destination: joinPath(dir, v.endsWith('.zip') ? v : `${v}.zip`) },
+                      { onSuccess: (r) => done(`Zipped ${r.files} files (${formatBytes(r.bytes)}).`), onError: fail },
+                    )
+                  if (pending.kind === 'extract')
+                    ops.extract.mutate(
+                      { path: pending.entry.path, destination: v },
+                      {
+                        onSuccess: (r) => done(`Extracted ${r.files} files (${formatBytes(r.bytes)}).`),
+                        onError: fail,
+                      },
+                    )
+                }}
+              >
+                {pending?.kind === 'mkdir'
+                  ? 'Create'
+                  : pending?.kind === 'rename'
+                    ? 'Save'
+                    : pending?.kind === 'compress'
+                      ? 'Zip'
+                      : 'Extract'}
+              </Button>
+            </>
+          }
+        >
+          <div className="flex flex-col gap-3">
+            <Field
+              label={
+                pending?.kind === 'mkdir'
+                  ? 'Folder name'
+                  : pending?.kind === 'rename'
+                    ? 'New path, from the data folder'
+                    : pending?.kind === 'compress'
+                      ? 'Zip file name'
+                      : 'Extract into (empty is the data folder)'
+              }
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              autoComplete="off"
+              spellCheck={false}
+              hint={pending?.kind === 'extract' ? 'Existing files with the same names are replaced.' : undefined}
+            />
+            {opError && <Alert tone="critical">{opError}</Alert>}
+          </div>
+        </Dialog>
+        <ConfirmDialog
+          open={pending?.kind === 'delete'}
+          onClose={() => setPending(null)}
+          onConfirm={() =>
+            pending?.kind === 'delete' && ops.remove.mutate(pending.paths, { onSuccess: () => done(), onError: fail })
+          }
+          title="Delete?"
+          confirmLabel="Delete"
+          danger
+          pending={ops.remove.isPending}
+          error={opError}
+        >
+          {pending?.kind === 'delete' && (
+            <>
+              <p>
+                {pending.paths.length === 1 ? (
+                  <>
+                    <span className="font-mono">{pending.paths[0]}</span> is deleted
+                  </>
+                ) : (
+                  `${pending.paths.length} items are deleted`
+                )}
+                , folders with everything in them. This cannot be undone.
+              </p>
+            </>
+          )}
+        </ConfirmDialog>
+      </Card>
+    </DropZone>
   )
 }
 

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
-import { useId, type ReactNode, type SelectHTMLAttributes } from 'react'
+import { Fragment, useId, type ReactNode, type SelectHTMLAttributes } from 'react'
 import type { Setting } from '../api/instances'
 import { steamAccountsQuery } from '../api/steam'
 
@@ -118,6 +118,15 @@ export function Toggle({
   )
 }
 
+/** The recommended value in words, or '' when there is none. */
+function recommendedText(s: Setting): string {
+  const v = s.recommended
+  if (v === undefined || v === null || v === '') return ''
+  if (typeof v === 'boolean') return v ? 'on' : 'off'
+  const label = (x: unknown) => s.options?.find((o) => o.value === String(x))?.label ?? String(x)
+  return Array.isArray(v) ? v.map(label).join(', ') : label(v)
+}
+
 /** One template setting as a form control. */
 export function SettingInput({
   setting: s,
@@ -135,12 +144,31 @@ export function SettingInput({
   disabled?: boolean
 }) {
   const id = useId()
+  const rec = recommendedText(s)
   const hint =
-    s.help || extraHint ? (
+    s.help || extraHint || rec ? (
       <>
-        {s.help}
-        {s.help && extraHint ? ' ' : null}
-        {extraHint}
+        {[s.help, extraHint].filter(Boolean).map((part, i) => (
+          <Fragment key={i}>
+            {i > 0 && ' '}
+            {part}
+          </Fragment>
+        ))}
+        {rec && (
+          <span className="block">
+            Recommended: {rec}.
+            {!disabled && String(value) !== String(s.recommended) && (
+              <button
+                type="button"
+                className="ml-2 font-medium text-accent underline"
+                aria-label={`Use the recommended value for ${s.label}`}
+                onClick={() => onChange(s.recommended)}
+              >
+                Use it
+              </button>
+            )}
+          </span>
+        )}
       </>
     ) : undefined
   if (s.type === 'bool') {

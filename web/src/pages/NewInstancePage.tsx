@@ -10,6 +10,7 @@ import { templatesQuery, useCreateInstance, type Setting, type Template } from '
 import { Toggle } from '../components/forms'
 import { SettingControl } from '../components/SettingEditors'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
+import { PresetPicker } from '../components/Presets'
 import { VersionFields } from '../components/VersionPicker'
 import { formatBytes } from '../lib/format'
 import { coerceValue, defaultValues, settingVisible, validateSetting } from '../lib/instances'
@@ -96,11 +97,9 @@ function CreateForm({ template: t }: { template: Template }) {
     if (s.key !== 'memory' || !host.data) return undefined
     const total = host.data.host.memoryTotalBytes
     const want = Number(values[s.key]) * 1024 * 1024
-    const recommended = t.requirements.recommendedMemoryMiB
     return (
       <>
         This host has {formatBytes(total)} in total.
-        {recommended ? ` ${recommended} MiB is recommended.` : ''}
         {want > total * 0.9 && <span className="text-warn"> That is more than this host can spare.</span>}
       </>
     )
@@ -130,6 +129,19 @@ function CreateForm({ template: t }: { template: Template }) {
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+      <PresetPicker
+        templateId={t.id}
+        onPick={(p) =>
+          // Keep what belongs to this server; the rest starts again from the
+          // standard settings, so nothing of an earlier preset stays behind.
+          setValues((old) => ({
+            ...defaultValues(t.settings),
+            ...Object.fromEntries(t.settings.filter((s) => s.perServer).map((s) => [s.key, old[s.key]])),
+            ...p?.settings,
+            ...(t.hasVersions ? { version: 'latest' } : {}),
+          }))
+        }
+      />
       <Card>
         <CardTitle>{t.name}</CardTitle>
         {t.description && <p className="mb-4 text-sm whitespace-pre-line text-muted">{t.description}</p>}

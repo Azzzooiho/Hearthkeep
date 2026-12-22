@@ -4,6 +4,7 @@ import { Link, Outlet, useParams, useRouteContext } from '@tanstack/react-router
 import { ArrowLeft } from 'lucide-react'
 import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
+import { modUpdatesQuery, readyUpdates } from '../../api/mods'
 import { ApiError } from '../../api/client'
 import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
 import { Notices, ProblemText, StartProgress, WaitingNote } from '../../components/Running'
@@ -11,7 +12,7 @@ import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
-type Feature = 'players' | 'packs' | 'mods' | 'racing'
+type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing'
 
 const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
   { to: '/instances/$id', label: 'Overview', exact: true },
@@ -20,6 +21,7 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
   { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
   { to: '/instances/$id/players', label: 'Players', feature: 'players' },
+  { to: '/instances/$id/worlds', label: 'Worlds', perm: 'files.read', feature: 'worlds' },
   { to: '/instances/$id/packs', label: 'Packs', perm: 'files.read', feature: 'packs' },
   { to: '/instances/$id/mods', label: 'Mods', perm: 'files.read', feature: 'mods' },
   { to: '/instances/$id/racing', label: 'Cars & grid', feature: 'racing' },
@@ -37,6 +39,11 @@ export function InstanceLayout() {
   const template = useInstanceTemplate(inst)
   const has = (f?: Feature) =>
     !f || (f === 'racing' ? !!(template?.features.entryList || template?.features.content) : !!template?.features[f])
+  const updates = useQuery({
+    ...modUpdatesQuery(id),
+    enabled: !!template?.features.mods && !!inst?.installedAt && can(inst, 'files.read'),
+  })
+  const waiting = readyUpdates(updates.data?.updates).length
   if (isPending) return <Spinner label="Loading the server" />
   if (error) {
     return (
@@ -109,6 +116,12 @@ export function InstanceLayout() {
                   activeProps={{ className: '!border-accent !text-fg' }}
                 >
                   {t.label}
+                  {t.feature === 'mods' && waiting > 0 && (
+                    <span className="ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
+                      {waiting}
+                      <span className="sr-only">{waiting === 1 ? ' update' : ' updates'}</span>
+                    </span>
+                  )}
                 </Link>
               </li>
             ))}
