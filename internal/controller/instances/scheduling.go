@@ -166,3 +166,14 @@ func (m *Manager) LastError(id string) string {
 	defer m.mu.Unlock()
 	return l.lastError
 }
+
+// StartedAt returns when the running container started, or the zero time.
+func (m *Manager) StartedAt(id string) time.Time {
+	l := m.get(id)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if !running(l.rt) {
+		return time.Time{}
+	}
+	return time.Unix(l.rt.GetStartedAtUnix(), 0)
+}

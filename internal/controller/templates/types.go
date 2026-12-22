@@ -59,6 +59,9 @@ type Template struct {
 	Backup    BackupSpec `yaml:"backup" json:"-"`
 	RCON      *RCON      `yaml:"rcon" json:"-"`
 	Players   *Players   `yaml:"players" json:"-"`
+	// Problems are known faults of the game, told in plain words. They
+	// are looked for before the ones every game shares (CommonProblems).
+	Problems []Problem `yaml:"problems" json:"-"`
 
 	// Source is where the template was loaded from ("built-in" or a path).
 	Source string `yaml:"-" json:"source"`
@@ -106,6 +109,10 @@ type MemoryRule struct {
 	Setting         string `yaml:"setting"`
 	OverheadPercent int    `yaml:"overheadPercent"`
 	OverheadMiB     int    `yaml:"overheadMiB"`
+	// TypicalMiB is what the game really uses with a few players. Without
+	// it, that is the value of the setting. The panel does not start a
+	// server when less is free.
+	TypicalMiB int `yaml:"typicalMiB"`
 }
 
 // Console says how commands reach the game.
@@ -272,6 +279,39 @@ type Lifecycle struct {
 	// Broadcast is a console command that shows a message to players, with
 	// {{ .Message }} for the text. Used for restart countdowns.
 	Broadcast string `yaml:"broadcast"`
+	// Stages are the steps of a start, in order, shown while it runs.
+	Stages []Stage `yaml:"stages"`
+	// Sleep, for games the panel can answer for while they are stopped.
+	Sleep *Sleep `yaml:"sleep"`
+}
+
+// Stage is a step of a start. It begins when a console line matches
+// Pattern, whose optional named groups "done", "total" and "percent" say
+// how far it is. With Count, every line that matches it adds one to done.
+type Stage struct {
+	Label   string `yaml:"label"`
+	Pattern string `yaml:"pattern"`
+	Count   string `yaml:"count"`
+}
+
+// Sleep says on which port the panel waits for players while the server is
+// asleep. The port's probe names the protocol it speaks.
+type Sleep struct {
+	Port string `yaml:"port"`
+	// MaxPlayersSetting is the setting with the player limit, shown in the
+	// server list.
+	MaxPlayersSetting string `yaml:"maxPlayersSetting"`
+}
+
+// Problem is a known fault: a console line and what it means. Title and
+// Fix may use the pattern's named groups as {name}.
+type Problem struct {
+	Pattern string `yaml:"pattern"`
+	Title   string `yaml:"title"`
+	Fix     string `yaml:"fix"`
+	// Minor problems do not stop the server. They are shown when the line
+	// appears during a start.
+	Minor bool `yaml:"minor"`
 }
 
 // SaveSpec holds console commands run around a backup of a running server:

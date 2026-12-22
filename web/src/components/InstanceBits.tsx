@@ -2,13 +2,15 @@
 import clsx from 'clsx'
 import { Download, Play, RotateCw, Square, Zap } from 'lucide-react'
 import { useQuery } from '@tanstack/react-query'
+import { useRouteContext } from '@tanstack/react-router'
 import { useCallback, useState } from 'react'
-import { type Action, type Instance, templatesQuery, useInstanceAction } from '../api/instances'
+import { type Action, type Instance, memoryShortage, templatesQuery, useInstanceAction } from '../api/instances'
 import { availableActions, stateInfo, type StateTone } from '../lib/instances'
 import { useNow } from '../lib/useNow'
 import { can as allowed } from '../lib/permissions'
 import { ChangeVersionDialog } from './ChangeVersion'
 import { ConfirmDialog } from './Dialog'
+import { MemoryDialog, ProblemText, RestartDialog } from './Running'
 import { Alert, Button } from './ui'
 
 const toneClass: Record<StateTone, string> = {
@@ -43,12 +45,12 @@ export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> })
 }
 
 /** Why a server is down, and when it comes back on its own. */
-export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLoop' | 'restartAt'> }) {
+export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLoop' | 'restartAt' | 'problem'> }) {
   const now = useNow(1000)
   const left = inst.restartAt ? Math.max(0, Math.ceil((Date.parse(inst.restartAt) - now) / 1000)) : null
   return (
     <Alert tone="critical" title={inst.crashLoop ? 'The server keeps crashing' : 'The server crashed'}>
-      {inst.message}
+      {inst.problem ? <ProblemText problem={inst.problem} /> : inst.message}
       {left !== null && (
         <>
           {' '}
@@ -75,15 +77,26 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
     kill: power && avail.kill,
     install: manage && avail.install,
   }
-  const run = (a: Action) =>
-    act.mutate(a, {
-      onSuccess: () => setConfirm(null),
-    })
-  const pending = (a: Action) => act.isPending && act.variables === a
+  const run = (action: Action, force?: boolean) =>
+    act.mutate(
+      { action, force },
+      {
+        onSuccess: () => setConfirm(null),
+        // The memory question replaces the restart question.
+        onError: (e) => memoryShortage(e) && setConfirm(null),
+      },
+    )
+  const pending = (a: Action) => act.isPending && act.variables.action === a
+  const { session } = useRouteContext({ from: '/app' })
+  const shortage = memoryShortage(act.error)
   const installed = !!inst.installedAt
   const { data: templates } = useQuery(templatesQuery)
   // Updating a game with versions checks plugins and worlds first.
-  const versioned = templates?.find((t) => t.id === inst.templateId && t.hasVersions)
+  const template = templates?.find((t) => t.id === inst.templateId)
+  const versioned = template?.hasVersions ? template : undefined
+  const features = template?.features
+  // Nobody to warn on a server that is known to be empty.
+  const askRestart = !!features?.countdown && inst.players?.online !== 0 && !inst.countdownAt
   const live = inst.state === 'running' || inst.state === 'starting' || inst.state === 'stopping'
   const size = compact ? 'px-3' : ''
   if (!power && !manage) return null
@@ -119,6 +132,17 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 Start
               </Button>
             )}
+            {inst.state === 'sleeping' && power && (
+              <Button
+                variant="secondary"
+                icon={<Square className="size-4" />}
+                onClick={() => run('stop')}
+                loading={pending('stop')}
+                className={size}
+              >
+                Stay stopped
+              </Button>
+            )}
             {live && power && (
               <>
                 <Button
@@ -134,7 +158,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 <Button
                   variant="secondary"
                   icon={<RotateCw className="size-4" />}
-                  onClick={() => run('restart')}
+                  onClick={() => (askRestart ? setConfirm('restart') : run('restart'))}
                   loading={pending('restart')}
                   disabled={!can.restart}
                   className={size}
@@ -166,7 +190,26 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
           </>
         )}
       </div>
-      {act.error && !confirm && <Alert tone="critical">{act.error.message}</Alert>}
+      {act.error && !confirm && !shortage && <Alert tone="critical">{act.error.message}</Alert>}
+      {shortage && act.variables && (
+        <MemoryDialog
+          shortage={shortage}
+          isAdmin={session.user.isAdmin}
+          restart={act.variables.action === 'restart'}
+          pending={act.isPending}
+          onAnyway={() => run(act.variables.action, true)}
+          onClose={() => act.reset()}
+        />
+      )}
+      {confirm === 'restart' && (
+        <RestartDialog
+          inst={inst}
+          pending={pending('restart')}
+          error={act.error?.message}
+          onNow={() => run('restart')}
+          onClose={close}
+        />
+      )}
       <ConfirmDialog
         open={confirm === 'kill'}
         onClose={() => setConfirm(null)}

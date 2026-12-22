@@ -8,9 +8,9 @@ import { useInstanceTemplate } from '../../api/games'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
-import { Alert, Button, Card, CardTitle, Field, Meter } from '../../components/ui'
+import { ResourcesBody, SleepSettings } from '../../components/Running'
+import { Alert, Button, Card, CardTitle, Field } from '../../components/ui'
 import { can, canPanel } from '../../lib/permissions'
-import { formatBytes } from '../../lib/format'
 import { formatDuration } from '../../lib/instances'
 import { useNow } from '../../lib/useNow'
 
@@ -21,7 +21,6 @@ export function OverviewTab() {
   const now = useNow()
   if (!inst) return null
   const running = inst.state === 'running'
-  const memLimit = inst.usage?.memoryLimitBytes ?? 0
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
@@ -55,7 +54,7 @@ export function OverviewTab() {
               : 'Not yet'}
           </dd>
         </dl>
-        {inst.oomKilled && inst.state !== 'running' && (
+        {inst.oomKilled && !inst.problem && inst.state !== 'running' && (
           <div className="mt-3">
             <Alert tone="warning">
               The server ran out of memory and was stopped. Raise its memory in Settings or reduce what it loads.
@@ -85,22 +84,7 @@ export function OverviewTab() {
 
       <Card>
         <CardTitle>Resources</CardTitle>
-        {running && inst.usage ? (
-          <div className="flex flex-col gap-4">
-            <Meter
-              label="Memory"
-              value={memLimit ? (inst.usage.memoryBytes / memLimit) * 100 : 0}
-              detail={`${formatBytes(inst.usage.memoryBytes)}${memLimit ? ` / ${formatBytes(memLimit)}` : ''}`}
-            />
-            <Meter
-              label="CPU"
-              value={Math.min(100, inst.usage.cpuPercent)}
-              detail={`${inst.usage.cpuPercent.toFixed(0)}% of one core`}
-            />
-          </div>
-        ) : (
-          <p className="text-sm text-muted">Shown while the server is running.</p>
-        )}
+        <ResourcesBody inst={inst} />
       </Card>
 
       <UploadCard />
@@ -171,6 +155,7 @@ function ManageCard() {
           onChange={(v) => patch.mutate({ restartOnCrash: v })}
           disabled={patch.isPending}
         />
+        <SleepSettings inst={inst} />
         {patch.error && !renaming && <Alert tone="critical">{patch.error.message}</Alert>}
         <div className="flex flex-wrap gap-2">
           <Button

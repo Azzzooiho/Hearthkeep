@@ -107,6 +107,7 @@ func (m *Manager) onUnexpectedExit(id string, rt *agentv1.InstanceRuntime) {
 	m.panel(ctx, id, crashMessage(rt))
 	m.d.Log.Warn("instance stopped unexpectedly", "instance", id, "exit_code", rt.GetExitCode(), "oom", rt.GetOomKilled())
 	m.auditSystem(ctx, "instance.crashed", id, map[string]any{"exit_code": rt.GetExitCode(), "oom_killed": rt.GetOomKilled()})
+	go m.explainCrash(ctx, in, rt)
 
 	p := m.policy
 	m.mu.Lock()
@@ -179,7 +180,7 @@ func (m *Manager) autoRestart(id string, gen uint64) {
 	if err != nil || !in.WantRunning || in.CrashLoopAt != nil {
 		return
 	}
-	if err := m.startOp(ctx, id, opStarting); err != nil {
+	if err := m.startOp(ctx, id, opStarting, true); err != nil {
 		if errors.Is(err, ErrBusy) {
 			// A backup or install is still running (the crash may have
 			// happened during one): try again once it is done.

@@ -41,7 +41,13 @@ type Instance struct {
 	BackupKeepLast  int
 	BackupKeepDaily int
 	// AutoForward asks the home router to forward the public ports.
-	AutoForward    bool
+	AutoForward bool
+	// StopWhenEmpty is how many minutes without players stop the server;
+	// 0 is never. WakeOnJoin starts it again when a player joins, and
+	// Asleep says that the panel waits for one now.
+	StopWhenEmpty  int
+	WakeOnJoin     bool
+	Asleep         bool
 	EULAAcceptedAt *time.Time
 	EULAAcceptedBy string
 	InstalledAt    *time.Time
@@ -62,7 +68,8 @@ type Port struct {
 
 const instanceCols = `id, name, template_id, node_id, settings, install, secrets_enc, install_state, install_error,
 	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at,
-	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily, auto_forward`
+	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily, auto_forward,
+	stop_when_empty, wake_on_join, asleep`
 
 func unixPtr(v sql.NullInt64) *time.Time {
 	if !v.Valid {
@@ -83,7 +90,8 @@ func scanInstance(row interface{ Scan(...any) error }) (Instance, error) {
 	)
 	err := row.Scan(&in.ID, &in.Name, &in.TemplateID, &in.NodeID, &settings, &install, &in.SecretsEnc,
 		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated,
-		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily, &in.AutoForward)
+		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily, &in.AutoForward,
+		&in.StopWhenEmpty, &in.WakeOnJoin, &in.Asleep)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, ErrNotFound
 	}
@@ -142,11 +150,12 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.ID, in.Name, in.TemplateID, in.NodeID, string(settings), string(install), in.SecretsEnc,
 		in.InstallState, in.InstallError, b2i(in.WantRunning), b2i(in.Autostart), timePtr(in.EULAAcceptedAt),
 		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt),
-		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0), b2i(in.AutoForward))
+		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0), b2i(in.AutoForward),
+		in.StopWhenEmpty, b2i(in.WakeOnJoin), b2i(in.Asleep))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrConflict

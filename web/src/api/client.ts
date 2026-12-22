@@ -54,7 +54,7 @@ export interface Problem {
   title?: string
   status?: number
   detail?: string
-  errors?: { message?: string; location?: string }[]
+  errors?: { message?: string; location?: string; value?: unknown }[]
 }
 
 export class ApiError extends Error {

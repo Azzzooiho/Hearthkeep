@@ -8,6 +8,7 @@ export const stateInfo: Record<InstanceState, { label: string; tone: StateTone }
   installing: { label: 'Installing', tone: 'busy' },
   install_failed: { label: 'Install failed', tone: 'bad' },
   stopped: { label: 'Stopped', tone: 'idle' },
+  sleeping: { label: 'Asleep', tone: 'idle' },
   starting: { label: 'Starting', tone: 'busy' },
   running: { label: 'Running', tone: 'ok' },
   stopping: { label: 'Stopping', tone: 'busy' },
@@ -20,8 +21,8 @@ export function availableActions(inst: Pick<Instance, 'state' | 'busy'>) {
   const busy = !!inst.busy
   const live = s === 'running' || s === 'starting' || s === 'stopping'
   return {
-    start: !busy && (s === 'stopped' || s === 'crashed'),
-    stop: s === 'running' || s === 'starting',
+    start: !busy && (s === 'stopped' || s === 'crashed' || s === 'sleeping'),
+    stop: s === 'running' || s === 'starting' || s === 'sleeping',
     restart: s === 'running',
     kill: live,
     install: !busy && !live && s !== 'installing',

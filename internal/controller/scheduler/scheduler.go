@@ -63,6 +63,7 @@ func NextRuns(expr string, t time.Time, n int) ([]time.Time, error) {
 type Instances interface {
 	Get(ctx context.Context, id string) (store.Instance, error)
 	IsRunning(id string) bool
+	StartedAt(id string) time.Time
 	Players(id string) *instances.Players
 	CanBroadcast(in store.Instance) bool
 	Broadcast(ctx context.Context, id, message string) error
@@ -97,7 +98,9 @@ type Scheduler struct {
 
 	mu      sync.Mutex
 	running map[int64]context.CancelFunc
-	wg      sync.WaitGroup
+	// soon are the restarts someone asked for with a countdown, by server.
+	soon map[string]*soonRestart
+	wg   sync.WaitGroup
 	// ctx is the scheduler's lifetime, set by Run; runs derive from it.
 	ctx context.Context
 }
@@ -119,7 +122,7 @@ func New(d Deps) *Scheduler {
 	if d.Audit == nil {
 		d.Audit = func(context.Context, string, string, map[string]any) {}
 	}
-	return &Scheduler{d: d, running: map[int64]context.CancelFunc{}, ctx: context.Background()}
+	return &Scheduler{d: d, running: map[int64]context.CancelFunc{}, soon: map[string]*soonRestart{}, ctx: context.Background()}
 }
 
 func sleep(ctx context.Context, d time.Duration) error {

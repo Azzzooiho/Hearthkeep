@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"sync"
 	"time"
 
@@ -43,6 +44,8 @@ const (
 	StateRunning       State = "running"
 	StateStopping      State = "stopping"
 	StateCrashed       State = "crashed"
+	// StateSleeping is stopped, but a player who joins starts it.
+	StateSleeping State = "sleeping"
 )
 
 // Errors the API maps to HTTP statuses.
@@ -89,6 +92,11 @@ type Manager struct {
 
 	policy CrashPolicy
 
+	// doors are the ports held for sleeping servers (see sleep.go).
+	doorMu   sync.Mutex
+	doors    map[string]*door
+	doorKick chan struct{}
+
 	mu   sync.Mutex
 	live map[string]*live
 	// popular remembers which version most add-ons support, by template
@@ -114,6 +122,9 @@ type Players struct {
 	// IDs are the players' account IDs by name, when the game tells.
 	IDs map[string]string
 	At  time.Time
+	// Sure is false when players may be online without the panel knowing,
+	// as after a panel restart with a game that only logs joins.
+	Sure bool
 }
 
 // Usage is the latest resource usage.
@@ -145,6 +156,20 @@ type live struct {
 	// prompt is a question the install waits on; answer receives it.
 	prompt *Prompt
 	answer chan string
+	// The start or install in progress, and what is known to be wrong
+	// (see runs.go).
+	progress *Progress
+	problem  *store.Problem
+	notices  []store.Problem
+	// diskMu guards disk, the last measured size of the files.
+	diskMu sync.Mutex
+	disk   *diskUse
+	// emptySince is when the panel first saw the running server empty;
+	// wakes are the last times a joining player started it, and sleepErr
+	// says why the panel cannot wait for players.
+	emptySince time.Time
+	wakes      []time.Time
+	sleepErr   string
 }
 
 // LivePoint is a recent sample kept in memory for the live graph.
@@ -164,7 +189,7 @@ func New(d Deps) *Manager {
 	if d.CrashPolicy != nil {
 		p = *d.CrashPolicy
 	}
-	return &Manager{d: d, policy: p, live: map[string]*live{}, ctx: context.Background()}
+	return &Manager{d: d, policy: p, live: map[string]*live{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
 }
 
 func (m *Manager) get(id string) *live {
@@ -194,6 +219,14 @@ type Status struct {
 	RestartAt *time.Time
 	// Prompt is a question the install is waiting on.
 	Prompt *Prompt
+	// Progress is how far a start or install is, when known.
+	Progress *Progress
+	// Problem explains a crash or a failed start, when the cause is known.
+	Problem *store.Problem
+	// Notices are problems of this run that did not stop the server.
+	Notices []store.Problem
+	// EmptyStopAt is when the server stops if nobody joins before.
+	EmptyStopAt *time.Time
 }
 
 func running(rt *agentv1.InstanceRuntime) bool {
@@ -266,8 +299,27 @@ func (m *Manager) Status(in store.Instance) Status {
 		case st.Message == "":
 			st.Message = crashMessage(rt)
 		}
+	case in.Asleep:
+		st.State = StateSleeping
+		if st.Message == "" {
+			st.Message = l.sleepErr
+		}
 	default:
 		st.State = StateStopped
+	}
+	if st.State == StateRunning && in.StopWhenEmpty > 0 && !l.emptySince.IsZero() {
+		at := l.emptySince.Add(time.Duration(in.StopWhenEmpty) * time.Minute)
+		st.EmptyStopAt = &at
+	}
+	if p := l.progress; p != nil && (st.State == StateStarting || st.State == StateInstalling) {
+		c := *p
+		st.Progress = &c
+	}
+	switch {
+	case st.State == StateCrashed, st.State == StateStopped && l.lastError != "":
+		st.Problem = l.problem
+	case running(rt):
+		st.Notices = slices.Clone(l.notices)
 	}
 	return st
 }
@@ -327,6 +379,7 @@ func (m *Manager) claim(id, op string) (*live, error) {
 	}
 	l.busy = op
 	l.lastError = ""
+	l.progress = nil
 	return l, nil
 }
 

@@ -59,8 +59,10 @@ your `permissions` on that server.
 | `GET /templates/{id}/ports` | The ports a new server would get now, and why if they are not the standard ones |
 | `GET /templates/{id}/versions/{version}?flavor=` | The exact build and Java version one version installs |
 | `GET /instances`, `POST /instances` | List servers; create one (installing starts at once) |
-| `GET`, `PATCH`, `DELETE /instances/{id}` | Read, rename or toggle autostart, delete with all files |
-| `POST /instances/{id}/actions/{action}` | `start`, `stop`, `restart`, `kill`, `install` (also updates) |
+| `GET`, `PATCH`, `DELETE /instances/{id}` | Read; change name, autostart, `restartOnCrash`, `stopWhenEmpty` (minutes) or `wakeOnJoin`; delete with all files |
+| `POST /instances/{id}/actions/{action}` | `start`, `stop`, `restart`, `kill`, `install` (also updates). When memory is short, `409` with a detail at `memory` and one at `memory.stop` per running server; admins can add `?force=true` |
+| `POST`, `DELETE /instances/{id}/countdown` `{minutes}` | Warn players and then restart; cancel it |
+| `GET /instances/{id}/resources` | Memory limit, the last run's peak use, and size on disk |
 | `GET /instances/{id}/version-check?version=&flavor=` | What changing the version does to plugins and worlds; changes nothing |
 | `POST /instances/{id}/version` `{version, flavor, confirm, acceptDowngrade}` | Change the version as the check described; `409` if the check is out of date |
 | `POST /instances/{id}/clone` | Copy a stopped server with all files, on new ports |

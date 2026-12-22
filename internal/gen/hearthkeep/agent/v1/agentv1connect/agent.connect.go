@@ -84,6 +84,8 @@ const (
 	AgentServiceRconCommandProcedure = "/hearthkeep.agent.v1.AgentService/RconCommand"
 	// AgentServiceHTTPGetProcedure is the fully-qualified name of the AgentService's HTTPGet RPC.
 	AgentServiceHTTPGetProcedure = "/hearthkeep.agent.v1.AgentService/HTTPGet"
+	// AgentServiceHoldPortProcedure is the fully-qualified name of the AgentService's HoldPort RPC.
+	AgentServiceHoldPortProcedure = "/hearthkeep.agent.v1.AgentService/HoldPort"
 	// AgentServicePullImageProcedure is the fully-qualified name of the AgentService's PullImage RPC.
 	AgentServicePullImageProcedure = "/hearthkeep.agent.v1.AgentService/PullImage"
 	// AgentServiceDownloadFileProcedure is the fully-qualified name of the AgentService's DownloadFile
@@ -99,6 +101,9 @@ const (
 	AgentServiceRemoveSteamProfileProcedure = "/hearthkeep.agent.v1.AgentService/RemoveSteamProfile"
 	// AgentServiceListFilesProcedure is the fully-qualified name of the AgentService's ListFiles RPC.
 	AgentServiceListFilesProcedure = "/hearthkeep.agent.v1.AgentService/ListFiles"
+	// AgentServiceGetDiskUsageProcedure is the fully-qualified name of the AgentService's GetDiskUsage
+	// RPC.
+	AgentServiceGetDiskUsageProcedure = "/hearthkeep.agent.v1.AgentService/GetDiskUsage"
 	// AgentServiceStatFileProcedure is the fully-qualified name of the AgentService's StatFile RPC.
 	AgentServiceStatFileProcedure = "/hearthkeep.agent.v1.AgentService/StatFile"
 	// AgentServiceReadFileProcedure is the fully-qualified name of the AgentService's ReadFile RPC.
@@ -177,6 +182,12 @@ type AgentServiceClient interface {
 	// HTTPGet fetches a path from a port of the running instance, e.g. a
 	// game's status endpoint for the player count.
 	HTTPGet(context.Context, *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error)
+	// HoldPort listens on the port of a Minecraft Java server that is
+	// stopped, shows it in players' server lists and asks what to tell those
+	// who join. The client sends the configuration first, and again to
+	// change it. The port is free again once the client has closed its side
+	// and the stream has ended.
+	HoldPort(context.Context) *connect.BidiStreamForClient[v1.HoldPortRequest, v1.HoldPortResponse]
 	// PullImage pulls a container image, streaming progress.
 	PullImage(context.Context, *connect.Request[v1.PullImageRequest]) (*connect.ServerStreamForClient[v1.PullImageResponse], error)
 	// DownloadFile downloads a URL into the instance directory and checks its
@@ -191,6 +202,8 @@ type AgentServiceClient interface {
 	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
 	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	// GetDiskUsage adds up the size of all the instance's files.
+	GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
 	// ReadFile streams a file in chunks.
 	ReadFile(context.Context, *connect.Request[v1.ReadFileRequest]) (*connect.ServerStreamForClient[v1.ReadFileResponse], error)
@@ -336,6 +349,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("HTTPGet")),
 			connect.WithClientOptions(opts...),
 		),
+		holdPort: connect.NewClient[v1.HoldPortRequest, v1.HoldPortResponse](
+			httpClient,
+			baseURL+AgentServiceHoldPortProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("HoldPort")),
+			connect.WithClientOptions(opts...),
+		),
 		pullImage: connect.NewClient[v1.PullImageRequest, v1.PullImageResponse](
 			httpClient,
 			baseURL+AgentServicePullImageProcedure,
@@ -370,6 +389,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceListFilesProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
+			connect.WithClientOptions(opts...),
+		),
+		getDiskUsage: connect.NewClient[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse](
+			httpClient,
+			baseURL+AgentServiceGetDiskUsageProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetDiskUsage")),
 			connect.WithClientOptions(opts...),
 		),
 		statFile: connect.NewClient[v1.StatFileRequest, v1.StatFileResponse](
@@ -467,12 +492,14 @@ type agentServiceClient struct {
 	getStats           *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
 	rconCommand        *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
 	hTTPGet            *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
+	holdPort           *connect.Client[v1.HoldPortRequest, v1.HoldPortResponse]
 	pullImage          *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
 	downloadFile       *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
 	runTask            *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
 	sendTaskInput      *connect.Client[v1.SendTaskInputRequest, v1.SendTaskInputResponse]
 	removeSteamProfile *connect.Client[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse]
 	listFiles          *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
+	getDiskUsage       *connect.Client[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse]
 	statFile           *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
 	readFile           *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
 	writeFile          *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
@@ -577,6 +604,11 @@ func (c *agentServiceClient) HTTPGet(ctx context.Context, req *connect.Request[v
 	return c.hTTPGet.CallUnary(ctx, req)
 }
 
+// HoldPort calls hearthkeep.agent.v1.AgentService.HoldPort.
+func (c *agentServiceClient) HoldPort(ctx context.Context) *connect.BidiStreamForClient[v1.HoldPortRequest, v1.HoldPortResponse] {
+	return c.holdPort.CallBidiStream(ctx)
+}
+
 // PullImage calls hearthkeep.agent.v1.AgentService.PullImage.
 func (c *agentServiceClient) PullImage(ctx context.Context, req *connect.Request[v1.PullImageRequest]) (*connect.ServerStreamForClient[v1.PullImageResponse], error) {
 	return c.pullImage.CallServerStream(ctx, req)
@@ -605,6 +637,11 @@ func (c *agentServiceClient) RemoveSteamProfile(ctx context.Context, req *connec
 // ListFiles calls hearthkeep.agent.v1.AgentService.ListFiles.
 func (c *agentServiceClient) ListFiles(ctx context.Context, req *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {
 	return c.listFiles.CallUnary(ctx, req)
+}
+
+// GetDiskUsage calls hearthkeep.agent.v1.AgentService.GetDiskUsage.
+func (c *agentServiceClient) GetDiskUsage(ctx context.Context, req *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error) {
+	return c.getDiskUsage.CallUnary(ctx, req)
 }
 
 // StatFile calls hearthkeep.agent.v1.AgentService.StatFile.
@@ -713,6 +750,12 @@ type AgentServiceHandler interface {
 	// HTTPGet fetches a path from a port of the running instance, e.g. a
 	// game's status endpoint for the player count.
 	HTTPGet(context.Context, *connect.Request[v1.HTTPGetRequest]) (*connect.Response[v1.HTTPGetResponse], error)
+	// HoldPort listens on the port of a Minecraft Java server that is
+	// stopped, shows it in players' server lists and asks what to tell those
+	// who join. The client sends the configuration first, and again to
+	// change it. The port is free again once the client has closed its side
+	// and the stream has ended.
+	HoldPort(context.Context, *connect.BidiStream[v1.HoldPortRequest, v1.HoldPortResponse]) error
 	// PullImage pulls a container image, streaming progress.
 	PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error
 	// DownloadFile downloads a URL into the instance directory and checks its
@@ -727,6 +770,8 @@ type AgentServiceHandler interface {
 	// RemoveSteamProfile deletes a Steam profile folder (its cached login).
 	RemoveSteamProfile(context.Context, *connect.Request[v1.RemoveSteamProfileRequest]) (*connect.Response[v1.RemoveSteamProfileResponse], error)
 	ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error)
+	// GetDiskUsage adds up the size of all the instance's files.
+	GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error)
 	StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error)
 	// ReadFile streams a file in chunks.
 	ReadFile(context.Context, *connect.Request[v1.ReadFileRequest], *connect.ServerStream[v1.ReadFileResponse]) error
@@ -868,6 +913,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("HTTPGet")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceHoldPortHandler := connect.NewBidiStreamHandler(
+		AgentServiceHoldPortProcedure,
+		svc.HoldPort,
+		connect.WithSchema(agentServiceMethods.ByName("HoldPort")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServicePullImageHandler := connect.NewServerStreamHandler(
 		AgentServicePullImageProcedure,
 		svc.PullImage,
@@ -902,6 +953,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceListFilesProcedure,
 		svc.ListFiles,
 		connect.WithSchema(agentServiceMethods.ByName("ListFiles")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetDiskUsageHandler := connect.NewUnaryHandler(
+		AgentServiceGetDiskUsageProcedure,
+		svc.GetDiskUsage,
+		connect.WithSchema(agentServiceMethods.ByName("GetDiskUsage")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceStatFileHandler := connect.NewUnaryHandler(
@@ -1014,6 +1071,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceRconCommandHandler.ServeHTTP(w, r)
 		case AgentServiceHTTPGetProcedure:
 			agentServiceHTTPGetHandler.ServeHTTP(w, r)
+		case AgentServiceHoldPortProcedure:
+			agentServiceHoldPortHandler.ServeHTTP(w, r)
 		case AgentServicePullImageProcedure:
 			agentServicePullImageHandler.ServeHTTP(w, r)
 		case AgentServiceDownloadFileProcedure:
@@ -1026,6 +1085,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceRemoveSteamProfileHandler.ServeHTTP(w, r)
 		case AgentServiceListFilesProcedure:
 			agentServiceListFilesHandler.ServeHTTP(w, r)
+		case AgentServiceGetDiskUsageProcedure:
+			agentServiceGetDiskUsageHandler.ServeHTTP(w, r)
 		case AgentServiceStatFileProcedure:
 			agentServiceStatFileHandler.ServeHTTP(w, r)
 		case AgentServiceReadFileProcedure:
@@ -1131,6 +1192,10 @@ func (UnimplementedAgentServiceHandler) HTTPGet(context.Context, *connect.Reques
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.HTTPGet is not implemented"))
 }
 
+func (UnimplementedAgentServiceHandler) HoldPort(context.Context, *connect.BidiStream[v1.HoldPortRequest, v1.HoldPortResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.HoldPort is not implemented"))
+}
+
 func (UnimplementedAgentServiceHandler) PullImage(context.Context, *connect.Request[v1.PullImageRequest], *connect.ServerStream[v1.PullImageResponse]) error {
 	return connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.PullImage is not implemented"))
 }
@@ -1153,6 +1218,10 @@ func (UnimplementedAgentServiceHandler) RemoveSteamProfile(context.Context, *con
 
 func (UnimplementedAgentServiceHandler) ListFiles(context.Context, *connect.Request[v1.ListFilesRequest]) (*connect.Response[v1.ListFilesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListFiles is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetDiskUsage(context.Context, *connect.Request[v1.GetDiskUsageRequest]) (*connect.Response[v1.GetDiskUsageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetDiskUsage is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) StatFile(context.Context, *connect.Request[v1.StatFileRequest]) (*connect.Response[v1.StatFileResponse], error) {

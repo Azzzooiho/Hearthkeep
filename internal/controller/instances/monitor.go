@@ -43,10 +43,12 @@ func (m *Manager) Run(ctx context.Context) {
 		m.undoAllUnfinished(ctx)
 	}
 	m.cleanInterruptedBackups(ctx)
+	m.loadProblems(ctx)
 	go m.watchLoop(ctx)
 	go m.statsLoop(ctx)
 	go m.playersLoop(ctx)
 	go m.rollupLoop(ctx)
+	go m.doorLoop(ctx)
 	go m.autostart(ctx)
 	<-ctx.Done()
 }
@@ -134,6 +136,8 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 		l.ready = false
 		l.players = nil
 		l.usage = nil
+		l.progress, l.problem, l.notices = nil, nil, nil
+		l.emptySince = time.Time{}
 		if l.stopMonitor != nil {
 			l.stopMonitor()
 		}
@@ -150,8 +154,21 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 			l.stopMonitor = nil
 		}
 	}
+	bucket := l.bucket
+	if wasRunning && !nowRunning {
+		l.bucket = nil
+	}
 	m.mu.Unlock()
 
+	if wasRunning && !nowRunning {
+		ctx := context.WithoutCancel(m.bg())
+		if bucket != nil {
+			m.storePeak(ctx, id, bucket.memMax, bucket.cpuMax)
+		}
+		if err := m.d.Store.RunEnded(ctx, id, time.Now()); err != nil {
+			m.d.Log.Warn("record end of run", "instance", id, "err", err)
+		}
+	}
 	if wasRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED && busy != opStopping && busy != opRestarting {
 		m.onUnexpectedExit(id, rt)
 	}
@@ -171,14 +188,20 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	if err := m.d.Store.ServerStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
 		m.d.Log.Debug("record players", "instance", id, "err", err)
 	}
+	if err := m.d.Store.RunStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
+		m.d.Log.Warn("record start of run", "instance", id, "err", err)
+	}
 	var ready *regexp.Regexp
 	var pl *playerLog
+	stages := newStageTracker(t.Lifecycle.Stages)
 	if t.Players != nil && t.Players.Log != nil {
 		pl = newPlayerLog(t, in.Settings)
 	}
 	if t.Lifecycle.Ready == "" {
 		m.markReady(id, startedAt)
 		if pl != nil {
+			// Followed from its start, so it began empty.
+			pl.sure = time.Since(time.Unix(startedAt, 0)) < time.Minute
 			m.setPlayers(id, pl.players())
 		}
 	} else {
@@ -194,15 +217,23 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 		if err == nil {
 			for stream.Receive() {
 				for _, line := range stream.Msg().GetLines() {
-					if line.GetTimeUnixMs() < since || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_PANEL || line.GetStream() == agentv1.ConsoleStream_CONSOLE_STREAM_STDIN {
+					if line.GetTimeUnixMs() < since || !gameLine(line) {
 						continue
 					}
 					// After a reconnect the history repeats: skip what was seen.
 					since = line.GetTimeUnixMs()
+					if ready != nil {
+						if stages.line(line.GetText()) {
+							p := stages.p
+							m.setProgress(id, &p)
+						}
+						m.noteMinor(id, t, line.GetText())
+					}
 					if ready != nil && ready.MatchString(line.GetText()) {
 						ready = nil
 						m.markReady(id, startedAt)
 						if pl != nil {
+							pl.sure = true
 							m.setPlayers(id, pl.players())
 						}
 					}
@@ -252,6 +283,8 @@ type playerLog struct {
 	online             []string
 	// counted is the last count a count line gave, or -1.
 	counted int
+	// sure is true once the whole run, or a count, was seen.
+	sure bool
 }
 
 type playerEvent struct {
@@ -291,7 +324,7 @@ func (p *playerLog) line(text string) *playerEvent {
 	if p.count != nil {
 		if m := p.count.FindStringSubmatch(text); m != nil {
 			if n, err := strconv.Atoi(group(p.count, m, "online")); err == nil && n >= 0 {
-				p.counted = n
+				p.counted, p.sure = n, true
 				if n == 0 {
 					p.online = p.online[:0]
 				}
@@ -326,7 +359,7 @@ func (p *playerLog) players() Players {
 	if p.counted >= 0 && p.join == nil {
 		online = p.counted
 	}
-	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), IDs: maps.Clone(p.ids), At: time.Now()}
+	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), IDs: maps.Clone(p.ids), At: time.Now(), Sure: p.sure}
 }
 
 func (m *Manager) setPlayers(id string, p Players) {
@@ -344,6 +377,7 @@ func (m *Manager) markReady(id string, startedAt int64) {
 		return
 	}
 	l.ready = true
+	l.progress = nil
 	m.mu.Unlock()
 	m.d.Log.Info("instance ready", "instance", id)
 	go m.refreshPlayers(m.bg(), id)
@@ -371,6 +405,9 @@ func (m *Manager) autostart(ctx context.Context) {
 		if !in.Autostart || in.InstallState != store.InstallInstalled {
 			continue
 		}
+		if in.Asleep {
+			continue // players wake it up
+		}
 		if in.CrashLoopAt != nil {
 			m.d.Log.Warn("not autostarting a crash-looping instance", "instance", in.ID)
 			continue
@@ -384,6 +421,7 @@ func (m *Manager) autostart(ctx context.Context) {
 		}
 		if err := m.Start(ctx, in.ID); err != nil {
 			m.d.Log.Warn("autostart failed", "instance", in.ID, "err", err)
+			m.panel(ctx, in.ID, "Not started together with the panel: "+err.Error())
 			continue
 		}
 		m.d.Log.Info("autostarted instance", "instance", in.ID)
@@ -481,6 +519,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 		}
 		m.mu.Unlock()
 		for _, f := range flush {
+			m.storePeak(ctx, f.id, uint64(f.p.MemMax), f.p.CPUMax) //nolint:gosec // was a uint64
 			if err := m.d.Store.AddMinuteMetrics(ctx, f.id, []store.MetricPoint{f.p}); err != nil {
 				m.d.Log.Warn("store metrics", "instance", f.id, "err", err)
 			}
@@ -542,22 +581,24 @@ func (m *Manager) playersLoop(ctx context.Context) {
 		}
 		m.mu.Unlock()
 		for _, id := range ids {
-			m.refreshPlayers(ctx, id)
+			known := m.refreshPlayers(ctx, id)
 			m.trackPlayers(ctx, id)
+			m.checkEmpty(ctx, id, known, time.Now())
 		}
 	}
 }
 
 // refreshPlayers reads the player list over RCON or HTTP. Games that log
-// joins and leaves are followed by monitor instead.
-func (m *Manager) refreshPlayers(ctx context.Context, id string) {
+// joins and leaves are followed by monitor instead. It reports whether the
+// panel knows for sure who is online now.
+func (m *Manager) refreshPlayers(ctx context.Context, id string) bool {
 	in, err := m.d.Store.Instance(ctx, id)
 	if err != nil {
-		return
+		return false
 	}
 	t, err := m.Template(in)
 	if err != nil || t.Players == nil {
-		return
+		return false
 	}
 	var p Players
 	switch {
@@ -565,13 +606,13 @@ func (m *Manager) refreshPlayers(ctx context.Context, id string) {
 		p, err = m.httpPlayers(ctx, in, t.Players.HTTP)
 		if err != nil {
 			m.d.Log.Debug("player count", "instance", id, "err", err)
-			return
+			return false
 		}
 	case t.Players.Command != "" && t.RCON != nil:
 		out, err := m.rcon(ctx, in, t, t.Players.Command)
 		if err != nil {
 			m.d.Log.Debug("player list", "instance", id, "err", err)
-			return
+			return false
 		}
 		if t.Players.Each != "" {
 			p = eachPlayer(compiled(t.Players.Each), out)
@@ -584,13 +625,15 @@ func (m *Manager) refreshPlayers(ctx context.Context, id string) {
 		p, ok = parsePlayers(compiled(t.Players.Pattern), out)
 		if !ok {
 			m.d.Log.Debug("player list did not match the template pattern", "instance", id, "output", out)
-			return
+			return false
 		}
 	default:
-		return
+		cur := m.Players(id)
+		return cur != nil && cur.Sure
 	}
-	p.At = time.Now()
+	p.At, p.Sure = time.Now(), true
 	m.setPlayers(id, p)
+	return true
 }
 
 // httpPlayers reads the player count from a JSON status page.

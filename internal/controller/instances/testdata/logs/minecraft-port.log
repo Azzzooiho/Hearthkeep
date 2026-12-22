@@ -1,0 +1,16 @@
+Starting net.minecraft.server.Main
+
+[06:14:35] [Worker-Main-3/INFO]: No existing world data, creating new world
+[06:14:37] [Worker-Main-3/INFO]: Loaded 1919 advancements
+[06:14:37] [Server thread/INFO]: Starting minecraft server version 26.4.1
+[06:14:37] [Server thread/INFO]: Loading properties
+[06:14:37] [Server thread/INFO]: Default game type: SURVIVAL
+[06:14:37] [Server thread/INFO]: Starting Minecraft server on *:25973
+[06:14:37] [Server thread/WARN]: **** FAILED TO BIND TO PORT!
+[06:14:37] [Server thread/WARN]: The exception was: io.netty.channel.unix.Errors$NativeIoException: bind(..) failed with error(-98): Address already in use
+[06:14:37] [Server thread/WARN]: Perhaps a server is already running on that port?
+[06:14:37] [Server thread/ERROR]: Encountered an unexpected exception
+java.lang.IllegalStateException: Failed to initialize server
+[06:14:38] [Server thread/ERROR]: This crash report has been saved to: /data/crash-reports/crash-2026-12-22_06.14.38-server.txt
+[06:14:38] [Server thread/INFO]: Stopping server
+[06:14:38] [Server thread/INFO]: Saving worlds

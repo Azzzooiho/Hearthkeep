@@ -194,7 +194,7 @@ func (m *Manager) checkStartPorts(ctx context.Context, in store.Instance) error 
 	}
 	var conflicts []PortConflict
 	for _, p := range in.Ports {
-		if p.Public && busy[portKey(p.Port, p.Protocol)] {
+		if p.Public && busy[portKey(p.Port, p.Protocol)] && (p.Protocol != "tcp" || !m.holdsPort(in.ID, p.Port)) {
 			conflicts = append(conflicts, PortConflict{Name: p.Name, Port: p.Port, Protocol: p.Protocol, UsedBy: m.runningOwner(p)})
 		}
 	}
@@ -313,6 +313,7 @@ func (m *Manager) PreviewPorts(ctx context.Context, templateID string) ([]store.
 }
 
 func (m *Manager) portsChanged() {
+	m.kickDoors()
 	if m.d.PortsChanged != nil {
 		m.d.PortsChanged()
 	}

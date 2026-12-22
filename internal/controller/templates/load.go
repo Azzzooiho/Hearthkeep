@@ -273,6 +273,38 @@ func (t *Template) Validate() error {
 			bad("lifecycle.broadcast: %v", err)
 		}
 	}
+	for i, st := range t.Lifecycle.Stages {
+		if st.Label == "" || st.Pattern == "" {
+			bad("lifecycle.stages[%d] needs a label and a pattern", i)
+		}
+		for name, re := range map[string]string{"pattern": st.Pattern, "count": st.Count} {
+			if _, err := regexp.Compile(re); err != nil {
+				bad("lifecycle.stages[%d].%s: %v", i, name, err)
+			}
+		}
+	}
+	if len(t.Lifecycle.Stages) > 0 && t.Lifecycle.Ready == "" {
+		bad("lifecycle.stages needs lifecycle.ready")
+	}
+	if sl := t.Lifecycle.Sleep; sl != nil {
+		if p := t.PortByName(sl.Port); p == nil || !p.Public || p.Optional || p.Probe != ProbeMinecraftJava {
+			bad("lifecycle.sleep.port %q must be a public port with probe %s", sl.Port, ProbeMinecraftJava)
+		}
+		if s := t.SettingByKey(sl.MaxPlayersSetting); sl.MaxPlayersSetting != "" && (s == nil || s.Type != "int") {
+			bad("lifecycle.sleep.maxPlayersSetting %q is not a number setting", sl.MaxPlayersSetting)
+		}
+		if t.Players == nil {
+			bad("lifecycle.sleep needs a players section")
+		}
+	}
+	for i, p := range t.Problems {
+		if err := p.validate(); err != nil {
+			bad("problems[%d]: %v", i, err)
+		}
+	}
+	if t.Runtime.Memory.TypicalMiB < 0 {
+		bad("runtime.memory.typicalMiB must not be negative")
+	}
 	if a := t.Access; a != nil {
 		for _, f := range []*AccessFile{a.Allowlist, a.Permissions, a.Operators, a.Bans} {
 			if f != nil && !safeRel(f.Path) {

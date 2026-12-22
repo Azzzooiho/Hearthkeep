@@ -61,6 +61,7 @@ runtime:
     setting: memory
     overheadPercent: 0
     overheadMiB: 0
+    typicalMiB: 1024
 
 console:
   input: stdin
@@ -263,6 +264,12 @@ lifecycle:
       dir: worlds
       timeoutSeconds: 120
   broadcast: 'say {{ .Message }}'
+  # Lines of a real server 1.26, December 2026.
+  stages:
+    - label: Starting the server program
+      pattern: 'INFO\] Starting Server'
+    - label: Loading the world
+      pattern: "INFO\\] Opening level '"
 
 backup:
   exclude:

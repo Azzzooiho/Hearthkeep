@@ -158,7 +158,7 @@ function FixButton({
             <Button
               variant="secondary"
               loading={power.isPending}
-              onClick={() => power.mutate('start', { onSuccess: () => setStarted(true) })}
+              onClick={() => power.mutate({ action: 'start' }, { onSuccess: () => setStarted(true) })}
             >
               Start the server
             </Button>

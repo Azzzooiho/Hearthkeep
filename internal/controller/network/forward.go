@@ -174,10 +174,12 @@ func (s *Service) forgetExpired(ctx context.Context, opened []store.OpenedPort) 
 
 // ---- the firewall on this machine ----
 
-// direct reports whether the game uses the host's network itself.
+// direct reports whether a program on the host answers players itself: the
+// game, or the panel while the server sleeps. Docker does not open the
+// firewall for those.
 func (s *Service) direct(in store.Instance) bool {
 	t, err := s.d.Instances.Template(in)
-	return err == nil && t.Runtime.Network == templates.NetworkHost
+	return err == nil && (t.Runtime.Network == templates.NetworkHost || in.WakeOnJoin)
 }
 
 // OpenFirewall opens a server's public ports in this machine's firewall.

@@ -139,6 +139,9 @@ Treat the panel like an SSH login:
   test on a page anyone with the link can open, so for its games the box starts unticked. The DuckDNS token is stored
   encrypted and never shown again.
 - Checking a player's name sends that name to Mojang (Java) or GeyserMC (Xbox), nothing else.
+- A sleeping Minecraft server is started by the name a player's game sends, which anyone can fake.
+  That can start the server (at most 6 times an hour), but the game still checks who gets in. It
+  is off until you turn it on.
 - The "How to join" link is public for anyone who has it, and off until you turn it on. It shows
   the server's name, address and steps, never a password, and no player names.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin

@@ -21,11 +21,17 @@
 #   Connected" or one line per player; SaveWorld before stopping; the log
 #   is ShooterGame/Saved/Logs/ShooterGame.log.
 # - Map names: ark.wiki.gg "Server configuration" page.
+# - Start lines, from ShooterGame.log as other projects describe it
+#   (checked 2026-12-22): heloraptr/Ark-Ascended-Server-Admin
+#   docs/design/spike-results.md ("has successfully started!" after 5 s,
+#   "Full Startup: 20.91 seconds" after 21 s, "Server has completed startup
+#   and is now advertising for join. (10.10GB Mem)" after 93 s); the first
+#   two also in azixus/ARK_Ascended_Docker README.md; "LoadGameMods with N
+#   mods" and "Loading Mod" in whiterober/Hass-ASA-Server-Monitor.
 #
 # UNVERIFIED:
-# - The ready line "Server has completed startup and is now advertising
-#   for join" (known from ARK: Survival Evolved). If it is wrong, the panel
-#   shows "Starting" although players can join.
+# - The two lines about mods come from one source that shortens them. If
+#   they are wrong, the panel does not show "Loading mods".
 # - The ListPlayers line format "0. Name, ID".
 # - That "DoExit" over RCON stops the server cleanly (the sources stop the
 #   container instead, after SaveWorld). If it does not, the panel stops
@@ -65,6 +71,9 @@ runtime:
     setting: memory
     overheadPercent: 0
     overheadMiB: 0
+    # Servers print their use when they are ready: "(10.10GB Mem)" and
+    # "(10.22GB Mem)" for The Island (see the start lines above).
+    typicalMiB: 11264
 
 console:
   input: rcon
@@ -235,6 +244,16 @@ lifecycle:
   save:
     flush: SaveWorld
   broadcast: 'ServerChat {{ .Message }}'
+  stages:
+    - label: Starting the game
+      pattern: 'ARK Version: '
+    - label: Loading mods
+      pattern: 'LoadGameMods with (?P<total>\d+) mods'
+      count: '\bLoading Mod\b'
+    - label: Loading the world
+      pattern: 'Server: ".*" has successfully started!'
+    - label: Almost ready
+      pattern: '\]Full Startup: [0-9.]+ seconds'
 
 backup:
   exclude:
