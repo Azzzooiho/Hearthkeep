@@ -8,6 +8,14 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 ## [Unreleased]
 
 ### Added
+- **Use it like an app**: put the panel on your phone's home screen, and it opens full screen. Your
+  account page explains how. Real installing needs an `https://` address.
+- **Light and dark** follow your device, or pick one yourself at the bottom of the menu.
+- **Quick search** (Ctrl+K, or the magnifier on a phone) jumps to any server, page, setting or file.
+- **Activity**: "Tom restarted ARK, 5 minutes ago", on the dashboard and on each server's page.
+  Everyone sees only what they are allowed to know.
+- **Maintenance mode**, for one server or all of them: only admins can start servers, and nothing
+  starts on its own.
 - **Settings history**: see who changed what in a server's settings and files, and go back with one
   click. Changes made outside the panel show up too, and passwords stay hidden.
 - Every setting now explains itself in plain words and shows a recommended value.
@@ -58,6 +66,7 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   `actions/install` answers `409` when it would change an installed server's Minecraft version.
 
 ### Fixed
+- Text in the file editor and on red buttons is easy to read in dark mode.
 - Copy buttons did nothing when the panel was opened over plain `http://`.
 
 ## [0.2.0] - 2026-12-22

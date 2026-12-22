@@ -27,6 +27,8 @@ mod manager and per-server permissions for your friends.
 - Declarative game templates (YAML), loadable from the repo or your own directory
 - Live console over WebSocket, metrics graphs, player counts
 - File manager, in-browser editor (UTF-16 aware) and form-based settings editor kept in sync with the raw files
+- Installable on phones, light and dark themes, quick search (Ctrl+K), an activity feed, and a
+  maintenance mode
 - Settings history with undo, saved presets, and world import and download for Minecraft
 - Built-in SFTP using your panel login
 - Backups (tar + zstd) with retention, scheduler with cron triggers, auto-restart with crash-loop detection
