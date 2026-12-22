@@ -47,7 +47,7 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
         {list.data.map((v) => (
           <li key={v.id} className="px-3 py-2">
             <div className="flex flex-wrap items-center gap-2">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 flex-1 basis-56">
                 <p className="font-medium">{who(v)}</p>
                 <p className="text-sm text-muted">
                   <time dateTime={v.at} title={new Date(v.at).toLocaleString()}>

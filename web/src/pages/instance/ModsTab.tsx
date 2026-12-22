@@ -134,7 +134,7 @@ export function ModsTab() {
               const u = updateFor.get(m.file)
               return (
                 <li key={m.file} className="flex flex-wrap items-center gap-3 px-3 py-3">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-48">
                     <p className="font-medium">
                       {m.name} {m.version && <span className="text-sm font-normal text-muted">{m.version}</span>}
                     </p>
@@ -304,7 +304,7 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
                 ) : (
                   <div className="size-10 shrink-0 rounded bg-surface-2" />
                 )}
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-48">
                   <p className="font-medium">
                     {p.name}
                     {p.pageUrl && (

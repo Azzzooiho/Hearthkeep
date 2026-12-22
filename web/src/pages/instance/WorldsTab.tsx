@@ -44,7 +44,7 @@ export function WorldsTab() {
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
             {list.data.map((w) => (
               <li key={w.folder} className="flex flex-wrap items-center gap-2 px-3 py-2">
-                <div className="min-w-0 flex-1">
+                <div className="min-w-0 flex-1 basis-56">
                   <p className="truncate font-medium">
                     {w.folder}
                     {w.active && <span className="ml-2 rounded-full bg-ok/15 px-2 py-0.5 text-xs text-ok">In use</span>}

@@ -117,7 +117,7 @@ export function InstanceLayout() {
                 >
                   {t.label}
                   {t.feature === 'mods' && waiting > 0 && (
-                    <span className="ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
+                    <span className="relative ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
                       {waiting}
                       <span className="sr-only">{waiting === 1 ? ' update' : ' updates'}</span>
                     </span>
