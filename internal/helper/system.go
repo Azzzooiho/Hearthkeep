@@ -22,6 +22,7 @@ const (
 	panelUnit  = "hearthkeep.service"
 	updateUnit = "hearthkeep-update.service"
 	fwUnit     = "hearthkeep-firewall.service"
+	tsUnit     = "hearthkeep-tailscale.service"
 	pkgName    = "hearthkeep"
 )
 
@@ -50,6 +51,9 @@ type System interface {
 	StartUpdate(ctx context.Context) error
 	// RunFirewall runs the firewall unit and waits for it.
 	RunFirewall(ctx context.Context) error
+	// StartTailscale starts the unit that installs Tailscale and returns
+	// at once.
+	StartTailscale(ctx context.Context) error
 	// Command runs a fixed program with arguments the helper made.
 	Command(ctx context.Context, name string, args ...string) (string, error)
 }
@@ -140,6 +144,13 @@ func (Debian) StartUpdate(ctx context.Context) error {
 func (Debian) RunFirewall(ctx context.Context) error {
 	_, _ = run(ctx, "systemctl", "reset-failed", fwUnit)
 	_, err := run(ctx, "systemctl", "start", fwUnit)
+	return err
+}
+
+// StartTailscale implements System.
+func (Debian) StartTailscale(ctx context.Context) error {
+	_, _ = run(ctx, "systemctl", "reset-failed", tsUnit)
+	_, err := run(ctx, "systemctl", "start", "--no-block", tsUnit)
 	return err
 }
 

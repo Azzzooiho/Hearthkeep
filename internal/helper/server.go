@@ -50,6 +50,23 @@ func (h *Helper) Handler() http.Handler {
 		res, err := h.Firewall(context.WithoutCancel(r.Context()), req)
 		h.reply(w, http.StatusOK, res, err)
 	})
+	mux.HandleFunc("GET /v1/tailscale", func(w http.ResponseWriter, _ *http.Request) {
+		s, err := h.TailscaleStatus()
+		h.reply(w, http.StatusOK, s, err)
+	})
+	mux.HandleFunc("POST /v1/tailscale", func(w http.ResponseWriter, r *http.Request) {
+		var req TailscaleRequest
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil {
+			h.reply(w, 0, nil, userErrorf("malformed request"))
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		s, err := h.TailscaleDo(context.WithoutCancel(r.Context()), req)
+		h.reply(w, http.StatusOK, s, err)
+	})
 	return mux
 }
 
