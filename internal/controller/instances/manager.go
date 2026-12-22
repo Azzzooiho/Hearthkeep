@@ -102,6 +102,9 @@ type Manager struct {
 	// popular remembers which version most add-ons support, by template
 	// and server type; guarded by mu.
 	popular map[string]popularVersion
+	// modUpdates remembers the last check of each server's mods; guarded
+	// by mu.
+	modUpdates map[string]modUpdateCheck
 	// ctx is the manager's lifetime; background jobs derive from it. Set
 	// by Run, guarded by mu.
 	ctx context.Context
@@ -189,7 +192,7 @@ func New(d Deps) *Manager {
 	if d.CrashPolicy != nil {
 		p = *d.CrashPolicy
 	}
-	return &Manager{d: d, policy: p, live: map[string]*live{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
+	return &Manager{d: d, policy: p, live: map[string]*live{}, modUpdates: map[string]modUpdateCheck{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
 }
 
 func (m *Manager) get(id string) *live {

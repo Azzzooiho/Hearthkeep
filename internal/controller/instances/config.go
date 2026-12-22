@@ -124,12 +124,15 @@ func (m *Manager) loadConfig(ctx context.Context, id string, cf *templates.Confi
 
 func (m *Manager) saveConfig(ctx context.Context, id, path string, e *configEdit) error {
 	out := e.file.Bytes()
-	if bytes.Equal(out, e.orig) {
+	changed := !bytes.Equal(out, e.orig)
+	m.noticeOutside(ctx, id, path, e.orig, changed)
+	if !changed {
 		return nil
 	}
 	if err := m.writeFile(ctx, id, path, out); err != nil {
 		return fmt.Errorf("write %s: %w", path, err)
 	}
+	m.recordEdit(ctx, id, path, out)
 	return nil
 }
 
@@ -268,6 +271,7 @@ type SettingsResult struct {
 // SaveSettings validates and stores settings, writing file-backed ones to
 // their files.
 func (m *Manager) SaveSettings(ctx context.Context, id string, changes map[string]any) (SettingsResult, error) {
+	ctx = editing(ctx, store.VersionForm)
 	in, err := m.Get(ctx, id)
 	if err != nil {
 		return SettingsResult{}, err

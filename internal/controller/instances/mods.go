@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/url"
 	"path"
 	"slices"
@@ -509,19 +510,71 @@ type ModUpdate struct {
 	Incompatible bool
 }
 
-// ModUpdates checks the sites for newer versions of the server's mods.
-// Mods whose site cannot be reached are reported in errs by file name.
-func (m *Manager) ModUpdates(ctx context.Context, id string) (updates []ModUpdate, errs map[string]string, err error) {
+// modUpdateCheck is a remembered answer of the mod sites.
+type modUpdateCheck struct {
+	key     string
+	at      time.Time
+	updates []ModUpdate
+	errs    map[string]string
+}
+
+// How long a check is remembered, and one that partly failed.
+const (
+	modCheckAge       = 6 * time.Hour
+	modCheckFailedAge = 10 * time.Minute
+)
+
+// ModUpdateList is what the mod sites offer for a server.
+type ModUpdateList struct {
+	Updates []ModUpdate
+	// Errs are the mods whose site could not be reached, by file name.
+	Errs      map[string]string
+	CheckedAt time.Time
+}
+
+// ModUpdates checks the sites for newer versions of the server's mods that
+// fit its game version. The answer is remembered until the mods or the
+// version change, for a few hours at most; refresh asks again now.
+func (m *Manager) ModUpdates(ctx context.Context, id string, refresh bool) (ModUpdateList, error) {
 	mc, err := m.modContext(ctx, id)
 	if err != nil {
-		return nil, nil, err
+		return ModUpdateList{}, err
 	}
 	mf, err := m.readManifest(ctx, id, mc.tm.Dir)
 	if err != nil {
-		return nil, nil, err
+		return ModUpdateList{}, err
 	}
+	raw, err := json.Marshal(struct {
+		Mods   []ModEntry
+		Target mods.Target
+	}{mf.Mods, mc.target})
+	if err != nil {
+		return ModUpdateList{}, err
+	}
+	key := hashOf(raw)
+	m.mu.Lock()
+	c, ok := m.modUpdates[id]
+	m.mu.Unlock()
+	age := modCheckAge
+	if len(c.errs) > 0 {
+		age = modCheckFailedAge
+	}
+	if refresh || !ok || c.key != key || time.Since(c.at) > age {
+		c = modUpdateCheck{key: key, at: time.Now()}
+		c.updates, c.errs = m.askModSites(ctx, mc, mf.Mods)
+		if err := ctx.Err(); err != nil {
+			return ModUpdateList{}, err
+		}
+		m.mu.Lock()
+		m.modUpdates[id] = c
+		m.mu.Unlock()
+	}
+	return ModUpdateList{Updates: c.updates, Errs: c.errs, CheckedAt: c.at}, nil
+}
+
+func (m *Manager) askModSites(ctx context.Context, mc modContext, list []ModEntry) (updates []ModUpdate, errs map[string]string) {
 	errs = map[string]string{}
-	for _, e := range mf.Mods {
+	for _, e := range list {
 		src, err := m.modSource(mc, e.Source)
 		if err != nil {
 			continue
@@ -539,13 +592,14 @@ func (m *Manager) ModUpdates(ctx context.Context, id string) (updates []ModUpdat
 			updates = append(updates, ModUpdate{File: e.File, Current: e.Version, Incompatible: true})
 		}
 	}
-	return updates, errs, nil
+	return updates, errs
 }
 
-// UpdateMod installs the newest fitting version of an installed mod.
+// UpdateMod installs the newest fitting version of an installed mod. A mod
+// that is turned off stays off.
 func (m *Manager) UpdateMod(ctx context.Context, id, file, by string) ([]ModEntry, error) {
 	modsMu.Lock()
-	_, mf, i, err := m.findMod(ctx, id, file)
+	mc, mf, i, err := m.findMod(ctx, id, file)
 	modsMu.Unlock()
 	if err != nil {
 		return nil, err
@@ -554,5 +608,53 @@ func (m *Manager) UpdateMod(ctx context.Context, id, file, by string) ([]ModEntr
 		return nil, fmt.Errorf("%w: the panel does not know where this file came from", ErrInvalid)
 	}
 	e := mf.Mods[i]
-	return m.InstallMod(ctx, id, e.Source, e.ProjectID, "", by)
+	on, err := m.exists(ctx, id, path.Join(mc.tm.Dir, file))
+	if err != nil {
+		return nil, fileErr(err)
+	}
+	off, err := m.exists(ctx, id, path.Join(mc.tm.Dir, file+disabledSuffix))
+	if err != nil {
+		return nil, fileErr(err)
+	}
+	done, err := m.InstallMod(ctx, id, e.Source, e.ProjectID, "", by)
+	if on || !off {
+		return done, err
+	}
+	for _, d := range done {
+		if d.Source != e.Source || d.ProjectID != e.ProjectID {
+			continue
+		}
+		// The old file, when the new one has the same name.
+		oerr := m.removeIfThere(ctx, id, path.Join(mc.tm.Dir, d.File+disabledSuffix))
+		if oerr == nil {
+			oerr = m.SetModEnabled(ctx, id, d.File, false)
+		}
+		err = errors.Join(err, oerr)
+	}
+	return done, err
+}
+
+// UpdateAllMods installs every update that fits the server. One that fails
+// does not stop the others; failed holds the reasons by file name.
+func (m *Manager) UpdateAllMods(ctx context.Context, id, by string) (done []ModEntry, failed map[string]string, err error) {
+	list, err := m.ModUpdates(ctx, id, true)
+	if err != nil {
+		return nil, nil, err
+	}
+	failed = map[string]string{}
+	maps.Copy(failed, list.Errs)
+	for _, u := range list.Updates {
+		if u.Latest.ID == "" || u.Latest.Unavailable != "" {
+			continue
+		}
+		es, err := m.UpdateMod(ctx, id, u.File, by)
+		done = append(done, es...)
+		switch {
+		case errors.Is(err, ErrBusy), ctx.Err() != nil:
+			return done, failed, err
+		case err != nil:
+			failed[u.File] = err.Error()
+		}
+	}
+	return done, failed, nil
 }

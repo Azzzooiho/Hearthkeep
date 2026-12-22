@@ -17,6 +17,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -159,8 +160,10 @@ func (m *Manager) WriteText(ctx context.Context, id, path, content, expectHash s
 		}
 	}
 	out := textenc.Encode(enc, []byte(content))
-	if err := m.writeFile(ctx, id, path, out); err != nil {
-		return "", fileErr(err)
+	if !bytes.Equal(out, cur) || info == nil {
+		if err := m.writeVersioned(editing(ctx, store.VersionEditor), id, path, cur, out); err != nil {
+			return "", err
+		}
 	}
 	return hashOf(out), nil
 }
