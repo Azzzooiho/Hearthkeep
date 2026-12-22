@@ -166,7 +166,7 @@
   "On: operators can use commands such as /give and /tp. In a world that ever had cheats on, players earn no achievements.",
   "On: people who arrive during the race wait for the next session. Off: they can join in the middle.",
   "On: players and their creatures cannot attack other players. Good for playing with friends. Off: they can.",
-  "On: players can hurt each other. Only for versions before 1.21.9; on newer ones type \"gamerule pvp false\" (or true) in the Console.",
+  "On: players can hurt each other. Only for versions before 1.21.9; on newer ones it is on the Game rules page.",
   "On: players who refuse the server's packs cannot join. Useful when an add-on needs its own textures.",
   "On: someone you take off the whitelist while they play is kicked at once.",
   "On: the server shows in the game's list, which is how friends find it. Off: for use on your home network.",

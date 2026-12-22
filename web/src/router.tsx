@@ -31,6 +31,7 @@ import { PlayersTab } from './pages/instance/PlayersTab'
 import { JoinTab } from './pages/instance/JoinTab'
 import { JoinPage } from './pages/JoinPage'
 import { ModsTab } from './pages/instance/ModsTab'
+import { GamerulesTab } from './pages/instance/GamerulesTab'
 import { WorldsTab } from './pages/instance/WorldsTab'
 import { PacksTab } from './pages/instance/PacksTab'
 import { RacingTab } from './pages/instance/RacingTab'
@@ -280,6 +281,7 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/join', component: JoinTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/gamerules', component: GamerulesTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/worlds', component: WorldsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/mods', component: ModsTab }),

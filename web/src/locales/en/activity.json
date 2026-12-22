@@ -16,6 +16,7 @@
   "stoppedLetting": "stopped letting",
   "bedrockPlayersJoin": "{{value}} Bedrock players join {{s}}",
   "changedSettingsOf": "changed settings of {{s}}",
+  "changedTheGameRulesOf": "changed the game rules of {{s}}",
   "changedThePortsOf": "changed the ports of {{s}}",
   "kickedFrom": "kicked {{player}} from {{s}}",
   "bannedFrom": "banned {{player}} from {{s}}",

@@ -821,6 +821,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/gamerules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Minecraft's game rules in the world in use */
+        get: operations["getGamerules"];
+        /**
+         * Change game rules
+         * @description A running server uses them at once, others from their next start on.
+         */
+        put: operations["setGamerules"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/grants": {
         parameters: {
             query?: never;
@@ -2757,6 +2778,8 @@ export interface components {
             countdown: boolean;
             /** @description Assetto Corsa grid (/entry-list) */
             entryList: boolean;
+            /** @description Game rules can be read and changed (/gamerules) */
+            gamerules: boolean;
             /** @description Mods or plugins (/mods), for some server types */
             mods: boolean;
             /** @description Bedrock add-on packs (/packs) */
@@ -2858,6 +2881,44 @@ export interface components {
             label?: string;
             popular?: boolean;
             unsupported?: string;
+        };
+        GameruleChange: {
+            dimension?: string;
+            enabled?: boolean;
+            /** Format: int64 */
+            number?: number;
+            rule: string;
+        };
+        GameruleSetView: {
+            /** @description Empty when the whole world shares its rules */
+            dimension: string;
+            rules: components["schemas"]["GameruleView"][];
+        };
+        GameruleView: {
+            /** @description Absent for a rule the panel does not know */
+            defaultEnabled?: boolean;
+            /** Format: int64 */
+            defaultNumber?: number;
+            enabled?: boolean;
+            /** @enum {string} */
+            group: "players" | "mobs" | "world" | "drops" | "chat" | "other";
+            /** @description The game's own name, which differs between versions */
+            name: string;
+            /** Format: int64 */
+            number?: number;
+            /** @description Used from the next start on */
+            waiting: boolean;
+            /** @description Which description fits the rule; absent when the panel has none */
+            words?: string;
+        };
+        GamerulesInputBody: {
+            changes: components["schemas"]["GameruleChange"][];
+        };
+        GamerulesOutputBody: {
+            /** @description Empty before the server has made its world */
+            sets: components["schemas"]["GameruleSetView"][];
+            /** @description Folder of the world in use */
+            world: string;
         };
         GrantView: {
             /** Format: int64 */
@@ -7981,6 +8042,164 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGamerules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamerulesOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setGamerules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GamerulesInputBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GamerulesOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

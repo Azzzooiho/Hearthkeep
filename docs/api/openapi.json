@@ -1237,6 +1237,10 @@
             "description": "Assetto Corsa grid (/entry-list)",
             "type": "boolean"
           },
+          "gamerules": {
+            "description": "Game rules can be read and changed (/gamerules)",
+            "type": "boolean"
+          },
           "mods": {
             "description": "Mods or plugins (/mods), for some server types",
             "type": "boolean"
@@ -1277,6 +1281,7 @@
           "content",
           "stopWhenEmpty",
           "wakeOnJoin",
+          "gamerules",
           "countdown"
         ],
         "type": "object"
@@ -1551,6 +1556,138 @@
         },
         "required": [
           "id"
+        ],
+        "type": "object"
+      },
+      "GameruleChange": {
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "maxLength": 100,
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "rule": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "type": "object"
+      },
+      "GameruleSetView": {
+        "additionalProperties": false,
+        "properties": {
+          "dimension": {
+            "description": "Empty when the whole world shares its rules",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/GameruleView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "dimension",
+          "rules"
+        ],
+        "type": "object"
+      },
+      "GameruleView": {
+        "additionalProperties": false,
+        "properties": {
+          "defaultEnabled": {
+            "description": "Absent for a rule the panel does not know",
+            "type": "boolean"
+          },
+          "defaultNumber": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "group": {
+            "enum": [
+              "players",
+              "mobs",
+              "world",
+              "drops",
+              "chat",
+              "other"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "description": "The game's own name, which differs between versions",
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Used from the next start on",
+            "type": "boolean"
+          },
+          "words": {
+            "description": "Which description fits the rule; absent when the panel has none",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "group",
+          "waiting"
+        ],
+        "type": "object"
+      },
+      "GamerulesInputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/GameruleChange"
+            },
+            "maxItems": 400,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "type": "object"
+      },
+      "GamerulesOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "sets": {
+            "description": "Empty before the server has made its world",
+            "items": {
+              "$ref": "#/components/schemas/GameruleSetView"
+            },
+            "type": "array"
+          },
+          "world": {
+            "description": "Folder of the world in use",
+            "type": "string"
+          }
+        },
+        "required": [
+          "world",
+          "sets"
         ],
         "type": "object"
       },
@@ -10706,6 +10843,213 @@
         "summary": "Upload a file in chunks of up to 8 MiB",
         "tags": [
           "Files"
+        ]
+      }
+    },
+    "/instances/{id}/gamerules": {
+      "get": {
+        "operationId": "getGamerules",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GamerulesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Minecraft's game rules in the world in use",
+        "tags": [
+          "Instances"
+        ]
+      },
+      "put": {
+        "description": "A running server uses them at once, others from their next start on.",
+        "operationId": "setGamerules",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GamerulesInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GamerulesOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change game rules",
+        "tags": [
+          "Instances"
         ]
       }
     },

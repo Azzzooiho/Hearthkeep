@@ -240,7 +240,7 @@ settings:
     group: Game
     type: bool
     default: true
-    help: "On: players can hurt each other. Only for versions before 1.21.9; on newer ones type \"gamerule pvp false\" (or true) in the Console."
+    help: "On: players can hurt each other. Only for versions before 1.21.9; on newer ones it is on the Game rules page."
     target: {file: server.properties, key: pvp}
   - key: online_mode
     advanced: true
@@ -333,6 +333,9 @@ settings:
 worlds:
   edition: java
   setting: level_name
+  # Seen on real servers, 1.21.4 to 26.4.1: "execute in the_nether run
+  # gamerule" changes only the Nether on Paper, and everything on Vanilla.
+  dimensionRules: [paper, purpur]
 
 start:
   # Split into words like a shell would; no shell runs it.

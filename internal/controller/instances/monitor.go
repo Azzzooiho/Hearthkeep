@@ -393,6 +393,7 @@ func (m *Manager) markReady(id string, startedAt int64) {
 	m.mu.Unlock()
 	m.d.Log.Info("instance ready", "instance", id)
 	go m.refreshPlayers(m.bg(), id)
+	go m.applyWaitingRules(m.bg(), id)
 }
 
 // autostart starts instances marked for it one after another, once the

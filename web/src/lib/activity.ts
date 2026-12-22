@@ -24,6 +24,7 @@ const did: Record<string, Say> = {
   'instance.bridge': (d, s) =>
     t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
   'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
+  'gamerules.change': (_, s) => t('activity:changedTheGameRulesOf', { s }),
   'instance.ports': (_, s) => t('activity:changedThePortsOf', { s }),
   'player.kick': (d, s) => t('activity:kickedFrom', { player: text(d.player), s }),
   'player.ban': (d, s) => t('activity:bannedFrom', { player: text(d.player), s }),

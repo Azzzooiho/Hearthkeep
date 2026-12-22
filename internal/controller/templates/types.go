@@ -282,6 +282,9 @@ type Worlds struct {
 	Dir string `yaml:"dir" json:"dir,omitempty"`
 	// Setting is the setting that names the world in use.
 	Setting string `yaml:"setting" json:"setting"`
+	// DimensionRules are the server types whose dimensions each have their
+	// own game rules (Java Edition).
+	DimensionRules []string `yaml:"dimensionRules" json:"-"`
 }
 
 // Target is a key in one of the template's config files.

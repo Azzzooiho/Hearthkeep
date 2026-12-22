@@ -69,7 +69,8 @@ type fakeAgent struct {
 	memFree, memTotal uint64
 	stats             []*agentv1.InstanceStats
 	// list is the reply to the RCON command "list".
-	list string
+	list      string
+	rconReply string
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
@@ -280,8 +281,9 @@ func (f *fakeAgent) RconCommand(_ context.Context, req *connect.Request[agentv1.
 	}
 	f.mu.Lock()
 	f.rcons[req.Msg.GetInstanceId()] = append(f.rcons[req.Msg.GetInstanceId()], req.Msg.GetCommand())
+	reply := f.rconReply
 	f.mu.Unlock()
-	return connect.NewResponse(&agentv1.RconCommandResponse{}), nil
+	return connect.NewResponse(&agentv1.RconCommandResponse{Output: reply}), nil
 }
 
 func (f *fakeAgent) CreateBackup(ctx context.Context, req *connect.Request[agentv1.CreateBackupRequest]) (*connect.Response[agentv1.CreateBackupResponse], error) {

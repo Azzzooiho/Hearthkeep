@@ -61,6 +61,7 @@ type FeaturesView struct {
 	Content       bool `json:"content" doc:"Car and track upload (/content)"`
 	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
 	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
+	Gamerules     bool `json:"gamerules" doc:"Game rules can be read and changed (/gamerules)"`
 	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
 }
 
@@ -84,7 +85,7 @@ func templateView(t *templates.Template) TemplateView {
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
-			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != ""},
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t)},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}

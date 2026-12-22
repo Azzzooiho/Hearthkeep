@@ -47,6 +47,7 @@ var feedActions = map[string]feedAction{
 	"instance.maintenance":       {rbac.View, []string{"on"}},
 	"instance.bridge":            {rbac.View, []string{"enabled"}},
 	"instance.settings":          {rbac.Settings, nil},
+	"gamerules.change":           {rbac.View, []string{"rules"}},
 	"instance.ports":             {rbac.Settings, nil},
 	"player.kick":                {rbac.View, []string{"player"}},
 	"player.ban":                 {rbac.View, []string{"player"}},
