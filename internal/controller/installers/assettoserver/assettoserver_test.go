@@ -17,9 +17,18 @@ func TestResolve(t *testing.T) {
 	defer srv.Close()
 	r := &Resolver{URL: srv.URL, Client: http.DefaultClient}
 	ctx := context.Background()
-	vs, err := r.Versions(ctx)
-	if err != nil || !slices.Equal(vs, []string{"latest", "0.0.54", "0.0.52"}) {
-		t.Fatalf("versions %v %v", vs, err)
+	l, err := r.List(ctx)
+	if err != nil || l.Latest != "0.0.54" {
+		t.Fatalf("versions %+v %v", l, err)
+	}
+	var stable []string
+	for _, v := range l.Versions {
+		if !v.Experimental {
+			stable = append(stable, v.ID)
+		}
+	}
+	if !slices.Equal(stable, []string{"0.0.54", "0.0.52"}) || len(l.Versions) == len(stable) {
+		t.Fatalf("want two stable versions and a pre-release: %+v", l.Versions)
 	}
 	for in, want := range map[string]string{"latest": "0.0.54", "": "0.0.54", "v0.0.52": "0.0.52", "0.0.55-pre50": "0.0.55-pre50"} {
 		if got, err := r.Resolve(ctx, in); err != nil || got != want {

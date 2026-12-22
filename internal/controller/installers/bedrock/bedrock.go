@@ -41,6 +41,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -184,19 +185,20 @@ func (r *Resolver) Resolve(ctx context.Context, v string) (string, string, error
 	return v, versionInURL.ReplaceAllString(base, "bedrock-server-"+v+".zip"), nil
 }
 
-// Versions lists what the wizard offers: latest, the newest version
-// number, and preview when Mojang has one.
-func (r *Resolver) Versions(ctx context.Context) ([]string, error) {
+// List describes the versions Mojang links to: the current one and, for
+// testers, the preview.
+func (r *Resolver) List(ctx context.Context) (*gameversion.VersionList, error) {
 	links, err := r.fetchLinks(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := []string{"latest"}
+	out := &gameversion.VersionList{Versions: []gameversion.GameVersion{}}
 	if v := VersionOf(links[typeRelease]); v != "" {
-		out = append(out, v)
+		out.Latest = v
+		out.Versions = append(out.Versions, gameversion.GameVersion{ID: v})
 	}
 	if links[typePreview] != "" {
-		out = append(out, "preview")
+		out.Versions = append(out.Versions, gameversion.GameVersion{ID: "preview", Label: "Preview (only for players with the preview game)", Experimental: true})
 	}
 	return out, nil
 }

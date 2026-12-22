@@ -104,7 +104,15 @@ const base = {
   'GET /api/v1/auth/session': () => json(200, admin),
   'GET /api/v1/host': () => json(200, host),
   'GET /api/v1/templates': () => json(200, { templates: [template] }),
-  'GET /api/v1/templates/minecraft-java/versions': () => json(200, { versions: ['1.21.4', '1.21.3'] }),
+  'GET /api/v1/templates/minecraft-java/versions': () =>
+    json(200, {
+      latest: '1.21.4',
+      versions: [
+        { id: '1.21.4', group: '1.21' },
+        { id: '1.21.3', group: '1.21' },
+      ],
+    }),
+  'GET /api/v1/templates/minecraft-java/versions/latest': () => json(200, { version: '1.21.4', java: '21' }),
   'GET /api/v1/instances/abc123/network': () =>
     json(200, { ports: instance().ports, addresses: ['192.168.1.20'], notes: ['Docker bypasses ufw.'] }),
 }
@@ -126,11 +134,11 @@ test('the wizard asks for the EULA, then creates the server and opens it', async
   const user = userEvent.setup()
 
   await user.type(await screen.findByLabelText('Name'), 'Survival')
-  // Version suggestions come from the resolver.
-  expect(await screen.findByText(/2 versions available; the newest is 1\.21\.4/)).toBeInTheDocument()
+  // The version list comes from the resolver.
+  expect(await screen.findByText(/Installs 1\.21\.4 with Java 21/)).toBeInTheDocument()
   // The loader version only shows for mod loaders.
   expect(screen.queryByLabelText('Loader version')).not.toBeInTheDocument()
-  await user.selectOptions(screen.getByLabelText('Server type'), 'vanilla')
+  await user.click(screen.getByRole('radio', { name: /Vanilla/ }))
   const memory = screen.getByLabelText('Memory for Java (MiB)')
   await user.clear(memory)
   await user.type(memory, '100')

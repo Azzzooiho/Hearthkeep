@@ -1099,6 +1099,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/version": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change a stopped instance's version, with its plugins
+         * @description Does what the version check described: installs the version, updates plugins that need it and turns off those without a version yet. If a step fails, everything goes back to how it was. Continues in the background.
+         */
+        post: operations["changeInstanceVersion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/version-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changing an instance's version would do
+         * @description Checks every plugin and mod against the new version and warns about older versions. Nothing is changed. Send the answer's confirm value to changeInstanceVersion to go ahead.
+         */
+        get: operations["checkInstanceVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/integrations": {
         parameters: {
             query?: never;
@@ -1538,6 +1578,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/templates/{id}/versions/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What installing a version means: exact build and Java version */
+        get: operations["getTemplateVersion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -1750,6 +1807,16 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        ChangeVersionInputBody: {
+            /** @description Accept that worlds may not open in an older version */
+            acceptDowngrade?: boolean;
+            /** @description The confirm value from the version check */
+            confirm: string;
+            /** @description Server type; leave out to keep the current one */
+            flavor?: string;
+            /** @description A version, or latest */
+            version: string;
+        };
         CloneInputBody: {
             name?: string;
         };
@@ -1953,6 +2020,14 @@ export interface components {
             /** @description Symbolic links are listed but never followed */
             symlink: boolean;
         };
+        GameVersion: {
+            experimental?: boolean;
+            group?: string;
+            id: string;
+            label?: string;
+            popular?: boolean;
+            unsupported?: string;
+        };
         GrantView: {
             /** Format: int64 */
             id: number;
@@ -2137,6 +2212,19 @@ export interface components {
             /** @enum {string} */
             resolution: "minute" | "hour";
         };
+        ModCheck: {
+            /** @description Installed version */
+            current?: string;
+            enabled: boolean;
+            /** @description The installed file; empty for one that is added */
+            file?: string;
+            /** @description Version that would be installed */
+            latest?: string;
+            name: string;
+            reason?: string;
+            /** @enum {string} */
+            status: "works" | "update" | "new" | "missing" | "unknown" | "unused";
+        };
         ModEnabledInputBody: {
             enabled: boolean;
         };
@@ -2218,6 +2306,7 @@ export interface components {
             ports: components["schemas"]["PortView"][];
         };
         Option: {
+            description?: string;
             label: string;
             value: string;
         };
@@ -2705,9 +2794,39 @@ export interface components {
             source: string;
             unavailable?: string;
         };
-        VersionsOutputBody: {
-            /** @description Newest first */
-            versions: string[];
+        VersionCheck: {
+            /** @description The version asked for, such as latest; send it back to change the version */
+            asked: string;
+            changes: boolean;
+            /** @description Send this back to change the version exactly as described */
+            confirm: string;
+            /** @description Older than what is installed: worlds usually do not open in it */
+            downgrade: boolean;
+            from: components["schemas"]["VersionRef"];
+            /** @description Java version it runs on, picked automatically */
+            java?: string;
+            mods: components["schemas"]["ModCheck"][];
+            /** @description What this server's add-ons are called, e.g. Plugins */
+            modsLabel?: string;
+            /** @description Other things to know before confirming */
+            notes: string[];
+            to: components["schemas"]["VersionRef"];
+        };
+        VersionDetails: {
+            build?: string;
+            java?: string;
+            note?: string;
+            version: string;
+        };
+        VersionList: {
+            latest: string;
+            versions: components["schemas"]["GameVersion"][];
+        };
+        VersionRef: {
+            build?: string;
+            flavor?: string;
+            flavorName?: string;
+            version: string;
         };
         WarningView: {
             code: string;
@@ -7902,6 +8021,185 @@ export interface operations {
             };
         };
     };
+    changeInstanceVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeVersionInputBody"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkInstanceVersion: {
+        parameters: {
+            query?: {
+                /** @description A version, or latest; leave out for what the settings ask for */
+                version?: string;
+                /** @description Server type; leave out to keep the current one */
+                flavor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionCheck"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
     getIntegrations: {
         parameters: {
             query?: never;
@@ -9396,7 +9694,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VersionsOutputBody"];
+                    "application/json": components["schemas"]["VersionList"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getTemplateVersion: {
+        parameters: {
+            query?: {
+                /** @description Server type, for templates that have several */
+                flavor?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+                /** @description A version, or latest */
+                version: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VersionDetails"];
                 };
             };
             /** @description Unauthorized */

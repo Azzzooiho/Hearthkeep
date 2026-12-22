@@ -110,12 +110,18 @@ func (m *Manager) modContext(ctx context.Context, id string) (modContext, error)
 	if flavor == "" {
 		flavor = fmt.Sprint(in.Settings["flavor"])
 	}
+	return modContextFor(in, t, flavor, in.Install["version"])
+}
+
+// modContextFor is the mod target a server has, or would have, with a
+// server type and game version.
+func modContextFor(in store.Instance, t *templates.Template, flavor, version string) (modContext, error) {
 	for i := range t.Mods {
 		tm := &t.Mods[i]
 		if len(tm.Flavors) > 0 && !slices.Contains(tm.Flavors, flavor) {
 			continue
 		}
-		mc := modContext{in: in, tm: tm, target: mods.Target{GameVersion: in.Install["version"]}}
+		mc := modContext{in: in, tm: tm, target: mods.Target{GameVersion: version}}
 		if tm.Modrinth != nil {
 			mc.target.ModrinthType = tm.Modrinth.ProjectType
 			mc.target.ModrinthLoaders = tm.Modrinth.Loaders
@@ -130,6 +136,18 @@ func (m *Manager) modContext(ctx context.Context, id string) (modContext, error)
 		return mc, nil
 	}
 	return modContext{}, ErrNoMods
+}
+
+// notInstalling refuses changes to mods while an install or a version
+// change replaces them.
+func (m *Manager) notInstalling(id string) error {
+	l := m.get(id)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if l.busy == opInstalling {
+		return fmt.Errorf("%w: wait for the install to finish", ErrBusy)
+	}
+	return nil
 }
 
 func (mc modContext) sources() []string {
@@ -317,6 +335,9 @@ func (m *Manager) InstallMod(ctx context.Context, id, source, projectID, version
 	}
 	modsMu.Lock()
 	defer modsMu.Unlock()
+	if err := m.notInstalling(id); err != nil {
+		return nil, err
+	}
 	mf, err := m.readManifest(ctx, id, mc.tm.Dir)
 	if err != nil {
 		return nil, err
@@ -420,6 +441,9 @@ func (m *Manager) findMod(ctx context.Context, id, file string) (modContext, mod
 func (m *Manager) SetModEnabled(ctx context.Context, id, file string, on bool) error {
 	modsMu.Lock()
 	defer modsMu.Unlock()
+	if err := m.notInstalling(id); err != nil {
+		return err
+	}
 	mc, _, _, err := m.findMod(ctx, id, file)
 	if err != nil {
 		return err
@@ -444,6 +468,9 @@ func (m *Manager) SetModEnabled(ctx context.Context, id, file string, on bool) e
 func (m *Manager) RemoveMod(ctx context.Context, id, file string) error {
 	modsMu.Lock()
 	defer modsMu.Unlock()
+	if err := m.notInstalling(id); err != nil {
+		return err
+	}
 	mc, mf, i, err := m.findMod(ctx, id, file)
 	if err != nil {
 		return err

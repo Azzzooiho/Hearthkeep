@@ -70,7 +70,7 @@ type Instances interface {
 	Start(ctx context.Context, id string) error
 	Stop(ctx context.Context, id string) error
 	Restart(ctx context.Context, id string) error
-	Install(ctx context.Context, id string) error
+	UpdateBuild(ctx context.Context, id string) error
 	Backup(ctx context.Context, id string, req instances.BackupRequest) (store.Backup, <-chan error, error)
 	CheckUpdate(ctx context.Context, id string) (instances.UpdateInfo, error)
 	WaitIdle(ctx context.Context, id string, timeout time.Duration) error
@@ -338,9 +338,9 @@ func (s *Scheduler) execute(ctx context.Context, sc store.Schedule) (string, str
 			return fail(err)
 		}
 		if info.Available {
-			return store.RunOK, fmt.Sprintf("Update available: %s (installed: %s).", info.Latest, info.Current)
+			return store.RunOK, fmt.Sprintf("Update available: %s (installed: %s).", info.Latest, info.Current) + heldNote(info)
 		}
-		return store.RunOK, "Up to date: " + info.Current + "."
+		return store.RunOK, "Up to date: " + info.Current + "." + heldNote(info)
 
 	case store.ActionUpdate:
 		return s.update(ctx, in, sc)
@@ -359,7 +359,7 @@ func (s *Scheduler) update(ctx context.Context, in store.Instance, sc store.Sche
 	case err != nil:
 		return store.RunFailed, err.Error()
 	case !info.Available:
-		return store.RunSkipped, "Already up to date: " + info.Current + "."
+		return store.RunSkipped, "Already up to date: " + info.Current + "." + heldNote(info)
 	}
 	wasRunning := m.IsRunning(in.ID)
 	if wasRunning {
@@ -373,7 +373,7 @@ func (s *Scheduler) update(ctx context.Context, in store.Instance, sc store.Sche
 			return store.RunFailed, err.Error()
 		}
 	}
-	if err := m.Install(ctx, in.ID); err != nil {
+	if err := m.UpdateBuild(ctx, in.ID); err != nil {
 		return store.RunFailed, err.Error()
 	}
 	if err := s.waitOp(ctx, in.ID, installTimeout); err != nil {
@@ -385,7 +385,7 @@ func (s *Scheduler) update(ctx context.Context, in store.Instance, sc store.Sche
 	}
 	msg := "Updated the server."
 	if info.Latest != "" {
-		msg = "Updated to " + info.Latest + "."
+		msg = "Updated to " + info.Latest + "." + heldNote(info)
 	}
 	if wasRunning {
 		if err := s.startAndWait(ctx, in.ID); err != nil {
@@ -393,6 +393,14 @@ func (s *Scheduler) update(ctx context.Context, in store.Instance, sc store.Sche
 		}
 	}
 	return store.RunOK, msg
+}
+
+// heldNote tells about a version that waits for someone to confirm it.
+func heldNote(info instances.UpdateInfo) string {
+	if info.Held == "" {
+		return ""
+	}
+	return " Version " + info.Held + " is waiting: open the server's settings to check your plugins and change to it."
 }
 
 func (s *Scheduler) startAndWait(ctx context.Context, id string) error {

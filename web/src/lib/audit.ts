@@ -43,6 +43,7 @@ const labels: Record<string, string> = {
   'setup.token_rejected': 'Wrong setup token',
   'instance.create': 'Created a server',
   'instance.delete': 'Deleted a server',
+  'instance.version': 'Changed the version',
   'instance.start': 'Started a server',
   'instance.command': 'Ran a console command',
 }

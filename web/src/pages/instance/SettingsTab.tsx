@@ -2,21 +2,24 @@
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   instanceQuery,
   settingsQuery,
   templatesQuery,
   useSaveSettings,
-  versionsQuery,
+  type Instance,
   type Setting,
   type Template,
 } from '../../api/instances'
 import { ApiError } from '../../api/client'
+import { ChangeVersionDialog } from '../../components/ChangeVersion'
 import { SelectField } from '../../components/forms'
 import { SettingControl } from '../../components/SettingEditors'
 import { TextFileEditor } from '../../components/TextFileEditor'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
+import { VersionFields } from '../../components/VersionPicker'
+import { can } from '../../lib/permissions'
 import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
 
 export function SettingsTab() {
@@ -52,26 +55,27 @@ export function SettingsTab() {
           ))}
         </div>
       )}
-      {mode === 'form' ? <SettingsForm id={id} template={template} /> : <RawFiles id={id} template={template} />}
+      {mode === 'form' ? <SettingsForm inst={inst} template={template} /> : <RawFiles id={id} template={template} />}
     </div>
   )
 }
 
-function SettingsForm({ id, template: t }: { id: string; template: Template }) {
+function SettingsForm({ inst, template: t }: { inst: Instance; template: Template }) {
+  const id = inst.id
   // Re-read the files every time the form is shown, so edits made in the
   // config file view (or over SFTP) appear here.
   const settings = useQuery({ ...settingsQuery(id), refetchOnMount: 'always' })
   const save = useSaveSettings(id)
   const [edits, setEdits] = useState<Record<string, unknown>>({})
   const [result, setResult] = useState<{ restart: boolean; update: boolean } | null>(null)
-  const flavorEdit = edits.flavor ?? settings.data?.values.flavor
-  const versions = useQuery({
-    ...versionsQuery(t.id, String(flavorEdit ?? '')),
-    enabled: t.hasVersions && !!settings.data,
-  })
-
   const values = useMemo(() => ({ ...(settings.data?.values ?? {}), ...edits }), [settings.data, edits])
-  const visible = t.settings.filter((s) => settingVisible(s, values))
+  // An installed server changes version through its own card, which checks
+  // plugins and worlds first.
+  const installed = !!inst.installedAt
+  const visible = useMemo(
+    () => t.settings.filter((s) => settingVisible(s, values) && !(t.hasVersions && isVersionSetting(s))),
+    [t, values],
+  )
   const errors = useMemo(() => {
     const e: Record<string, string> = {}
     for (const s of visible) {
@@ -85,6 +89,7 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
   if (settings.isPending) return <Spinner label="Reading config files" />
   if (settings.error) return <Alert tone="critical">{settings.error.message}</Alert>
 
+  const edit = (more: Record<string, unknown>) => setEdits((e) => ({ ...e, ...more }))
   const changed = Object.keys(edits).filter((k) => String(edits[k]) !== String(settings.data.values[k]))
   const fieldErr = (key: string) => {
     if (errors[key]) return errors[key]
@@ -114,6 +119,21 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
           {msg} Settings stored there show their defaults.
         </Alert>
       ))}
+      {t.hasVersions &&
+        (installed ? (
+          <VersionCard inst={inst} template={t} values={settings.data.values} />
+        ) : (
+          <Card>
+            <VersionFields
+              template={t}
+              flavor={String(values.flavor ?? '')}
+              version={String(values.version ?? 'latest')}
+              onFlavor={(v) => edit({ flavor: v, version: 'latest' })}
+              onVersion={(v) => edit({ version: v })}
+              error={fieldErr('version')}
+            />
+          </Card>
+        ))}
       {groupSettings(visible).map(([group, items]) => {
         const basic = items.filter((s) => !s.advanced)
         const adv = items.filter((s) => s.advanced)
@@ -130,9 +150,6 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
                   value={values[s.key]}
                   onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
                   error={fieldErr(s.key)}
-                  options={
-                    s.key === 'version' && versions.data ? ['latest', ...versions.data.slice(0, 200)] : undefined
-                  }
                   extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
                 />
               ))}
@@ -187,6 +204,57 @@ function SettingsForm({ id, template: t }: { id: string; template: Template }) {
         </div>
       </div>
     </div>
+  )
+}
+
+const isVersionSetting = (s: Setting) => s.key === 'flavor' || s.key === 'version'
+
+/** What is installed, and the way to change it. */
+function VersionCard({
+  inst,
+  template: t,
+  values,
+}: {
+  inst: Instance
+  template: Template
+  values: Record<string, unknown>
+}) {
+  const [open, setOpen] = useState(false)
+  const close = useCallback(() => setOpen(false), [])
+  const { flavor, version, build, java } = inst.installed
+  const type = t.settings.find((s) => s.key === 'flavor')
+  const flavorName = type?.options?.find((o) => o.value === flavor)?.label
+  const manage = can(inst, 'instance.manage')
+  return (
+    <Card>
+      <CardTitle
+        action={
+          manage && (
+            <Button variant="secondary" onClick={() => setOpen(true)} disabled={!!inst.busy}>
+              Change version
+            </Button>
+          )
+        }
+      >
+        Version
+      </CardTitle>
+      <p className="font-medium">{[flavorName, version].filter(Boolean).join(' ')}</p>
+      <p className="text-sm text-muted">
+        {build && `Build ${build}. `}
+        {java && `Runs on Java ${java}, picked automatically. `}
+        {String(values.version) === 'latest'
+          ? 'Follows the latest version; you are asked before a big change.'
+          : 'Stays on this version until you change it.'}
+      </p>
+      {open && (
+        <ChangeVersionDialog
+          inst={inst}
+          template={t}
+          pick={{ flavor, version: String(values.version ?? 'latest') }}
+          onClose={close}
+        />
+      )}
+    </Card>
   )
 }
 

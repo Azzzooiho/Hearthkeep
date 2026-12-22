@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
@@ -55,6 +56,10 @@ type UpdateInfo struct {
 	Current   string
 	Latest    string
 	Available bool
+	// Held is a newer version, or another one the settings ask for, that
+	// is only installed after someone confirms what it does to plugins
+	// and worlds. Latest is then the newest build of the current version.
+	Held string
 }
 
 // CheckUpdate compares the installed version with the newest one the
@@ -84,28 +89,43 @@ func (m *Manager) CheckUpdate(ctx context.Context, id string) (UpdateInfo, error
 	switch {
 	case t.Installer == "minecraft-bedrock" && m.d.Bedrock != nil:
 		v, _, err := m.d.Bedrock.Resolve(ctx, str("version"))
-		return simple(v, err)
+		info, err := simple(v, err)
+		if err == nil && m.olderVersion(ctx, t, info.Latest, info.Current) {
+			// Going back can lock players out of their worlds.
+			info = UpdateInfo{Current: info.Current, Latest: info.Current, Held: v}
+		}
+		return info, err
 	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
 		return simple(m.d.AssettoServer.Resolve(ctx, str("version")))
 	case t.Installer != "minecraft-java" || m.d.Minecraft == nil:
 		return UpdateInfo{}, ErrNoUpdateCheck
 	}
-	res, err := m.d.Minecraft.Resolve(ctx, str("flavor"), str("version"), str("loader_version"))
+	want, err := m.d.Minecraft.Resolve(ctx, str("flavor"), str("version"), str("loader_version"))
 	if err != nil {
 		return UpdateInfo{}, fmt.Errorf("%w: %w", ErrAgent, err)
 	}
-	label := func(v, build string) string {
-		if build == "" {
-			return v
+	info := UpdateInfo{Current: buildLabel(in.Install["version"], in.Install["build"])}
+	if want.Flavor != in.Install["flavor"] || want.MCVersion != in.Install["version"] {
+		info.Held = want.MCVersion
+		if want.Flavor != in.Install["flavor"] {
+			info.Held = minecraft.FlavorName(want.Flavor) + " " + want.MCVersion
 		}
-		return v + " (" + build + ")"
+		pin := pinned(in, t)
+		if want, err = m.d.Minecraft.Resolve(ctx, pin.Flavor, pin.Version, pin.LoaderVersion); err != nil {
+			return UpdateInfo{}, fmt.Errorf("%w: %w", ErrAgent, err)
+		}
 	}
-	info := UpdateInfo{
-		Current: label(in.Install["version"], in.Install["build"]),
-		Latest:  label(res.MCVersion, res.Build),
-	}
+	info.Latest = buildLabel(want.MCVersion, want.Build)
 	info.Available = info.Current != info.Latest
 	return info, nil
+}
+
+// buildLabel names a version with its build: "1.21.4 (232)".
+func buildLabel(v, build string) string {
+	if build == "" {
+		return v
+	}
+	return v + " (" + build + ")"
 }
 
 // WaitIdle waits until no operation runs on the instance.

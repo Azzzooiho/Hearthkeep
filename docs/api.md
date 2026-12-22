@@ -52,10 +52,13 @@ your `permissions` on that server.
 
 | Method and path | What it does |
 |---|---|
-| `GET /templates`, `GET /templates/{id}/versions?flavor=` | Available games, and the versions a server type offers (newest first) |
+| `GET /templates`, `GET /templates/{id}/versions?flavor=` | Available games, and the versions a server type offers (newest first), with what `latest` means today |
+| `GET /templates/{id}/versions/{version}?flavor=` | The exact build and Java version one version installs |
 | `GET /instances`, `POST /instances` | List servers; create one (installing starts at once) |
 | `GET`, `PATCH`, `DELETE /instances/{id}` | Read, rename or toggle autostart, delete with all files |
 | `POST /instances/{id}/actions/{action}` | `start`, `stop`, `restart`, `kill`, `install` (also updates) |
+| `GET /instances/{id}/version-check?version=&flavor=` | What changing the version does to plugins and worlds; changes nothing |
+| `POST /instances/{id}/version` `{version, flavor, confirm, acceptDowngrade}` | Change the version as the check described; `409` if the check is out of date |
 | `POST /instances/{id}/clone` | Copy a stopped server with all files, on new ports |
 | `GET`, `PUT /instances/{id}/settings` | Setting values, read from the config files; `PUT` sends only changed keys |
 | `PUT /instances/{id}/ports` | Change host ports (server stopped) |

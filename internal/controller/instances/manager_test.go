@@ -59,7 +59,9 @@ type fakeAgent struct {
 	// steamTask is the pretend SteamCMD (steam_test.go).
 	steamTask *fakeSteam
 	// downloads records DownloadFile requests.
-	downloads []*agentv1.DownloadFileRequest
+	// failDownload makes downloads of URLs ending in it fail.
+	failDownload string
+	downloads    []*agentv1.DownloadFileRequest
 	// onInput, when set, answers console input; it runs with mu held.
 	onInput func(id, line string)
 }
@@ -112,7 +114,11 @@ func (f *fakeAgent) DownloadFile(_ context.Context, req *connect.Request[agentv1
 	p := filepath.Join(f.dir, req.Msg.GetInstanceId(), req.Msg.GetPath())
 	f.mu.Lock()
 	f.downloads = append(f.downloads, req.Msg)
+	fail := f.failDownload != "" && strings.HasSuffix(req.Msg.GetUrl(), f.failDownload)
 	f.mu.Unlock()
+	if fail {
+		return connect.NewError(connect.CodeUnavailable, errors.New("connection lost"))
+	}
 	if err := os.MkdirAll(filepath.Dir(p), 0o750); err != nil {
 		return err
 	}

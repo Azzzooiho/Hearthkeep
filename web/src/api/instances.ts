@@ -15,15 +15,63 @@ export const templatesQuery = queryOptions({
   staleTime: 5 * 60_000,
 })
 
+export type GameVersion = Schemas['GameVersion']
+export type VersionList = Schemas['VersionList']
+export type VersionCheck = Schemas['VersionCheck']
+export type ModCheck = Schemas['ModCheck']
+
 export const versionsQuery = (templateId: string, flavor: string) =>
   queryOptions({
     queryKey: ['templates', templateId, 'versions', flavor],
     queryFn: async () =>
-      unwrap(await api.GET('/templates/{id}/versions', { params: { path: { id: templateId }, query: { flavor } } }))
-        .versions,
+      unwrap(await api.GET('/templates/{id}/versions', { params: { path: { id: templateId }, query: { flavor } } })),
     staleTime: 10 * 60_000,
     retry: 1,
   })
+
+/** What installing one version means: the exact build and Java version. */
+export const versionDetailsQuery = (templateId: string, flavor: string, version: string) =>
+  queryOptions({
+    queryKey: ['templates', templateId, 'versions', flavor, version],
+    queryFn: async () =>
+      unwrap(
+        await api.GET('/templates/{id}/versions/{version}', {
+          params: { path: { id: templateId, version }, query: { flavor } },
+        }),
+      ),
+    staleTime: 10 * 60_000,
+    retry: false,
+  })
+
+/** What changing the version would do. Leave out `to` for what the settings ask for. */
+export const versionCheckQuery = (id: string, to?: { flavor?: string; version: string }) =>
+  queryOptions({
+    queryKey: ['version-check', id, to?.flavor ?? '', to?.version ?? ''],
+    queryFn: async () =>
+      unwrap(await api.GET('/instances/{id}/version-check', { params: { path: { id }, query: to ?? {} } })),
+    // Always ask again: plugins and versions change.
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  })
+
+export function useChangeVersion(id: string) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ check, acceptDowngrade }: { check: VersionCheck; acceptDowngrade: boolean }) =>
+      unwrap(
+        await api.POST('/instances/{id}/version', {
+          params: { path: { id } },
+          body: { version: check.asked, flavor: check.to.flavor, confirm: check.confirm, acceptDowngrade },
+        }),
+      ),
+    onSuccess: (inst) => {
+      void qc.invalidateQueries({ queryKey: ['instances'] })
+      qc.setQueryData(instanceQuery(id).queryKey, inst)
+    },
+  })
+}
 
 /** Instances change state on their own (crashes, installs), so poll gently. */
 export const instancesQuery = queryOptions({

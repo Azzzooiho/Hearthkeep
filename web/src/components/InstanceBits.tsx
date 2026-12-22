@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import clsx from 'clsx'
 import { Download, Play, RotateCw, Square, Zap } from 'lucide-react'
-import { useState } from 'react'
-import { type Action, type Instance, useInstanceAction } from '../api/instances'
+import { useQuery } from '@tanstack/react-query'
+import { useCallback, useState } from 'react'
+import { type Action, type Instance, templatesQuery, useInstanceAction } from '../api/instances'
 import { availableActions, stateInfo, type StateTone } from '../lib/instances'
 import { useNow } from '../lib/useNow'
 import { can as allowed } from '../lib/permissions'
+import { ChangeVersionDialog } from './ChangeVersion'
 import { ConfirmDialog } from './Dialog'
 import { Alert, Button } from './ui'
 
@@ -62,6 +64,7 @@ export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLo
 export function PowerControls({ inst, compact }: { inst: Instance; compact?: boolean }) {
   const act = useInstanceAction(inst.id)
   const [confirm, setConfirm] = useState<Action | null>(null)
+  const close = useCallback(() => setConfirm(null), [])
   const avail = availableActions(inst)
   const power = allowed(inst, 'power')
   const manage = allowed(inst, 'instance.manage')
@@ -78,6 +81,9 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
     })
   const pending = (a: Action) => act.isPending && act.variables === a
   const installed = !!inst.installedAt
+  const { data: templates } = useQuery(templatesQuery)
+  // Updating a game with versions checks plugins and worlds first.
+  const versioned = templates?.find((t) => t.id === inst.templateId && t.hasVersions)
   const live = inst.state === 'running' || inst.state === 'starting' || inst.state === 'stopping'
   const size = compact ? 'px-3' : ''
   if (!power && !manage) return null
@@ -174,8 +180,9 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
         <p>The server process is stopped at once, without saving. Players lose anything since the last autosave.</p>
         <p className="text-muted">Use Stop for a clean shutdown; Kill is for a server that no longer responds.</p>
       </ConfirmDialog>
+      {confirm === 'install' && versioned && <ChangeVersionDialog inst={inst} template={versioned} onClose={close} />}
       <ConfirmDialog
-        open={confirm === 'install'}
+        open={confirm === 'install' && !versioned}
         onClose={() => setConfirm(null)}
         onConfirm={() => run('install')}
         title="Update the server?"
@@ -187,7 +194,6 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
           The server software is downloaded again for the version in Settings. Worlds and config files are kept. If the
           download fails, the current install stays in place.
         </p>
-        <p className="text-muted">Back up first if you change to an older version: worlds may not load in it.</p>
       </ConfirmDialog>
     </div>
   )

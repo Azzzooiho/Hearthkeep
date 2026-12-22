@@ -51,7 +51,19 @@ var flavorNames = map[string]string{
 	"fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge",
 }
 
-// errHTTP404 recognises a missing download from the agent's error text.
+// FlavorName is a server type's name for people.
+func FlavorName(flavor string) string {
+	if n, ok := flavorNames[flavor]; ok {
+		return n
+	}
+	return flavor
+}
+
+// LaunchFiles are the files an install replaces in place. Forge and
+// NeoForge keep each version in a folder of its own.
+var LaunchFiles = []string{serverJar, fabricJar}
+
+// isMissing recognises a missing download from the agent's error text.
 func isMissing(err error) bool {
 	return err != nil && (strings.Contains(err.Error(), "HTTP 404") || errors.Is(err, ErrNotFound))
 }

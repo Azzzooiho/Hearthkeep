@@ -193,8 +193,6 @@ func (r *Resolver) mojangVersion(ctx context.Context, id string) (*mojangVersion
 	return nil, fmt.Errorf("Minecraft %s: %w", id, ErrNotFound)
 }
 
-// javaFor returns the Java major version Mojang says a Minecraft version
-// needs. Very old versions have no entry and run on Java 8.
 // javaFor returns the Java major version Mojang's metadata asks for.
 // Versions from before the field existed (1.16 and older) need Java 8.
 func (r *Resolver) javaFor(ctx context.Context, mc string) (int, error) {
@@ -431,7 +429,7 @@ func (r *Resolver) resolvePaper(ctx context.Context, mc string) (*Resolution, er
 	}
 	// Newest version whose latest build is stable; look at a few at most.
 	for i, v := range candidates {
-		if i >= 6 {
+		if i >= paperProbe {
 			break
 		}
 		b, err := r.paperBuild(ctx, v)

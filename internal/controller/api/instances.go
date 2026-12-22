@@ -8,10 +8,13 @@ import (
 	"fmt"
 	"net/http"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -235,6 +238,8 @@ func (s *Server) instErr(err error) error {
 		return huma.Error404NotFound("file not found")
 	case errors.Is(err, instances.ErrFileChanged):
 		return huma.Error409Conflict(err.Error())
+	case errors.Is(err, instances.ErrNeedsConfirm), errors.Is(err, instances.ErrCheckOutdated), errors.Is(err, instances.ErrDowngrade):
+		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrEULARequired),
@@ -289,8 +294,36 @@ type versionsInput struct {
 }
 
 type versionsOutput struct {
+	Body *gameversion.VersionList
+}
+
+type versionDetailsInput struct {
+	ID      string `path:"id"`
+	Version string `path:"version" maxLength:"64" doc:"A version, or latest"`
+	Flavor  string `query:"flavor" doc:"Server type, for templates that have several"`
+}
+
+type versionDetailsOutput struct {
+	Body instances.VersionDetails
+}
+
+type versionCheckInput struct {
+	ID      string `path:"id"`
+	Version string `query:"version" maxLength:"64" doc:"A version, or latest; leave out for what the settings ask for"`
+	Flavor  string `query:"flavor" maxLength:"64" doc:"Server type; leave out to keep the current one"`
+}
+
+type versionCheckOutput struct {
+	Body *instances.VersionCheck
+}
+
+type changeVersionInput struct {
+	ID   string `path:"id"`
 	Body struct {
-		Versions []string `json:"versions" doc:"Newest first"`
+		Version         string `json:"version" minLength:"1" maxLength:"64" doc:"A version, or latest"`
+		Flavor          string `json:"flavor,omitempty" maxLength:"64" doc:"Server type; leave out to keep the current one"`
+		Confirm         string `json:"confirm" maxLength:"64" doc:"The confirm value from the version check"`
+		AcceptDowngrade bool   `json:"acceptDowngrade,omitempty" doc:"Accept that worlds may not open in an older version"`
 	}
 }
 
@@ -466,9 +499,28 @@ func (s *Server) registerInstances(api huma.API) {
 			s.d.Log.Warn("version lookup failed", "template", in.ID, "flavor", in.Flavor, "err", err)
 			return nil, huma.Error502BadGateway("could not get the version list: " + err.Error())
 		}
-		out := &versionsOutput{}
-		out.Body.Versions = append([]string{}, vs...)
-		return out, nil
+		return &versionsOutput{Body: vs}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getTemplateVersion", Method: http.MethodGet, Path: "/templates/{id}/versions/{version}",
+		Summary: "What installing a version means: exact build and Java version", Tags: []string{"Templates"}, Errors: []int{401, 403, 404, 502},
+	}), func(ctx context.Context, in *versionDetailsInput) (*versionDetailsOutput, error) {
+		if _, err := requireUser(ctx); err != nil {
+			return nil, err
+		}
+		t, ok := s.d.Instances.Templates().Get(in.ID)
+		if !ok || !instances.HasVersions(t) {
+			return nil, huma.Error404NotFound("this template has no version list")
+		}
+		d, err := s.d.Instances.VersionDetails(ctx, t, in.Flavor, in.Version)
+		if errors.Is(err, minecraft.ErrNotFound) {
+			return nil, huma.Error404NotFound(err.Error())
+		}
+		if err != nil {
+			return nil, huma.Error502BadGateway("could not look up the version: " + err.Error())
+		}
+		return &versionDetailsOutput{Body: d}, nil
 	})
 
 	huma.Register(api, reg(huma.Operation{
@@ -618,6 +670,52 @@ func (s *Server) registerInstances(api huma.API) {
 		}
 		s.audit(ctx, "instance."+in.Action, "instance:"+in.ID, nil)
 		inst, err := m.Get(ctx, in.ID)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "checkInstanceVersion", Method: http.MethodGet, Path: "/instances/{id}/version-check",
+		Summary: "What changing an instance's version would do",
+		Description: "Checks every plugin and mod against the new version and warns about older versions. Nothing is changed. " +
+			"Send the answer's confirm value to changeInstanceVersion to go ahead.",
+		Errors: []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *versionCheckInput) (*versionCheckOutput, error) {
+		if _, _, err := s.authorize(ctx, in.ID, rbac.InstanceManage); err != nil {
+			return nil, err
+		}
+		c, err := s.d.Instances.CheckVersion(ctx, in.ID, in.Flavor, in.Version)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		return &versionCheckOutput{Body: c}, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "changeInstanceVersion", Method: http.MethodPost, Path: "/instances/{id}/version", DefaultStatus: http.StatusAccepted,
+		Summary: "Change a stopped instance's version, with its plugins",
+		Description: "Does what the version check described: installs the version, updates plugins that need it and turns off those " +
+			"without a version yet. If a step fails, everything goes back to how it was. Continues in the background.",
+		Errors: []int{401, 403, 404, 409, 422, 502},
+	}), func(ctx context.Context, in *changeVersionInput) (*instanceOutput, error) {
+		cur, _, err := s.authorize(ctx, in.ID, rbac.InstanceManage)
+		if err != nil {
+			return nil, err
+		}
+		c, err := s.d.Instances.ChangeVersion(ctx, in.ID, instances.ChangeRequest{
+			Flavor: in.Body.Flavor, Version: in.Body.Version, Confirm: in.Body.Confirm,
+			AcceptDowngrade: in.Body.AcceptDowngrade, By: cur.User.Username,
+		})
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		s.audit(ctx, "instance.version", "instance:"+in.ID, map[string]any{
+			"from": strings.TrimSpace(c.From.Flavor + " " + c.From.Version), "to": strings.TrimSpace(c.To.Flavor + " " + c.To.Version),
+			"downgrade": c.Downgrade,
+		})
+		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
 		}

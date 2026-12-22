@@ -187,6 +187,9 @@ type Setting struct {
 type Option struct {
 	Value string `yaml:"value" json:"value"`
 	Label string `yaml:"label" json:"label"`
+	// Description says in one line what the choice is good for. Options
+	// with descriptions are shown as cards.
+	Description string `yaml:"description" json:"description,omitempty"`
 }
 
 // Target is a key in one of the template's config files.

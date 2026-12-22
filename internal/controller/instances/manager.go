@@ -83,6 +83,9 @@ type Manager struct {
 
 	mu   sync.Mutex
 	live map[string]*live
+	// popular remembers which version most add-ons support, by template
+	// and server type; guarded by mu.
+	popular map[string]popularVersion
 	// ctx is the manager's lifetime; background jobs derive from it. Set
 	// by Run, guarded by mu.
 	ctx context.Context
@@ -302,23 +305,6 @@ func HasVersions(t *templates.Template) bool {
 		return true
 	}
 	return false
-}
-
-// ErrNoVersions means a template has no version list.
-var ErrNoVersions = errors.New("this template has no version list")
-
-// Versions lists the versions a template can install, newest first.
-// flavor is the server type for templates that have one.
-func (m *Manager) Versions(ctx context.Context, t *templates.Template, flavor string) ([]string, error) {
-	switch {
-	case t.Installer == "minecraft-java" && m.d.Minecraft != nil:
-		return m.d.Minecraft.Versions(ctx, flavor)
-	case t.Installer == "minecraft-bedrock" && m.d.Bedrock != nil:
-		return m.d.Bedrock.Versions(ctx)
-	case t.Installer == "assettoserver" && m.d.AssettoServer != nil:
-		return m.d.AssettoServer.Versions(ctx)
-	}
-	return nil, ErrNoVersions
 }
 
 // claim marks an instance busy with an operation, or fails if it already is.
