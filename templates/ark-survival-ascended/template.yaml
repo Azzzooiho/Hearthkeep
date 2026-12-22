@@ -119,6 +119,7 @@ settings:
     min: 8192
     max: 262144
     help: ARK needs about 12 GiB for one map. Below that the server is likely to crash.
+    recommended: 16384
   - key: map
     label: Map
     group: Server
@@ -136,11 +137,14 @@ settings:
       - {value: LostColony_WP, label: Lost Colony}
       - {value: Genesis_WP, label: Genesis}
       - {value: BobsMissions_WP, label: Club ARK (needs mod 1005639)}
+    help: "The world players explore. Each map keeps its own save, so you can switch back later."
   - key: session_name
     label: Server name
     group: Server
     type: string
     default: A Hearthkeep ARK server
+    help: "The name players look for in the server list."
+    perServer: true
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: SessionSettings.SessionName}
   - key: password
     label: Join password
@@ -148,6 +152,7 @@ settings:
     type: string
     default: ""
     help: Empty lets anyone join.
+    perServer: true
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.ServerPassword}
   - key: max_players
     label: Most players
@@ -156,6 +161,7 @@ settings:
     default: 20
     min: 1
     max: 200
+    help: "How many can play at once. More players need more memory."
   - key: platforms
     label: Who can join (crossplay)
     group: Server
@@ -183,6 +189,7 @@ settings:
     default: ""
     pattern: '^([A-Za-z0-9][A-Za-z0-9_-]{0,39})?$'
     help: Give servers the same ID to let players travel between them. Use a hard-to-guess ID; empty means no cluster.
+    perServer: true
   - key: difficulty
     label: Difficulty (creature levels)
     group: Gameplay
@@ -191,6 +198,7 @@ settings:
     min: 0
     max: 10
     help: 1.0 gives wild creatures up to level 30; 5.0 up to level 150.
+    recommended: 5.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.DifficultyOffset}
   - key: xp_multiplier
     label: Experience multiplier
@@ -199,6 +207,8 @@ settings:
     default: 1.0
     min: 0
     max: 100
+    help: "How fast players level up. 1 is the official speed, which is slow for a small group."
+    recommended: 2.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.XPMultiplier}
   - key: taming_speed
     label: Taming speed multiplier
@@ -207,6 +217,8 @@ settings:
     default: 1.0
     min: 0
     max: 100
+    help: "How fast creatures are tamed. 1 is the official speed; at 1, some creatures take hours."
+    recommended: 3.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.TamingSpeedMultiplier}
   - key: harvest_amount
     label: Harvest amount multiplier
@@ -215,12 +227,15 @@ settings:
     default: 1.0
     min: 0
     max: 100
+    help: "How much wood, stone and so on each hit gives. 1 is the official amount."
+    recommended: 2.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.HarvestAmountMultiplier}
   - key: pve
     label: Players cannot hurt each other (PvE)
     group: Gameplay
     type: bool
     default: false
+    help: "On: players and their creatures cannot attack other players. Good for playing with friends. Off: they can."
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.serverPVE}
 
 start:

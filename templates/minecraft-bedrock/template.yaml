@@ -100,6 +100,8 @@ settings:
     reinstall: true
     pattern: '^(latest|preview|[0-9][0-9.]*)$'
     help: '"latest", "preview" for the test version, or a number such as 1.26.71.1. Players need the same version.'
+    recommended: "latest"
+    perServer: true
   - key: memory
     label: Memory limit (MiB)
     group: Server
@@ -115,12 +117,15 @@ settings:
     default: ""
     pattern: '^([0-9]{1,3}(\.[0-9]{1,3}){3})?$'
     help: Your internet address (search "what is my IP"). Needed for friends outside your home; leave empty for home network only.
+    perServer: true
 
   - key: server_name
     label: Server name
     group: Game
     type: string
     default: A Hearthkeep server
+    help: "The name players see in their server list."
+    perServer: true
     target: {file: server.properties, key: server-name}
   - key: max_players
     label: Max players
@@ -129,6 +134,7 @@ settings:
     default: 10
     min: 1
     max: 200
+    help: "How many can play at once."
     target: {file: server.properties, key: max-players}
   - key: gamemode
     label: Game mode
@@ -139,6 +145,7 @@ settings:
       - {value: survival, label: Survival}
       - {value: creative, label: Creative}
       - {value: adventure, label: Adventure}
+    help: "Survival: gather, build and stay alive. Creative: unlimited blocks and flying. Adventure: for maps made by others."
     target: {file: server.properties, key: gamemode}
   - key: difficulty
     label: Difficulty
@@ -150,12 +157,14 @@ settings:
       - {value: easy, label: Easy}
       - {value: normal, label: Normal}
       - {value: hard, label: Hard}
+    help: "How dangerous monsters and hunger are. Peaceful has no monsters."
     target: {file: server.properties, key: difficulty}
   - key: allow_cheats
     label: Allow cheats (commands)
     group: Game
     type: bool
     default: false
+    help: "On: operators can use commands such as /give and /tp. In a world that ever had cheats on, players earn no achievements."
     target: {file: server.properties, key: allow-cheats}
   - key: allow_list
     label: Allow list
@@ -163,6 +172,7 @@ settings:
     type: bool
     default: false
     help: Only players on the allow list can join. Manage it on the Players tab.
+    recommended: true
     target: {file: server.properties, key: allow-list}
   - key: online_mode
     label: Check accounts with Xbox (online mode)
@@ -170,6 +180,7 @@ settings:
     type: bool
     default: true
     advanced: true
+    help: "Checks that players really are who they say. Turn it off only for a home network without internet."
     target: {file: server.properties, key: online-mode}
   - key: default_permission
     label: Permission for new players
@@ -180,6 +191,7 @@ settings:
       - {value: visitor, label: Visitor (look only)}
       - {value: member, label: Member (play)}
       - {value: operator, label: Operator (commands)}
+    help: "What someone joining for the first time may do. Give only people you trust Operator, one by one on the Players tab."
     target: {file: server.properties, key: default-player-permission-level}
   - key: view_distance
     label: View distance (chunks)
@@ -188,6 +200,7 @@ settings:
     default: 32
     min: 5
     max: 96
+    help: "How far players can see, in blocks of 16. Lower it if the game stutters."
     target: {file: server.properties, key: view-distance}
   - key: tick_distance
     label: Simulation distance (chunks)
@@ -197,6 +210,7 @@ settings:
     min: 4
     max: 12
     advanced: true
+    help: "How close to a player things keep happening: crops growing, animals moving. Higher needs a stronger processor."
     target: {file: server.properties, key: tick-distance}
   - key: idle_timeout
     label: Kick idle players after (minutes, 0 = never)
@@ -206,6 +220,7 @@ settings:
     min: 0
     max: 10000
     advanced: true
+    help: "Frees the place of players who are away from the keyboard."
     target: {file: server.properties, key: player-idle-timeout}
   - key: texturepack_required
     label: Players must use the server's packs
@@ -213,6 +228,7 @@ settings:
     type: bool
     default: false
     advanced: true
+    help: "On: players who refuse the server's packs cannot join. Useful when an add-on needs its own textures."
     target: {file: server.properties, key: texturepack-required}
 
   - key: level_name
@@ -222,6 +238,7 @@ settings:
     default: Bedrock level
     pattern: '^[A-Za-z0-9_\-. ]{1,64}$'
     help: The folder under worlds/. A new name starts a new world.
+    perServer: true
     target: {file: server.properties, key: level-name}
   - key: level_seed
     label: Seed
@@ -229,6 +246,7 @@ settings:
     type: string
     default: ""
     help: Only used when the world is first created.
+    perServer: true
     target: {file: server.properties, key: level-seed}
 
 access:
@@ -246,6 +264,12 @@ packs:
   resourceDir: resource_packs
   worldsDir: worlds
   worldSetting: level_name
+
+# World import, download and switching (the World tab).
+worlds:
+  edition: bedrock
+  dir: worlds
+  setting: level_name
 
 start:
   command: "{{ .Install.launch }}"

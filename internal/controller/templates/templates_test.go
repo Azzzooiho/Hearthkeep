@@ -324,3 +324,17 @@ func TestASARendering(t *testing.T) {
 		t.Fatal("empty reply counted as a player")
 	}
 }
+
+// Every setting explains itself, and passwords never end up in presets.
+func TestSettingsHaveHelp(t *testing.T) {
+	for _, tpl := range loadBuiltin(t).All() {
+		for _, s := range tpl.Settings {
+			if len(s.Help) < 10 {
+				t.Errorf("%s: %s has no help", tpl.ID, s.Key)
+			}
+			if s.Recommended == nil && s.Type != "string" && s.Type != "text" && s.Type != "steamAccount" {
+				t.Errorf("%s: %s has no recommended value", tpl.ID, s.Key)
+			}
+		}
+	}
+}

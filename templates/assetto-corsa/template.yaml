@@ -221,6 +221,7 @@ settings:
     type: steamAccount
     default: ""
     help: An account that owns Assetto Corsa, used to download the server. Only administrators can choose one. Leave empty to upload the server files yourself.
+    perServer: true
   - key: memory
     label: Memory limit (MiB)
     group: Server
@@ -228,12 +229,15 @@ settings:
     default: 512
     min: 128
     max: 65536
+    help: "The server is stopped by the system if it uses more than this. The recommended amount is enough for a full grid."
 
   - key: server_name
     label: Server name
     group: Race
     type: string
     default: A Hearthkeep server
+    help: "The name drivers see in the server list."
+    perServer: true
     target: {file: cfg/server_cfg.ini, key: SERVER.NAME}
   - key: password
     label: Join password
@@ -241,6 +245,7 @@ settings:
     type: string
     default: ""
     help: Empty lets anyone join.
+    perServer: true
     target: {file: cfg/server_cfg.ini, key: SERVER.PASSWORD}
   - key: track
     label: Track folder
@@ -265,12 +270,14 @@ settings:
     group: Race
     type: bool
     default: true
+    help: "On: anyone can find the server in the game. Off: friends join with your address."
     target: {file: cfg/server_cfg.ini, key: SERVER.REGISTER_TO_LOBBY}
   - key: pickup_mode
     label: Join any time (booking off)
     group: Race
     type: bool
     default: true
+    help: "On: drivers join whenever they like and take any free car. Off: they must book a place first."
     target: {file: cfg/server_cfg.ini, key: SERVER.PICKUP_MODE_ENABLED}
   - key: practice_minutes
     label: Practice (minutes, 0 = none)
@@ -279,6 +286,7 @@ settings:
     default: 10
     min: 0
     max: 1440
+    help: "Free driving before qualifying, to learn the track."
     target: {file: cfg/server_cfg.ini, key: PRACTICE.TIME}
   - key: qualify_minutes
     label: Qualifying (minutes, 0 = none)
@@ -287,6 +295,7 @@ settings:
     default: 10
     min: 0
     max: 1440
+    help: "The fastest lap here decides who starts first in the race."
     target: {file: cfg/server_cfg.ini, key: QUALIFY.TIME}
   - key: race_laps
     label: Race laps
@@ -295,6 +304,7 @@ settings:
     default: 5
     min: 0
     max: 1000
+    help: "How many laps the race lasts."
     target: {file: cfg/server_cfg.ini, key: RACE.LAPS}
   - key: damage
     label: Damage (%)
@@ -303,6 +313,7 @@ settings:
     default: 100
     min: 0
     max: 100
+    help: "How much crashes hurt the cars. 0 is no damage, 100 is realistic. Lower it for beginners."
     target: {file: cfg/server_cfg.ini, key: SERVER.DAMAGE_MULTIPLIER}
   - key: fuel_rate
     label: Fuel use (%)
@@ -311,6 +322,7 @@ settings:
     default: 100
     min: 0
     max: 500
+    help: "How fast fuel is used. 0 never runs out, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.FUEL_RATE}
   - key: tyre_wear
     label: Tyre wear (%)
@@ -319,6 +331,7 @@ settings:
     default: 100
     min: 0
     max: 500
+    help: "How fast tyres wear. 0 is never, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.TYRE_WEAR_RATE}
   - key: tyres_out
     label: Tyres allowed off track
