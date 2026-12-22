@@ -9,6 +9,7 @@ const files = import.meta.glob<Record<string, unknown>>('../locales/*/*.json', {
 
 const resources: Record<string, Record<string, Record<string, unknown>>> = {}
 for (const [path, words] of Object.entries(files)) {
+  if (path.endsWith('/templates.json')) continue // see games.ts
   const [, language = '', area = ''] = /([^/]+)\/([^/]+)\.json$/.exec(path) ?? []
   ;(resources[language] ??= {})[area] = words
 }
@@ -41,6 +42,8 @@ void i18next.use(initReactI18next).init({
   returnNull: false,
 })
 document.documentElement.lang = i18next.language
+
+export const i18nLanguage = () => i18next.language
 
 /** Optional parts of a sentence are often `cond && text`: show nothing for false. */
 export function tidy(values: Record<string, unknown> = {}): Record<string, unknown> {

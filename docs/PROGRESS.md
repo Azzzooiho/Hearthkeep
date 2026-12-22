@@ -28,7 +28,7 @@ summarised here. The code is the truth when the two disagree.
 
 | # | Content | Status |
 |---|---|---|
-| 1 | Wording and translation files, home screen directions, smart defaults | In progress |
+| 1 | Wording and translation files, home screen, smart defaults | Done: branch `claude/v3-1-foundations`, decision D64 |
 | 2 | Gamerules, plugin bundles, server personality | |
 | 3 | Modpacks | |
 | 4 | Join requests, stats, leaderboards | |

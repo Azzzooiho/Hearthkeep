@@ -71,7 +71,7 @@ func TestSettingsHistory(t *testing.T) {
 		if err := h.m.Kill(ctx, in.ID); err != nil {
 			t.Fatal(err)
 		}
-		eventually(t, "stopped", func() bool { s := h.state(t, in.ID); return s.Busy == "" && !running(h.m.get(in.ID).rt) })
+		eventually(t, "stopped", func() bool { s := h.state(t, in.ID); return s.Busy == "" && !h.m.isRunning(in.ID) })
 	}
 	start()
 	if vs = h.versions(t, in.ID, file); len(vs) != n {

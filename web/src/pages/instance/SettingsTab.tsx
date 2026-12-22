@@ -24,6 +24,7 @@ import { VersionFields } from '../../components/VersionPicker'
 import { can } from '../../lib/permissions'
 import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
 import { Trans } from '../../components/Trans'
+import { groupTitle } from '../../lib/games'
 import { t } from '../../lib/i18n'
 
 const views = { form: t('settings:form'), raw: t('settings:configFiles'), history: t('settings:history') }
@@ -168,7 +169,7 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
         const adv = items.filter((s) => s.advanced)
         return (
           <Card key={group}>
-            <CardTitle>{group}</CardTitle>
+            <CardTitle>{groupTitle(group)}</CardTitle>
             <div className="flex flex-col gap-4">
               {basic.map((s) => (
                 <div key={s.key} data-setting={s.key} className="scroll-mt-24">

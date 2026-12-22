@@ -62,11 +62,11 @@ func TestNetworkAPI(t *testing.T) {
 	if v["forwardTo"] != "192.168.1.20" || v["ports"].([]any)[0].(map[string]any)["standard"] != float64(25565) {
 		t.Errorf("network: %v", v)
 	}
-	prev := p.mustDo(200, "GET", "/api/v1/templates/minecraft-java/ports", nil)
+	prev := p.mustDo(200, "GET", "/api/v1/templates/minecraft-java/defaults", nil)
 	if len(prev["ports"].([]any)) != 2 {
 		t.Errorf("preview: %v", prev)
 	}
-	p.mustDo(404, "GET", "/api/v1/templates/nope/ports", nil)
+	p.mustDo(404, "GET", "/api/v1/templates/nope/defaults", nil)
 
 	// ---- the doctor stops at the first problem ----
 	steps := p.mustDo(200, "POST", base+"/check", map[string]any{"outside": false})["steps"].([]any)
@@ -126,7 +126,7 @@ func TestNetworkAPI(t *testing.T) {
 	friend.mustDo(403, "POST", base+"/check", map[string]any{"outside": false})
 	friend.mustDo(403, "PUT", base+"/forwarding", map[string]any{"enabled": false})
 	friend.mustDo(403, "POST", base+"/firewall", nil)
-	friend.mustDo(403, "GET", "/api/v1/templates/minecraft-java/ports", nil)
+	friend.mustDo(403, "GET", "/api/v1/templates/minecraft-java/defaults", nil)
 	friend.mustDo(403, "GET", "/api/v1/network", nil)
 	friend.mustDo(403, "PUT", "/api/v1/network", map[string]any{"publicLookup": true})
 	friend.mustDo(403, "PUT", duck, map[string]any{"name": ""})

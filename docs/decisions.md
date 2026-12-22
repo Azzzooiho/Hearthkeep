@@ -629,3 +629,27 @@ version and leave plugins behind that do not work with it.
   machine's network is asked separately.
 - **They cannot take the place of another template,** or existing servers would run something nobody chose
   for them.
+
+## D64. Words, translations and the home screen
+- **Every word of the pages is in `web/src/locales/en/`,** one file per area, with `react-i18next`. They are
+  part of the bundle, so nothing flickers and no request is needed. A test fails on words left in the
+  code, on missing keys and on unused ones. `docs/voice.md` says how the panel talks.
+- **The server keeps its English texts.** Its errors carry a code made from the text and the values in it
+  (`internal/say`); the page looks the code up in `server.json` and falls back to the English text. The
+  API stays readable without the web page. A Go test keeps codes and words together.
+- **Texts of games are looked up by their whole English text** (`web/src/lib/games.ts`), so start steps and
+  known problems need no codes, community templates work, and changing an English text falls
+  back to English instead of showing a wrong translation. `web/src/locales/templates.json` lists them all.
+- **Not translatable yet:** details about a server's state that contain the text of another error, such as
+  "The backup failed: …", and lines the panel writes into the game's console.
+- **Start time estimates** are the median of a server's last 20 successful starts. Without history there is no
+  estimate. The table is new, so after the update the first start of each server shows none.
+- **Smart defaults.** Creating a server asks for a game, a name, the licence, and what has no usable
+  default (a Steam account). Memory is what the game recommends, or the most that fits into what is
+  free, counting what running servers may still grow to. The choice is made once: a server does not
+  change its memory later on its own.
+- **The home screen is a scene with plain inputs:** how strongly the fire burns, the servers' states and who
+  is playing. Another scene can take its place without touching the page. The fire is a small WebGL
+  picture at 30 frames a second at most; it stops in hidden tabs and off screen and stands still under
+  "reduce motion". Without WebGL the room is shown without flames. The artwork is original, and
+  the heading font (Young Serif, OFL) is part of the panel, so no other site is contacted.
