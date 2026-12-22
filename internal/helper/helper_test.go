@@ -34,10 +34,14 @@ type fakeSys struct {
 
 	ufw         *fakeUFW
 	runFirewall func() error
+	command     command
 }
 
 func (s *fakeSys) RunFirewall(context.Context) error { return s.runFirewall() }
 func (s *fakeSys) Command(ctx context.Context, name string, args ...string) (string, error) {
+	if s.command != nil {
+		return s.command(ctx, name, args...)
+	}
 	return s.ufw.run(ctx, name, args...)
 }
 

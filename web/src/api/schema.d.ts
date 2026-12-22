@@ -209,6 +209,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Templates installed from GitHub repositories */
+        get: operations["listCommunityTemplates"];
+        put?: never;
+        /**
+         * Install a reviewed template, or update to it
+         * @description Name exactly what was reviewed: the commit, the file and its hash. 409 when the text is another one, or when it shares the machine's network and acceptHostNetwork is not set.
+         */
+        post: operations["installCommunityTemplate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-templates/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a GitHub repository's templates for review
+         * @description Installs nothing. The answer is for the repository's newest commit.
+         */
+        post: operations["checkCommunityTemplates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a community template that no server uses */
+        delete: operations["removeCommunityTemplate"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/curseforge/mods": {
         parameters: {
             query?: never;
@@ -2030,6 +2088,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/remote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** State of Tailscale on this machine */
+        get: operations["getRemoteAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/system/remote/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Install or connect Tailscale
+         * @description install runs in the background. sign-in answers with a page in signInUrl, on which the machine is added to a Tailscale account. pause disconnects and resume connects again; sign-out also forgets the account.
+         */
+        post: operations["remoteAccessAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/update": {
         parameters: {
             query?: never;
@@ -2441,6 +2536,10 @@ export interface components {
             /** @description A version, or latest */
             version: string;
         };
+        CheckCommunityTemplatesRequest: {
+            /** @description owner/name or the repository's web address */
+            repo: string;
+        };
         CheckPlayerNameResponse: {
             /** @description Spelled as the account has it, when found */
             name: string;
@@ -2470,6 +2569,35 @@ export interface components {
         };
         CommandInputBody: {
             line: string;
+        };
+        CommunityCheckView: {
+            commit: string;
+            /** Format: date-time */
+            date: string;
+            repo: string;
+            templates: components["schemas"]["FoundTemplateView"][];
+        };
+        CommunityListOutputBody: {
+            templates: components["schemas"]["CommunityTemplateView"][];
+        };
+        CommunityTemplateView: {
+            /** @description The exact version of the repository that was reviewed */
+            commit: string;
+            hostNetwork: boolean;
+            id: string;
+            /** Format: date-time */
+            installedAt: string;
+            installedBy: string;
+            name: string;
+            path: string;
+            /** @description Why the panel cannot use it */
+            problem?: string;
+            repo: string;
+            /**
+             * Format: int64
+             * @description How many servers use it
+             */
+            servers: number;
         };
         CompressBodyBody: {
             /** @description The .zip file to create */
@@ -2735,6 +2863,27 @@ export interface components {
             isDir: boolean;
             path: string;
         };
+        FoundTemplateView: {
+            /** @description Differences to the installed version */
+            changes: components["schemas"]["Line"][];
+            /** @description The whole template */
+            content: string;
+            description?: string;
+            /** @description Identifies the reviewed text; send it back to install */
+            hash: string;
+            id?: string;
+            name?: string;
+            path: string;
+            /** @description Why it cannot be installed */
+            problem?: string;
+            review?: components["schemas"]["Review"];
+            /**
+             * @description installed: you have exactly this text; update: you have another version of it
+             * @enum {string}
+             */
+            status: "new" | "installed" | "update";
+            summary?: string;
+        };
         GameVersion: {
             experimental?: boolean;
             group?: string;
@@ -2795,6 +2944,14 @@ export interface components {
             globalOnly: boolean;
             label: string;
             name: string;
+        };
+        InstallCommunityTemplateRequest: {
+            /** @description The admin separately agreed to sharing the machine's network */
+            acceptHostNetwork?: boolean;
+            commit: string;
+            hash: string;
+            path: string;
+            repo: string;
         };
         InstallContentInputBody: {
             /** @description An uploaded .zip, .tar or .tar.gz with car and track folders; removed afterwards */
@@ -3384,6 +3541,35 @@ export interface components {
             /** @description Shown only now. Each works once instead of a code. */
             recoveryCodes: string[];
         };
+        RemoteView: {
+            account?: string;
+            /** @description The machine's Tailscale address */
+            address?: string;
+            /** @description The helper service that installs and connects Tailscale is running */
+            canChange: boolean;
+            /** @description Why the last installation failed */
+            installError?: string;
+            /**
+             * Format: date-time
+             * @description The machine has to sign in again after this; empty means never
+             */
+            keyExpiry?: string;
+            /** @description The machine's name on Tailscale */
+            name?: string;
+            /** @description The machine is in touch with Tailscale right now */
+            online: boolean;
+            /** @description The panel's address over Tailscale */
+            panelUrl?: string;
+            /** @description Tailscale's own warnings */
+            problems: string[];
+            /** @description Open this page to sign the machine in */
+            signInUrl?: string;
+            /**
+             * @description off: installed, but its service is not running; approval: an admin of the Tailscale account has to approve the machine
+             * @enum {string}
+             */
+            state: "missing" | "installing" | "off" | "signed-out" | "approval" | "paused" | "starting" | "connected";
+        };
         Requirements: {
             /** Format: int64 */
             minMemoryMiB: number;
@@ -3422,6 +3608,16 @@ export interface components {
              * @description Keep this many of the newest backups
              */
             keepLast: number;
+        };
+        Review: {
+            command: string;
+            downloads: string[];
+            environment: string[];
+            files: string[];
+            hostNetwork: boolean;
+            image: string;
+            ports: string[];
+            warnings: string[];
         };
         RoleBody: {
             description?: string;
@@ -4477,6 +4673,272 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    listCommunityTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityListOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    installCommunityTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InstallCommunityTemplateRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    checkCommunityTemplates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckCommunityTemplatesRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityCheckView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    removeCommunityTemplate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13055,6 +13517,129 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    getRemoteAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    remoteAccessAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                action: "install" | "sign-in" | "resume" | "pause" | "sign-out";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RemoteView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

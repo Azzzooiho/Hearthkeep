@@ -30,9 +30,11 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/download"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
@@ -47,6 +49,7 @@ import (
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
+	"github.com/azzzooiho/hearthkeep/internal/tailscale"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 	builtintemplates "github.com/azzzooiho/hearthkeep/templates"
 	"github.com/azzzooiho/hearthkeep/web"
@@ -91,6 +94,7 @@ type Options struct {
 	// Bedrock and AssettoServer override the version resolvers likewise.
 	Bedrock       *bedrock.Resolver
 	AssettoServer *assettoserver.Resolver
+	Downloads     *download.Resolver
 	// Accounts overrides where player names are looked up (tests).
 	Accounts *players.Lookup
 	// ModBases overrides the mod sites' base URLs by name (tests).
@@ -99,6 +103,11 @@ type Options struct {
 	Updates func(*updates.Installer)
 	// Network changes what the network service uses (tests).
 	Network func(*network.Deps)
+	// Community changes where templates come from (tests).
+	Community func(*community.Service)
+	// Tailscale and TailscaleHelper replace the machine's (tests).
+	Tailscale       *tailscale.Client
+	TailscaleHelper api.TailscaleHelper
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -144,6 +153,14 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		a.Close()
 		return nil, fmt.Errorf("load templates: %w", err)
 	}
+	com := community.New(a.Store, reg, log.With("component", "templates"))
+	if opts.Community != nil {
+		opts.Community(com)
+	}
+	if err := com.Load(ctx); err != nil {
+		a.Close()
+		return nil, fmt.Errorf("load community templates: %w", err)
+	}
 	resolver := opts.Minecraft
 	if resolver == nil {
 		resolver = minecraft.NewResolver()
@@ -153,6 +170,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	if opts.AssettoServer == nil {
 		opts.AssettoServer = assettoserver.NewResolver()
+	}
+	if opts.Downloads == nil {
+		opts.Downloads = download.NewResolver()
 	}
 	if opts.Accounts == nil {
 		opts.Accounts = players.New()
@@ -168,7 +188,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
-		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer,
+		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer, Downloads: opts.Downloads,
 		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
 		PortsChanged: func() { a.Network.Changed() },
 		Addresses:    func(ctx context.Context) []string { return a.Network.IPs(ctx) },
@@ -223,9 +243,17 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if opts.Updates != nil {
 		opts.Updates(a.Updates)
 	}
+	if opts.Tailscale == nil {
+		opts.Tailscale = tailscale.New("", "")
+	}
+	if opts.TailscaleHelper == nil {
+		opts.TailscaleHelper = helper.NewClient(helper.SocketPath)
+	}
+	listen, _ := cfg.ResolveListen() // when it fails, starting to listen says why
 	apiHandler, _ := api.New(api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
 		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
+		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper,
 		Log: log.With("component", "api"),
 	})
 	ui := opts.UI

@@ -16,6 +16,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/download"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -263,6 +264,24 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		}
 		ops.Log("Using AssettoServer " + v + ".")
 		result = map[string]string{"version": v}
+	case "download":
+		if m.d.Downloads == nil {
+			return errors.New("the download installer is not available")
+		}
+		f, err := m.d.Downloads.Resolve(ctx, t.Download, templates.Format(vals["version"]))
+		if err != nil {
+			return err
+		}
+		rc := renderContext(in, vals, sec)
+		rc.Install["version"] = f.Version
+		from, err := templates.Render(t.Download.From, rc)
+		if err != nil {
+			return fmt.Errorf("download.from: %w", err)
+		}
+		if err := download.Install(ctx, ops, t.Download, f, from); err != nil {
+			return err
+		}
+		result = map[string]string{"version": f.Version}
 	case "steamcmd":
 		res, err := m.steamInstall(ctx, in, t, vals, ops)
 		if err != nil {

@@ -21,6 +21,7 @@ const usage = `hearthkeep-helper runs as root for the Hearthkeep panel. systemd 
   serve      answer the panel's requests (hearthkeep-helper.socket)
   apply      carry out a prepared update (hearthkeep-update.service)
   firewall   check, open or close a game port (hearthkeep-firewall.service)
+  tailscale  install Tailscale (hearthkeep-tailscale.service)
 `
 
 func main() {
@@ -56,6 +57,9 @@ func run(args []string) error {
 		return h.Apply(context.Background())
 	case "firewall":
 		return h.ApplyFirewall(context.Background())
+	case "tailscale":
+		// Finish a package installation that has begun.
+		return h.ApplyTailscale(context.Background())
 	default:
 		fmt.Fprint(os.Stderr, usage)
 		return fmt.Errorf("unknown command %q", args[0])

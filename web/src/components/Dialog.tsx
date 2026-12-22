@@ -23,7 +23,8 @@ export function Dialog({
     if (!open) return
     const prev = document.activeElement as HTMLElement | null
     const first = panel.current?.querySelector<HTMLElement>('input, select, textarea, button:not([data-close])')
-    ;(first ?? panel.current)?.focus()
+    // Without scrolling: a long text is read from its start.
+    ;(first ?? panel.current)?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
     return () => {

@@ -5,7 +5,10 @@
 // server. See docs/templates.md for the format.
 package templates
 
-import "slices"
+import (
+	"slices"
+	"strings"
+)
 
 // APIVersion is the only template format version so far.
 const APIVersion = "hearthkeep/v1"
@@ -37,6 +40,8 @@ type Template struct {
 	Upload *Upload `yaml:"upload" json:"upload,omitempty"`
 	// Steam, for installer steamcmd: what SteamCMD downloads.
 	Steam *Steam `yaml:"steam" json:"steam,omitempty"`
+	// Download, for installer download: where the server files come from.
+	Download *Download `yaml:"download" json:"-"`
 	// Access describes the game's allow list and permission files, edited
 	// on the Players tab.
 	Access *Access `yaml:"access" json:"access,omitempty"`
@@ -67,6 +72,46 @@ type Template struct {
 
 	// Source is where the template was loaded from ("built-in" or a path).
 	Source string `yaml:"-" json:"source"`
+}
+
+// CommunityPrefix starts the Source of templates from a GitHub repository.
+const CommunityPrefix = "github.com/"
+
+// Community says whether the template came from a GitHub repository.
+func (t *Template) Community() bool { return strings.HasPrefix(t.Source, CommunityPrefix) }
+
+// Download gets the server files from the web: either versions pinned
+// here with their checksum, or the releases of a GitHub repository, whose
+// checksums GitHub publishes. A template with a setting "version" lets the
+// user choose; otherwise the newest version is installed.
+type Download struct {
+	Versions []DownloadVersion `yaml:"versions" json:"versions,omitempty"`
+	GitHub   *DownloadGitHub   `yaml:"github" json:"github,omitempty"`
+	// Path is where a download that is not an archive goes. Archives
+	// (.zip, .tar, .tar.gz) are unpacked into the server's folder.
+	Path string `yaml:"path" json:"path,omitempty"`
+	// From is the only folder of the archive to unpack. It can use
+	// .Install.version.
+	From string `yaml:"from" json:"from,omitempty"`
+	// Keep lists files an update does not overwrite.
+	Keep []string `yaml:"keep" json:"keep,omitempty"`
+	// Executable lists the programs among the files.
+	Executable []string `yaml:"executable" json:"executable,omitempty"`
+}
+
+// DownloadVersion is one pinned version; list the newest first.
+type DownloadVersion struct {
+	ID           string `yaml:"id" json:"id"`
+	URL          string `yaml:"url" json:"url"`
+	SHA256       string `yaml:"sha256" json:"sha256"`
+	Experimental bool   `yaml:"experimental" json:"experimental,omitempty"`
+}
+
+// DownloadGitHub takes the versions from a repository's releases.
+type DownloadGitHub struct {
+	Repo string `yaml:"repo" json:"repo"` // owner/name
+	// Asset is a regular expression for the whole name of the file.
+	Asset string `yaml:"asset" json:"asset"`
 }
 
 // Requirements are hints for the creation wizard.

@@ -647,6 +647,21 @@ func (a *Agent) MakeDir(_ context.Context, req *connect.Request[agentv1.MakeDirR
 	return connect.NewResponse(&agentv1.MakeDirResponse{}), nil
 }
 
+// SetExecutable implements AgentService.SetExecutable.
+func (a *Agent) SetExecutable(_ context.Context, req *connect.Request[agentv1.SetExecutableRequest]) (*connect.Response[agentv1.SetExecutableResponse], error) {
+	d, err := a.dir(req.Msg.GetInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = d.Close() }()
+	for _, p := range req.Msg.GetPaths() {
+		if err := d.SetExecutable(p); err != nil {
+			return nil, rpcErr(err)
+		}
+	}
+	return connect.NewResponse(&agentv1.SetExecutableResponse{}), nil
+}
+
 // MoveFile implements AgentService.MoveFile.
 func (a *Agent) MoveFile(_ context.Context, req *connect.Request[agentv1.MoveFileRequest]) (*connect.Response[agentv1.MoveFileResponse], error) {
 	d, err := a.dir(req.Msg.GetInstanceId())
@@ -684,7 +699,7 @@ func (a *Agent) ExtractArchive(_ context.Context, req *connect.Request[agentv1.E
 	}
 	defer func() { _ = d.Close() }()
 	lim := files.DefaultLimits
-	lim.Keep = req.Msg.GetKeep()
+	lim.Keep, lim.From = req.Msg.GetKeep(), req.Msg.GetFrom()
 	st, err := d.Extract(req.Msg.GetPath(), req.Msg.GetDestination(), lim)
 	if err != nil {
 		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, fs.ErrNotExist) {

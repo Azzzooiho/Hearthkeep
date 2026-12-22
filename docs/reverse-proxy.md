@@ -14,6 +14,7 @@ http:
 
 ## Tailscale (or another VPN)
 
+The **Remote access** page installs and connects Tailscale ([guide](remote-access.md)).
 No special configuration is needed: browse to `http://<tailscale-ip>:8420`. To make the panel
 reachable **only** over Tailscale, bind to the Tailscale interface:
 

@@ -115,6 +115,9 @@ const (
 	AgentServiceWriteFileProcedure = "/hearthkeep.agent.v1.AgentService/WriteFile"
 	// AgentServiceMakeDirProcedure is the fully-qualified name of the AgentService's MakeDir RPC.
 	AgentServiceMakeDirProcedure = "/hearthkeep.agent.v1.AgentService/MakeDir"
+	// AgentServiceSetExecutableProcedure is the fully-qualified name of the AgentService's
+	// SetExecutable RPC.
+	AgentServiceSetExecutableProcedure = "/hearthkeep.agent.v1.AgentService/SetExecutable"
 	// AgentServiceMoveFileProcedure is the fully-qualified name of the AgentService's MoveFile RPC.
 	AgentServiceMoveFileProcedure = "/hearthkeep.agent.v1.AgentService/MoveFile"
 	// AgentServiceDeleteFilesProcedure is the fully-qualified name of the AgentService's DeleteFiles
@@ -217,6 +220,8 @@ type AgentServiceClient interface {
 	// half-written file.
 	WriteFile(context.Context, *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error)
 	MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error)
+	// SetExecutable marks files as programs, for downloads that lose the mark.
+	SetExecutable(context.Context, *connect.Request[v1.SetExecutableRequest]) (*connect.Response[v1.SetExecutableResponse], error)
 	MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error)
 	DeleteFiles(context.Context, *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error)
 	// ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
@@ -432,6 +437,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("MakeDir")),
 			connect.WithClientOptions(opts...),
 		),
+		setExecutable: connect.NewClient[v1.SetExecutableRequest, v1.SetExecutableResponse](
+			httpClient,
+			baseURL+AgentServiceSetExecutableProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("SetExecutable")),
+			connect.WithClientOptions(opts...),
+		),
 		moveFile: connect.NewClient[v1.MoveFileRequest, v1.MoveFileResponse](
 			httpClient,
 			baseURL+AgentServiceMoveFileProcedure,
@@ -516,6 +527,7 @@ type agentServiceClient struct {
 	readFile           *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
 	writeFile          *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
 	makeDir            *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
+	setExecutable      *connect.Client[v1.SetExecutableRequest, v1.SetExecutableResponse]
 	moveFile           *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
 	deleteFiles        *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
 	extractArchive     *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
@@ -681,6 +693,11 @@ func (c *agentServiceClient) MakeDir(ctx context.Context, req *connect.Request[v
 	return c.makeDir.CallUnary(ctx, req)
 }
 
+// SetExecutable calls hearthkeep.agent.v1.AgentService.SetExecutable.
+func (c *agentServiceClient) SetExecutable(ctx context.Context, req *connect.Request[v1.SetExecutableRequest]) (*connect.Response[v1.SetExecutableResponse], error) {
+	return c.setExecutable.CallUnary(ctx, req)
+}
+
 // MoveFile calls hearthkeep.agent.v1.AgentService.MoveFile.
 func (c *agentServiceClient) MoveFile(ctx context.Context, req *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error) {
 	return c.moveFile.CallUnary(ctx, req)
@@ -799,6 +816,8 @@ type AgentServiceHandler interface {
 	// half-written file.
 	WriteFile(context.Context, *connect.Request[v1.WriteFileRequest]) (*connect.Response[v1.WriteFileResponse], error)
 	MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error)
+	// SetExecutable marks files as programs, for downloads that lose the mark.
+	SetExecutable(context.Context, *connect.Request[v1.SetExecutableRequest]) (*connect.Response[v1.SetExecutableResponse], error)
 	MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error)
 	DeleteFiles(context.Context, *connect.Request[v1.DeleteFilesRequest]) (*connect.Response[v1.DeleteFilesResponse], error)
 	// ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
@@ -1010,6 +1029,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("MakeDir")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceSetExecutableHandler := connect.NewUnaryHandler(
+		AgentServiceSetExecutableProcedure,
+		svc.SetExecutable,
+		connect.WithSchema(agentServiceMethods.ByName("SetExecutable")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceMoveFileHandler := connect.NewUnaryHandler(
 		AgentServiceMoveFileProcedure,
 		svc.MoveFile,
@@ -1122,6 +1147,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceWriteFileHandler.ServeHTTP(w, r)
 		case AgentServiceMakeDirProcedure:
 			agentServiceMakeDirHandler.ServeHTTP(w, r)
+		case AgentServiceSetExecutableProcedure:
+			agentServiceSetExecutableHandler.ServeHTTP(w, r)
 		case AgentServiceMoveFileProcedure:
 			agentServiceMoveFileHandler.ServeHTTP(w, r)
 		case AgentServiceDeleteFilesProcedure:
@@ -1269,6 +1296,10 @@ func (UnimplementedAgentServiceHandler) WriteFile(context.Context, *connect.Requ
 
 func (UnimplementedAgentServiceHandler) MakeDir(context.Context, *connect.Request[v1.MakeDirRequest]) (*connect.Response[v1.MakeDirResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.MakeDir is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) SetExecutable(context.Context, *connect.Request[v1.SetExecutableRequest]) (*connect.Response[v1.SetExecutableResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.SetExecutable is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) MoveFile(context.Context, *connect.Request[v1.MoveFileRequest]) (*connect.Response[v1.MoveFileResponse], error) {

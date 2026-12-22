@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import clsx from 'clsx'
 import { Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { historyQuery, useRestoreVersion, versionChangesQuery, type FileVersion } from '../api/content'
 import { timeAgo } from '../lib/format'
+import { DiffLines } from './DiffLines'
 import { Alert, Button, Spinner } from './ui'
 
 function who(v: FileVersion): string {
@@ -90,31 +90,5 @@ function Changes({ id, version }: { id: string; version: number }) {
   if (q.isPending) return <Spinner label="Comparing" />
   if (q.error) return <Alert tone="critical">{q.error.message}</Alert>
   if (q.data.length === 0) return <p className="py-2 text-sm text-muted">Only the order or comments changed.</p>
-  return (
-    <div className="my-2 overflow-x-auto rounded-lg border border-border bg-bg font-mono text-sm">
-      <div className="w-max min-w-full py-1">
-        {q.data.map((l, i) =>
-          l.kind === 'gap' ? (
-            <div key={i} className="px-3 text-muted" aria-hidden>
-              ⋯
-            </div>
-          ) : (
-            <div
-              key={i}
-              className={clsx(
-                'px-3 whitespace-pre',
-                l.kind === 'added' && 'bg-ok/15',
-                l.kind === 'removed' && 'bg-danger/15',
-                l.kind === 'same' && 'text-muted',
-              )}
-            >
-              <span aria-hidden>{l.kind === 'added' ? '+ ' : l.kind === 'removed' ? '− ' : '  '}</span>
-              {l.kind !== 'same' && <span className="sr-only">{l.kind === 'added' ? 'New: ' : 'Before: '}</span>}
-              {l.text}
-            </div>
-          ),
-        )}
-      </div>
-    </div>
-  )
+  return <DiffLines lines={q.data} />
 }

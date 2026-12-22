@@ -51,6 +51,18 @@ func (c *Client) Firewall(ctx context.Context, r FirewallRequest) (FirewallResul
 	return s, c.do(ctx, http.MethodPost, "firewall", r, &s)
 }
 
+// TailscaleInstall returns the state of Tailscale's installation.
+func (c *Client) TailscaleInstall(ctx context.Context) (TailscaleState, error) {
+	var s TailscaleState
+	return s, c.do(ctx, http.MethodGet, "tailscale", nil, &s)
+}
+
+// Tailscale asks for one of the Tailscale actions.
+func (c *Client) Tailscale(ctx context.Context, action string) (TailscaleState, error) {
+	var s TailscaleState
+	return s, c.do(ctx, http.MethodPost, "tailscale", TailscaleRequest{Action: action}, &s)
+}
+
 func (c *Client) do(ctx context.Context, method, job string, in, out any) error {
 	var body io.Reader
 	if in != nil {

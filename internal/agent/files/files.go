@@ -353,6 +353,22 @@ func (d *Dir) WriteFile(p string, data []byte) error {
 	return err
 }
 
+// SetExecutable marks a file as a program. Links are not followed.
+func (d *Dir) SetExecutable(p string) error {
+	c, err := Clean(p)
+	if err != nil {
+		return err
+	}
+	fi, err := d.root.Lstat(c)
+	if err != nil {
+		return err
+	}
+	if !fi.Mode().IsRegular() {
+		return ErrInvalidPath
+	}
+	return d.root.Chmod(c, 0o755)
+}
+
 // MakeDir creates a directory and its parents.
 func (d *Dir) MakeDir(p string) error {
 	c, err := Clean(p)

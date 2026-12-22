@@ -1,0 +1,14 @@
+[Unit]
+Description=Install Tailscale for the Hearthkeep panel
+Documentation=https://github.com/azzzooiho/hearthkeep
+# Started by the helper when an admin asks for it; there is nothing to do
+# otherwise. It installs a package, so it needs the rights apt needs.
+ConditionPathExists=/var/lib/hearthkeep-helper/tailscale.json
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hearthkeep/hearthkeep-helper tailscale
+TimeoutStartSec=15min
+KillMode=process
+UMask=0022

@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/azzzooiho/hearthkeep/internal/release"
+	"github.com/azzzooiho/hearthkeep/internal/tailscale"
 )
 
 // maxCrashes is how many crashes in a row make a version count as broken
@@ -36,6 +37,12 @@ type Helper struct {
 	// OwnPorts are the panel's TCP ports, which are never opened in the
 	// firewall.
 	OwnPorts []int
+	// Tailscale reads the state of the Tailscale service.
+	Tailscale *tailscale.Client
+	// TailscaleWait is how long connecting or getting a sign-in page may take.
+	TailscaleWait time.Duration
+	// Root is put before system paths; tests use it.
+	Root string
 
 	// HealthTimeout is how long a new version may take to become ready,
 	// HealthEvery how often to look, and Settle how long it must stay so.
@@ -48,6 +55,7 @@ func New(dir, dataDir string, sys System, log *slog.Logger) *Helper {
 	return &Helper{
 		Dir: dir, DataDir: dataDir, Key: key, KeyErr: err, Sys: sys, Log: log,
 		HealthTimeout: 2 * time.Minute, HealthEvery: time.Second, Settle: 10 * time.Second,
+		Tailscale: tailscale.New("", ""), TailscaleWait: 30 * time.Second,
 	}
 }
 
@@ -102,6 +110,11 @@ func (h *Helper) Prepare(ctx context.Context, r UpdateRequest) (State, error) {
 	}
 	if cur.Active() {
 		return State{}, userErrorf("an update to %s is already running", cur.To)
+	}
+	if ts, err := h.TailscaleStatus(); err != nil {
+		return State{}, err
+	} else if ts.Installing {
+		return State{}, userErrorf("Tailscale is being installed right now; try again in a few minutes")
 	}
 	installed, err := h.Sys.Installed(ctx)
 	if err != nil {

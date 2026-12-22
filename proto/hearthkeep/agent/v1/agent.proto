@@ -101,6 +101,8 @@ service AgentService {
   // half-written file.
   rpc WriteFile(WriteFileRequest) returns (WriteFileResponse) {}
   rpc MakeDir(MakeDirRequest) returns (MakeDirResponse) {}
+  // SetExecutable marks files as programs, for downloads that lose the mark.
+  rpc SetExecutable(SetExecutableRequest) returns (SetExecutableResponse) {}
   rpc MoveFile(MoveFileRequest) returns (MoveFileResponse) {}
   rpc DeleteFiles(DeleteFilesRequest) returns (DeleteFilesResponse) {}
   // ExtractArchive unpacks a .zip (also .jar and .mrpack), .tar or .tar.gz file.
@@ -632,6 +634,13 @@ message MakeDirRequest {
 
 message MakeDirResponse {}
 
+message SetExecutableRequest {
+  string instance_id = 1;
+  repeated string paths = 2;
+}
+
+message SetExecutableResponse {}
+
 message MoveFileRequest {
   string instance_id = 1;
   string from = 2;
@@ -655,6 +664,8 @@ message ExtractArchiveRequest {
   // Paths (relative to destination) that are not overwritten if they
   // already exist, e.g. config files when a server update is unpacked.
   repeated string keep = 4;
+  // Unpack only this folder of the archive, without the folder itself.
+  string from = 5;
 }
 
 message ExtractArchiveResponse {

@@ -23,6 +23,9 @@ type Limits struct {
 	// overwritten when they already exist.
 	Keep []string
 	keep map[string]bool
+	// From unpacks only this folder of the archive, without the folder
+	// itself.
+	From string
 }
 
 // withKeep resolves Keep against the destination.
@@ -97,11 +100,18 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 }
 
 // entryPath maps an archive entry name to a path under dest, or "" to skip.
-func entryPath(dest, name string) string {
+func entryPath(dest, name, from string) string {
 	name = strings.ReplaceAll(name, `\`, "/")
 	c, err := Clean(name)
 	if err != nil || c == "." {
 		return ""
+	}
+	if from != "" {
+		in, ok := strings.CutPrefix(c, path.Clean(from)+"/")
+		if !ok {
+			return ""
+		}
+		c = in
 	}
 	return path.Join(dest, c)
 }
@@ -166,7 +176,7 @@ func (d *Dir) extractZip(f io.ReaderAt, size int64, dest string, lim Limits) (St
 	}
 	c := &counter{lim: lim}
 	for _, zf := range zr.File {
-		p := entryPath(dest, zf.Name)
+		p := entryPath(dest, zf.Name, lim.From)
 		if p == "" {
 			continue
 		}
@@ -217,7 +227,7 @@ func (d *Dir) extractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
 		if err != nil {
 			return c.stats, err
 		}
-		p := entryPath(dest, h.Name)
+		p := entryPath(dest, h.Name, lim.From)
 		if p == "" {
 			continue
 		}

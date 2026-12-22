@@ -15,6 +15,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/download"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
@@ -162,12 +163,28 @@ type installOps struct {
 var (
 	_ minecraft.Ops = (*installOps)(nil)
 	_ bedrock.Ops   = (*installOps)(nil)
+	_ download.Ops  = (*installOps)(nil)
 )
 
 func (o *installOps) Extract(ctx context.Context, archive, dest string, keep []string) error {
 	_, err := o.m.d.Agent.ExtractArchive(ctx, connect.NewRequest(&agentv1.ExtractArchiveRequest{
 		InstanceId: o.id, Path: archive, Destination: dest, Keep: keep,
 	}))
+	return err
+}
+
+func (o *installOps) ExtractFrom(ctx context.Context, archive, from, dest string, keep []string) (int, error) {
+	res, err := o.m.d.Agent.ExtractArchive(ctx, connect.NewRequest(&agentv1.ExtractArchiveRequest{
+		InstanceId: o.id, Path: archive, Destination: dest, Keep: keep, From: from,
+	}))
+	if err != nil {
+		return 0, err
+	}
+	return int(res.Msg.GetFiles()), nil //nolint:gosec // at most 500,000
+}
+
+func (o *installOps) SetExecutable(ctx context.Context, paths ...string) error {
+	_, err := o.m.d.Agent.SetExecutable(ctx, connect.NewRequest(&agentv1.SetExecutableRequest{InstanceId: o.id, Paths: paths}))
 	return err
 }
 

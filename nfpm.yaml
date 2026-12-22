@@ -47,6 +47,10 @@ contents:
     dst: /usr/lib/systemd/system/hearthkeep-firewall.service
     file_info:
       mode: 0644
+  - src: ./packaging/systemd/hearthkeep-tailscale.service
+    dst: /usr/lib/systemd/system/hearthkeep-tailscale.service
+    file_info:
+      mode: 0644
   - src: ./packaging/config.yaml
     dst: /etc/hearthkeep/config.yaml
     type: config|noreplace

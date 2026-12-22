@@ -21,6 +21,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
+	"github.com/azzzooiho/hearthkeep/internal/controller/installers/download"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
@@ -70,6 +71,8 @@ type Deps struct {
 	Bedrock   *bedrock.Resolver
 	// AssettoServer resolves AssettoServer versions.
 	AssettoServer *assettoserver.Resolver
+	// Downloads finds versions for the installer "download".
+	Downloads *download.Resolver
 	// Mods are the mod sites by name (mods.Modrinth, …).
 	Mods map[string]mods.Source
 	// Accounts looks player names up.
@@ -368,6 +371,8 @@ func HasVersions(t *templates.Template) bool {
 	switch t.Installer {
 	case "minecraft-java", "minecraft-bedrock", "assettoserver":
 		return true
+	case "download":
+		return t.SettingByKey("version") != nil
 	}
 	return false
 }

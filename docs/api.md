@@ -255,6 +255,26 @@ For templates with `features.mods`. `{file}` is the file name in the mods folder
 | `POST /instances/{id}/mods/updates` | `files.write` | Install all of them; `failed` says which did not work |
 | `POST /instances/{id}/mods/{file}/update` | `files.write` | Replace the mod with its newest fitting version |
 
+## Remote access
+
+Admins only. Installing and connecting is done by the root helper.
+
+| Method and path | What it does |
+|---|---|
+| `GET /system/remote` | Tailscale's state on this machine, its address and the panel's address over it |
+| `POST /system/remote/{action}` | `install` (in the background), `sign-in` (answers with the page to open in `signInUrl`), `pause`, `resume`, `sign-out` |
+
+## Community templates
+
+Admins only. See [templates from GitHub](templates.md#sharing-templates-on-github).
+
+| Method and path | What it does |
+|---|---|
+| `GET /community-templates` | Installed ones, with the commit each was reviewed at |
+| `POST /community-templates/check` | `{"repo": "owner/name"}`: describe the templates at the newest commit. Installs nothing |
+| `POST /community-templates` | `{"repo", "commit", "path", "hash"}` of what was reviewed, and `"acceptHostNetwork": true` for templates with `network: host`; 409 when the text differs |
+| `DELETE /community-templates/{id}` | 409 while a server uses it |
+
 ## Users and permissions
 
 Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.read`,
