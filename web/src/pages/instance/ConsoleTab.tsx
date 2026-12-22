@@ -5,6 +5,7 @@ import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { Console } from '../../components/Console'
 import { can } from '../../lib/permissions'
+import { t } from '../../lib/i18n'
 
 export function ConsoleTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -16,13 +17,7 @@ export function ConsoleTab() {
     <Console
       id={id}
       canSend={live && mayWrite && !noInput}
-      inputHint={
-        noInput
-          ? 'This game does not take console commands; this shows its output only'
-          : mayWrite
-            ? undefined
-            : 'You can read this console but not send commands'
-      }
+      inputHint={noInput ? t('console:thisGameDoesNotTake') : mayWrite ? undefined : t('console:youCanReadThisConsole')}
     />
   )
 }

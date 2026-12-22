@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { JoinGuide } from '../api/people'
 import { CopyLine } from './CopyLine'
+import { t } from '../lib/i18n'
 
 const link = /(https:\/\/[^\s]*[^\s.,;:)])/
 
@@ -24,16 +25,16 @@ export function JoinGuides({ guides }: { guides: JoinGuide[] }) {
       {guides.map((g) => (
         <section key={g.title} className="flex flex-col gap-3">
           <h3 className="font-semibold">{g.title}</h3>
-          {g.address && <CopyLine text={g.address} label={`Copy the address: ${g.title}`} />}
+          {g.address && <CopyLine text={g.address} label={t('joinGuides:copyTheAddress', { title: g.title })} />}
           {g.host && (
             <div className="grid gap-2 sm:grid-cols-2">
               <div>
-                <p className="mb-1 text-sm text-muted">Address</p>
-                <CopyLine text={g.host} label={`Copy the address: ${g.title}`} />
+                <p className="mb-1 text-sm text-muted">{t('joinGuides:address')}</p>
+                <CopyLine text={g.host} label={t('joinGuides:copyTheAddress', { title: g.title })} />
               </div>
               <div>
-                <p className="mb-1 text-sm text-muted">Port</p>
-                <CopyLine text={String(g.port)} label={`Copy the port: ${g.title}`} />
+                <p className="mb-1 text-sm text-muted">{t('joinGuides:port')}</p>
+                <CopyLine text={String(g.port)} label={t('joinGuides:copyThePort', { title: g.title })} />
               </div>
             </div>
           )}

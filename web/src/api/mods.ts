@@ -2,6 +2,7 @@
 // Mods and plugins from Modrinth, Hangar and CurseForge.
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from './client'
+import { t } from '../lib/i18n'
 
 export type Mod = Schemas['ModView']
 export type ModProject = Schemas['Project']
@@ -10,8 +11,8 @@ export type ModUpdate = Schemas['ModUpdateView']
 export type ModSource = 'modrinth' | 'hangar' | 'curseforge'
 
 export const sourceNames: Record<string, string> = {
-  modrinth: 'Modrinth',
-  hangar: 'Hangar',
+  modrinth: t('mods:modrinth'),
+  hangar: t('mods:hangar'),
   curseforge: 'CurseForge',
 }
 

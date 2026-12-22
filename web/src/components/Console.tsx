@@ -4,11 +4,12 @@ import { ArrowDown, Eraser, SendHorizontal } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useConsole } from '../lib/useConsole'
 import { Alert, Button } from './ui'
+import { t } from '../lib/i18n'
 
 const HISTORY_MAX = 50
 
-function time(t: number) {
-  return new Date(t).toLocaleTimeString(undefined, {
+function time(item: number) {
+  return new Date(item).toLocaleTimeString(undefined, {
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
@@ -77,18 +78,18 @@ export function Console({ id, canSend, inputHint }: { id: string; canSend: boole
           ref={box}
           role="log"
           aria-live="polite"
-          aria-label="Server console"
+          aria-label={t('console:serverConsole')}
           className="h-[55vh] min-h-64 overflow-y-auto rounded-lg border border-border bg-[#14110f] p-3 font-mono text-[12px] leading-5 text-[#e9e2da] sm:text-[13px]"
         >
           {lines.length === 0 ? (
             <p className="text-[#a99d92]">
-              {status === 'connecting' ? 'Connecting…' : 'No output yet. Start the server to see its console here.'}
+              {status === 'connecting' ? t('console:connecting') : t('console:noOutputYetStartThe')}
             </p>
           ) : (
             lines.map((l) => (
               <div key={l.id} className={clsx('break-words whitespace-pre-wrap', streamClass[l.s])}>
                 <span className="mr-2 hidden text-[#7d7268] select-none sm:inline">{time(l.t)}</span>
-                {l.s === 'stdin' && <span className="select-none">&gt; </span>}
+                {l.s === 'stdin' && <span className="select-none">{t('console:text')}</span>}
                 {l.x}
               </div>
             ))
@@ -101,13 +102,13 @@ export function Console({ id, canSend, inputHint }: { id: string; canSend: boole
             icon={<ArrowDown className="size-4" />}
             onClick={() => setFollow(true)}
           >
-            Latest
+            {t('console:latest')}
           </Button>
         )}
       </div>
       <form onSubmit={submit} className="flex gap-2">
         <label htmlFor={`cmd-${id}`} className="sr-only">
-          Command
+          {t('console:command')}
         </label>
         <input
           id={`cmd-${id}`}
@@ -115,7 +116,7 @@ export function Console({ id, canSend, inputHint }: { id: string; canSend: boole
           onChange={(e) => setCmd(e.target.value)}
           onKeyDown={onKey}
           disabled={!canSend || status !== 'open'}
-          placeholder={canSend ? 'Type a command, e.g. say hello' : (inputHint ?? 'Start the server to send commands')}
+          placeholder={canSend ? t('console:typeACommandEG') : (inputHint ?? t('console:startTheServerToSend'))}
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
@@ -125,19 +126,25 @@ export function Console({ id, canSend, inputHint }: { id: string; canSend: boole
         />
         <Button
           type="submit"
-          aria-label="Send"
+          aria-label={t('console:send')}
           disabled={!canSend || status !== 'open' || !cmd.trim()}
           className="px-3"
         >
           <SendHorizontal className="size-4" />
         </Button>
-        <Button variant="ghost" aria-label="Clear the view" onClick={clear} className="px-3">
+        <Button variant="ghost" aria-label={t('console:clearTheView')} onClick={clear} className="px-3">
           <Eraser className="size-4" />
         </Button>
       </form>
       <p className="text-xs text-muted">
-        {status === 'open' ? 'Live' : status === 'connecting' ? 'Connecting…' : 'Disconnected, retrying…'} · ↑/↓ for
-        earlier commands
+        {t('console:forEarlierCommands', {
+          value:
+            status === 'open'
+              ? t('console:live')
+              : status === 'connecting'
+                ? t('console:connecting')
+                : t('console:disconnectedRetrying'),
+        })}
       </p>
     </div>
   )

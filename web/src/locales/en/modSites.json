@@ -1,0 +1,16 @@
+{
+  "modSites": "Mod sites",
+  "modrinthAndHangarWorkWithout": "Modrinth and Hangar work without any setup. CurseForge needs a free API key from the CurseForge for Studios console (console.curseforge.com). With a key, Minecraft servers can install mods from CurseForge and ARK servers show mod names in their mod list.",
+  "curseforgeApiKey": "CurseForge API key",
+  "loading": "Loading",
+  "aKeyIsSavedIt": "A key is saved. It is stored encrypted and never shown again.",
+  "noKeyIsSaved": "No key is saved.",
+  "newKey": "New key",
+  "key": "Key",
+  "saveKey": "Save key",
+  "replaceKey": "Replace key",
+  "removeKey": "Remove key",
+  "modsAlreadyInstalledKeepWorking": "Mods already installed keep working. Searching CurseForge and checking its mods for updates stop until you add a key again.",
+  "removeTheCurseforgeKey": "Remove the CurseForge key?",
+  "remove": "Remove"
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import createClient, { type Middleware } from 'openapi-fetch'
 import type { components, paths } from './schema'
+import { t } from '../lib/i18n'
 
 export type Schemas = components['schemas']
 
@@ -68,13 +69,13 @@ export class ApiError extends Error {
 }
 
 export function problemMessage(p: Problem | undefined, status: number): string {
-  if (!p) return `Request failed (${status})`
+  if (!p) return t('client:requestFailed', { status })
   const field = p.errors?.find((e) => e.message)
   if (status === 422 && field?.message) {
     const where = field.location?.replace(/^body\./, '')
     return where ? `${where}: ${field.message}` : field.message
   }
-  return p.detail || p.title || `Request failed (${status})`
+  return p.detail || p.title || t('client:requestFailed', { status })
 }
 
 /** Unwrap an openapi-fetch result, throwing ApiError on failure. */

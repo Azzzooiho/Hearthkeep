@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { Fragment, useId, type ReactNode, type SelectHTMLAttributes } from 'react'
 import type { Setting } from '../api/instances'
 import { steamAccountsQuery } from '../api/steam'
+import { t } from '../lib/i18n'
 
 const control =
   'min-h-11 w-full rounded-lg border bg-surface px-3 text-base text-fg focus:border-accent focus:outline-none'
@@ -156,15 +157,15 @@ export function SettingInput({
         ))}
         {rec && (
           <span className="block">
-            Recommended: {rec}.
+            {t('forms:recommended', { rec })}
             {!disabled && String(value) !== String(s.recommended) && (
               <button
                 type="button"
                 className="ml-2 font-medium text-accent underline"
-                aria-label={`Use the recommended value for ${s.label}`}
+                aria-label={t('forms:useTheRecommendedValueFor', { label: s.label })}
                 onClick={() => onChange(s.recommended)}
               >
-                Use it
+                {t('forms:useIt')}
               </button>
             )}
           </span>
@@ -301,15 +302,18 @@ function MultiSelect({ setting: s, hint, error, value, onChange, disabled }: Cho
 function SteamAccountSelect({ setting: s, hint, error, value, onChange, disabled }: ChoiceProps) {
   const { data, error: loadError } = useQuery(steamAccountsQuery)
   const current = String(value ?? '')
-  const options = [{ value: '', label: 'None' }, ...(data ?? []).map((a) => ({ value: a.id, label: a.username }))]
+  const options = [
+    { value: '', label: t('forms:none') },
+    ...(data ?? []).map((a) => ({ value: a.id, label: a.username })),
+  ]
   if (current && !options.some((o) => o.value === current)) {
-    options.push({ value: current, label: 'A removed account' })
+    options.push({ value: current, label: t('forms:aRemovedAccount') })
   }
   const note =
     data && data.length === 0
-      ? 'No Steam account is saved yet: an admin adds one on the Steam accounts page.'
+      ? t('forms:noSteamAccountIsSaved')
       : loadError
-        ? `Could not load the Steam accounts: ${loadError.message}`
+        ? t('forms:couldNotLoadTheSteam', { message: loadError.message })
         : undefined
   return (
     <SelectField

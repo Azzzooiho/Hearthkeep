@@ -1,0 +1,9 @@
+{
+  "recommended": "Recommended: {{rec}}.",
+  "useIt": "Use it",
+  "useTheRecommendedValueFor": "Use the recommended value for {{label}}",
+  "none": "None",
+  "aRemovedAccount": "A removed account",
+  "noSteamAccountIsSaved": "No Steam account is saved yet: an admin adds one on the Steam accounts page.",
+  "couldNotLoadTheSteam": "Could not load the Steam accounts: {{message}}"
+}

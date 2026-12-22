@@ -7,6 +7,7 @@ import { describeActivity, groupActivity, isTrouble } from '../lib/activity'
 import { timeAgo } from '../lib/format'
 import { useNow } from '../lib/useNow'
 import { Alert, Button, Card, CardTitle, Spinner } from './ui'
+import { t } from '../lib/i18n'
 
 /** Who did what lately, as far as the user may know. */
 export function ActivityFeed({ instance, className }: { instance?: string; className?: string }) {
@@ -15,10 +16,10 @@ export function ActivityFeed({ instance, className }: { instance?: string; class
   const list = groupActivity(feed.data?.pages.flatMap((p) => p.entries) ?? [])
   return (
     <Card className={className}>
-      <CardTitle>Activity</CardTitle>
+      <CardTitle>{t('activityFeed:activity')}</CardTitle>
       {feed.isPending && <Spinner />}
       {feed.error && <Alert tone="critical">{feed.error.message}</Alert>}
-      {feed.data && !list.length && <p className="text-sm text-muted">Nothing has happened yet.</p>}
+      {feed.data && !list.length && <p className="text-sm text-muted">{t('activityFeed:nothingHasHappenedYet')}</p>}
       <ul className="flex flex-col divide-y divide-border text-sm">
         {list.map(({ entry: a, count }) => {
           const { who, text } = describeActivity(a)
@@ -27,7 +28,7 @@ export function ActivityFeed({ instance, className }: { instance?: string; class
               {who && <strong className="font-medium">{who}</strong>}
               {who && ' '}
               <span className={clsx(isTrouble(a) && 'text-danger')}>{text}</span>
-              {count > 1 && <span className="text-muted"> · {count} times</span>}
+              {count > 1 && <span className="text-muted">{t('activityFeed:times', { value: count })}</span>}
             </>
           )
           return (
@@ -55,7 +56,7 @@ export function ActivityFeed({ instance, className }: { instance?: string; class
           onClick={() => void feed.fetchNextPage()}
           loading={feed.isFetchingNextPage}
         >
-          Show older
+          {t('activityFeed:showOlder')}
         </Button>
       )}
     </Card>

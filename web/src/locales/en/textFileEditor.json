@@ -1,0 +1,18 @@
+{
+  "opening": "Opening {{path}}",
+  "doesNotExistYet": "{{path}} does not exist yet",
+  "couldNotOpen": "Could not open {{path}}",
+  "itIsCreatedWhenThe": "It is created when the server is installed or first started.",
+  "changed": "{{size}} · changed {{value}}{{value2}}",
+  "reload": "Reload",
+  "save": "Save",
+  "theFileChangedSinceYou": "The file changed since you opened it",
+  "somethingElseTheServerSftp": "Something else (the server, SFTP or another browser tab) wrote to it.",
+  "discardMyEditsAndReload": "Discard my edits and reload",
+  "overwriteWithMyVersion": "Overwrite with my version",
+  "saved": "Saved.",
+  "loadingTheEditor": "Loading the editor",
+  "utf8WithBom": "UTF-8 with BOM",
+  "utf16KeptWhenSaving": "UTF-16 (kept when saving)",
+  "utf16BeKeptWhen": "UTF-16 BE (kept when saving)"
+}

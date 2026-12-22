@@ -1,0 +1,13 @@
+{
+  "onlyAdministratorsCanStartServers": "Only administrators can start servers, and nothing starts on its own: not with the machine, after a crash, on a schedule, or when a player joins. Servers that are running keep running.",
+  "maintenanceModeIsOn": "Maintenance mode is on.",
+  "onlyAdministratorsCanStartServers2": "Only administrators can start servers.",
+  "anAdministrator": "An administrator",
+  "isWorkingOnTheServers": "{{by}} is working on the servers, so you can't start them right now.",
+  "turnOff": "Turn off",
+  "maintenance": "Maintenance",
+  "maintenanceModeForAllServers": "Maintenance mode for all servers",
+  "forASingleServerUse": "{{what}} For a single server, use the switch on its Overview page.",
+  "maintenanceMode": "Maintenance mode",
+  "onlyAdministratorsCanStartThis": "Only administrators can start this server, and it does not start on its own. If it is running, it keeps running."
+}

@@ -1,0 +1,6 @@
+{
+  "colorMixInSrgbVar": "color-mix(in srgb, var(--hk-accent) 8%, transparent)",
+  "colorMixInSrgbVar2": "color-mix(in srgb, var(--hk-accent) 14%, transparent)",
+  "colorMixInSrgbVar3": "color-mix(in srgb, var(--hk-accent) 30%, transparent) !important",
+  "contentsOf": "Contents of {{path}}"
+}

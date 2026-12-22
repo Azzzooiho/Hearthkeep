@@ -11,6 +11,7 @@ import {
 } from '../api/steam'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Alert, Button, Card, Field, Spinner } from '../components/ui'
+import { t } from '../lib/i18n'
 
 export function SteamAccountsPage() {
   const { data, isPending, error } = useQuery(steamAccountsQuery)
@@ -21,19 +22,15 @@ export function SteamAccountsPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Steam accounts</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('steamAccounts:steamAccounts')}</h1>
         <Button onClick={() => setAdding(true)} icon={<Plus className="size-4" />}>
-          Add account
+          {t('steamAccounts:addAccount')}
         </Button>
       </header>
-      <Alert tone="info">
-        Some game servers (Assetto Corsa Competizione) can only be downloaded by a Steam account that owns the game.
-        Save the account here, then choose it in the server's settings. Passwords are stored encrypted and never shown
-        again. Only administrators can choose a saved account for a server. An account made just for servers is safest.
-      </Alert>
-      {isPending && <Spinner label="Loading Steam accounts" />}
+      <Alert tone="info">{t('steamAccounts:someGameServersAssettoCorsa')}</Alert>
+      {isPending && <Spinner label={t('steamAccounts:loadingSteamAccounts')} />}
       {error && <Alert tone="critical">{error.message}</Alert>}
-      {data && data.length === 0 && <p className="text-muted">No Steam account is saved.</p>}
+      {data && data.length === 0 && <p className="text-muted">{t('steamAccounts:noSteamAccountIsSaved')}</p>}
       {data && data.length > 0 && (
         <ul className="flex flex-col gap-3">
           {data.map((a) => (
@@ -42,18 +39,20 @@ export function SteamAccountsPage() {
                 <div className="min-w-0">
                   <p className="truncate font-medium">{a.username}</p>
                   <p className="text-sm text-muted">
-                    {a.lastUsedAt ? `Last used ${new Date(a.lastUsedAt).toLocaleString()}` : 'Not used yet'}
+                    {a.lastUsedAt
+                      ? t('steamAccounts:lastUsed', { value: new Date(a.lastUsedAt).toLocaleString() })
+                      : t('steamAccounts:notUsedYet')}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="secondary" onClick={() => setChanging(a)} icon={<KeyRound className="size-4" />}>
-                    Change password
+                    {t('steamAccounts:changePassword')}
                   </Button>
                   <Button
                     variant="ghost"
                     onClick={() => setRemoving(a)}
                     icon={<Trash2 className="size-4" />}
-                    aria-label={`Remove ${a.username}`}
+                    aria-label={t('steamAccounts:remove', { username: a.username })}
                   />
                 </div>
               </Card>
@@ -67,14 +66,13 @@ export function SteamAccountsPage() {
         open={!!removing}
         onClose={() => setRemoving(null)}
         onConfirm={() => removing && del.mutate(removing.id, { onSuccess: () => setRemoving(null) })}
-        title={`Remove ${removing?.username ?? ''}?`}
-        confirmLabel="Remove"
+        title={t('steamAccounts:remove2', { username: removing?.username ?? '' })}
+        confirmLabel={t('steamAccounts:remove3')}
         danger
         pending={del.isPending}
         error={del.error?.message}
       >
-        Servers set to this account cannot download updates until you choose another one. Steam forgets this machine
-        too, so adding the account again asks for a Steam Guard code.
+        {t('steamAccounts:serversSetToThisAccount')}
       </ConfirmDialog>
     </div>
   )
@@ -92,29 +90,29 @@ function AddDialog({ onClose }: { onClose: () => void }) {
     <Dialog
       open
       onClose={onClose}
-      title="Add a Steam account"
+      title={t('steamAccounts:addASteamAccount')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('steamAccounts:cancel')}
           </Button>
           <Button type="submit" form="steam-add" loading={create.isPending} disabled={!username.trim() || !password}>
-            Save
+            {t('steamAccounts:save')}
           </Button>
         </>
       }
     >
       <form id="steam-add" onSubmit={submit} className="flex flex-col gap-4">
         <Field
-          label="Account name"
-          hint="The name you sign in to Steam with, not your profile name."
+          label={t('steamAccounts:accountName')}
+          hint={t('steamAccounts:theNameYouSignIn')}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="off"
           spellCheck={false}
         />
         <Field
-          label="Password"
+          label={t('steamAccounts:password')}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -137,21 +135,21 @@ function PasswordDialog({ account, onClose }: { account: SteamAccount; onClose: 
     <Dialog
       open
       onClose={onClose}
-      title={`New password for ${account.username}`}
+      title={t('steamAccounts:newPasswordFor', { username: account.username })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('steamAccounts:cancel')}
           </Button>
           <Button type="submit" form="steam-password" loading={set.isPending} disabled={!password}>
-            Save
+            {t('steamAccounts:save')}
           </Button>
         </>
       }
     >
       <form id="steam-password" onSubmit={submit} className="flex flex-col gap-4">
         <Field
-          label="Password"
+          label={t('steamAccounts:password')}
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

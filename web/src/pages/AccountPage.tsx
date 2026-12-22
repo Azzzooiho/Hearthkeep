@@ -6,6 +6,7 @@ import { useChangePassword } from '../api/users'
 import { InstallCard } from '../components/InstallCard'
 import { TwoFactorCard } from '../components/TwoFactorCard'
 import { Alert, Button, Card, CardTitle, Field } from '../components/ui'
+import { t } from '../lib/i18n'
 
 const MIN_PASSWORD = 10
 
@@ -39,23 +40,23 @@ export function AccountPage() {
   return (
     <div className="flex max-w-xl flex-col gap-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Your account</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('account:yourAccount')}</h1>
         <p className="text-sm text-muted">
-          Signed in as {session.user.username}
-          {session.user.isAdmin && ', an administrator'}.
+          {t('account:signedInAs', {
+            username: session.user.username,
+            isAdmin: session.user.isAdmin && t('account:anAdministrator'),
+          })}
         </p>
       </header>
       <TwoFactorCard />
       <Card>
-        <CardTitle>Change password</CardTitle>
+        <CardTitle>{t('account:changePassword')}</CardTitle>
         <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
-          {change.isSuccess && (
-            <Alert>Your password is changed. Other devices where you were signed in are signed out.</Alert>
-          )}
+          {change.isSuccess && <Alert>{t('account:yourPasswordIsChangedOther')}</Alert>}
           {change.error && <Alert tone="critical">{change.error.message}</Alert>}
           <input type="text" name="username" autoComplete="username" value={session.user.username} readOnly hidden />
           <Field
-            label="Current password"
+            label={t('account:currentPassword')}
             type="password"
             autoComplete="current-password"
             value={current}
@@ -63,27 +64,27 @@ export function AccountPage() {
             required
           />
           <Field
-            label="New password"
+            label={t('account:newPassword')}
             type="password"
             autoComplete="new-password"
             value={next}
             onChange={(e) => setNext(e.target.value)}
-            hint={`At least ${MIN_PASSWORD} characters.`}
-            error={touched && tooShort ? `At least ${MIN_PASSWORD} characters.` : undefined}
+            hint={t('account:atLeastCharacters', { MIN_PASSWORD })}
+            error={touched && tooShort ? t('account:atLeastCharacters', { MIN_PASSWORD }) : undefined}
             required
           />
           <Field
-            label="Confirm new password"
+            label={t('account:confirmNewPassword')}
             type="password"
             autoComplete="new-password"
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
-            error={touched && mismatch ? 'The passwords do not match.' : undefined}
+            error={touched && mismatch ? t('account:thePasswordsDoNotMatch') : undefined}
             required
           />
           <div>
             <Button type="submit" icon={<KeyRound className="size-4" />} loading={change.isPending}>
-              Change password
+              {t('account:changePassword')}
             </Button>
           </div>
         </form>

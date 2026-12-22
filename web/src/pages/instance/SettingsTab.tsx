@@ -23,8 +23,10 @@ import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { VersionFields } from '../../components/VersionPicker'
 import { can } from '../../lib/permissions'
 import { coerceValue, groupSettings, settingVisible, validateSetting } from '../../lib/instances'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
-const views = { form: 'Form', raw: 'Config files', history: 'History' }
+const views = { form: t('settings:form'), raw: t('settings:configFiles'), history: t('settings:history') }
 
 export function SettingsTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -37,15 +39,16 @@ export function SettingsTab() {
     setShown(find)
     if (find) setMode('form')
   }
-  const template = templates.data?.find((t) => t.id === inst?.templateId)
-  if (templates.isPending || !inst) return <Spinner label="Loading settings" />
-  if (!template) return <Alert tone="critical">The template {inst.templateId} is not available.</Alert>
+  const template = templates.data?.find((item) => item.id === inst?.templateId)
+  if (templates.isPending || !inst) return <Spinner label={t('settings:loadingSettings')} />
+  if (!template)
+    return <Alert tone="critical">{t('settings:theTemplateIsNotAvailable', { templateId: inst.templateId })}</Alert>
   return (
     <div className="flex flex-col gap-4">
       {template.configFiles.length > 0 && (
         <div
           role="tablist"
-          aria-label="Settings view"
+          aria-label={t('settings:settingsView')}
           className="inline-flex w-fit rounded-lg border border-border bg-surface p-1"
         >
           {(Object.keys(views) as (keyof typeof views)[]).map((m) => (
@@ -72,7 +75,7 @@ export function SettingsTab() {
   )
 }
 
-function SettingsForm({ inst, template: t }: { inst: Instance; template: Template }) {
+function SettingsForm({ inst, template: item }: { inst: Instance; template: Template }) {
   const id = inst.id
   // Re-read the files every time the form is shown, so edits made in the
   // config file view (or over SFTP) appear here.
@@ -87,8 +90,8 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
   // plugins and worlds first.
   const installed = !!inst.installedAt
   const visible = useMemo(
-    () => t.settings.filter((s) => settingVisible(s, values) && !(t.hasVersions && isVersionSetting(s))),
-    [t, values],
+    () => item.settings.filter((s) => settingVisible(s, values) && !(item.hasVersions && isVersionSetting(s))),
+    [item, values],
   )
   const errors = useMemo(() => {
     const e: Record<string, string> = {}
@@ -112,7 +115,7 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
     el.querySelector<HTMLElement>('input, select, textarea, [role="switch"]')?.focus({ preventScroll: true })
   }, [find, loaded])
 
-  if (settings.isPending) return <Spinner label="Reading config files" />
+  if (settings.isPending) return <Spinner label={t('settings:readingConfigFiles')} />
   if (settings.error) return <Alert tone="critical">{settings.error.message}</Alert>
 
   const edit = (more: Record<string, unknown>) => setEdits((e) => ({ ...e, ...more }))
@@ -126,7 +129,7 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
   const submit = () => {
     if (Object.keys(errors).length) return
     const body = Object.fromEntries(
-      changed.map((k) => [k, coerceValue(t.settings.find((s) => s.key === k) as Setting, edits[k])]),
+      changed.map((k) => [k, coerceValue(item.settings.find((s) => s.key === k) as Setting, edits[k])]),
     )
     setResult(null)
     save.mutate(body, {
@@ -141,17 +144,17 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
   return (
     <div className="flex flex-col gap-4">
       {fileErrors.map(([f, msg]) => (
-        <Alert key={f} tone="warning" title={`Could not read ${f}`}>
-          {msg} Settings stored there show their defaults.
+        <Alert key={f} tone="warning" title={t('settings:couldNotRead', { f })}>
+          {t('settings:settingsStoredThereShowTheir', { msg })}
         </Alert>
       ))}
-      {t.hasVersions &&
+      {item.hasVersions &&
         (installed ? (
-          <VersionCard inst={inst} template={t} values={settings.data.values} />
+          <VersionCard inst={inst} template={item} values={settings.data.values} />
         ) : (
           <Card>
             <VersionFields
-              template={t}
+              template={item}
               flavor={String(values.flavor ?? '')}
               version={String(values.version ?? 'latest')}
               onFlavor={(v) => edit({ flavor: v, version: 'latest' })}
@@ -176,14 +179,14 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
                     value={values[s.key]}
                     onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
                     error={fieldErr(s.key)}
-                    extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                    extraHint={s.reinstall ? t('settings:takesEffectWhenYouUpdate') : undefined}
                   />
                 </div>
               ))}
               {adv.length > 0 && (
                 <details>
                   <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted">
-                    Advanced
+                    {t('settings:advanced')}
                   </summary>
                   <div className="flex flex-col gap-4 pt-2">
                     {adv.map((s) => (
@@ -195,7 +198,7 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
                           value={values[s.key]}
                           onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
                           error={fieldErr(s.key)}
-                          extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                          extraHint={s.reinstall ? t('settings:takesEffectWhenYouUpdate') : undefined}
                         />
                       </div>
                     ))}
@@ -210,29 +213,32 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {result && (
           <Alert tone={result.restart || result.update ? 'warning' : 'info'}>
-            Saved.
-            {result.restart && ' Restart the server for the changes to take effect.'}
-            {result.update && ' Use Update to install the new server type or version.'}
+            {t('settings:saved', {
+              restart: result.restart && ' ' + t('settings:restartTheServerForThe'),
+              update: result.update && ' ' + t('settings:useUpdateToInstallThe'),
+            })}
           </Alert>
         )}
         <div className="flex items-center justify-end gap-2">
           <span className="mr-auto text-sm text-muted">
-            {changed.length ? `${changed.length} unsaved change${changed.length > 1 ? 's' : ''}` : 'No changes'}
+            {changed.length
+              ? t('settings:unsavedChanges', { number: changed.length, count: changed.length })
+              : t('settings:noChanges')}
           </span>
           {!changed.length && (
             <Button variant="ghost" onClick={() => setPreset(true)}>
-              Save as preset
+              {t('settings:saveAsPreset')}
             </Button>
           )}
           <Button variant="ghost" onClick={() => setEdits({})} disabled={!changed.length || save.isPending}>
-            Discard
+            {t('settings:discard')}
           </Button>
           <Button
             onClick={submit}
             loading={save.isPending}
             disabled={!changed.length || Object.keys(errors).length > 0}
           >
-            Save
+            {t('settings:save')}
           </Button>
         </div>
       </div>
@@ -246,7 +252,7 @@ const isVersionSetting = (s: Setting) => s.key === 'flavor' || s.key === 'versio
 /** What is installed, and the way to change it. */
 function VersionCard({
   inst,
-  template: t,
+  template: item,
   values,
 }: {
   inst: Instance
@@ -256,7 +262,7 @@ function VersionCard({
   const [open, setOpen] = useState(false)
   const close = useCallback(() => setOpen(false), [])
   const { flavor, version, build, java } = inst.installed
-  const type = t.settings.find((s) => s.key === 'flavor')
+  const type = item.settings.find((s) => s.key === 'flavor')
   const flavorName = type?.options?.find((o) => o.value === flavor)?.label
   const manage = can(inst, 'instance.manage')
   return (
@@ -265,25 +271,25 @@ function VersionCard({
         action={
           manage && (
             <Button variant="secondary" onClick={() => setOpen(true)} disabled={!!inst.busy}>
-              Change version
+              {t('settings:changeVersion')}
             </Button>
           )
         }
       >
-        Version
+        {t('settings:version')}
       </CardTitle>
       <p className="font-medium">{[flavorName, version].filter(Boolean).join(' ')}</p>
       <p className="text-sm text-muted">
-        {build && `Build ${build}. `}
-        {java && `Runs on Java ${java}, picked automatically. `}
+        {build && t('settings:build', { build }) + ' '}
+        {java && t('settings:runsOnJavaPickedAutomatically', { java }) + ' '}
         {String(values.version) === 'latest'
-          ? 'Follows the latest version; you are asked before a big change.'
-          : 'Stays on this version until you change it.'}
+          ? t('settings:followsTheLatestVersionYou')
+          : t('settings:staysOnThisVersionUntil')}
       </p>
       {open && (
         <ChangeVersionDialog
           inst={inst}
-          template={t}
+          template={item}
           pick={{ flavor, version: String(values.version ?? 'latest') }}
           onClose={close}
         />
@@ -292,18 +298,18 @@ function VersionCard({
   )
 }
 
-function HistoryView({ id, template: t }: { id: string; template: Template }) {
-  const [path, setPath] = useState(t.configFiles[0]?.path ?? '')
+function HistoryView({ id, template: item }: { id: string; template: Template }) {
+  const [path, setPath] = useState(item.configFiles[0]?.path ?? '')
   return (
     <Card>
-      <CardTitle>Earlier versions</CardTitle>
-      {t.configFiles.length > 1 && (
+      <CardTitle>{t('settings:earlierVersions')}</CardTitle>
+      {item.configFiles.length > 1 && (
         <div className="mb-3 max-w-xs">
           <SelectField
-            label="File"
+            label={t('settings:file')}
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            options={t.configFiles.map((f) => ({ value: f.path, label: f.path }))}
+            options={item.configFiles.map((f) => ({ value: f.path, label: f.path }))}
           />
         </div>
       )}
@@ -312,9 +318,9 @@ function HistoryView({ id, template: t }: { id: string; template: Template }) {
   )
 }
 
-function RawFiles({ id, template: t }: { id: string; template: Template }) {
-  const [path, setPath] = useState(t.configFiles[0]?.path ?? '')
-  const file = t.configFiles.find((f) => f.path === path)
+function RawFiles({ id, template: item }: { id: string; template: Template }) {
+  const [path, setPath] = useState(item.configFiles[0]?.path ?? '')
+  const file = item.configFiles.find((f) => f.path === path)
   const managed = file?.managedKeys ?? []
   return (
     <Card>
@@ -323,13 +329,13 @@ function RawFiles({ id, template: t }: { id: string; template: Template }) {
         id={id}
         path={path}
         toolbar={
-          t.configFiles.length > 1 ? (
+          item.configFiles.length > 1 ? (
             <div className="w-56">
               <SelectField
-                label="File"
+                label={t('settings:file')}
                 value={path}
                 onChange={(e) => setPath(e.target.value)}
-                options={t.configFiles.map((f) => ({ value: f.path, label: f.path }))}
+                options={item.configFiles.map((f) => ({ value: f.path, label: f.path }))}
               />
             </div>
           ) : (
@@ -339,15 +345,21 @@ function RawFiles({ id, template: t }: { id: string; template: Template }) {
         notice={
           managed.length > 0 && (
             <Alert tone="info">
-              The panel sets{' '}
-              {managed.map((k, i) => (
-                <span key={k}>
-                  {i > 0 && ', '}
-                  <code className="font-mono">{k}</code>
-                </span>
-              ))}{' '}
-              before every start; edits to those lines are overwritten. Everything else you write here is kept, and the
-              Form view shows it.
+              <Trans
+                i18nKey="settings:thePanelSetsBeforeEvery"
+                components={{
+                  1: (
+                    <>
+                      {managed.map((k, i) => (
+                        <span key={k}>
+                          {i > 0 && ', '}
+                          <code className="font-mono">{k}</code>
+                        </span>
+                      ))}
+                    </>
+                  ),
+                }}
+              />
             </Alert>
           )
         }

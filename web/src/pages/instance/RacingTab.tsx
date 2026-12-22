@@ -16,6 +16,8 @@ import { SelectField } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 /** Assetto Corsa: cars and tracks on the server, and the grid of cars. */
 export function RacingTab() {
@@ -74,47 +76,48 @@ function ContentCard({ id, editable }: { id: string; editable: boolean }) {
                 loading={install.isPending}
                 onClick={() => fileRef.current?.click()}
               >
-                Add cars or tracks
+                {t('racing:addCarsOrTracks')}
               </Button>
             </>
           )
         }
       >
-        Cars and tracks
+        {t('racing:carsAndTracks')}
       </CardTitle>
-      <p className="mb-3 text-sm text-muted">
-        Upload a .zip with car or track folders, for example copied from your game's content/cars and content/tracks
-        folders. The server needs every car on the grid and the track; players need the same ones in their game.
-      </p>
+      <p className="mb-3 text-sm text-muted">{t('racing:uploadAZipWithCar')}</p>
       {progress && (
         <p className="mb-3 text-sm text-muted" role="status">
-          Uploading… {formatBytes(progress.sent)} of {formatBytes(progress.total)}
+          {t('racing:uploadingOf', { sent: formatBytes(progress.sent), total: formatBytes(progress.total) })}
         </p>
       )}
       {install.error && (
         <div className="mb-3">
-          <Alert tone="critical" title="Nothing was added">
+          <Alert tone="critical" title={t('racing:nothingWasAdded')}>
             {install.error.message}
           </Alert>
         </div>
       )}
       {added && (
         <div className="mb-3">
-          <Alert tone="info" title="Added">
-            {[...added.cars.map((c) => `car ${c}`), ...added.tracks.map((t) => `track ${t}`)].join(', ')}.
+          <Alert tone="info" title={t('racing:added')}>
+            {[
+              ...added.cars.map((c) => t('racing:car', { c })),
+              ...added.tracks.map((item) => t('racing:track', { t: item })),
+            ].join(', ')}
+            .
           </Alert>
         </div>
       )}
       {content.isPending ? (
-        <Spinner label="Loading cars and tracks" />
+        <Spinner label={t('racing:loadingCarsAndTracks')} />
       ) : content.error ? (
         <Alert tone="critical">{content.error.message}</Alert>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <h3 className="mb-2 text-sm font-semibold">Cars ({content.data.cars.length})</h3>
+            <h3 className="mb-2 text-sm font-semibold">{t('racing:cars', { number: content.data.cars.length })}</h3>
             {content.data.cars.length === 0 ? (
-              <p className="text-sm text-muted">None yet.</p>
+              <p className="text-sm text-muted">{t('racing:noneYet')}</p>
             ) : (
               <ul className="flex flex-col gap-1 text-sm">
                 {content.data.cars.map((c) => (
@@ -130,29 +133,31 @@ function ContentCard({ id, editable }: { id: string; editable: boolean }) {
             )}
           </div>
           <div>
-            <h3 className="mb-2 text-sm font-semibold">Tracks ({content.data.tracks.length})</h3>
+            <h3 className="mb-2 text-sm font-semibold">{t('racing:tracks', { number: content.data.tracks.length })}</h3>
             {content.data.tracks.length === 0 ? (
-              <p className="text-sm text-muted">None yet.</p>
+              <p className="text-sm text-muted">{t('racing:noneYet')}</p>
             ) : (
               <ul className="flex flex-col gap-1 text-sm">
-                {content.data.tracks.map((t) => (
-                  <li key={t.id}>
-                    <span className="font-medium">{t.name || t.id}</span>
+                {content.data.tracks.map((item) => (
+                  <li key={item.id}>
+                    <span className="font-medium">{item.name || item.id}</span>
                     <span className="text-muted">
                       {' '}
-                      · {t.id}
-                      {t.layouts.some((l) => l) && ` · layouts: ${t.layouts.map((l) => l || '(main)').join(', ')}`}
+                      · {item.id}
+                      {item.layouts.some((l) => l) &&
+                        ' ' + t('racing:layouts', { value: item.layouts.map((l) => l || '(main)').join(', ') })}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <p className="mt-2 text-sm text-muted">
-              Choose the track in{' '}
-              <Link to="/instances/$id/settings" params={{ id }} className="text-accent underline">
-                Settings
-              </Link>
-              .
+              <Trans
+                i18nKey="racing:chooseTheTrackInSettings"
+                components={{
+                  1: <Link to="/instances/$id/settings" params={{ id }} className="text-accent underline" />,
+                }}
+              />
             </p>
           </div>
         </div>
@@ -174,7 +179,7 @@ const blank: Entry = {
 
 function GridCard({ id, editable, running }: { id: string; editable: boolean; running: boolean }) {
   const list = useQuery(entryListQuery(id))
-  if (list.isPending) return <Spinner label="Loading the grid" />
+  if (list.isPending) return <Spinner label={t('racing:loadingTheGrid')} />
   if (list.error) return <Alert tone="critical">{list.error.message}</Alert>
   // A new list from the server starts a fresh draft.
   return <GridEditor key={JSON.stringify(list.data)} id={id} saved={list.data} editable={editable} running={running} />
@@ -199,38 +204,35 @@ function GridEditor({
   const set = (i: number, patch: Partial<Entry>) => setDraft(draft.map((e, j) => (j === i ? { ...e, ...patch } : e)))
   return (
     <Card>
-      <CardTitle>
-        Grid ({draft.length} {draft.length === 1 ? 'car' : 'cars'})
-      </CardTitle>
+      <CardTitle>{t('racing:gridCars', { number: draft.length, count: draft.length })}</CardTitle>
       <p className="mb-3 text-sm text-muted">
-        Each slot is one car players can pick; the number of slots is the player limit. Saving also updates the server's
-        car list. {running && 'Restart the server to use the new grid.'}
+        {t('racing:eachSlotIsOneCar', { running: running && t('racing:restartTheServerToUse') })}
       </p>
       <ol className="flex flex-col gap-3">
         {draft.map((e, i) => {
           const car = cars.find((c) => c.id === e.model)
           const modelOptions = [
-            ...(car || !e.model ? [] : [{ value: e.model, label: `${e.model} (not uploaded)` }]),
-            ...(e.model ? [] : [{ value: '', label: 'Choose a car' }]),
+            ...(car || !e.model ? [] : [{ value: e.model, label: t('racing:notUploaded', { model: e.model }) }]),
+            ...(e.model ? [] : [{ value: '', label: t('racing:chooseACar') }]),
             ...cars.map((c) => ({
               value: c.id,
               label: c.name ? `${c.name} (${c.id})` : c.id,
             })),
           ]
           const skinOptions = [
-            { value: '', label: 'Any skin' },
+            { value: '', label: t('racing:anySkin') },
             ...(car?.skins ?? []).map((s) => ({ value: s, label: s })),
           ]
           if (e.skin && !car?.skins.includes(e.skin)) skinOptions.push({ value: e.skin, label: e.skin })
           return (
             <li key={i} className="rounded-lg border border-border p-3">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-sm font-semibold">Slot {i + 1}</span>
+                <span className="text-sm font-semibold">{t('racing:slot', { i: i + 1 })}</span>
                 {editable && (
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
-                      aria-label={`Copy slot ${i + 1}`}
+                      aria-label={t('racing:copySlot', { i: i + 1 })}
                       icon={<Copy className="size-4" />}
                       onClick={() =>
                         setDraft([...draft.slice(0, i + 1), { ...e, guid: '', driverName: '' }, ...draft.slice(i + 1)])
@@ -238,7 +240,7 @@ function GridEditor({
                     />
                     <Button
                       variant="ghost"
-                      aria-label={`Remove slot ${i + 1}`}
+                      aria-label={t('racing:removeSlot', { i: i + 1 })}
                       icon={<Trash2 className="size-4" />}
                       disabled={draft.length === 1}
                       onClick={() => setDraft(draft.filter((_, j) => j !== i))}
@@ -248,36 +250,36 @@ function GridEditor({
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <SelectField
-                  label="Car"
+                  label={t('racing:car2')}
                   options={modelOptions}
                   value={e.model}
                   disabled={!editable}
                   onChange={(ev) => set(i, { model: ev.target.value, skin: '' })}
                 />
                 <SelectField
-                  label="Skin"
+                  label={t('racing:skin')}
                   options={skinOptions}
                   value={e.skin ?? ''}
                   disabled={!editable}
                   onChange={(ev) => set(i, { skin: ev.target.value })}
                 />
                 <Field
-                  label="Driver name"
+                  label={t('racing:driverName')}
                   value={e.driverName ?? ''}
                   disabled={!editable}
                   maxLength={100}
                   onChange={(ev) => set(i, { driverName: ev.target.value })}
                 />
                 <Field
-                  label="Reserved for Steam ID"
-                  hint="Empty: anyone can take this car"
+                  label={t('racing:reservedForSteamId')}
+                  hint={t('racing:emptyAnyoneCanTakeThis')}
                   value={e.guid ?? ''}
                   inputMode="numeric"
                   disabled={!editable}
                   onChange={(ev) => set(i, { guid: ev.target.value.replace(/[^0-9;]/g, '') })}
                 />
                 <Field
-                  label="Ballast (kg)"
+                  label={t('racing:ballastKg')}
                   type="number"
                   min={0}
                   max={1000}
@@ -286,7 +288,7 @@ function GridEditor({
                   onChange={(ev) => set(i, { ballast: Number(ev.target.value) || 0 })}
                 />
                 <Field
-                  label="Restrictor (%)"
+                  label={t('racing:restrictor')}
                   type="number"
                   min={0}
                   max={100}
@@ -311,18 +313,18 @@ function GridEditor({
             icon={<Plus className="size-4" />}
             onClick={() => setDraft([...draft, { ...blank, model: draft.at(-1)?.model ?? cars[0]?.id ?? '' }])}
           >
-            Add a slot
+            {t('racing:addASlot')}
           </Button>
           <Button
             disabled={!dirty || draft.some((e) => !e.model)}
             loading={save.isPending}
             onClick={() => save.mutate(draft)}
           >
-            Save grid
+            {t('racing:saveGrid')}
           </Button>
           {dirty && (
             <Button variant="ghost" onClick={() => setDraft(saved)}>
-              Undo changes
+              {t('racing:undoChanges')}
             </Button>
           )}
         </div>

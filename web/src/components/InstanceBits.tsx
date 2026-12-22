@@ -13,6 +13,7 @@ import { ChangeVersionDialog } from './ChangeVersion'
 import { ConfirmDialog } from './Dialog'
 import { MemoryDialog, ProblemText, RestartDialog } from './Running'
 import { Alert, Button } from './ui'
+import { t } from '../lib/i18n'
 
 const toneClass: Record<StateTone, string> = {
   ok: 'bg-ok/15 text-ok',
@@ -50,13 +51,24 @@ export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLo
   const now = useNow(1000)
   const left = inst.restartAt ? Math.max(0, Math.ceil((Date.parse(inst.restartAt) - now) / 1000)) : null
   return (
-    <Alert tone="critical" title={inst.crashLoop ? 'The server keeps crashing' : 'The server crashed'}>
+    <Alert
+      tone="critical"
+      title={inst.crashLoop ? t('instanceBits:theServerKeepsCrashing') : t('instanceBits:theServerCrashed')}
+    >
       {inst.problem ? <ProblemText problem={inst.problem} /> : inst.message}
       {left !== null && (
         <>
-          {' '}
-          Restarting{' '}
-          {left > 0 ? `in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}` : 'now'}…
+          {t('instanceBits:restarting', {
+            value:
+              left > 0
+                ? t('instanceBits:in', {
+                    value:
+                      left < 60
+                        ? `${left} s`
+                        : t('instanceBits:minS', { left: Math.floor(left / 60), left2: left % 60 }),
+                  })
+                : t('instanceBits:now'),
+          })}
         </>
       )}
     </Alert>
@@ -96,7 +108,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
   const installed = !!inst.installedAt
   const { data: templates } = useQuery(templatesQuery)
   // Updating a game with versions checks plugins and worlds first.
-  const template = templates?.find((t) => t.id === inst.templateId)
+  const template = templates?.find((item) => item.id === inst.templateId)
   const versioned = template?.hasVersions ? template : undefined
   const features = template?.features
   // Nobody to warn on a server that is known to be empty.
@@ -109,7 +121,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
       <div className="flex flex-wrap gap-2">
         {inst.state === 'installing' && !installed ? (
           <Button loading disabled className={size}>
-            Installing
+            {t('instanceBits:installing')}
           </Button>
         ) : inst.state === 'new' || inst.state === 'install_failed' ? (
           manage && (
@@ -120,7 +132,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
               disabled={!can.install}
               className={size}
             >
-              Install
+              {t('instanceBits:install')}
             </Button>
           )
         ) : (
@@ -133,7 +145,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 disabled={!can.start}
                 className={size}
               >
-                Start
+                {t('instanceBits:start')}
               </Button>
             )}
             {inst.state === 'sleeping' && power && (
@@ -144,7 +156,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 loading={pending('stop')}
                 className={size}
               >
-                Stay stopped
+                {t('instanceBits:stayStopped')}
               </Button>
             )}
             {live && power && (
@@ -157,7 +169,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                   disabled={!can.stop}
                   className={size}
                 >
-                  Stop
+                  {t('instanceBits:stop')}
                 </Button>
                 <Button
                   variant="secondary"
@@ -167,7 +179,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                   disabled={!can.restart}
                   className={size}
                 >
-                  Restart
+                  {t('instanceBits:restart')}
                 </Button>
               </>
             )}
@@ -178,7 +190,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 onClick={() => setConfirm('kill')}
                 disabled={!can.kill}
               >
-                Kill
+                {t('instanceBits:kill')}
               </Button>
             )}
             {!compact && !live && installed && manage && (
@@ -188,7 +200,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 onClick={() => setConfirm('install')}
                 disabled={!can.install}
               >
-                Update
+                {t('instanceBits:update')}
               </Button>
             )}
           </>
@@ -218,29 +230,26 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
         open={confirm === 'kill'}
         onClose={() => setConfirm(null)}
         onConfirm={() => run('kill')}
-        title="Kill the server?"
-        confirmLabel="Kill"
+        title={t('instanceBits:killTheServer')}
+        confirmLabel={t('instanceBits:kill')}
         danger
         pending={pending('kill')}
         error={confirm ? act.error?.message : undefined}
       >
-        <p>The server process is stopped at once, without saving. Players lose anything since the last autosave.</p>
-        <p className="text-muted">Use Stop for a clean shutdown; Kill is for a server that no longer responds.</p>
+        <p>{t('instanceBits:theServerProcessIsStopped')}</p>
+        <p className="text-muted">{t('instanceBits:useStopForAClean')}</p>
       </ConfirmDialog>
       {confirm === 'install' && versioned && <ChangeVersionDialog inst={inst} template={versioned} onClose={close} />}
       <ConfirmDialog
         open={confirm === 'install' && !versioned}
         onClose={() => setConfirm(null)}
         onConfirm={() => run('install')}
-        title="Update the server?"
-        confirmLabel="Update"
+        title={t('instanceBits:updateTheServer')}
+        confirmLabel={t('instanceBits:update')}
         pending={pending('install')}
         error={confirm ? act.error?.message : undefined}
       >
-        <p>
-          The server software is downloaded again for the version in Settings. Worlds and config files are kept. If the
-          download fails, the current install stays in place.
-        </p>
+        <p>{t('instanceBits:theServerSoftwareIsDownloaded')}</p>
       </ConfirmDialog>
     </div>
   )

@@ -10,6 +10,8 @@ import { QuickSearch } from './QuickSearch'
 import { ThemeSwitch } from './ThemeSwitch'
 import { Button, Logo } from './ui'
 import { UpdateBadge, UpdateOverlay } from './UpdateBanner'
+import { Trans } from './Trans'
+import { t } from '../lib/i18n'
 
 export function AppShell() {
   const { session } = useRouteContext({ from: '/app' })
@@ -40,7 +42,7 @@ export function AppShell() {
   const onLogout = () => logout.mutate(undefined, { onSettled: () => void navigate({ to: '/login', search: {} }) })
 
   const navList = (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label={t('appShell:main')} className="flex flex-col gap-1">
       {items.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
@@ -60,7 +62,9 @@ export function AppShell() {
   const userBox = (
     <div className="border-t border-border pt-3">
       <p className="truncate px-3 text-sm font-medium">{session.user.username}</p>
-      <p className="px-3 text-xs text-muted">{session.user.isAdmin ? 'Administrator' : 'User'}</p>
+      <p className="px-3 text-xs text-muted">
+        {session.user.isAdmin ? t('appShell:administrator') : t('appShell:user')}
+      </p>
       <Button
         variant="ghost"
         className="mt-2 w-full justify-start"
@@ -68,7 +72,7 @@ export function AppShell() {
         onClick={onLogout}
         loading={logout.isPending}
       >
-        Sign out
+        {t('appShell:signOut')}
       </Button>
       <div className="mt-2">
         <ThemeSwitch />
@@ -86,7 +90,7 @@ export function AppShell() {
         <aside className="sticky top-0 flex h-screen flex-col gap-6 p-4">
           <Link to="/" className="flex items-center gap-2.5 px-2">
             <Logo className="size-8" />
-            <span className="text-lg font-semibold tracking-tight">Hearthkeep</span>
+            <span className="text-lg font-semibold tracking-tight">{t('appShell:hearthkeep')}</span>
           </Link>
           {session.user.isAdmin && (
             <div className="-my-2 empty:hidden">
@@ -95,13 +99,12 @@ export function AppShell() {
           )}
           <button
             type="button"
-            aria-label="Quick search"
+            aria-label={t('appShell:quickSearch')}
             onClick={() => setSearching(true)}
             className="-my-2 flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg"
           >
             <Search className="size-4" aria-hidden />
-            Search
-            <kbd className="ml-auto text-xs">Ctrl K</kbd>
+            <Trans i18nKey="appShell:searchCtrlK" components={{ 1: <kbd className="ml-auto text-xs" /> }} />
           </button>
           <div className="min-h-0 flex-1 overflow-y-auto">{navList}</div>
           {userBox}
@@ -113,15 +116,20 @@ export function AppShell() {
         <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface/95 px-3 py-2 backdrop-blur md:hidden">
           <Link to="/" className="flex items-center gap-2">
             <Logo className="size-7" />
-            <span className="font-semibold">Hearthkeep</span>
+            <span className="font-semibold">{t('appShell:hearthkeep')}</span>
           </Link>
           <div className="ml-auto">{session.user.isAdmin && <UpdateBadge />}</div>
-          <Button variant="ghost" aria-label="Quick search" onClick={() => setSearching(true)} className="px-3">
+          <Button
+            variant="ghost"
+            aria-label={t('appShell:quickSearch')}
+            onClick={() => setSearching(true)}
+            className="px-3"
+          >
             <Search className="size-5" />
           </Button>
           <Button
             variant="ghost"
-            aria-label="Open menu"
+            aria-label={t('appShell:openMenu')}
             aria-expanded={open}
             onClick={() => setOpen(true)}
             className="px-3"
@@ -142,14 +150,19 @@ export function AppShell() {
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Menu"
+            aria-label={t('appShell:menu')}
             className={clsx(
               'absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-surface p-4 shadow-xl transition-transform',
               open ? 'translate-x-0' : 'translate-x-full',
             )}
           >
             <div className="flex justify-end">
-              <Button variant="ghost" aria-label="Close menu" onClick={() => setOpen(false)} className="px-3">
+              <Button
+                variant="ghost"
+                aria-label={t('appShell:closeMenu')}
+                onClick={() => setOpen(false)}
+                className="px-3"
+              >
                 <X className="size-5" />
               </Button>
             </div>

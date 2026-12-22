@@ -8,19 +8,20 @@ import { HostWarnings } from '../components/HostWarnings'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
 import { formatBytes, usedPercent } from '../lib/format'
 import { InstanceList, NewServerLink } from './InstancesPage'
+import { t } from '../lib/i18n'
 
 export function DashboardPage() {
   const { session } = useRouteContext({ from: '/app' })
   return (
     <div className="flex flex-col gap-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-        <p className="text-sm text-muted">Welcome back, {session.user.username}.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('dashboard:dashboard')}</h1>
+        <p className="text-sm text-muted">{t('dashboard:welcomeBack', { username: session.user.username })}</p>
       </header>
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Game servers</h2>
+          <h2 className="text-lg font-semibold">{t('dashboard:gameServers')}</h2>
           <NewServerLink />
         </div>
         <InstanceList />
@@ -38,12 +39,12 @@ function HostSummary() {
   if (isPending)
     return (
       <Card>
-        <Spinner label="Checking the host" />
+        <Spinner label={t('dashboard:checkingTheHost')} />
       </Card>
     )
   if (error)
     return (
-      <Alert tone="critical" title="Could not read host information">
+      <Alert tone="critical" title={t('dashboard:couldNotReadHostInformation')}>
         {error.message}
       </Alert>
     )
@@ -56,33 +57,34 @@ function HostSummary() {
         <CardTitle
           action={
             <Link to="/host" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-accent">
-              Details <ArrowRight className="size-4" aria-hidden />
+              {t('dashboard:details')} <ArrowRight className="size-4" aria-hidden />
             </Link>
           }
         >
-          Host · {host.hostname}
+          {t('dashboard:host', { hostname: host.hostname })}
         </CardTitle>
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <div className="flex flex-col gap-4">
             <Meter
-              label="Memory"
+              label={t('dashboard:memory')}
               value={usedPercent(host.memoryTotalBytes, host.memoryAvailableBytes)}
               detail={`${formatBytes(memUsed)} / ${formatBytes(host.memoryTotalBytes)}`}
             />
             <Meter
-              label="Data disk"
+              label={t('dashboard:dataDisk')}
               value={usedPercent(host.dataDiskTotalBytes, host.dataDiskFreeBytes)}
-              detail={`${formatBytes(host.dataDiskFreeBytes)} free of ${formatBytes(host.dataDiskTotalBytes)}`}
+              detail={t('dashboard:freeOf', {
+                dataDiskFreeBytes: formatBytes(host.dataDiskFreeBytes),
+                dataDiskTotalBytes: formatBytes(host.dataDiskTotalBytes),
+              })}
             />
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-            <dt className="text-muted">System</dt>
-            <dd className="truncate">{host.osName || 'Unknown'}</dd>
-            <dt className="text-muted">CPU</dt>
-            <dd>
-              {host.cpuCount} cores · {host.arch}
-            </dd>
-            <dt className="text-muted">Docker</dt>
+            <dt className="text-muted">{t('dashboard:system')}</dt>
+            <dd className="truncate">{host.osName || t('dashboard:unknown')}</dd>
+            <dt className="text-muted">{t('dashboard:cpu')}</dt>
+            <dd>{t('dashboard:cores', { cpuCount: host.cpuCount, arch: host.arch })}</dd>
+            <dt className="text-muted">{t('dashboard:docker')}</dt>
             <dd className="flex items-center gap-1.5">
               {docker.reachable ? (
                 <>
@@ -90,7 +92,7 @@ function HostSummary() {
                 </>
               ) : (
                 <>
-                  <XCircle className="size-4 text-danger" aria-hidden /> Not reachable
+                  <XCircle className="size-4 text-danger" aria-hidden /> {t('dashboard:notReachable')}
                 </>
               )}
             </dd>

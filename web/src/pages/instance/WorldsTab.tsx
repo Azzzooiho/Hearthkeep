@@ -11,6 +11,8 @@ import { DropZone } from '../../components/DropZone'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { formatBytes, timeAgo } from '../../lib/format'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 /** The server's worlds: use another one, download one, bring one in. */
 export function WorldsTab() {
@@ -22,24 +24,22 @@ export function WorldsTab() {
   const running = ['running', 'starting', 'stopping'].includes(inst?.state ?? '')
   const settings = can(inst, 'settings')
   const worlds = template?.worlds
-  if (list.isPending || !inst || !template) return <Spinner label="Looking for worlds" />
-  if (!worlds) return <Alert tone="info">This game's worlds cannot be managed here.</Alert>
+  if (list.isPending || !inst || !template) return <Spinner label={t('worlds:lookingForWorlds')} />
+  if (!worlds) return <Alert tone="info">{t('worlds:thisGamesWorldsCannotBe')}</Alert>
   if (list.error) return <Alert tone="critical">{list.error.message}</Alert>
   const use = (w: World) => save.mutate({ [worlds.setting]: w.folder }, { onSuccess: () => void list.refetch() })
   return (
     <div className="flex flex-col gap-4">
       <Card>
-        <CardTitle>Worlds on this server</CardTitle>
+        <CardTitle>{t('worlds:worldsOnThisServer')}</CardTitle>
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {save.isSuccess && (
           <Alert tone={running ? 'warning' : 'info'}>
-            {running ? 'Chosen. Restart the server to play in it.' : 'Chosen. The server uses it from the next start.'}
+            {running ? t('worlds:chosenRestartTheServerTo') : t('worlds:chosenTheServerUsesIt')}
           </Alert>
         )}
         {list.data.length === 0 ? (
-          <p className="text-sm text-muted">
-            None yet. The game makes one at the first start, or bring in your own below.
-          </p>
+          <p className="text-sm text-muted">{t('worlds:noneYetTheGameMakes')}</p>
         ) : (
           <ul className="mt-2 divide-y divide-border rounded-lg border border-border">
             {list.data.map((w) => (
@@ -47,29 +47,35 @@ export function WorldsTab() {
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="truncate font-medium">
                     {w.folder}
-                    {w.active && <span className="ml-2 rounded-full bg-ok/15 px-2 py-0.5 text-xs text-ok">In use</span>}
+                    {w.active && (
+                      <span className="ml-2 rounded-full bg-ok/15 px-2 py-0.5 text-xs text-ok">
+                        {t('worlds:inUse')}
+                      </span>
+                    )}
                   </p>
                   <p className="text-sm text-muted">
-                    {w.name !== w.folder && `"${w.name}" · `}
-                    {w.version && `Version ${w.version} · `}
-                    saved {timeAgo(w.savedAt)}
+                    {t('worlds:saved', {
+                      value: w.name !== w.folder && `"${w.name}" · `,
+                      version: w.version && t('worlds:version', { version: w.version }) + ' ',
+                      savedAt: timeAgo(w.savedAt),
+                    })}
                   </p>
                 </div>
                 {settings && !w.active && (
                   <Button variant="secondary" disabled={save.isPending} onClick={() => use(w)}>
-                    Use this world
+                    {t('worlds:useThisWorld')}
                   </Button>
                 )}
                 {w.active && running ? (
-                  <span className="text-sm text-muted">Stop the server to download it</span>
+                  <span className="text-sm text-muted">{t('worlds:stopTheServerToDownload')}</span>
                 ) : (
                   <a
                     href={worldUrl(id, w.folder)}
                     download
-                    aria-label={`Download ${w.folder}`}
+                    aria-label={t('worlds:download2', { folder: w.folder })}
                     className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm font-medium hover:bg-surface-2"
                   >
-                    <Download className="size-4" aria-hidden /> Download
+                    <Download className="size-4" aria-hidden /> {t('worlds:download')}
                   </a>
                 )}
               </li>
@@ -123,7 +129,7 @@ function ImportCard({
       await uploadWorld(id, f, (sent) => setSending({ name: f.name, sent, total: f.size }), ctl.signal)
       setFound(await ops.check.mutateAsync(f.name))
     } catch (e) {
-      setError(ctl.signal.aborted ? 'Upload cancelled.' : (e as Error).message)
+      setError(ctl.signal.aborted ? t('worlds:uploadCancelled') : (e as Error).message)
     } finally {
       setSending(null)
       if (input.current) input.current.value = ''
@@ -137,31 +143,31 @@ function ImportCard({
   const ready = installed && !running
   return (
     <Card>
-      <CardTitle>Import a single-player world</CardTitle>
-      <p className="text-sm text-muted">
-        Play on with a world from your own game. It is added next to the ones above, so nothing is lost.
-      </p>
+      <CardTitle>{t('worlds:importASinglePlayerWorld')}</CardTitle>
+      <p className="text-sm text-muted">{t('worlds:playOnWithAWorld')}</p>
       <details className="my-2 text-sm">
-        <summary className="flex min-h-11 cursor-pointer items-center font-medium">Where do I find my world?</summary>
+        <summary className="flex min-h-11 cursor-pointer items-center font-medium">
+          {t('worlds:whereDoIFindMy')}
+        </summary>
         {bedrock ? (
           <ol className="list-decimal space-y-1 pl-5 text-muted">
-            <li>In Minecraft, tap Play, then the pencil next to your world.</li>
+            <li>{t('worlds:inMinecraftTapPlayThen')}</li>
             <li>
-              Scroll down and choose <b>Export World</b>. You get a file ending in .mcworld. Consoles cannot export.
+              <Trans i18nKey="worlds:scrollDownAndChooseExport" components={{ 1: <b /> }} />
             </li>
-            <li>Drop that file here.</li>
+            <li>{t('worlds:dropThatFileHere')}</li>
           </ol>
         ) : (
           <ol className="list-decimal space-y-1 pl-5 text-muted">
-            <li>In Minecraft, choose Singleplayer, click your world, then Edit, then Open World Folder.</li>
-            <li>Close Minecraft, go up one folder, and find the folder with your world's name.</li>
-            <li>On Windows, right-click it and choose Compress to ZIP file (or Send to, Compressed folder).</li>
-            <li>Drop that ZIP file here.</li>
+            <li>{t('worlds:inMinecraftChooseSingleplayerClick')}</li>
+            <li>{t('worlds:closeMinecraftGoUpOne')}</li>
+            <li>{t('worlds:onWindowsRightClickIt')}</li>
+            <li>{t('worlds:dropThatZipFileHere')}</li>
           </ol>
         )}
       </details>
-      {!installed && <Alert tone="info">Install the server first.</Alert>}
-      {running && <Alert tone="info">Stop the server first, then come back here.</Alert>}
+      {!installed && <Alert tone="info">{t('worlds:installTheServerFirst')}</Alert>}
+      {running && <Alert tone="info">{t('worlds:stopTheServerFirstThen')}</Alert>}
       {error && <Alert tone="critical">{error}</Alert>}
       {done && <Alert tone="info">{done}</Alert>}
       {ready && (
@@ -171,21 +177,32 @@ function ImportCard({
               <>
                 <p className="max-w-full truncate text-sm" role="status">
                   {sending.sent < sending.total
-                    ? `Uploading ${sending.name}: ${formatBytes(sending.sent)} of ${formatBytes(sending.total)}`
-                    : 'Unpacking and checking…'}
+                    ? t('worlds:uploadingOf', {
+                        name: sending.name,
+                        sent: formatBytes(sending.sent),
+                        total: formatBytes(sending.total),
+                      })
+                    : t('worlds:unpackingAndChecking')}
                 </p>
-                <progress className="w-full" max={sending.total || 1} value={sending.sent} aria-label="Upload" />
+                <progress
+                  className="w-full"
+                  max={sending.total || 1}
+                  value={sending.sent}
+                  aria-label={t('worlds:upload')}
+                />
                 {sending.sent < sending.total && (
                   <Button variant="ghost" onClick={() => abort.current?.abort()}>
-                    Cancel
+                    {t('worlds:cancel')}
                   </Button>
                 )}
               </>
             ) : (
               <>
-                <p className="text-sm text-muted">Drop your world here ({bedrock ? '.mcworld' : '.zip'}), or</p>
+                <p className="text-sm text-muted">
+                  {t('worlds:dropYourWorldHereOr', { value: bedrock ? '.mcworld' : '.zip' })}
+                </p>
                 <Button icon={<Upload className="size-4" />} onClick={() => input.current?.click()}>
-                  Choose a file
+                  {t('worlds:chooseAFile')}
                 </Button>
               </>
             )}
@@ -193,7 +210,7 @@ function ImportCard({
               ref={input}
               type="file"
               hidden
-              aria-label="World file"
+              aria-label={t('worlds:worldFile')}
               accept=".zip,.mcworld,.tar,.gz,.tgz"
               onChange={(e) => void send(e.target.files)}
             />
@@ -213,7 +230,7 @@ function ImportCard({
               {
                 onSuccess: (r) => {
                   setFound(null)
-                  setDone(`Imported as "${r.folder}". Start the server to play in it.`)
+                  setDone(t('worlds:importedAsStartTheServer', { folder: r.folder }))
                 },
               },
             )
@@ -246,14 +263,14 @@ function ImportDialog({
     <Dialog
       open
       onClose={busy ? () => {} : onClose}
-      title={worlds.length > 1 ? 'Which world?' : 'Import this world?'}
+      title={worlds.length > 1 ? t('worlds:whichWorld') : t('worlds:importThisWorld')}
       footer={
         <>
           <Button variant="ghost" onClick={onClose} disabled={busy}>
-            Cancel
+            {t('worlds:cancel')}
           </Button>
           <Button onClick={() => onImport(w)} loading={busy} disabled={w.newer && !sure}>
-            Import and use it
+            {t('worlds:importAndUseIt')}
           </Button>
         </>
       }
@@ -261,7 +278,7 @@ function ImportDialog({
       <div className="flex flex-col gap-3">
         {error && <Alert tone="critical">{error}</Alert>}
         <fieldset className="flex flex-col gap-2">
-          <legend className="sr-only">World</legend>
+          <legend className="sr-only">{t('worlds:world')}</legend>
           {worlds.map((x, i) => (
             <label
               key={x.folder}
@@ -282,7 +299,7 @@ function ImportDialog({
               <span className="min-w-0">
                 <span className="block truncate font-medium">{x.name}</span>
                 <span className="block text-sm text-muted">
-                  {x.version ? `Last played in version ${x.version}` : 'Version unknown'}
+                  {x.version ? t('worlds:lastPlayedInVersion', { version: x.version }) : t('worlds:versionUnknown')}
                 </span>
               </span>
             </label>
@@ -290,9 +307,8 @@ function ImportDialog({
         </fieldset>
         {w.newer ? (
           <>
-            <Alert tone="warning" title="This world is newer than the server">
-              It was last played in {w.version}, but the server runs {serverVersion}. Older versions can damage newer
-              worlds. Better: cancel, change the server's version in Settings, then import again.
+            <Alert tone="warning" title={t('worlds:thisWorldIsNewerThan')}>
+              {t('worlds:itWasLastPlayedIn', { version: w.version, serverVersion })}
             </Alert>
             <label className="flex min-h-11 items-center gap-3 text-sm">
               <input
@@ -301,14 +317,14 @@ function ImportDialog({
                 onChange={(e) => setSure(e.target.checked)}
                 className="size-5 accent-[var(--hk-accent)]"
               />
-              Import it anyway. I kept my own copy.
+              {t('worlds:importItAnywayIKept')}
             </label>
           </>
         ) : (
           <p className="text-sm text-muted">
             {serverVersion && w.version && w.version !== serverVersion
-              ? `The server (${serverVersion}) brings it up to its version at the first start. That can take a few minutes, and older versions cannot open it afterwards.`
-              : 'The server uses it from the next start. Its current world stays.'}
+              ? t('worlds:theServerBringsItUp', { serverVersion })
+              : t('worlds:theServerUsesItFrom')}
           </p>
         )}
       </div>

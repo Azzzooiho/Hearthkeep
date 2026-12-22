@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { textFileQuery, useSaveTextFile } from '../api/instances'
 import { formatBytes } from '../lib/format'
 import { Alert, Button, Spinner } from './ui'
+import { t } from '../lib/i18n'
 
 const CodeEditor = lazy(() => import('./CodeEditor'))
 
@@ -69,15 +70,15 @@ export function TextFileEditor({
     void qc.invalidateQueries({ queryKey: textFileQuery(id, path).queryKey })
   }
 
-  if (file.isPending) return <Spinner label={`Opening ${path}`} />
+  if (file.isPending) return <Spinner label={t('textFileEditor:opening', { path })} />
   if (file.error) {
     const missing = file.error instanceof ApiError && file.error.status === 404
     return (
       <Alert
         tone={missing ? 'info' : 'critical'}
-        title={missing ? `${path} does not exist yet` : `Could not open ${path}`}
+        title={missing ? t('textFileEditor:doesNotExistYet', { path }) : t('textFileEditor:couldNotOpen', { path })}
       >
-        {missing ? 'It is created when the server is installed or first started.' : file.error.message}
+        {missing ? t('textFileEditor:itIsCreatedWhenThe') : file.error.message}
       </Alert>
     )
   }
@@ -87,12 +88,15 @@ export function TextFileEditor({
       <div className="flex flex-wrap items-center gap-2">
         {toolbar}
         <span className="text-xs text-muted tabular-nums">
-          {formatBytes(file.data.file.size)} · changed {new Date(file.data.file.modifiedAt).toLocaleString()}
-          {encodingLabel(file.data.encoding) && ` · ${encodingLabel(file.data.encoding)}`}
+          {t('textFileEditor:changed', {
+            size: formatBytes(file.data.file.size),
+            value: new Date(file.data.file.modifiedAt).toLocaleString(),
+            value2: encodingLabel(file.data.encoding) && ` · ${encodingLabel(file.data.encoding)}`,
+          })}
         </span>
         <div className="ml-auto flex gap-2">
           <Button variant="ghost" icon={<RotateCcw className="size-4" />} onClick={reload} disabled={save.isPending}>
-            Reload
+            {t('textFileEditor:reload')}
           </Button>
           {!readOnly && (
             <Button
@@ -101,21 +105,21 @@ export function TextFileEditor({
               loading={save.isPending}
               disabled={!dirty}
             >
-              Save
+              {t('textFileEditor:save')}
             </Button>
           )}
         </div>
       </div>
       {notice}
       {conflict && (
-        <Alert tone="warning" title="The file changed since you opened it">
-          <p>Something else (the server, SFTP or another browser tab) wrote to it.</p>
+        <Alert tone="warning" title={t('textFileEditor:theFileChangedSinceYou')}>
+          <p>{t('textFileEditor:somethingElseTheServerSftp')}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <Button variant="secondary" onClick={reload}>
-              Discard my edits and reload
+              {t('textFileEditor:discardMyEditsAndReload')}
             </Button>
             <Button variant="danger" onClick={() => doSave(true)}>
-              Overwrite with my version
+              {t('textFileEditor:overwriteWithMyVersion')}
             </Button>
           </div>
         </Alert>
@@ -123,11 +127,11 @@ export function TextFileEditor({
       {save.error && !conflict && <Alert tone="critical">{save.error.message}</Alert>}
       {saved && !dirty && !save.error && (
         <p role="status" className="text-sm text-ok">
-          Saved.
+          {t('textFileEditor:saved')}
         </p>
       )}
       <div className="h-[60vh] min-h-72 overflow-hidden rounded-lg border border-border">
-        <Suspense fallback={<Spinner label="Loading the editor" />}>
+        <Suspense fallback={<Spinner label={t('textFileEditor:loadingTheEditor')} />}>
           {text !== null && (
             <CodeEditor
               path={path}
@@ -151,12 +155,12 @@ export function TextFileEditor({
 function encodingLabel(enc?: string): string {
   switch (enc) {
     case 'utf8bom':
-      return 'UTF-8 with BOM'
+      return t('textFileEditor:utf8WithBom')
     case 'utf16le':
     case 'utf16le-nobom':
-      return 'UTF-16 (kept when saving)'
+      return t('textFileEditor:utf16KeptWhenSaving')
     case 'utf16be':
-      return 'UTF-16 BE (kept when saving)'
+      return t('textFileEditor:utf16BeKeptWhen')
     default:
       return ''
   }

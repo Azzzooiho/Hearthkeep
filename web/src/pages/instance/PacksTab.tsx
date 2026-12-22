@@ -10,6 +10,7 @@ import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { can } from '../../lib/permissions'
+import { t } from '../../lib/i18n'
 
 /** Bedrock behaviour and resource packs. */
 export function PacksTab() {
@@ -67,43 +68,40 @@ export function PacksTab() {
                   loading={install.isPending}
                   onClick={() => fileRef.current?.click()}
                 >
-                  Add a pack
+                  {t('packs:addAPack')}
                 </Button>
               </>
             )
           }
         >
-          Add-on packs
+          {t('packs:addOnPacks')}
         </CardTitle>
-        <p className="mb-3 text-sm text-muted">
-          Upload a .mcpack or .mcaddon file (from a site such as the Minecraft Marketplace or MCPEDL). The panel puts
-          each pack in the right folder and turns it on for your world. Restart the server to use new or changed packs.
-        </p>
+        <p className="mb-3 text-sm text-muted">{t('packs:uploadAMcpackOrMcaddon')}</p>
         {progress && (
           <p className="mb-3 text-sm text-muted" role="status">
-            Uploading… {formatBytes(progress.sent)} of {formatBytes(progress.total)}
+            {t('packs:uploadingOf', { sent: formatBytes(progress.sent), total: formatBytes(progress.total) })}
           </p>
         )}
         {install.error && (
           <div className="mb-3">
-            <Alert tone="critical" title="The pack was not installed">
+            <Alert tone="critical" title={t('packs:thePackWasNotInstalled')}>
               {install.error.message}
             </Alert>
           </div>
         )}
         {installed && (
           <div className="mb-3">
-            <Alert tone="info" title={`Installed ${installed.length === 1 ? 'one pack' : `${installed.length} packs`}`}>
-              {installed.map((p) => p.name).join(', ')}.{running && ' Restart the server to use them.'}
+            <Alert tone="info" title={t('packs:installedPacks', { count: installed.length })}>
+              {installed.map((p) => p.name).join(', ')}.{running && ' ' + t('packs:restartTheServerToUse')}
             </Alert>
           </div>
         )}
         {packs.isPending ? (
-          <Spinner label="Loading packs" />
+          <Spinner label={t('packs:loadingPacks')} />
         ) : packs.error ? (
           <Alert tone="critical">{packs.error.message}</Alert>
         ) : packs.data.length === 0 ? (
-          <p className="text-sm text-muted">No add-on packs yet. The game's own packs are not listed.</p>
+          <p className="text-sm text-muted">{t('packs:noAddOnPacksYet')}</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {packs.data.map((p) => (
@@ -113,12 +111,12 @@ export function PacksTab() {
                     {p.name} <span className="text-sm font-normal text-muted">{p.version}</span>
                   </p>
                   <p className="text-sm text-muted">
-                    {p.kind === 'behavior' ? 'Behaviour pack' : 'Resource pack'}
+                    {p.kind === 'behavior' ? t('packs:behaviourPack') : t('packs:resourcePack')}
                     {p.description && ` · ${p.description}`}
                   </p>
                 </div>
                 <Toggle
-                  label="On"
+                  label={t('packs:on')}
                   checked={p.attached}
                   disabled={!editable || attach.isPending}
                   onChange={(attached) => attach.mutate({ pack: p.id, attached })}
@@ -126,7 +124,7 @@ export function PacksTab() {
                 {editable && (
                   <Button
                     variant="ghost"
-                    aria-label={`Remove ${p.name}`}
+                    aria-label={t('packs:remove', { name: p.name })}
                     icon={<Trash2 className="size-4" />}
                     onClick={() => setRemoving(p)}
                   />
@@ -143,8 +141,8 @@ export function PacksTab() {
       </Card>
       <ConfirmDialog
         open={!!removing}
-        title={`Remove ${removing?.name ?? 'pack'}?`}
-        confirmLabel="Remove"
+        title={t('packs:remove2', { name: removing?.name ?? 'pack' })}
+        confirmLabel={t('packs:remove3')}
         danger
         onClose={() => setRemoving(null)}
         onConfirm={() => {
@@ -152,8 +150,7 @@ export function PacksTab() {
           setRemoving(null)
         }}
       >
-        The pack is turned off for the world and its folder is deleted. Things in the world that came from it may
-        disappear.
+        {t('packs:thePackIsTurnedOff')}
       </ConfirmDialog>
     </div>
   )

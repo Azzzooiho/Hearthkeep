@@ -1,0 +1,14 @@
+{
+  "loadingTheServer": "Loading the server",
+  "serverNotFound": "Server not found",
+  "couldNotLoadTheServer": "Could not load the server",
+  "maintenance": "Maintenance",
+  "thisTakesFromAMinute": "This takes from a minute to an hour or more for big games. <1>Follow the progress in the console</1>.",
+  "updatingTheServerSoftware": "Updating the server software",
+  "installingTheServerSoftware": "Installing the server software",
+  "anAdministratorIsWorkingOn": "An administrator is working on this server, so you can't start it right now.",
+  "maintenanceModeIsOn": "Maintenance mode is on",
+  "theServerDidNotStart": "The server did not start",
+  "serverSections": "Server sections",
+  "gameServers": "Game servers"
+}

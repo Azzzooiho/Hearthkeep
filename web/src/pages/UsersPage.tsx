@@ -22,6 +22,7 @@ import { GrantChip, GrantDialog, InviteDialog } from '../components/AccessBits'
 import { useResetUserTwoFactor } from '../api/twoFactor'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Alert, Button, Card, Field, Spinner } from '../components/ui'
+import { t } from '../lib/i18n'
 
 type Tab = 'people' | 'roles' | 'invites'
 
@@ -32,27 +33,27 @@ export function UsersPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Users</h1>
-          <p className="text-sm text-muted">Who can sign in, and what they may do on which server.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('users:users')}</h1>
+          <p className="text-sm text-muted">{t('users:whoCanSignInAnd')}</p>
         </div>
         <Button icon={<Link2 className="size-4" />} onClick={() => setInviting(true)}>
-          Invite someone
+          {t('users:inviteSomeone')}
         </Button>
       </header>
-      <div role="tablist" aria-label="Users sections" className="flex gap-1 border-b border-border">
-        {(['people', 'roles', 'invites'] as const).map((t) => (
+      <div role="tablist" aria-label={t('users:usersSections')} className="flex gap-1 border-b border-border">
+        {(['people', 'roles', 'invites'] as const).map((item) => (
           <button
-            key={t}
+            key={item}
             role="tab"
             type="button"
-            aria-selected={tab === t}
-            onClick={() => setTab(t)}
+            aria-selected={tab === item}
+            onClick={() => setTab(item)}
             className={clsx(
               'inline-flex min-h-11 items-center border-b-2 px-3 text-sm font-medium capitalize',
-              tab === t ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg',
+              tab === item ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg',
             )}
           >
-            {t}
+            {item}
           </button>
         ))}
       </div>
@@ -66,7 +67,7 @@ export function UsersPage() {
 
 function People() {
   const { data, isPending, error } = useQuery(usersQuery)
-  if (isPending) return <Spinner label="Loading users" />
+  if (isPending) return <Spinner label={t('users:loadingUsers')} />
   if (error) return <Alert tone="critical">{error.message}</Alert>
   return (
     <ul className="flex flex-col gap-3">
@@ -96,15 +97,15 @@ function Person({ user }: { user: Account }) {
       <div className="flex flex-col gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-base font-semibold">{user.username}</span>
-          {me && <Badge>You</Badge>}
-          {user.isAdmin && <Badge tone="accent">Administrator</Badge>}
-          {user.disabled && <Badge tone="danger">Disabled</Badge>}
-          {user.twoFactor && <Badge>Two-step login</Badge>}
+          {me && <Badge>{t('users:you')}</Badge>}
+          {user.isAdmin && <Badge tone="accent">{t('users:administrator')}</Badge>}
+          {user.disabled && <Badge tone="danger">{t('users:disabled')}</Badge>}
+          {user.twoFactor && <Badge>{t('users:twoStepLogin')}</Badge>}
         </div>
         {user.isAdmin ? (
-          <p className="text-sm text-muted">Administrators may do everything.</p>
+          <p className="text-sm text-muted">{t('users:administratorsMayDoEverything')}</p>
         ) : user.grants.length === 0 ? (
-          <p className="text-sm text-muted">No access yet: this person can sign in but sees no servers.</p>
+          <p className="text-sm text-muted">{t('users:noAccessYetThisPerson')}</p>
         ) : (
           <div className="flex flex-wrap gap-2">
             {user.grants.map((g) => (
@@ -115,7 +116,7 @@ function Person({ user }: { user: Account }) {
         <div className="flex flex-wrap gap-2">
           {!user.isAdmin && (
             <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setGranting(true)}>
-              Give access
+              {t('users:giveAccess')}
             </Button>
           )}
           <Button
@@ -124,14 +125,14 @@ function Person({ user }: { user: Account }) {
             loading={update.isPending && update.variables?.isAdmin !== undefined}
             onClick={() => update.mutate({ userId: user.id, isAdmin: !user.isAdmin })}
           >
-            {user.isAdmin ? 'Remove admin' : 'Make admin'}
+            {user.isAdmin ? t('users:removeAdmin') : t('users:makeAdmin')}
           </Button>
           <Button variant="ghost" icon={<KeyRound className="size-4" />} onClick={() => setResetting(true)}>
-            Set password
+            {t('users:setPassword')}
           </Button>
           {!me && user.twoFactor && (
             <Button variant="ghost" icon={<ShieldOff className="size-4" />} onClick={() => setResetting2fa(true)}>
-              Turn off two-step login
+              {t('users:turnOffTwoStepLogin')}
             </Button>
           )}
           {!me && (
@@ -142,10 +143,10 @@ function Person({ user }: { user: Account }) {
                 loading={update.isPending && update.variables?.disabled !== undefined}
                 onClick={() => update.mutate({ userId: user.id, disabled: !user.disabled })}
               >
-                {user.disabled ? 'Enable' : 'Disable'}
+                {user.disabled ? t('users:enable') : t('users:disable')}
               </Button>
               <Button variant="ghost" icon={<Trash2 className="size-4" />} onClick={() => setDeleting(true)}>
-                Delete
+                {t('users:delete')}
               </Button>
             </>
           )}
@@ -157,28 +158,25 @@ function Person({ user }: { user: Account }) {
         open={resetting2fa}
         onClose={() => setResetting2fa(false)}
         onConfirm={() => reset2fa.mutate(user.id, { onSuccess: () => setResetting2fa(false) })}
-        title={`Turn off two-step login for ${user.username}?`}
-        confirmLabel="Turn off"
+        title={t('users:turnOffTwoStepLogin2', { username: user.username })}
+        confirmLabel={t('users:turnOff')}
         danger
         pending={reset2fa.isPending}
         error={reset2fa.error?.message}
       >
-        <p>
-          For someone who lost their phone and recovery codes. They are signed out, sign in with just their password,
-          and can turn two-step login on again. Make sure the request really comes from them.
-        </p>
+        <p>{t('users:forSomeoneWhoLostTheir')}</p>
       </ConfirmDialog>
       <ConfirmDialog
         open={deleting}
         onClose={() => setDeleting(false)}
         onConfirm={() => del.mutate(user.id, { onSuccess: () => setDeleting(false) })}
-        title={`Delete ${user.username}?`}
-        confirmLabel="Delete"
+        title={t('users:delete2', { username: user.username })}
+        confirmLabel={t('users:delete')}
         danger
         pending={del.isPending}
         error={del.error?.message}
       >
-        <p>The account and its access are removed and it is signed out. Servers and files stay.</p>
+        <p>{t('users:theAccountAndItsAccess')}</p>
       </ConfirmDialog>
       <Dialog
         open={resetting}
@@ -187,7 +185,7 @@ function Person({ user }: { user: Account }) {
           setPassword('')
           reset.reset()
         }}
-        title={`New password for ${user.username}`}
+        title={t('users:newPasswordFor', { username: user.username })}
         footer={
           <Button
             loading={reset.isPending}
@@ -204,22 +202,18 @@ function Person({ user }: { user: Account }) {
               )
             }
           >
-            Set password
+            {t('users:setPassword')}
           </Button>
         }
       >
         <div className="flex flex-col gap-3">
           <Field
-            label="New password"
+            label={t('users:newPassword')}
             type="password"
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            hint={
-              me
-                ? 'At least 10 characters. Your other devices are signed out.'
-                : 'At least 10 characters. They are signed out everywhere; tell them the new password.'
-            }
+            hint={me ? t('users:atLeast10CharactersYour') : t('users:atLeast10CharactersThey')}
           />
           {reset.error && <Alert tone="critical">{reset.error.message}</Alert>}
         </div>
@@ -250,17 +244,15 @@ function Roles() {
   const perms = useQuery(permissionsQuery)
   const del = useDeleteRole()
   const [editing, setEditing] = useState<Role | 'new' | null>(null)
-  if (roles.isPending || perms.isPending) return <Spinner label="Loading roles" />
+  if (roles.isPending || perms.isPending) return <Spinner label={t('users:loadingRoles')} />
   if (roles.error || perms.error) return <Alert tone="critical">{(roles.error ?? perms.error)!.message}</Alert>
   const label = (p: string) => perms.data.find((i) => i.name === p)?.label ?? p
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">
-          A role is a set of permissions. Give it to someone on one server or on all servers.
-        </p>
+        <p className="text-sm text-muted">{t('users:aRoleIsASet')}</p>
         <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setEditing('new')}>
-          New role
+          {t('users:newRole')}
         </Button>
       </div>
       {del.error && <Alert tone="critical">{del.error.message}</Alert>}
@@ -271,9 +263,13 @@ function Roles() {
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold">{r.name}</span>
-                  {r.builtin && <Badge>Built in</Badge>}
+                  {r.builtin && <Badge>{t('users:builtIn')}</Badge>}
                   <span className="text-xs text-muted">
-                    {r.grants === 1 ? 'given once' : r.grants ? `given ${r.grants} times` : 'not given to anyone'}
+                    {r.grants === 1
+                      ? t('users:givenOnce')
+                      : r.grants
+                        ? t('users:givenTimes', { grants: r.grants })
+                        : t('users:notGivenToAnyone')}
                   </span>
                 </div>
                 {r.description && <p className="text-sm text-muted">{r.description}</p>}
@@ -287,7 +283,7 @@ function Roles() {
                 {!r.builtin && (
                   <div className="flex gap-2">
                     <Button variant="ghost" icon={<Pencil className="size-4" />} onClick={() => setEditing(r)}>
-                      Edit
+                      {t('users:edit')}
                     </Button>
                     <Button
                       variant="ghost"
@@ -295,7 +291,7 @@ function Roles() {
                       onClick={() => del.mutate(r.id)}
                       loading={del.isPending && del.variables === r.id}
                     >
-                      Delete
+                      {t('users:delete')}
                     </Button>
                   </div>
                 )}
@@ -332,11 +328,11 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
     <Dialog
       open
       onClose={onClose}
-      title={role ? `Edit ${role.name}` : 'New role'}
+      title={role ? t('users:edit2', { name: role.name }) : t('users:newRole')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('users:cancel')}
           </Button>
           <Button
             loading={save.isPending}
@@ -348,21 +344,21 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
               )
             }
           >
-            Save
+            {t('users:save')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <Field label="Name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required />
+        <Field label={t('users:name')} value={name} maxLength={40} onChange={(e) => setName(e.target.value)} required />
         <Field
-          label="Description"
+          label={t('users:description')}
           value={description}
           maxLength={200}
           onChange={(e) => setDescription(e.target.value)}
         />
         <fieldset className="flex flex-col gap-1">
-          <legend className="mb-1 text-sm font-medium">Permissions</legend>
+          <legend className="mb-1 text-sm font-medium">{t('users:permissions')}</legend>
           {(perms.data ?? []).map((p) => (
             <label key={p.name} className="flex min-h-11 items-start gap-3 rounded-lg px-1 py-2 hover:bg-surface-2">
               <input
@@ -374,18 +370,14 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
               <span className="flex flex-col">
                 <span className="text-sm font-medium">
                   {p.label}
-                  {p.globalOnly && <span className="font-normal text-muted"> · only on all servers</span>}
+                  {p.globalOnly && <span className="font-normal text-muted">{t('users:onlyOnAllServers')}</span>}
                 </span>
                 <span className="text-sm text-muted">{p.description}</span>
               </span>
             </label>
           ))}
         </fieldset>
-        {role && role.grants > 0 && (
-          <Alert>
-            Changes apply at once to the {role.grants === 1 ? 'person' : `${role.grants} grants`} with this role.
-          </Alert>
-        )}
+        {role && role.grants > 0 && <Alert>{t('users:changesApplyAtOnceTo', { count: role.grants })}</Alert>}
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
       </div>
     </Dialog>
@@ -395,18 +387,16 @@ function RoleDialog({ role, onClose }: { role?: Role; onClose: () => void }) {
 function Invites({ onInvite }: { onInvite: () => void }) {
   const { data, isPending, error } = useQuery(invitesQuery)
   const del = useDeleteInvite()
-  if (isPending) return <Spinner label="Loading invites" />
+  if (isPending) return <Spinner label={t('users:loadingInvites')} />
   if (error) return <Alert tone="critical">{error.message}</Alert>
   if (data.length === 0) {
     return (
       <Card>
         <div className="flex flex-col items-center gap-3 px-4 py-8 text-center">
-          <p className="font-medium">No invitation links</p>
-          <p className="max-w-sm text-sm text-muted">
-            An invitation link lets a friend create their own account, with the access you choose. Each link works once.
-          </p>
+          <p className="font-medium">{t('users:noInvitationLinks')}</p>
+          <p className="max-w-sm text-sm text-muted">{t('users:anInvitationLinkLetsA')}</p>
           <Button icon={<Link2 className="size-4" />} onClick={onInvite}>
-            Invite someone
+            {t('users:inviteSomeone')}
           </Button>
         </div>
       </Card>
@@ -422,21 +412,26 @@ function Invites({ onInvite }: { onInvite: () => void }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex min-w-0 flex-col gap-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-medium">{v.note || 'Invitation'}</span>
+                    <span className="font-medium">{v.note || t('users:invitation')}</span>
                     <Badge tone={v.status === 'open' ? 'accent' : undefined}>
                       {v.status === 'open'
-                        ? 'Open'
+                        ? t('users:open')
                         : v.status === 'used'
-                          ? `Used by ${v.usedBy || 'a deleted user'}`
-                          : 'Expired'}
+                          ? t('users:usedBy', { usedBy: v.usedBy || t('users:aDeletedUser') })
+                          : t('users:expired')}
                     </Badge>
                   </div>
                   <p className="text-sm text-muted">
-                    {v.roleName ? `${v.roleName} on ${v.instanceName || 'all servers'}` : 'No access'} · by{' '}
-                    {v.createdBy || 'a deleted user'} ·{' '}
-                    {v.status === 'open'
-                      ? `expires ${new Date(v.expiresAt).toLocaleString()}`
-                      : `created ${new Date(v.createdAt).toLocaleDateString()}`}
+                    {t('users:by', {
+                      value: v.roleName
+                        ? t('users:on', { roleName: v.roleName, instanceName: v.instanceName || t('users:allServers') })
+                        : t('users:noAccess'),
+                      createdBy: v.createdBy || t('users:aDeletedUser'),
+                      value2:
+                        v.status === 'open'
+                          ? t('users:expires', { value: new Date(v.expiresAt).toLocaleString() })
+                          : t('users:created', { value: new Date(v.createdAt).toLocaleDateString() }),
+                    })}
                   </p>
                 </div>
                 <Button
@@ -445,7 +440,7 @@ function Invites({ onInvite }: { onInvite: () => void }) {
                   onClick={() => del.mutate(v.id)}
                   loading={del.isPending && del.variables === v.id}
                 >
-                  {v.status === 'open' ? 'Revoke' : 'Remove'}
+                  {v.status === 'open' ? t('users:revoke') : t('users:remove')}
                 </Button>
               </div>
             </Card>

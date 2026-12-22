@@ -6,6 +6,8 @@ import { Dialog } from '../components/Dialog'
 import { Toggle } from '../components/forms'
 import { Markdown } from '../components/Markdown'
 import { Alert, Button, Card, CardTitle, Spinner } from '../components/ui'
+import { Trans } from '../components/Trans'
+import { t } from '../lib/i18n'
 
 const updateGuideURL = 'https://github.com/Azzzooiho/hearthkeep#updating'
 
@@ -14,7 +16,7 @@ export function AboutPage() {
   const { data, error } = useQuery(updateQuery)
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">About</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('about:about')}</h1>
       {data ? (
         <>
           <LastUpdate info={data} />
@@ -37,8 +39,10 @@ function LastUpdate({ info }: { info: UpdateInfo }) {
     if (p.to !== info.current) return null
     return (
       <p role="status" className="text-sm text-ok">
-        Updated to {p.to}
-        {p.finishedAt && ` on ${new Date(p.finishedAt).toLocaleString()}`}.
+        {t('about:updatedTo', {
+          to: p.to,
+          finishedAt: p.finishedAt && ' ' + t('about:on', { value: new Date(p.finishedAt).toLocaleString() }),
+        })}
       </p>
     )
   }
@@ -48,13 +52,13 @@ function LastUpdate({ info }: { info: UpdateInfo }) {
   return (
     <Alert
       tone={back ? 'warning' : 'critical'}
-      title={back ? `The update to ${p.to} was undone` : `The update to ${p.to} did not work`}
+      title={back ? t('about:theUpdateToWasUndone', { to: p.to }) : t('about:theUpdateToDidNot', { to: p.to })}
     >
       <p>{p.error}</p>
-      {back && <p>You are back on the version you had before, and nothing was lost.</p>}
+      {back && <p>{t('about:youAreBackOnThe')}</p>}
       {p.log && (
         <details className="mt-2">
-          <summary className="cursor-pointer">Technical details</summary>
+          <summary className="cursor-pointer">{t('about:technicalDetails')}</summary>
           <pre className="mt-2 max-h-64 overflow-auto rounded bg-surface-2 p-2 text-xs whitespace-pre-wrap">
             {p.log}
           </pre>
@@ -70,71 +74,82 @@ function VersionCard({ info }: { info: UpdateInfo }) {
   const close = useCallback(() => setConfirm(false), [])
   return (
     <Card>
-      <CardTitle>Hearthkeep {info.current}</CardTitle>
+      <CardTitle>{t('about:hearthkeep', { current: info.current })}</CardTitle>
       <div className="flex flex-col gap-4">
         {info.available && info.latest ? (
           <>
             <p>
-              Version <strong>{info.latest}</strong> is available{info.latestBeta && ' (test version)'}
-              {info.publishedAt && `, published ${new Date(info.publishedAt).toLocaleDateString()}`}.
+              <Trans
+                i18nKey="about:versionIsAvailable"
+                values={{
+                  latest: info.latest,
+                  latestBeta: info.latestBeta && ' ' + t('about:testVersion'),
+                  publishedAt:
+                    info.publishedAt &&
+                    t('about:published', { value: new Date(info.publishedAt).toLocaleDateString() }),
+                }}
+                components={{ 1: <strong /> }}
+              />
             </p>
             {info.notes && (
-              <section aria-label="What's new" className="max-h-96 overflow-auto rounded-lg border border-border p-3">
+              <section
+                aria-label={t('about:whatsNew')}
+                className="max-h-96 overflow-auto rounded-lg border border-border p-3"
+              >
                 <Markdown text={info.notes} />
               </section>
             )}
             {!info.canInstall && (
-              <Alert tone="warning" title="The panel cannot install it by itself">
-                Reason: {info.reason}. You can still{' '}
-                <a className="underline" href={updateGuideURL} target="_blank" rel="noreferrer">
-                  update with the install command
-                </a>
-                .
+              <Alert tone="warning" title={t('about:thePanelCannotInstallIt')}>
+                <Trans
+                  i18nKey="about:reasonYouCanStillUpdate"
+                  values={{ reason: info.reason }}
+                  components={{ 1: <a className="underline" href={updateGuideURL} target="_blank" rel="noreferrer" /> }}
+                />
               </Alert>
             )}
           </>
         ) : info.latest ? (
-          <p>You have the newest version.</p>
+          <p>{t('about:youHaveTheNewestVersion')}</p>
         ) : (
-          <p className="text-muted">Press the button to look for a newer version.</p>
+          <p className="text-muted">{t('about:pressTheButtonToLook')}</p>
         )}
-        {info.error && <Alert tone="warning">The last check did not work: {info.error}.</Alert>}
+        {info.error && <Alert tone="warning">{t('about:theLastCheckDidNot', { error: info.error })}</Alert>}
         {check.error && <Alert tone="critical">{check.error.message}</Alert>}
         <div className="flex flex-wrap items-center gap-3">
           {info.available && info.latest && info.canInstall && (
-            <Button onClick={() => setConfirm(true)}>Update now</Button>
+            <Button onClick={() => setConfirm(true)}>{t('about:updateNow')}</Button>
           )}
           <Button variant="secondary" loading={check.isPending} onClick={() => check.mutate()}>
-            Check for updates
+            {t('about:checkForUpdates')}
           </Button>
           {info.checkedAt && (
-            <span className="text-sm text-muted">Last checked {new Date(info.checkedAt).toLocaleString()}</span>
+            <span className="text-sm text-muted">
+              {t('about:lastChecked', { value: new Date(info.checkedAt).toLocaleString() })}
+            </span>
           )}
         </div>
       </div>
       <Dialog
         open={confirm}
-        title={`Update to ${info.latest}?`}
+        title={t('about:updateTo', { latest: info.latest })}
         onClose={close}
         footer={
           <>
             <Button variant="ghost" onClick={close}>
-              Not now
+              {t('about:notNow')}
             </Button>
             <Button
               loading={install.isPending}
               onClick={() => info.latest && install.mutate(info.latest, { onSuccess: close })}
             >
-              Update now
+              {t('about:updateNow')}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-4">
-          <p>
-            The panel is away for about a minute. Your game servers keep running and players notice nothing. If the new
-            version does not work, the panel goes back to {info.current} by itself.
-          </p>
+          <p>{t('about:thePanelIsAwayFor', { current: info.current })}</p>
           {install.error && <Alert tone="critical">{install.error.message}</Alert>}
         </div>
       </Dialog>
@@ -147,22 +162,18 @@ function PreferencesCard({ info }: { info: UpdateInfo }) {
   const save = (p: Partial<{ beta: boolean; auto: boolean }>) => set.mutate({ beta: info.beta, auto: info.auto, ...p })
   return (
     <Card>
-      <CardTitle>Update settings</CardTitle>
+      <CardTitle>{t('about:updateSettings')}</CardTitle>
       <div className="flex flex-col gap-4">
         <Toggle
-          label="Install updates automatically at 4 AM"
-          hint={
-            info.enabled
-              ? 'Only when no server is in the middle of a backup or an installation.'
-              : 'Does nothing now: update checks are turned off in config.yaml (updates.check).'
-          }
+          label={t('about:installUpdatesAutomaticallyAt4')}
+          hint={info.enabled ? t('about:onlyWhenNoServerIs') : t('about:doesNothingNowUpdateChecks')}
           checked={info.auto}
           disabled={set.isPending}
           onChange={(auto) => save({ auto })}
         />
         <Toggle
-          label="Offer test versions too"
-          hint="New things earlier, but with more bugs. Leave this off if you are not sure."
+          label={t('about:offerTestVersionsToo')}
+          hint={t('about:newThingsEarlierButWith')}
           checked={info.beta}
           disabled={set.isPending}
           onChange={(beta) => save({ beta })}

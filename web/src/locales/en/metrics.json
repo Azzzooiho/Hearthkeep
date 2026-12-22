@@ -1,0 +1,17 @@
+{
+  "average": "Average",
+  "peak": "Peak",
+  "players": "Players",
+  "timeRange": "Time range",
+  "updating": "Updating…",
+  "liveForTheLast10": ", live for the last 10 minutes",
+  "per": "Per {{resolution}}{{value}}",
+  "loadingMetrics": "Loading metrics",
+  "noDataForThisPeriod": "No data for this period. Metrics are recorded while the server runs.",
+  "cpu100OneCore": "CPU (100% = one core)",
+  "cpuUseOverTime": "CPU use over time",
+  "memory": "Memory",
+  "memoryUseOverTime": "Memory use over time",
+  "playersOnline": "Players online",
+  "playersOnlineOverTime": "Players online over time"
+}

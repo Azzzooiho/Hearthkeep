@@ -6,6 +6,8 @@ import { useState } from 'react'
 import { instanceGrantsQuery } from '../../api/users'
 import { GrantChip, GrantDialog, InviteDialog } from '../../components/AccessBits'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 /** Who may do what on this server. Administrators only. */
 export function AccessTab() {
@@ -19,24 +21,22 @@ export function AccessTab() {
         action={
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" icon={<Plus className="size-4" />} onClick={() => setGranting(true)}>
-              Give access
+              {t('access:giveAccess')}
             </Button>
             <Button variant="secondary" icon={<Link2 className="size-4" />} onClick={() => setInviting(true)}>
-              Invite
+              {t('access:invite')}
             </Button>
           </div>
         }
       >
-        People with access
+        {t('access:peopleWithAccess')}
       </CardTitle>
       {grants.isPending ? (
-        <Spinner label="Loading access" />
+        <Spinner label={t('access:loadingAccess')} />
       ) : grants.error ? (
         <Alert tone="critical">{grants.error.message}</Alert>
       ) : grants.data.length === 0 ? (
-        <p className="text-sm text-muted">
-          Only administrators, and people with access to all servers, can use this server.
-        </p>
+        <p className="text-sm text-muted">{t('access:onlyAdministratorsAndPeopleWith')}</p>
       ) : (
         <div className="flex flex-wrap gap-2">
           {grants.data.map((g) => (
@@ -45,11 +45,10 @@ export function AccessTab() {
         </div>
       )}
       <p className="mt-4 text-sm text-muted">
-        Administrators and people with access to all servers are not listed here; see{' '}
-        <Link to="/users" className="text-accent underline">
-          Users
-        </Link>
-        .
+        <Trans
+          i18nKey="access:administratorsAndPeopleWithAccess"
+          components={{ 1: <Link to="/users" className="text-accent underline" /> }}
+        />
       </p>
       <GrantDialog open={granting} onClose={() => setGranting(false)} instanceId={id} />
       <InviteDialog open={inviting} onClose={() => setInviting(false)} instanceId={id} />

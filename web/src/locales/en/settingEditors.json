@@ -1,0 +1,18 @@
+{
+  "isNotAProjectId": "\"{{bad}}\" is not a project ID. It is a number, shown as \"Project ID\" on the mod's CurseForge page.",
+  "noMods": "No mods.",
+  "inLoadOrder": "{{label}}, in load order",
+  "mod": "Mod {{mid}}",
+  "openOnCurseforge": "Open {{name}} on CurseForge",
+  "notFoundOnCurseforge": "· not found on CurseForge",
+  "id": "ID {{mid}}{{value}}",
+  "moveUp": "Move {{name}} up",
+  "moveDown": "Move {{name}} down",
+  "remove": "Remove {{name}}",
+  "modNamesShowOnceAn": "Mod names show once an administrator adds a CurseForge key on the Mod sites page. The IDs work without it.",
+  "projectIdEG928708": "Project ID, e.g. 928708",
+  "add": "Add",
+  "uploadTracksInTheCars": "Upload tracks in the Cars & grid tab to pick them from a list.",
+  "defaultLayout": "Default layout",
+  "notUploaded": "{{current}} (not uploaded)"
+}

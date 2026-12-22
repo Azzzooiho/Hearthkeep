@@ -1,0 +1,17 @@
+{
+  "saveAsAPreset": "Save as a preset",
+  "done": "Done",
+  "cancel": "Cancel",
+  "replaceIt": "Replace it",
+  "savePreset": "Save preset",
+  "savedYouCanPickWhen": "Saved. You can pick \"{{name}}\" when you create a new server of this game.",
+  "keepsThisServersSavedSettings": "Keeps this server's saved settings to start new servers with. Names, passwords, accounts, the world and ports are left out.",
+  "presetName": "Preset name",
+  "eGOurUsualRates": "e.g. Our usual rates",
+  "preset": "Preset",
+  "startWith": "Start with",
+  "theStandardSettings": "The standard settings",
+  "deletePreset": "Delete preset",
+  "deleteThePresetServersMade": "Delete the preset \"{{name}}\"? Servers made with it keep their settings.",
+  "filledInBelowYouCan": "Filled in below. You can still change everything. Saved by {{createdBy}}."
+}

@@ -5,6 +5,8 @@ import { networkSettingsQuery, useNetworkSettings, type NetworkSettings } from '
 import { ConfirmDialog } from '../components/Dialog'
 import { Toggle } from '../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
+import { Trans } from '../components/Trans'
+import { t } from '../lib/i18n'
 
 /** Admin page for the home connection's address and DuckDNS. */
 export function NetworkPage() {
@@ -12,31 +14,34 @@ export function NetworkPage() {
   const { lookup } = useNetworkSettings()
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Network</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('network:network')}</h1>
       {isPending ? (
-        <Spinner label="Loading the network settings" />
+        <Spinner label={t('network:loadingTheNetworkSettings')} />
       ) : error ? (
         <Alert tone="critical">{error.message}</Alert>
       ) : (
         <>
           <Card>
-            <CardTitle>Your internet address</CardTitle>
+            <CardTitle>{t('network:yourInternetAddress')}</CardTitle>
             <div className="flex flex-col gap-4 text-sm">
               {data.publicLookup && (
                 <p>
                   {data.publicIp ? (
                     <>
-                      The internet sees your home as <code className="font-mono">{data.publicIp}</code>. Most providers
-                      change it from time to time.
+                      <Trans
+                        i18nKey="network:theInternetSeesYourHome"
+                        values={{ publicIp: data.publicIp }}
+                        components={{ 1: <code className="font-mono" /> }}
+                      />
                     </>
                   ) : (
-                    'Your public address could not be looked up right now.'
+                    t('network:yourPublicAddressCouldNot')
                   )}
                 </p>
               )}
               <Toggle
-                label="Show my internet address"
-                hint="The panel asks api.ipify.org (or icanhazip.com) which address your home has. Nothing else is sent."
+                label={t('network:showMyInternetAddress')}
+                hint={t('network:thePanelAsksApiIpify')}
                 checked={data.publicLookup}
                 disabled={lookup.isPending}
                 onChange={(v) => lookup.mutate(v)}
@@ -51,7 +56,7 @@ export function NetworkPage() {
   )
 }
 
-const when = (t?: string) => (t ? new Date(t).toLocaleString() : '')
+const when = (item?: string) => (item ? new Date(item).toLocaleString() : '')
 
 function DuckCard({ duck: d }: { duck: NetworkSettings['duckdns'] }) {
   const { duck, update } = useNetworkSettings()
@@ -65,69 +70,79 @@ function DuckCard({ duck: d }: { duck: NetworkSettings['duckdns'] }) {
   }
   return (
     <Card>
-      <CardTitle>DuckDNS: a name that keeps working</CardTitle>
+      <CardTitle>{t('network:duckdnsANameThatKeeps')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
         <p>
-          Your internet address can change, and then friends can't find you. DuckDNS is a free service that gives you a
-          name like <code className="font-mono">myhome.duckdns.org</code>. The panel keeps it pointing to your home.
+          <Trans i18nKey="network:yourInternetAddressCanChange" components={{ 1: <code className="font-mono" /> }} />
         </p>
         {!on && (
           <ol className="list-decimal pl-5">
             <li>
-              Open{' '}
-              <a href="https://www.duckdns.org" target="_blank" rel="noreferrer" className="text-accent underline">
-                duckdns.org
-              </a>{' '}
-              and sign in.
+              <Trans
+                i18nKey="network:openDuckdnsOrgAndSign"
+                components={{
+                  1: (
+                    <a
+                      href="https://www.duckdns.org"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-accent underline"
+                    />
+                  ),
+                }}
+              />
             </li>
-            <li>Type a name you like and press "add domain".</li>
-            <li>Copy the name and the token from that page into the boxes below.</li>
+            <li>{t('network:typeANameYouLike')}</li>
+            <li>{t('network:copyTheNameAndThe')}</li>
           </ol>
         )}
         {on &&
           (d.error ? (
-            <Alert tone="critical" title="The last update failed">
-              {d.error}. {d.updatedAt && `It last worked on ${when(d.updatedAt)}.`}
+            <Alert tone="critical" title={t('network:theLastUpdateFailed')}>
+              {d.error}. {d.updatedAt && t('network:itLastWorkedOn', { updatedAt: when(d.updatedAt) })}
             </Alert>
           ) : (
             <p role="status">
-              <strong>{d.name}.duckdns.org</strong> points to {d.ip || 'your home'}
-              {d.updatedAt && `, updated on ${when(d.updatedAt)}`}. The panel checks every 5 minutes.
+              <Trans
+                i18nKey="network:duckdnsOrgPointsToThe"
+                values={{
+                  name: d.name,
+                  ip: d.ip || t('network:yourHome'),
+                  updatedAt: d.updatedAt && t('network:updatedOn', { updatedAt: when(d.updatedAt) }),
+                }}
+                components={{ 1: <strong /> }}
+              />
             </p>
           ))}
         <form onSubmit={submit} className="flex flex-col gap-4">
           <Field
-            label="Name"
-            hint="The part before .duckdns.org"
-            placeholder="myhome"
+            label={t('network:name')}
+            hint={t('network:thePartBeforeDuckdnsOrg')}
+            placeholder={t('network:exampleName')}
             autoComplete="off"
             autoCapitalize="none"
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <Field
-            label="Token"
+            label={t('network:token')}
             type="password"
             autoComplete="off"
-            hint={
-              d.hasToken
-                ? 'A token is saved. Leave this empty to keep it.'
-                : 'Keep it private. It is stored encrypted and never shown again.'
-            }
+            hint={d.hasToken ? t('network:aTokenIsSavedLeave') : t('network:keepItPrivateItIs')}
             value={token}
             onChange={(e) => setToken(e.target.value)}
           />
           <div className="flex flex-wrap gap-2">
             <Button type="submit" loading={duck.isPending} disabled={!name.trim() || (!token.trim() && !d.hasToken)}>
-              Save and try it
+              {t('network:saveAndTryIt')}
             </Button>
             {on && (
               <>
                 <Button type="button" variant="secondary" loading={update.isPending} onClick={() => update.mutate()}>
-                  Update now
+                  {t('network:updateNow')}
                 </Button>
                 <Button type="button" variant="danger" onClick={() => setRemoving(true)}>
-                  Turn off
+                  {t('network:turnOff')}
                 </Button>
               </>
             )}
@@ -137,8 +152,8 @@ function DuckCard({ duck: d }: { duck: NetworkSettings['duckdns'] }) {
       </div>
       <ConfirmDialog
         open={removing}
-        title="Turn off DuckDNS?"
-        confirmLabel="Turn off"
+        title={t('network:turnOffDuckdns')}
+        confirmLabel={t('network:turnOff')}
         danger
         onClose={() => setRemoving(false)}
         onConfirm={() => {
@@ -146,8 +161,7 @@ function DuckCard({ duck: d }: { duck: NetworkSettings['duckdns'] }) {
           setRemoving(false)
         }}
       >
-        The panel forgets the token and stops updating {d.name}.duckdns.org. Friends who use the name can't join any
-        more once your address changes. The name itself stays yours on duckdns.org.
+        {t('network:thePanelForgetsTheToken', { name: d.name })}
       </ConfirmDialog>
     </Card>
   )

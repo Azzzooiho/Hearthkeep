@@ -10,12 +10,14 @@ import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 const kindLabel: Record<Backup['kind'], string> = {
-  manual: 'Manual',
-  scheduled: 'Scheduled',
-  'pre-update': 'Before an update',
-  'pre-restore': 'Before a restore',
+  manual: t('backups:manual'),
+  scheduled: t('backups:scheduled'),
+  'pre-update': t('backups:beforeAnUpdate'),
+  'pre-restore': t('backups:beforeARestore'),
 }
 
 function formatWhen(iso: string): string {
@@ -45,40 +47,43 @@ export function BackupsTab() {
               icon={<Plus className="size-4" />}
               onClick={() => setCreating(true)}
               disabled={!installed || busy}
-              title={!installed ? 'Install the server first' : busy ? `The server is ${inst.busy}` : undefined}
+              title={
+                !installed
+                  ? t('backups:installTheServerFirst')
+                  : busy
+                    ? t('backups:theServerIs', { busy: inst.busy })
+                    : undefined
+              }
             >
-              Back up now
+              {t('backups:backUpNow')}
             </Button>
           }
         >
-          Backups
+          {t('backups:backups')}
         </CardTitle>
         {backups.data && (
           <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
-            <p>{policyText(backups.data.retention)} Pinned backups are never removed.</p>
+            <p>{t('backups:pinnedBackupsAreNeverRemoved', { retention: policyText(backups.data.retention) })}</p>
             <Button variant="ghost" icon={<Settings2 className="size-4" />} onClick={() => setEditingPolicy(true)}>
-              Change
+              {t('backups:change')}
             </Button>
           </div>
         )}
         {inst.state === 'running' && (
-          <p className="mt-2 text-sm text-muted">
-            The server keeps running during a backup. It saves the world first and pauses autosave until the copy is
-            done.
-          </p>
+          <p className="mt-2 text-sm text-muted">{t('backups:theServerKeepsRunningDuring')}</p>
         )}
       </Card>
 
       {backups.isPending ? (
-        <Spinner label="Loading backups" />
+        <Spinner label={t('backups:loadingBackups')} />
       ) : backups.error ? (
         <Alert tone="critical">{backups.error.message}</Alert>
       ) : backups.data.backups.length === 0 ? (
         <Card>
-          <p className="text-sm text-muted">No backups yet. A backup is also made automatically before each update.</p>
+          <p className="text-sm text-muted">{t('backups:noBackupsYetABackup')}</p>
         </Card>
       ) : (
-        <ul className="flex flex-col gap-2" aria-label="Backups">
+        <ul className="flex flex-col gap-2" aria-label={t('backups:backups')}>
           {backups.data.backups.map((b) => (
             <BackupRow
               key={b.id}
@@ -109,22 +114,22 @@ export function BackupsTab() {
         open={deleting !== null}
         onClose={() => setDeleting(null)}
         onConfirm={() => deleting && ops.remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
-        title="Delete backup?"
-        confirmLabel="Delete"
+        title={t('backups:deleteBackup')}
+        confirmLabel={t('backups:delete')}
         danger
         pending={ops.remove.isPending}
         error={ops.remove.error?.message}
       >
-        <p>The backup from {deleting && formatWhen(deleting.createdAt)} will be deleted. This cannot be undone.</p>
+        <p>{t('backups:theBackupFromWillBe', { deleting: deleting && formatWhen(deleting.createdAt) })}</p>
       </ConfirmDialog>
     </div>
   )
 }
 
 function policyText(r: Retention): string {
-  const last = `Keeps the newest ${r.keepLast} ${r.keepLast === 1 ? 'backup' : 'backups'}`
+  const last = t('backups:keepsTheNewestBackups', { keepLast: r.keepLast, count: r.keepLast })
   if (r.keepDaily === 0) return `${last}.`
-  return `${last}, plus one from each of the last ${r.keepDaily} ${r.keepDaily === 1 ? 'day' : 'days'}.`
+  return t('backups:plusOneFromEachOf', { last, keepDaily: r.keepDaily, count: r.keepDaily })
 }
 
 function BackupRow({
@@ -154,20 +159,24 @@ function BackupRow({
             </span>
             {b.pinned && (
               <span className="inline-flex items-center gap-1 text-xs font-normal text-accent">
-                <Pin className="size-3" aria-hidden /> Pinned
+                <Pin className="size-3" aria-hidden /> {t('backups:pinned')}
               </span>
             )}
           </p>
           {b.note && <p className="text-sm">{b.note}</p>}
           <p className={clsx('text-sm', b.status === 'failed' ? 'text-danger' : 'text-muted')}>
             {b.status === 'running'
-              ? 'Backing up…'
+              ? t('backups:backingUp')
               : b.status === 'failed'
-                ? `Failed: ${b.error || 'unknown error'}`
-                : `${formatBytes(b.size)} · ${b.files} files${b.createdBy ? ` · by ${b.createdBy}` : ''}`}
+                ? t('backups:failed', { error: b.error || t('backups:unknownError') })
+                : t('backups:files', {
+                    size: formatBytes(b.size),
+                    files: b.files,
+                    value: b.createdBy ? ' ' + t('backups:by', { createdBy: b.createdBy }) : '',
+                  })}
           </p>
         </div>
-        {b.status === 'running' && <Spinner label="Backing up" />}
+        {b.status === 'running' && <Spinner label={t('backups:backingUp2')} />}
       </div>
       {b.status !== 'running' && (
         <div className="mt-2 flex flex-wrap gap-2">
@@ -178,7 +187,7 @@ function BackupRow({
               onClick={onRestore}
               disabled={Boolean(inst.busy)}
             >
-              Restore
+              {t('backups:restore')}
             </Button>
           )}
           {ok && (
@@ -187,7 +196,7 @@ function BackupRow({
               download
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-border/60"
             >
-              <Download className="size-4" aria-hidden /> Download
+              <Download className="size-4" aria-hidden /> {t('backups:download')}
             </a>
           )}
           {ok && (
@@ -196,16 +205,16 @@ function BackupRow({
               icon={b.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
               onClick={onPin}
             >
-              {b.pinned ? 'Unpin' : 'Pin'}
+              {b.pinned ? t('backups:unpin') : t('backups:pin')}
             </Button>
           )}
           <Button
             variant="ghost"
             icon={<Trash2 className="size-4" />}
             onClick={onDelete}
-            aria-label={`Delete the backup from ${formatWhen(b.createdAt)}`}
+            aria-label={t('backups:deleteTheBackupFrom', { createdAt: formatWhen(b.createdAt) })}
           >
-            Delete
+            {t('backups:delete')}
           </Button>
         </div>
       )}
@@ -225,14 +234,14 @@ function CreateDialog({ id, open, onClose }: { id: string; open: boolean; onClos
     <Dialog
       open={open}
       onClose={close}
-      title="Back up now"
+      title={t('backups:backUpNow')}
       footer={
         <>
           <Button variant="secondary" onClick={close}>
-            Cancel
+            {t('backups:cancel')}
           </Button>
           <Button loading={ops.create.isPending} onClick={() => ops.create.mutate(note.trim(), { onSuccess: close })}>
-            Start backup
+            {t('backups:startBackup')}
           </Button>
         </>
       }
@@ -245,8 +254,8 @@ function CreateDialog({ id, open, onClose }: { id: string; open: boolean; onClos
         }}
       >
         <Field
-          label="Note (optional)"
-          hint="Something to recognise this backup by, like “before the nether update”."
+          label={t('backups:noteOptional')}
+          hint={t('backups:somethingToRecogniseThisBackup')}
           value={note}
           maxLength={200}
           onChange={(e) => setNote(e.target.value)}
@@ -263,8 +272,8 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
   const [keepDaily, setKeepDaily] = useState(String(current.keepDaily))
   const last = Number(keepLast)
   const daily = Number(keepDaily)
-  const lastErr = Number.isInteger(last) && last >= 1 && last <= 100 ? undefined : 'Between 1 and 100.'
-  const dailyErr = Number.isInteger(daily) && daily >= 0 && daily <= 365 ? undefined : 'Between 0 and 365.'
+  const lastErr = Number.isInteger(last) && last >= 1 && last <= 100 ? undefined : t('backups:between1And100')
+  const dailyErr = Number.isInteger(daily) && daily >= 0 && daily <= 365 ? undefined : t('backups:between0And365')
   const save = () => {
     if (lastErr || dailyErr) return
     ops.retention.mutate({ keepLast: last, keepDaily: daily }, { onSuccess: onClose })
@@ -273,14 +282,14 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
     <Dialog
       open
       onClose={onClose}
-      title="How many backups to keep"
+      title={t('backups:howManyBackupsToKeep')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('backups:cancel')}
           </Button>
           <Button loading={ops.retention.isPending} onClick={save} disabled={Boolean(lastErr || dailyErr)}>
-            Save
+            {t('backups:save')}
           </Button>
         </>
       }
@@ -293,7 +302,7 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
         }}
       >
         <Field
-          label="Newest backups to keep"
+          label={t('backups:newestBackupsToKeep')}
           type="number"
           inputMode="numeric"
           min={1}
@@ -303,8 +312,8 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
           error={lastErr}
         />
         <Field
-          label="Days to keep one backup from"
-          hint="The newest backup of each day is kept for this many days. 0 turns this off."
+          label={t('backups:daysToKeepOneBackup')}
+          hint={t('backups:theNewestBackupOfEach')}
           type="number"
           inputMode="numeric"
           min={0}
@@ -313,9 +322,7 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
           onChange={(e) => setKeepDaily(e.target.value)}
           error={dailyErr}
         />
-        <p className="text-sm text-muted">
-          Backups the new rule doesn’t keep are deleted when you save. Pinned backups are always kept.
-        </p>
+        <p className="text-sm text-muted">{t('backups:backupsTheNewRuleDoesnt')}</p>
         {ops.retention.error && <Alert tone="critical">{ops.retention.error.message}</Alert>}
       </form>
     </Dialog>
@@ -341,20 +348,23 @@ function RestoreDialog({
       open
       onClose={onClose}
       onConfirm={() => ops.restore.mutate({ backupId: backup.id, safetyBackup: safety }, { onSuccess: onClose })}
-      title="Restore this backup?"
-      confirmLabel="Restore"
+      title={t('backups:restoreThisBackup')}
+      confirmLabel={t('backups:restore')}
       danger
       pending={ops.restore.isPending}
       error={ops.restore.error?.message}
     >
       <p>
-        The server’s files will be replaced with the backup from <strong>{formatWhen(backup.createdAt)}</strong>.
-        Anything changed since then is lost.
+        <Trans
+          i18nKey="backups:theServersFilesWillBe"
+          values={{ createdAt: formatWhen(backup.createdAt) }}
+          components={{ 1: <strong /> }}
+        />
       </p>
-      {!stopped && <Alert tone="warning">Stop the server first. A running server can’t be restored.</Alert>}
+      {!stopped && <Alert tone="warning">{t('backups:stopTheServerFirstA')}</Alert>}
       <Toggle
-        label="Back up the current files first"
-        hint="Lets you undo the restore. Recommended."
+        label={t('backups:backUpTheCurrentFiles')}
+        hint={t('backups:letsYouUndoTheRestore')}
         checked={safety}
         onChange={setSafety}
       />

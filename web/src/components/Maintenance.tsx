@@ -6,9 +6,9 @@ import { maintenanceQuery, useSetInstanceMaintenance, useSetMaintenance } from '
 import type { Instance } from '../api/instances'
 import { Toggle } from './forms'
 import { Alert, Button, Card, CardTitle } from './ui'
+import { t } from '../lib/i18n'
 
-const what =
-  'Only administrators can start servers, and nothing starts on its own: not with the machine, after a crash, on a schedule, or when a player joins. Servers that are running keep running.'
+const what = t('maintenance:onlyAdministratorsCanStartServers')
 
 /** Tells everyone that the whole panel is in maintenance mode. */
 export function MaintenanceBanner() {
@@ -23,15 +23,15 @@ export function MaintenanceBanner() {
     >
       <Wrench className="size-4 shrink-0 text-warn" aria-hidden />
       <p className="min-w-0 flex-1 basis-56">
-        <strong className="font-medium">Maintenance mode is on.</strong>{' '}
+        <strong className="font-medium">{t('maintenance:maintenanceModeIsOn')}</strong>{' '}
         {session.user.isAdmin
-          ? 'Only administrators can start servers.'
-          : `${data.by || 'An administrator'} is working on the servers, so you can't start them right now.`}
+          ? t('maintenance:onlyAdministratorsCanStartServers2')
+          : t('maintenance:isWorkingOnTheServers', { by: data.by || t('maintenance:anAdministrator') })}
         {set.error && <span className="block text-danger">{set.error.message}</span>}
       </p>
       {session.user.isAdmin && (
         <Button variant="secondary" onClick={() => set.mutate(false)} loading={set.isPending}>
-          Turn off
+          {t('maintenance:turnOff')}
         </Button>
       )}
     </div>
@@ -44,10 +44,10 @@ export function PanelMaintenanceCard() {
   const set = useSetMaintenance()
   return (
     <Card>
-      <CardTitle>Maintenance</CardTitle>
+      <CardTitle>{t('maintenance:maintenance')}</CardTitle>
       <Toggle
-        label="Maintenance mode for all servers"
-        hint={`${what} For a single server, use the switch on its Overview page.`}
+        label={t('maintenance:maintenanceModeForAllServers')}
+        hint={t('maintenance:forASingleServerUse', { what })}
         checked={!!data?.on}
         onChange={(v) => set.mutate(v)}
         disabled={!data || set.isPending}
@@ -63,8 +63,8 @@ export function MaintenanceToggle({ inst }: { inst: Instance }) {
   return (
     <>
       <Toggle
-        label="Maintenance mode"
-        hint="Only administrators can start this server, and it does not start on its own. If it is running, it keeps running."
+        label={t('maintenance:maintenanceMode')}
+        hint={t('maintenance:onlyAdministratorsCanStartThis')}
         checked={inst.maintenance}
         onChange={(v) => set.mutate(v)}
         disabled={set.isPending}

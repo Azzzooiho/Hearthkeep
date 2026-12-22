@@ -8,18 +8,19 @@ import { securityQuery, useSetSecurity } from '../api/twoFactor'
 import { SelectField } from '../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
 import { auditGroups, describeAction, isNotable } from '../lib/audit'
+import { t } from '../lib/i18n'
 
 const policies = [
-  { value: 'off', label: 'Optional: each person decides' },
-  { value: 'admins', label: 'Required for administrators' },
-  { value: 'everyone', label: 'Required for everyone' },
+  { value: 'off', label: t('security:optionalEachPersonDecides') },
+  { value: 'admins', label: t('security:requiredForAdministrators') },
+  { value: 'everyone', label: t('security:requiredForEveryone') },
 ]
 
 /** Admin page: two-step login policy and the audit log. */
 export function SecurityPage() {
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">Security</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('security:security')}</h1>
       <PolicyCard />
       <AuditCard />
     </div>
@@ -32,26 +33,22 @@ function PolicyCard() {
   const set = useSetSecurity()
   return (
     <Card>
-      <CardTitle>Two-step login</CardTitle>
+      <CardTitle>{t('security:twoStepLogin')}</CardTitle>
       {isPending ? (
-        <Spinner label="Loading" />
+        <Spinner label={t('security:loading')} />
       ) : error ? (
         <Alert tone="critical">{error.message}</Alert>
       ) : (
         <div className="flex max-w-md flex-col gap-3">
           <SelectField
-            label="Who must use it"
+            label={t('security:whoMustUseIt')}
             value={data.requireTwoFactor}
             disabled={set.isPending}
             onChange={(e) => set.mutate(e.target.value as 'off' | 'admins' | 'everyone')}
             options={policies}
-            hint="People it is required for, who have not turned it on, can only open their account page until they do. SFTP refuses them meanwhile."
+            hint={t('security:peopleItIsRequiredFor')}
           />
-          {!session.user.twoFactor && (
-            <p className="text-sm text-muted">
-              Turn it on for your own account first (Your account page), so a requirement cannot lock you out.
-            </p>
-          )}
+          {!session.user.twoFactor && <p className="text-sm text-muted">{t('security:turnItOnForYour')}</p>}
           {set.error && <Alert tone="critical">{set.error.message}</Alert>}
         </div>
       )}
@@ -70,40 +67,42 @@ function AuditCard() {
   }
   return (
     <Card>
-      <CardTitle>Activity log</CardTitle>
-      <p className="mb-3 text-sm text-muted">
-        Who did what on the panel, newest first. Entries are kept for a year. Failed sign-ins and security changes are
-        highlighted.
-      </p>
+      <CardTitle>{t('security:activityLog')}</CardTitle>
+      <p className="mb-3 text-sm text-muted">{t('security:whoDidWhatOnThe')}</p>
       <form onSubmit={submit} className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         <div className="sm:w-64">
           <SelectField
-            label="Show"
+            label={t('security:show')}
             value={filter.action}
             onChange={(e) => setFilter((f) => ({ ...f, action: e.target.value }))}
             options={auditGroups}
           />
         </div>
         <div className="flex-1">
-          <Field label="Username" value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="none" />
+          <Field
+            label={t('security:username')}
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            autoCapitalize="none"
+          />
         </div>
         <Button type="submit" variant="secondary">
-          Filter
+          {t('security:filter')}
         </Button>
       </form>
       {log.isPending ? (
-        <Spinner label="Loading the log" />
+        <Spinner label={t('security:loadingTheLog')} />
       ) : log.error ? (
         <Alert tone="critical">{log.error.message}</Alert>
       ) : entries.length === 0 ? (
-        <p className="text-sm text-muted">Nothing found.</p>
+        <p className="text-sm text-muted">{t('security:nothingFound')}</p>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {entries.map((e) => (
             <li key={e.id} className={clsx('flex flex-col gap-0.5 px-3 py-2', isNotable(e.action) && 'bg-danger/10')}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className="font-medium">
-                  {e.username || 'Panel'} · {describeAction(e.action)}
+                  {e.username || t('security:panel')} · {describeAction(e.action)}
                 </span>
                 <time className="text-sm text-muted" dateTime={e.time}>
                   {new Date(e.time).toLocaleString()}
@@ -112,7 +111,7 @@ function AuditCard() {
               <p className="text-sm break-all text-muted">
                 <code>{e.action}</code>
                 {e.target && ` · ${e.target}`}
-                {e.ip && ` · from ${e.ip}`}
+                {e.ip && ' ' + t('security:from', { ip: e.ip })}
                 {Object.keys(e.details).length > 0 && ` · ${JSON.stringify(e.details)}`}
               </p>
             </li>
@@ -122,7 +121,7 @@ function AuditCard() {
       {log.hasNextPage && (
         <div className="mt-3">
           <Button variant="secondary" loading={log.isFetchingNextPage} onClick={() => void log.fetchNextPage()}>
-            Show older
+            {t('security:showOlder')}
           </Button>
         </div>
       )}

@@ -1,0 +1,20 @@
+{
+  "n332CharactersLettersDigits": "3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.",
+  "atLeastCharacters": "At least {{MIN_PASSWORD}} characters.",
+  "thePasswordsDoNotMatch": "The passwords do not match.",
+  "welcomeToHearthkeep": "Welcome to Hearthkeep",
+  "stepOf2CreateYour_one": "Step {{step}} of 2 · Prove you control the server",
+  "stepOf2CreateYour_other": "Step {{step}} of 2 · Create your admin account",
+  "thatSetupTokenIsNot": "That setup token is not correct. Copy it again from the server.",
+  "toMakeSureNobodyElse": "To make sure nobody else on your network can claim this panel, enter the one-time setup token. Run this on the server:",
+  "sudoHearthkeepSetupToken": "sudo hearthkeep setup-token",
+  "setupToken": "Setup token",
+  "continue": "Continue",
+  "username": "Username",
+  "password": "Password",
+  "atLeastCharactersALong": "At least {{MIN_PASSWORD}} characters. A long passphrase is best.",
+  "confirmPassword": "Confirm password",
+  "back": "Back",
+  "createAdminAccount": "Create admin account",
+  "tokenShape": "XXXXX-XXXXX-XXXXX-XXXXX"
+}

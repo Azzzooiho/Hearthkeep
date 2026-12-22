@@ -7,6 +7,7 @@ import { presetsQuery, usePresetOps, type Preset } from '../api/content'
 import { Dialog } from './Dialog'
 import { SelectField } from './forms'
 import { Alert, Button, Card, CardTitle, Field } from './ui'
+import { t } from '../lib/i18n'
 
 /** Saves a server's settings under a name. */
 export function SavePresetDialog({ id, onClose }: { id: string; onClose: () => void }) {
@@ -18,24 +19,24 @@ export function SavePresetDialog({ id, onClose }: { id: string; onClose: () => v
     <Dialog
       open
       onClose={onClose}
-      title="Save as a preset"
+      title={t('presets:saveAsAPreset')}
       footer={
         save.isSuccess ? (
-          <Button onClick={onClose}>Done</Button>
+          <Button onClick={onClose}>{t('presets:done')}</Button>
         ) : (
           <>
             <Button variant="ghost" onClick={onClose}>
-              Cancel
+              {t('presets:cancel')}
             </Button>
             <Button onClick={() => submit(exists)} loading={save.isPending} disabled={!name.trim()}>
-              {exists ? 'Replace it' : 'Save preset'}
+              {exists ? t('presets:replaceIt') : t('presets:savePreset')}
             </Button>
           </>
         )
       }
     >
       {save.isSuccess ? (
-        <p role="status">Saved. You can pick "{save.data.name}" when you create a new server of this game.</p>
+        <p role="status">{t('presets:savedYouCanPickWhen', { name: save.data.name })}</p>
       ) : (
         <form
           className="flex flex-col gap-3"
@@ -44,13 +45,10 @@ export function SavePresetDialog({ id, onClose }: { id: string; onClose: () => v
             submit(exists)
           }}
         >
-          <p className="text-sm text-muted">
-            Keeps this server's saved settings to start new servers with. Names, passwords, accounts, the world and
-            ports are left out.
-          </p>
+          <p className="text-sm text-muted">{t('presets:keepsThisServersSavedSettings')}</p>
           <Field
-            label="Preset name"
-            placeholder="e.g. Our usual rates"
+            label={t('presets:presetName')}
+            placeholder={t('presets:eGOurUsualRates')}
             maxLength={60}
             value={name}
             onChange={(e) => {
@@ -79,15 +77,15 @@ export function PresetPicker({ templateId, onPick }: { templateId: string; onPic
   }
   return (
     <Card>
-      <CardTitle>Preset</CardTitle>
+      <CardTitle>{t('presets:preset')}</CardTitle>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-0 flex-1">
           <SelectField
-            label="Start with"
+            label={t('presets:startWith')}
             value={current ? picked : ''}
             onChange={(e) => pick(e.target.value)}
             options={[
-              { value: '', label: 'The standard settings' },
+              { value: '', label: t('presets:theStandardSettings') },
               ...list.map((p) => ({ value: String(p.id), label: p.name })),
             ]}
           />
@@ -98,18 +96,18 @@ export function PresetPicker({ templateId, onPick }: { templateId: string; onPic
             icon={<Trash2 className="size-4" />}
             loading={remove.isPending}
             onClick={() => {
-              if (window.confirm(`Delete the preset "${current.name}"? Servers made with it keep their settings.`)) {
+              if (window.confirm(t('presets:deleteThePresetServersMade', { name: current.name }))) {
                 remove.mutate(current.id, { onSuccess: () => pick('') })
               }
             }}
           >
-            Delete preset
+            {t('presets:deletePreset')}
           </Button>
         )}
       </div>
       {current && (
         <p className="mt-2 text-sm text-muted">
-          Filled in below. You can still change everything. Saved by {current.createdBy || 'someone'}.
+          {t('presets:filledInBelowYouCan', { createdBy: current.createdBy || 'someone' })}
         </p>
       )}
       {remove.error && <Alert tone="critical">{remove.error.message}</Alert>}

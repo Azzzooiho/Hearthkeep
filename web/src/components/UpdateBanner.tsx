@@ -5,6 +5,7 @@ import { ArrowUpCircle, LoaderCircle } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { updateQuery, updating, type UpdateInfo } from '../api/updates'
 import { reloadPage } from '../lib/reload'
+import { t } from '../lib/i18n'
 
 /** A small link in the header for admins when a newer release exists. */
 export function UpdateBadge() {
@@ -16,22 +17,22 @@ export function UpdateBadge() {
       className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-accent/15 px-3 text-xs font-medium text-accent hover:bg-accent/25"
     >
       <ArrowUpCircle className="size-4" aria-hidden />
-      Update available
+      {t('updateBanner:updateAvailable')}
     </Link>
   )
 }
 
 function step(u: UpdateInfo, offline: boolean): string {
-  if (offline) return 'The panel is restarting. This page reconnects by itself…'
+  if (offline) return t('updateBanner:thePanelIsRestartingThis')
   switch (u.progress?.phase) {
     case 'downloading':
-      return 'Downloading and checking the new version…'
+      return t('updateBanner:downloadingAndCheckingTheNew')
     case 'checking':
-      return 'Making sure the new version works…'
+      return t('updateBanner:makingSureTheNewVersion')
     case 'rolling-back':
-      return 'The new version did not work. Putting the old one back…'
+      return t('updateBanner:theNewVersionDidNot')
     default:
-      return 'Installing…'
+      return t('updateBanner:installing')
   }
 }
 
@@ -54,17 +55,14 @@ export function UpdateOverlay() {
     <div
       role="alertdialog"
       aria-modal="true"
-      aria-label="Updating Hearthkeep"
+      aria-label={t('updateBanner:updatingHearthkeep')}
       className="fixed inset-0 z-50 flex items-center justify-center bg-bg p-6"
     >
       <div className="flex max-w-sm flex-col items-center gap-3 text-center">
         <LoaderCircle className="size-10 animate-spin text-accent" aria-hidden />
-        <h2 className="text-xl font-semibold">Updating to {data.progress?.to}</h2>
+        <h2 className="text-xl font-semibold">{t('updateBanner:updatingTo', { to: data.progress?.to })}</h2>
         <p role="status">{step(data, isError)}</p>
-        <p className="text-sm text-muted">
-          This usually takes about a minute. Your game servers keep running. If anything goes wrong, the panel goes back
-          to the version you have now.
-        </p>
+        <p className="text-sm text-muted">{t('updateBanner:thisUsuallyTakesAboutA')}</p>
       </div>
     </div>
   )

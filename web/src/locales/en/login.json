@@ -1,0 +1,7 @@
+{
+  "signIn": "Sign in",
+  "username": "Username",
+  "password": "Password",
+  "twoStepCode": "Two-step code",
+  "the6DigitCodeFrom": "The 6-digit code from your authenticator app, or one of your recovery codes."
+}

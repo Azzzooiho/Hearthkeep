@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react'
 import { twoFactorQuery, useTwoFactorOps } from '../api/twoFactor'
 import { Dialog } from './Dialog'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from './ui'
+import { t } from '../lib/i18n'
 
 type Step =
   | { kind: 'idle' }
@@ -49,52 +50,48 @@ export function TwoFactorCard() {
 
   return (
     <Card>
-      <CardTitle>Two-step login</CardTitle>
+      <CardTitle>{t('twoFactor:twoStepLogin')}</CardTitle>
       {status.isPending ? (
-        <Spinner label="Loading" />
+        <Spinner label={t('twoFactor:loading')} />
       ) : status.error ? (
         <Alert tone="critical">{status.error.message}</Alert>
       ) : status.data.enabled ? (
         <div className="flex flex-col gap-3">
           <p className="flex items-center gap-2 text-sm">
-            <ShieldCheck className="size-4 text-accent" aria-hidden /> On. Signing in (and SFTP) asks for a code from
-            your authenticator app.
+            <ShieldCheck className="size-4 text-accent" aria-hidden /> {t('twoFactor:onSigningInAndSftp')}
           </p>
           <p className="text-sm text-muted">
-            {status.data.recoveryCodesLeft} of 10 recovery codes left.
-            {status.data.recoveryCodesLeft <= 3 && ' Make new ones soon.'}
+            {t('twoFactor:of10RecoveryCodesLeft', {
+              recoveryCodesLeft: status.data.recoveryCodesLeft,
+              value: status.data.recoveryCodesLeft <= 3 && ' ' + t('twoFactor:makeNewOnesSoon'),
+            })}
           </p>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => setStep({ kind: 'password', action: 'codes' })}>
-              New recovery codes
+              {t('twoFactor:newRecoveryCodes')}
             </Button>
             {!status.data.required && (
               <Button variant="danger" onClick={() => setStep({ kind: 'password', action: 'disable' })}>
-                Turn off
+                {t('twoFactor:turnOff')}
               </Button>
             )}
           </div>
-          {status.data.required && (
-            <p className="text-sm text-muted">The panel requires two-step login for your account.</p>
-          )}
+          {status.data.required && <p className="text-sm text-muted">{t('twoFactor:thePanelRequiresTwoStep')}</p>}
         </div>
       ) : (
         <div className="flex flex-col gap-3">
           {status.data.required && (
-            <Alert tone="warning" title="Turn on two-step login to continue">
-              An administrator requires it for your account. The rest of the panel opens once it is on.
+            <Alert tone="warning" title={t('twoFactor:turnOnTwoStepLogin')}>
+              {t('twoFactor:anAdministratorRequiresItFor')}
             </Alert>
           )}
-          <p className="text-sm">
-            Off. With it on, signing in needs your password and a 6-digit code from an app on your phone (such as Google
-            Authenticator, Microsoft Authenticator or Aegis), so a stolen password alone is not enough.
-          </p>
+          <p className="text-sm">{t('twoFactor:offWithItOnSigning')}</p>
           <div>
             <Button
               icon={<ShieldCheck className="size-4" />}
               onClick={() => setStep({ kind: 'password', action: 'setup' })}
             >
-              Turn on
+              {t('twoFactor:turnOn')}
             </Button>
           </div>
         </div>
@@ -105,17 +102,17 @@ export function TwoFactorCard() {
         onClose={close}
         title={
           step.kind === 'password' && step.action === 'disable'
-            ? 'Turn off two-step login'
+            ? t('twoFactor:turnOffTwoStepLogin')
             : step.kind === 'password' && step.action === 'codes'
-              ? 'New recovery codes'
-              : 'Turn on two-step login'
+              ? t('twoFactor:newRecoveryCodes')
+              : t('twoFactor:turnOnTwoStepLogin2')
         }
       >
         <form onSubmit={submitPassword} className="flex flex-col gap-4">
-          <p className="text-sm">Enter your password to continue.</p>
+          <p className="text-sm">{t('twoFactor:enterYourPasswordToContinue')}</p>
           {passwordError && <Alert tone="critical">{passwordError.message}</Alert>}
           <Field
-            label="Password"
+            label={t('twoFactor:password')}
             type="password"
             autoComplete="current-password"
             value={password}
@@ -129,32 +126,32 @@ export function TwoFactorCard() {
               loading={ops.setup.isPending || ops.disable.isPending || ops.newCodes.isPending}
               disabled={!password}
             >
-              Continue
+              {t('twoFactor:continue')}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      <Dialog open={step.kind === 'scan'} onClose={close} title="Scan with your authenticator app">
+      <Dialog open={step.kind === 'scan'} onClose={close} title={t('twoFactor:scanWithYourAuthenticatorApp')}>
         {ops.setup.data && (
           <form onSubmit={submitCode} className="flex flex-col gap-4">
             <ol className="list-decimal space-y-1 pl-5 text-sm">
-              <li>Open your authenticator app and add an account (often a + button).</li>
-              <li>Scan this code with it.</li>
-              <li>Type the 6-digit code the app shows.</li>
+              <li>{t('twoFactor:openYourAuthenticatorAppAnd')}</li>
+              <li>{t('twoFactor:scanThisCodeWithIt')}</li>
+              <li>{t('twoFactor:typeThe6DigitCode')}</li>
             </ol>
             <img
               src={ops.setup.data.qrCode}
-              alt="QR code for your authenticator app"
+              alt={t('twoFactor:qrCodeForYourAuthenticator')}
               className="mx-auto size-48 rounded bg-white p-2 [image-rendering:pixelated]"
             />
             <details className="text-sm">
-              <summary className="cursor-pointer text-muted">Can't scan? Type this key instead</summary>
+              <summary className="cursor-pointer text-muted">{t('twoFactor:cantScanTypeThisKey')}</summary>
               <p className="mt-2 font-mono text-base break-all select-all">{ops.setup.data.secret}</p>
             </details>
             {ops.enable.error && <Alert tone="critical">{ops.enable.error.message}</Alert>}
             <Field
-              label="Code from the app"
+              label={t('twoFactor:codeFromTheApp')}
               inputMode="numeric"
               autoComplete="one-time-code"
               value={code}
@@ -164,14 +161,14 @@ export function TwoFactorCard() {
             />
             <div>
               <Button type="submit" loading={ops.enable.isPending} disabled={code.trim().length < 6}>
-                Turn on
+                {t('twoFactor:turnOn')}
               </Button>
             </div>
           </form>
         )}
       </Dialog>
 
-      <Dialog open={step.kind === 'codes'} onClose={close} title="Save your recovery codes">
+      <Dialog open={step.kind === 'codes'} onClose={close} title={t('twoFactor:saveYourRecoveryCodes')}>
         {step.kind === 'codes' && <RecoveryCodes codes={step.codes} onDone={close} />}
       </Dialog>
     </Card>
@@ -180,7 +177,7 @@ export function TwoFactorCard() {
 
 function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
   const download = () => {
-    const text = `Hearthkeep recovery codes (each works once)\n\n${codes.join('\n')}\n`
+    const text = t('twoFactor:hearthkeepRecoveryCodesEachWorks', { value: codes.join('\n') }) + ' '
     const url = URL.createObjectURL(new Blob([text], { type: 'text/plain' }))
     const a = document.createElement('a')
     a.href = url
@@ -190,11 +187,8 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   }
   return (
     <div className="flex flex-col gap-4">
-      <Alert tone="warning">
-        If you lose your phone, each of these codes lets you sign in once instead of a code from the app. Keep them
-        somewhere safe, such as a password manager or on paper. They are not shown again.
-      </Alert>
-      <ul className="grid grid-cols-2 gap-2 font-mono text-base" aria-label="Recovery codes">
+      <Alert tone="warning">{t('twoFactor:ifYouLoseYourPhone')}</Alert>
+      <ul className="grid grid-cols-2 gap-2 font-mono text-base" aria-label={t('twoFactor:recoveryCodes')}>
         {codes.map((c) => (
           <li key={c} className="rounded bg-surface-2 px-2 py-1 text-center select-all">
             {c}
@@ -203,9 +197,9 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" icon={<Download className="size-4" />} onClick={download}>
-          Download
+          {t('twoFactor:download')}
         </Button>
-        <Button onClick={onDone}>I saved them</Button>
+        <Button onClick={onDone}>{t('twoFactor:iSavedThem')}</Button>
       </div>
     </div>
   )

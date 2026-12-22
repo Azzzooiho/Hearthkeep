@@ -7,6 +7,7 @@ import { needsCode } from '../api/twoFactor'
 import { AuthLayout } from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
 import { safeRedirect } from '../router'
+import { t } from '../lib/i18n'
 
 const route = getRouteApi('/login')
 
@@ -35,11 +36,11 @@ export function LoginPage() {
   const codeMissing = askCode && needsCode(login.error) && login.error?.message.includes('enter the code')
 
   return (
-    <AuthLayout title="Sign in">
+    <AuthLayout title={t('login:signIn')}>
       <form onSubmit={submit} className="flex flex-col gap-5">
         {login.error && !codeMissing && <Alert tone="critical">{login.error.message}</Alert>}
         <Field
-          label="Username"
+          label={t('login:username')}
           name="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -50,7 +51,7 @@ export function LoginPage() {
           autoFocus
         />
         <Field
-          label="Password"
+          label={t('login:password')}
           name="password"
           type="password"
           value={password}
@@ -60,7 +61,7 @@ export function LoginPage() {
         />
         {askCode && (
           <Field
-            label="Two-step code"
+            label={t('login:twoStepCode')}
             name="code"
             value={code}
             onChange={(e) => setCode(e.target.value)}
@@ -68,13 +69,13 @@ export function LoginPage() {
             inputMode="text"
             autoCapitalize="none"
             spellCheck={false}
-            hint="The 6-digit code from your authenticator app, or one of your recovery codes."
+            hint={t('login:the6DigitCodeFrom')}
             required
             autoFocus
           />
         )}
         <Button type="submit" loading={login.isPending} icon={<LogIn className="size-4" />}>
-          Sign in
+          {t('login:signIn')}
         </Button>
       </form>
     </AuthLayout>

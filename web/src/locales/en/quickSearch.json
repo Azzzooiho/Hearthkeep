@@ -1,0 +1,12 @@
+{
+  "page": "Page",
+  "setting": "Setting · {{name}}",
+  "quickSearch": "Quick search",
+  "searchServersPagesSettingsAnd": "Search servers, pages, settings and files",
+  "serverSettingFile": "Server, setting, file…",
+  "close": "Close",
+  "results": "Results",
+  "searchingFiles": "Searching files…",
+  "filesCouldNotBeSearched": "Files could not be searched: {{message}}",
+  "nothingFound": "Nothing found."
+}

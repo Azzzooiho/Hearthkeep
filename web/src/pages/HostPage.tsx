@@ -7,6 +7,7 @@ import { HostWarnings } from '../components/HostWarnings'
 import { PanelMaintenanceCard } from '../components/Maintenance'
 import { Alert, Button, Card, CardTitle, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
+import { t } from '../lib/i18n'
 
 function Rows({ rows }: { rows: [string, ReactNode][] }) {
   return (
@@ -26,20 +27,20 @@ export function HostPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">Host</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('host:host')}</h1>
         <Button
           variant="secondary"
           onClick={() => void refetch()}
           loading={isFetching}
           icon={<RefreshCw className="size-4" />}
         >
-          Refresh
+          {t('host:refresh')}
         </Button>
       </header>
       <PanelMaintenanceCard />
       {isPending && <Spinner />}
       {error && (
-        <Alert tone="critical" title="Could not read host information">
+        <Alert tone="critical" title={t('host:couldNotReadHostInformation')}>
           {error.message}
         </Alert>
       )}
@@ -47,42 +48,48 @@ export function HostPage() {
         <>
           <HostWarnings warnings={data.warnings} />
           <Card>
-            <CardTitle>Machine</CardTitle>
+            <CardTitle>{t('host:machine')}</CardTitle>
             <Rows
               rows={[
-                ['Hostname', data.host.hostname],
-                ['Operating system', data.host.osName],
-                ['Kernel', data.host.kernel],
-                ['Architecture', data.host.arch],
-                ['CPU cores', data.host.cpuCount],
+                [t('host:hostname'), data.host.hostname],
+                [t('host:operatingSystem'), data.host.osName],
+                [t('host:kernel'), data.host.kernel],
+                [t('host:architecture'), data.host.arch],
+                [t('host:cpuCores'), data.host.cpuCount],
                 [
-                  'Memory',
-                  `${formatBytes(data.host.memoryAvailableBytes)} available of ${formatBytes(data.host.memoryTotalBytes)}`,
+                  t('host:memory'),
+                  t('host:availableOf', {
+                    memoryAvailableBytes: formatBytes(data.host.memoryAvailableBytes),
+                    memoryTotalBytes: formatBytes(data.host.memoryTotalBytes),
+                  }),
                 ],
                 [
-                  'Data disk',
-                  `${formatBytes(data.host.dataDiskFreeBytes)} free of ${formatBytes(data.host.dataDiskTotalBytes)}`,
+                  t('host:dataDisk'),
+                  t('host:freeOf', {
+                    dataDiskFreeBytes: formatBytes(data.host.dataDiskFreeBytes),
+                    dataDiskTotalBytes: formatBytes(data.host.dataDiskTotalBytes),
+                  }),
                 ],
-                ['Virtualisation', `${data.host.virtualization}${data.host.isContainer ? ' (container)' : ''}`],
+                [t('host:virtualisation'), `${data.host.virtualization}${data.host.isContainer ? ' (container)' : ''}`],
                 ['cgroup', data.host.cgroupVersion],
               ]}
             />
           </Card>
           <Card>
-            <CardTitle>Docker</CardTitle>
+            <CardTitle>{t('host:docker')}</CardTitle>
             {data.docker.reachable ? (
               <Rows
                 rows={[
-                  ['Engine version', data.docker.serverVersion],
-                  ['API version', data.docker.apiVersion],
-                  ['Storage driver', data.docker.storageDriver],
-                  ['cgroup driver', `${data.docker.cgroupDriver} (v${data.docker.cgroupVersion})`],
-                  ['Rootless', data.docker.rootless ? 'Yes' : 'No'],
-                  ['Running containers', data.docker.containersRunning],
+                  [t('host:engineVersion'), data.docker.serverVersion],
+                  [t('host:apiVersion'), data.docker.apiVersion],
+                  [t('host:storageDriver'), data.docker.storageDriver],
+                  [t('host:cgroupDriver'), `${data.docker.cgroupDriver} (v${data.docker.cgroupVersion})`],
+                  [t('host:rootless'), data.docker.rootless ? t('host:yes') : t('host:no')],
+                  [t('host:runningContainers'), data.docker.containersRunning],
                 ]}
               />
             ) : (
-              <Alert tone="critical">{data.docker.error || 'Docker is not reachable.'}</Alert>
+              <Alert tone="critical">{data.docker.error || t('host:dockerIsNotReachable')}</Alert>
             )}
           </Card>
         </>

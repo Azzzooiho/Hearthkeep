@@ -1,0 +1,6 @@
+{
+  "copyTheAddress": "Copy the address: {{title}}",
+  "address": "Address",
+  "port": "Port",
+  "copyThePort": "Copy the port: {{title}}"
+}

@@ -39,6 +39,8 @@ import { Alert, Button, Card, Field, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
 import { isArchive, joinPath, looksLikeText, parentPath } from '../../lib/instances'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 export function FilesTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -62,38 +64,36 @@ function SFTPCard({ serverName, writable }: { serverName: string; writable: bool
     <Card>
       <details>
         <summary className="flex min-h-11 cursor-pointer items-center gap-2 font-medium">
-          <HardDriveUpload className="size-4" aria-hidden /> Use an app like FileZilla or WinSCP
+          <HardDriveUpload className="size-4" aria-hidden /> {t('files:useAnAppLikeFilezilla')}
         </summary>
         {!data.enabled ? (
-          <p className="mt-2 text-sm text-muted">
-            SFTP is turned off on this panel. An administrator can turn it on in the panel’s config file.
-          </p>
+          <p className="mt-2 text-sm text-muted">{t('files:sftpIsTurnedOffOn')}</p>
         ) : (
           <div className="mt-3 flex flex-col gap-3 text-sm">
             <p>
-              Handy for big uploads such as worlds and mod packs. Make a new connection in the app with these details,
-              choosing <strong>SFTP</strong> as the protocol:
+              <Trans i18nKey="files:handyForBigUploadsSuch" components={{ 1: <strong /> }} />
             </p>
             <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2">
-              <dt className="text-muted">Host</dt>
+              <dt className="text-muted">{t('files:host')}</dt>
               <dd>
-                <CopyLine text={window.location.hostname} label="Copy host" />
+                <CopyLine text={window.location.hostname} label={t('files:copyHost')} />
               </dd>
-              <dt className="text-muted">Port</dt>
+              <dt className="text-muted">{t('files:port')}</dt>
               <dd className="font-mono">{data.port}</dd>
-              <dt className="text-muted">Username</dt>
+              <dt className="text-muted">{t('files:username')}</dt>
               <dd className="font-mono">{data.username}</dd>
-              <dt className="text-muted">Password</dt>
-              <dd>Your panel password</dd>
+              <dt className="text-muted">{t('files:password')}</dt>
+              <dd>{t('files:yourPanelPassword')}</dd>
             </dl>
             <p>
-              You’ll see a folder called <strong>{serverName}</strong>, with a folder for each other server you can use.
-              {!writable && ' You can download files here but not change them.'}
+              <Trans
+                i18nKey="files:youllSeeAFolderCalled"
+                values={{ serverName, value: !writable && ' ' + t('files:youCanDownloadFilesHere') }}
+                components={{ 1: <strong /> }}
+              />
             </p>
-            <p className="text-muted">
-              The first time, the app asks whether to trust this server. Say yes if it shows this fingerprint:
-            </p>
-            <CopyLine text={data.fingerprint} label="Copy fingerprint" />
+            <p className="text-muted">{t('files:theFirstTimeTheApp')}</p>
+            <CopyLine text={data.fingerprint} label={t('files:copyFingerprint')} />
           </div>
         )}
       </details>
@@ -124,7 +124,7 @@ function EditView({ id, path, writable }: { id: string; path: string; writable: 
                 })
               }
             >
-              Back
+              {t('files:back')}
             </Button>
             <span className="min-w-0 truncate font-mono text-sm">{path}</span>
             <Button
@@ -133,7 +133,7 @@ function EditView({ id, path, writable }: { id: string; path: string; writable: 
               aria-expanded={history}
               onClick={() => setHistory(!history)}
             >
-              History
+              {t('files:history')}
             </Button>
           </>
         }
@@ -217,9 +217,13 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
           ctl.signal,
         )
       }
-      setNotice(files.length === 1 ? `Uploaded ${files[0]!.name}.` : `Uploaded ${files.length} files.`)
+      setNotice(
+        files.length === 1
+          ? t('files:uploaded', { name: files[0]!.name })
+          : t('files:uploadedFiles', { number: files.length }),
+      )
     } catch (e) {
-      setOpError(ctl.signal.aborted ? 'Upload cancelled.' : (e as Error).message)
+      setOpError(ctl.signal.aborted ? t('files:uploadCancelled') : (e as Error).message)
     } finally {
       setUpload(null)
       abort.current = null
@@ -245,13 +249,13 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
       <Card className="!p-0">
         {/* Toolbar */}
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
-          <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
+          <nav aria-label={t('files:folder')} className="flex min-w-0 flex-1 flex-wrap items-center gap-0.5 text-sm">
             <button
               type="button"
               onClick={() => go('')}
               className="min-h-9 rounded px-1.5 font-medium hover:bg-surface-2"
             >
-              data
+              {t('files:data')}
             </button>
             {crumbs.map((c, i) => (
               <span key={i} className="flex items-center gap-0.5">
@@ -275,14 +279,14 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                   icon={<Archive className="size-4" />}
                   onClick={() => start({ kind: 'compress', paths: [...selected] }, 'archive.zip')}
                 >
-                  Zip ({selected.size})
+                  {t('files:zip', { size: selected.size })}
                 </Button>
                 <Button
                   variant="danger"
                   icon={<Trash2 className="size-4" />}
                   onClick={() => start({ kind: 'delete', paths: [...selected] })}
                 >
-                  Delete ({selected.size})
+                  {t('files:delete', { size: selected.size })}
                 </Button>
               </>
             ) : (
@@ -292,14 +296,14 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                   icon={<FolderPlus className="size-4" />}
                   onClick={() => start({ kind: 'mkdir' })}
                 >
-                  New folder
+                  {t('files:newFolder')}
                 </Button>
                 <Button
                   icon={<Upload className="size-4" />}
                   onClick={() => fileInput.current?.click()}
                   disabled={!!upload}
                 >
-                  Upload
+                  {t('files:upload')}
                 </Button>
               </>
             )}
@@ -310,7 +314,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
         {upload && (
           <div className="flex items-center gap-3 border-b border-border p-3 text-sm">
             <div className="min-w-0 flex-1">
-              <p className="truncate">Uploading {upload.name}</p>
+              <p className="truncate">{t('files:uploading', { name: upload.name })}</p>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
                 <div
                   className="h-full bg-accent transition-all"
@@ -322,7 +326,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
               {formatBytes(upload.sent)} / {formatBytes(upload.total)}
             </span>
             <Button variant="ghost" onClick={() => abort.current?.abort()}>
-              Cancel
+              {t('files:cancel')}
             </Button>
           </div>
         )}
@@ -334,10 +338,10 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
 
         {/* Listing */}
         {list.isPending ? (
-          <Spinner label="Listing files" />
+          <Spinner label={t('files:listingFiles')} />
         ) : list.error ? (
           <div className="p-3">
-            <Alert tone="critical" title="Could not list this folder">
+            <Alert tone="critical" title={t('files:couldNotListThisFolder')}>
               {list.error.message}
             </Alert>
           </div>
@@ -349,18 +353,18 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                   {writable && (
                     <input
                       type="checkbox"
-                      aria-label="Select all"
+                      aria-label={t('files:selectAll')}
                       checked={allSelected}
                       onChange={() => setSelected(allSelected ? new Set() : new Set(entries.map((e) => e.path)))}
                       className="size-4 accent-[var(--hk-accent)]"
                     />
                   )}
                 </th>
-                <th className="p-2 font-medium">Name</th>
-                <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">Size</th>
-                <th className="hidden w-44 p-2 font-medium md:table-cell">Changed</th>
+                <th className="p-2 font-medium">{t('files:name')}</th>
+                <th className="hidden w-28 p-2 text-right font-medium sm:table-cell">{t('files:size')}</th>
+                <th className="hidden w-44 p-2 font-medium md:table-cell">{t('files:changed')}</th>
                 <th className="w-14 p-2">
-                  <span className="sr-only">Actions</span>
+                  <span className="sr-only">{t('files:actions')}</span>
                 </th>
               </tr>
             </thead>
@@ -374,7 +378,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                       onClick={() => go(parentPath(dir))}
                       className="flex min-h-11 w-full items-center gap-2 px-2 text-muted hover:text-fg"
                     >
-                      <ArrowLeft className="size-4" aria-hidden /> Up one folder
+                      <ArrowLeft className="size-4" aria-hidden /> {t('files:upOneFolder')}
                     </button>
                   </td>
                 </tr>
@@ -382,7 +386,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
               {entries.length === 0 && (
                 <tr>
                   <td colSpan={5} className="p-6 text-center text-muted">
-                    This folder is empty.{writable && ' Drop files here to upload them.'}
+                    {t('files:thisFolderIsEmpty', { writable: writable && ' ' + t('files:dropFilesHereToUpload') })}
                   </td>
                 </tr>
               )}
@@ -395,7 +399,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                       {writable && (
                         <input
                           type="checkbox"
-                          aria-label={`Select ${e.name}`}
+                          aria-label={t('files:select', { name: e.name })}
                           checked={selected.has(e.path)}
                           onChange={() => toggle(e.path)}
                           className="size-4 accent-[var(--hk-accent)]"
@@ -408,7 +412,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                         disabled={!canOpen}
                         onClick={() => (e.isDir ? go(e.path) : open(e))}
                         className="flex min-h-11 w-full min-w-0 items-center gap-2 px-2 text-left enabled:hover:text-accent disabled:cursor-default"
-                        title={e.symlink ? 'Symbolic links are not followed' : undefined}
+                        title={e.symlink ? t('files:symbolicLinksAreNotFollowed') : undefined}
                       >
                         <Icon className={clsx('size-4 shrink-0', e.isDir ? 'text-accent' : 'text-muted')} aria-hidden />
                         <span className="truncate">{e.name}</span>
@@ -425,7 +429,7 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                       <Button
                         variant="ghost"
                         className="px-3"
-                        aria-label={`Actions for ${e.name}`}
+                        aria-label={t('files:actionsFor', { name: e.name })}
                         aria-expanded={menu === e.path}
                         onClick={() => setMenu(menu === e.path ? null : e.path)}
                       >
@@ -436,26 +440,30 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                           onClose={() => setMenu(null)}
                           items={[
                             !e.isDir &&
-                              canOpen && { label: writable ? 'Edit' : 'View', icon: Pencil, onClick: () => open(e) },
-                            !e.isDir && { label: 'Download', icon: Download, href: downloadUrl(id, e.path) },
+                              canOpen && {
+                                label: writable ? t('files:edit') : t('files:view'),
+                                icon: Pencil,
+                                onClick: () => open(e),
+                              },
+                            !e.isDir && { label: t('files:download'), icon: Download, href: downloadUrl(id, e.path) },
                             writable &&
                               isArchive(e.name) && {
-                                label: 'Extract here',
+                                label: t('files:extractHere'),
                                 icon: PackageOpen,
                                 onClick: () => start({ kind: 'extract', entry: e }, dir),
                               },
                             writable && {
-                              label: 'Rename or move',
+                              label: t('files:renameOrMove'),
                               icon: Pencil,
                               onClick: () => start({ kind: 'rename', entry: e }, e.path),
                             },
                             writable && {
-                              label: 'Zip',
+                              label: t('files:zip2'),
                               icon: Archive,
                               onClick: () => start({ kind: 'compress', paths: [e.path] }, `${e.name}.zip`),
                             },
                             writable && {
-                              label: 'Delete',
+                              label: t('files:delete2'),
                               icon: Trash2,
                               danger: true,
                               onClick: () => start({ kind: 'delete', paths: [e.path] }),
@@ -482,19 +490,19 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
           onClose={() => setPending(null)}
           title={
             pending?.kind === 'mkdir'
-              ? 'New folder'
+              ? t('files:newFolder')
               : pending?.kind === 'rename'
-                ? `Rename or move ${pending.entry.name}`
+                ? t('files:renameOrMove2', { name: pending.entry.name })
                 : pending?.kind === 'compress'
-                  ? `Zip ${pending.paths.length} item${pending.paths.length > 1 ? 's' : ''}`
+                  ? t('files:zipItems', { number: pending.paths.length, count: pending.paths.length })
                   : pending?.kind === 'extract'
-                    ? `Extract ${pending.entry.name}`
+                    ? t('files:extract', { name: pending.entry.name })
                     : ''
           }
           footer={
             <>
               <Button variant="secondary" onClick={() => setPending(null)}>
-                Cancel
+                {t('files:cancel')}
               </Button>
               <Button
                 loading={busy}
@@ -509,25 +517,29 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
                   if (pending.kind === 'compress')
                     ops.compress.mutate(
                       { paths: pending.paths, destination: joinPath(dir, v.endsWith('.zip') ? v : `${v}.zip`) },
-                      { onSuccess: (r) => done(`Zipped ${r.files} files (${formatBytes(r.bytes)}).`), onError: fail },
+                      {
+                        onSuccess: (r) => done(t('files:zippedFiles', { files: r.files, bytes: formatBytes(r.bytes) })),
+                        onError: fail,
+                      },
                     )
                   if (pending.kind === 'extract')
                     ops.extract.mutate(
                       { path: pending.entry.path, destination: v },
                       {
-                        onSuccess: (r) => done(`Extracted ${r.files} files (${formatBytes(r.bytes)}).`),
+                        onSuccess: (r) =>
+                          done(t('files:extractedFiles', { files: r.files, bytes: formatBytes(r.bytes) })),
                         onError: fail,
                       },
                     )
                 }}
               >
                 {pending?.kind === 'mkdir'
-                  ? 'Create'
+                  ? t('files:create')
                   : pending?.kind === 'rename'
-                    ? 'Save'
+                    ? t('files:save')
                     : pending?.kind === 'compress'
-                      ? 'Zip'
-                      : 'Extract'}
+                      ? t('files:zip2')
+                      : t('files:extract2')}
               </Button>
             </>
           }
@@ -536,18 +548,18 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
             <Field
               label={
                 pending?.kind === 'mkdir'
-                  ? 'Folder name'
+                  ? t('files:folderName')
                   : pending?.kind === 'rename'
-                    ? 'New path, from the data folder'
+                    ? t('files:newPathFromTheData')
                     : pending?.kind === 'compress'
-                      ? 'Zip file name'
-                      : 'Extract into (empty is the data folder)'
+                      ? t('files:zipFileName')
+                      : t('files:extractIntoEmptyIsThe')
               }
               value={input}
               onChange={(e) => setInput(e.target.value)}
               autoComplete="off"
               spellCheck={false}
-              hint={pending?.kind === 'extract' ? 'Existing files with the same names are replaced.' : undefined}
+              hint={pending?.kind === 'extract' ? t('files:existingFilesWithTheSame') : undefined}
             />
             {opError && <Alert tone="critical">{opError}</Alert>}
           </div>
@@ -558,8 +570,8 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
           onConfirm={() =>
             pending?.kind === 'delete' && ops.remove.mutate(pending.paths, { onSuccess: () => done(), onError: fail })
           }
-          title="Delete?"
-          confirmLabel="Delete"
+          title={t('files:delete3')}
+          confirmLabel={t('files:delete2')}
           danger
           pending={ops.remove.isPending}
           error={opError}
@@ -569,12 +581,16 @@ function Browser({ id, dir, writable }: { id: string; dir: string; writable: boo
               <p>
                 {pending.paths.length === 1 ? (
                   <>
-                    <span className="font-mono">{pending.paths[0]}</span> is deleted
+                    <Trans
+                      i18nKey="files:isDeleted"
+                      values={{ value: pending.paths[0] }}
+                      components={{ 1: <span className="font-mono" /> }}
+                    />
                   </>
                 ) : (
-                  `${pending.paths.length} items are deleted`
+                  t('files:itemsAreDeleted', { number: pending.paths.length })
                 )}
-                , folders with everything in them. This cannot be undone.
+                {t('files:foldersWithEverythingInThem')}
               </p>
             </>
           )}

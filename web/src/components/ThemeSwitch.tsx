@@ -2,18 +2,19 @@
 import clsx from 'clsx'
 import { Monitor, Moon, Sun } from 'lucide-react'
 import { setTheme, useTheme } from '../lib/theme'
+import { t } from '../lib/i18n'
 
 const themes = [
-  { value: 'system', label: 'Same as the device', icon: Monitor },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: t('themeSwitch:sameAsTheDevice'), icon: Monitor },
+  { value: 'light', label: t('themeSwitch:light'), icon: Sun },
+  { value: 'dark', label: t('themeSwitch:dark'), icon: Moon },
 ] as const
 
 /** Light, dark, or whatever the device uses. Kept on this device. */
 export function ThemeSwitch() {
   const theme = useTheme()
   return (
-    <div role="group" aria-label="Colours" className="flex rounded-lg border border-border p-0.5">
+    <div role="group" aria-label={t('themeSwitch:colours')} className="flex rounded-lg border border-border p-0.5">
       {themes.map(({ value, label, icon: Icon }) => (
         <button
           key={value}

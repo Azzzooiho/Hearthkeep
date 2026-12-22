@@ -8,12 +8,14 @@ import { useForwarding, useNetworkCheck, useOpenFirewall, type CheckStep } from 
 import { can } from '../lib/permissions'
 import { CopyLine } from './CopyLine'
 import { Alert, Button, Card, CardTitle, Spinner } from './ui'
+import { Trans } from './Trans'
+import { t } from '../lib/i18n'
 
 const marks: Record<CheckStep['status'], { Icon: typeof CircleCheck; cls: string; text: string }> = {
-  ok: { Icon: CircleCheck, cls: 'text-ok', text: 'Good' },
-  fail: { Icon: CircleX, cls: 'text-danger', text: 'Problem' },
-  unsure: { Icon: CircleHelp, cls: 'text-warn', text: 'Could not tell' },
-  skipped: { Icon: CircleMinus, cls: 'text-muted', text: 'Not checked' },
+  ok: { Icon: CircleCheck, cls: 'text-ok', text: t('connectionCheck:good') },
+  fail: { Icon: CircleX, cls: 'text-danger', text: t('connectionCheck:problem') },
+  unsure: { Icon: CircleHelp, cls: 'text-warn', text: t('connectionCheck:couldNotTell') },
+  skipped: { Icon: CircleMinus, cls: 'text-muted', text: t('connectionCheck:notChecked') },
 }
 
 /** The "Check connection" button and its checklist. */
@@ -27,12 +29,9 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
   const unsure = check.data?.some((s) => s.status === 'unsure' || s.status === 'skipped')
   return (
     <Card className="lg:col-span-2">
-      <CardTitle>Friends can't connect?</CardTitle>
+      <CardTitle>{t('connectionCheck:friendsCantConnect')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
-        <p>
-          The panel checks everything between your friends and this server, one thing after the other, and tells you
-          what to fix. The server must be running.
-        </p>
+        <p>{t('connectionCheck:thePanelChecksEverythingBetween')}</p>
         {site ? (
           <label className="flex min-h-11 items-start gap-3">
             <input
@@ -43,34 +42,36 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
               onChange={(e) => setOutside(e.target.checked)}
             />
             <span>
-              Also test from the internet
-              <span className="block text-muted">
-                {site === 'mcstatus.io'
-                  ? "This sends your public address and the server's port to mcstatus.io, which tries to connect."
-                  : "This sends your public address and the server's port to check-host.net, which tries to connect from a few countries. That site keeps each test, with your address, on a page anyone with the link can open."}
-              </span>
+              <Trans
+                i18nKey="connectionCheck:alsoTestFromTheInternet"
+                values={{
+                  value:
+                    site === 'mcstatus.io'
+                      ? t('connectionCheck:thisSendsYourPublicAddress')
+                      : t('connectionCheck:thisSendsYourPublicAddress2'),
+                }}
+                components={{ 1: <span className="block text-muted" /> }}
+              />
             </span>
           </label>
         ) : (
-          <p className="text-muted">
-            No website can test this game from the internet, so the panel checks everything else. Ask a friend to try.
-          </p>
+          <p className="text-muted">{t('connectionCheck:noWebsiteCanTestThis')}</p>
         )}
         <div>
           <Button loading={check.isPending} onClick={() => check.mutate(outside && !!site)}>
-            {check.data ? 'Check again' : 'Check connection'}
+            {check.data ? t('connectionCheck:checkAgain') : t('connectionCheck:checkConnection')}
           </Button>
         </div>
-        {check.isPending && <Spinner label="Checking. This can take up to two minutes" />}
+        {check.isPending && <Spinner label={t('connectionCheck:checkingThisCanTakeUp')} />}
         {check.error && <Alert tone="critical">{check.error.message}</Alert>}
         {check.data && !check.isPending && (
           <div role="status" className="flex flex-col gap-4">
             <p className="font-medium">
               {failed
-                ? 'Found a problem. Fix it, then check again.'
+                ? t('connectionCheck:foundAProblemFixIt')
                 : unsure
-                  ? 'No problem found, but not everything could be checked.'
-                  : 'Everything works. Friends can join.'}
+                  ? t('connectionCheck:noProblemFoundButNot')
+                  : t('connectionCheck:everythingWorksFriendsCanJoin')}
             </p>
             <ol className="flex flex-col gap-3">
               {check.data.map((s) => (
@@ -84,10 +85,7 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
                 />
               ))}
             </ol>
-            <Alert tone="info">
-              Testing your own internet address from inside your home often fails, even when it works for everyone else:
-              many routers can't do it. To test it yourself, use a phone on mobile data with Wi-Fi off.
-            </Alert>
+            <Alert tone="info">{t('connectionCheck:testingYourOwnInternetAddress')}</Alert>
           </div>
         )}
       </div>
@@ -124,7 +122,7 @@ function StepRow({
             ))}
           </ul>
         )}
-        {s.command && <CopyLine text={s.command} label="Copy the command" />}
+        {s.command && <CopyLine text={s.command} label={t('connectionCheck:copyTheCommand')} />}
         <FixButton action={s.action} id={id} isAdmin={isAdmin} canStart={canStart} onFixed={onFixed} />
       </div>
     </li>
@@ -152,7 +150,7 @@ function FixButton({
     return (
       <div className="flex flex-col gap-2">
         {started ? (
-          <p className="text-muted">Starting. Check again when the server is running.</p>
+          <p className="text-muted">{t('connectionCheck:startingCheckAgainWhenThe')}</p>
         ) : (
           <div>
             <Button
@@ -160,7 +158,7 @@ function FixButton({
               loading={power.isPending}
               onClick={() => power.mutate({ action: 'start' }, { onSuccess: () => setStarted(true) })}
             >
-              Start the server
+              {t('connectionCheck:startTheServer')}
             </Button>
           </div>
         )}
@@ -177,7 +175,7 @@ function FixButton({
             loading={firewall.isPending}
             onClick={() => firewall.mutate(undefined, { onSuccess: onFixed })}
           >
-            Open the port in the firewall
+            {t('connectionCheck:openThePortInThe')}
           </Button>
         </div>
         {firewall.error && <Alert tone="critical">{firewall.error.message}</Alert>}
@@ -198,11 +196,13 @@ function FixButton({
               })
             }
           >
-            Ask my router to open the port
+            {t('connectionCheck:askMyRouterToOpen')}
           </Button>
         </div>
         {forward.data?.forwarding.state === 'failed' && (
-          <Alert tone="warning">{forward.data.forwarding.message} The steps are under "Your router".</Alert>
+          <Alert tone="warning">
+            {t('connectionCheck:theStepsAreUnderYour', { message: forward.data.forwarding.message })}
+          </Alert>
         )}
         {forward.error && <Alert tone="critical">{forward.error.message}</Alert>}
       </div>
@@ -210,7 +210,7 @@ function FixButton({
   if (action === 'duckdns')
     return (
       <Link to="/network" className="text-accent underline">
-        Open the network settings
+        {t('connectionCheck:openTheNetworkSettings')}
       </Link>
     )
   return null
