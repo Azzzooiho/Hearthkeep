@@ -3320,6 +3320,9 @@
           "description": {
             "type": "string"
           },
+          "follows": {
+            "type": "string"
+          },
           "implied": {
             "type": "boolean"
           },
@@ -3334,6 +3337,10 @@
           },
           "optional": {
             "type": "boolean"
+          },
+          "plus": {
+            "format": "int64",
+            "type": "integer"
           },
           "probe": {
             "enum": [
@@ -3381,6 +3388,10 @@
       "PortView": {
         "additionalProperties": false,
         "properties": {
+          "follows": {
+            "description": "The port this one is tied to; it cannot be changed by itself",
+            "type": "string"
+          },
           "label": {
             "type": "string"
           },
@@ -4464,7 +4475,8 @@
               "bool",
               "enum",
               "multiselect",
-              "steamAccount"
+              "steamAccount",
+              "secret"
             ],
             "type": "string"
           },

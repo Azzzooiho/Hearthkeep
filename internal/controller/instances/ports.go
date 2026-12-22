@@ -103,7 +103,8 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 	var out []store.Port
 	var conflicts []PortConflict
 	// Requested ports first so automatic ones avoid them.
-	order := slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional })
+	// Ports that follow another one are placed together with it.
+	order := slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional || p.Follows != "" })
 	sort.SliceStable(order, func(i, j int) bool { return requested[order[i].Name] > 0 && requested[order[j].Name] == 0 })
 	for _, tp := range order {
 		want, explicit := requested[tp.Name]
@@ -111,49 +112,58 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 		if !explicit {
 			want = tp.Default
 		}
-		if want < minPort || want > maxPort {
-			return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
+		group := append([]templates.Port{tp}, t.Followers(tp.Name)...)
+		last := maxPort
+		for _, g := range group {
+			last = min(last, maxPort-g.Plus)
+		}
+		if want < minPort || want > last {
+			return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, last)
 		}
 		note := ""
-		skip := func(owner string) {
-			if note == "" {
-				note = fmt.Sprintf("The standard port %d is already used by %s.", tp.Default, m.portUser(ctx, owner))
-			}
-		}
 		for p := want; ; p++ {
-			if p > maxPort {
+			if p > last {
 				return nil, fmt.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
 			}
-			key := portKey(p, tp.Protocol)
-			owner, isTaken := taken[key]
-			busy := used[key] || (tp.Public && isTaken)
-			if busy && explicit {
-				conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol, UsedBy: owner})
-				break
+			ports := make([]store.Port, 0, len(group))
+			var busy []PortConflict
+			for _, g := range group {
+				q := store.Port{Name: g.Name, Protocol: g.Protocol, Port: p + g.Plus, Public: g.Public}
+				key := portKey(q.Port, q.Protocol)
+				owner, isTaken := taken[key]
+				if used[key] || (g.Public && isTaken) {
+					busy = append(busy, PortConflict{Name: g.Name, Port: q.Port, Protocol: g.Protocol, UsedBy: owner})
+				}
+				ports = append(ports, q)
 			}
-			if busy {
-				skip(owner)
-				continue
-			}
-			if tp.Public {
-				hb, err := m.hostBusy(ctx, []store.Port{{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: true}})
+			if len(busy) == 0 {
+				hb, err := m.hostBusy(ctx, ports)
 				if err != nil {
 					return nil, err
 				}
-				if hb[key] {
-					if explicit {
-						conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol})
-						break
+				for _, q := range ports {
+					if hb[portKey(q.Port, q.Protocol)] {
+						busy = append(busy, PortConflict{Name: q.Name, Port: q.Port, Protocol: q.Protocol})
 					}
-					skip("")
-					continue
 				}
 			}
-			used[key] = true
-			if !tp.Public {
-				note = "" // nobody types these
+			if len(busy) > 0 {
+				if explicit {
+					conflicts = append(conflicts, busy...)
+					break
+				}
+				if note == "" {
+					note = fmt.Sprintf("The standard port %d is already used by %s.", busy[0].Port, m.portUser(ctx, busy[0].UsedBy))
+				}
+				continue
 			}
-			out = append(out, store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: tp.Public, Note: note})
+			for i := range ports {
+				used[portKey(ports[i].Port, ports[i].Protocol)] = true
+				if ports[i].Public { // nobody types the others
+					ports[i].Note = note
+				}
+			}
+			out = append(out, ports...)
 			break
 		}
 	}
@@ -270,7 +280,13 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 		if !ok {
 			p = store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: tp.Default, Public: tp.Public}
 		}
-		if v, ok := ports[tp.Name]; ok {
+		v, ok := ports[tp.Name]
+		if tp.Follows != "" {
+			// Whatever was asked for: it goes where its lead goes.
+			i := slices.IndexFunc(out, func(q store.Port) bool { return q.Name == tp.Follows })
+			v, ok = out[i].Port+tp.Plus, true
+		}
+		if ok {
 			if v < minPort || v > maxPort {
 				return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 			}

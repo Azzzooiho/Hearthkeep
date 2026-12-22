@@ -181,6 +181,10 @@ type Port struct {
 	// Public ports are published on the host for players. Non-public ports
 	// (RCON, admin) are reachable only on the instance's private network.
 	Public bool `yaml:"public" json:"public"`
+	// Follows names an earlier port this one is tied to: it is always that
+	// port's number plus Plus. For games that take one number for both.
+	Follows string `yaml:"follows" json:"follows,omitempty"`
+	Plus    int    `yaml:"plus" json:"plus,omitempty"`
 	// Implied means the game assumes the default port when players do not
 	// type one, so addresses are shown without it.
 	Implied bool `yaml:"implied" json:"implied"`
@@ -232,7 +236,7 @@ type Setting struct {
 	Key     string `yaml:"key" json:"key"`
 	Label   string `yaml:"label" json:"label"`
 	Group   string `yaml:"group" json:"group"`
-	Type    string `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount"`
+	Type    string `yaml:"type" json:"type" enum:"string,text,int,float,bool,enum,multiselect,steamAccount,secret"`
 	Default any    `yaml:"default" json:"default"`
 	// Help says in plain words what the setting does and when to change it.
 	// Every setting of a built-in template has one.
@@ -424,8 +428,11 @@ func (b BackupSpec) Skipped() []string { return append(slices.Clone(b.Exclude), 
 type StopSpec struct {
 	// Before lists commands sent over RCON before Command, such as a save.
 	Before []string `yaml:"before"`
-	// Command is written to the console. Empty sends SIGTERM.
-	Command        string `yaml:"command"`
+	// Command is written to the console. Empty sends Signal.
+	Command string `yaml:"command"`
+	// Signal is SIGTERM (the default) or SIGINT, for games that save only
+	// on Ctrl+C.
+	Signal         string `yaml:"signal"`
 	TimeoutSeconds int    `yaml:"timeoutSeconds"`
 }
 
@@ -560,6 +567,17 @@ func (t *Template) SettingByKey(key string) *Setting {
 		}
 	}
 	return nil
+}
+
+// Followers lists the ports tied to the named one.
+func (t *Template) Followers(name string) []Port {
+	var out []Port
+	for _, p := range t.Ports {
+		if p.Follows == name {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // PortByName returns a port.

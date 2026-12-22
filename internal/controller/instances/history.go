@@ -13,6 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -199,6 +200,9 @@ func (m *Manager) VersionDiff(ctx context.Context, id string, version int64) ([]
 		if isProperties(v.Path) {
 			return settingLines(d)
 		}
+		if strings.EqualFold(path.Ext(v.Path), ".ini") {
+			return unpackLines(textdiff.Lines(plainText(d)))
+		}
 		return textdiff.Lines(plainText(d))
 	}
 	sec, err := m.openSecrets(in)
@@ -212,9 +216,29 @@ func (m *Manager) VersionDiff(ctx context.Context, id string, version int64) ([]
 	return diff, nil
 }
 
+// unpackLines puts each value of an entry like OptionSettings=(A=1,B=2) on
+// a line of its own, so a diff shows which one changed and every password
+// in it is hidden.
+func unpackLines(lines []string) []string {
+	out := make([]string, 0, len(lines))
+	for _, l := range lines {
+		key, fields, ok := ini.Unpack(l)
+		if !ok {
+			out = append(out, l)
+			continue
+		}
+		out = append(out, key+"=(")
+		for _, f := range fields {
+			out = append(out, "  "+strings.TrimSpace(f))
+		}
+		out = append(out, ")")
+	}
+	return out
+}
+
 const hidden = "••••••"
 
-var secretLineRe = regexp.MustCompile(`(?i)^(.*(?:passw|passphrase|secret|token|api[_-]?key|private[_-]?key|webhook)[^=:]*[=:]\s*)(.*)$`)
+var secretLineRe = regexp.MustCompile(`(?i)^(.*?(?:passw|passphrase|secret|token|api[_-]?key|auth[_-]?key|private[_-]?key|webhook)[^=:]*[=:]\s*)(.*)$`)
 
 // hideSecrets hides the value of a line whose key looks like a password,
 // and any of the panel's own secrets.

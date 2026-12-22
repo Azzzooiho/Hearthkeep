@@ -104,6 +104,21 @@ func (t *Template) Validate() error {
 		if p.Default < 1 || p.Default > 65535 {
 			bad("port %s: default %d out of range", p.Name, p.Default)
 		}
+		if p.Follows != "" {
+			lead := t.PortByName(p.Follows)
+			switch {
+			case !ports[p.Follows] || p.Follows == p.Name || lead.Follows != "":
+				bad("port %s: follows must name an earlier port that follows none", p.Name)
+			case p.Optional || lead.Optional:
+				bad("port %s: optional ports cannot follow or be followed", p.Name)
+			case p.Plus < 0 || p.Plus > 100 || p.Plus == 0 && p.Protocol == lead.Protocol:
+				bad("port %s: plus must be 1 to 100, or 0 for the other protocol", p.Name)
+			case p.Default != lead.Default+p.Plus:
+				bad("port %s: default must be %d", p.Name, lead.Default+p.Plus)
+			}
+		} else if p.Plus != 0 {
+			bad("port %s: plus needs follows", p.Name)
+		}
 		if p.Probe != "" && p.Probe != ProbeMinecraftJava {
 			bad("port %s: unknown probe %q", p.Name, p.Probe)
 		}
@@ -203,7 +218,7 @@ func (t *Template) Validate() error {
 			}
 		}
 		switch s.Type {
-		case "string", "text", "int", "bool", "float", "steamAccount":
+		case "string", "text", "int", "bool", "float", "steamAccount", "secret":
 		case "enum", "multiselect":
 			if len(s.Options) == 0 {
 				bad("setting %s: %s needs options", s.Key, s.Type)
@@ -220,7 +235,18 @@ func (t *Template) Validate() error {
 		if err := s.fillRecommended(); err != nil {
 			bad("setting %s: recommended: %v", s.Key, err)
 		}
-		if s.Type == "steamAccount" || passwordRe.MatchString(s.Key) || s.Target != nil && passwordRe.MatchString(s.Target.Key) {
+		if s.Type == "secret" {
+			if s.Target != nil {
+				bad("setting %s: a secret has no target; use .Secrets.%s", s.Key, s.Key)
+			}
+			if s.Default != "" {
+				bad("setting %s: a secret has no default", s.Key)
+			}
+			if slices.ContainsFunc(t.Secrets, func(g Secret) bool { return g.Name == s.Key }) {
+				bad("setting %s: a generated secret has the same name", s.Key)
+			}
+		}
+		if s.Type == "secret" || s.Type == "steamAccount" || passwordRe.MatchString(s.Key) || s.Target != nil && passwordRe.MatchString(s.Target.Key) {
 			s.PerServer = true // passwords and accounts never go into presets
 		}
 		if s.Target != nil && !files[s.Target.File] {
@@ -283,6 +309,11 @@ func (t *Template) Validate() error {
 		bad("start.command is required")
 	} else if err := checkExpr(t.Start.Command); err != nil {
 		bad("start.command: %v", err)
+	}
+	switch t.Lifecycle.Stop.Signal {
+	case "", "SIGTERM", "SIGINT":
+	default:
+		bad("lifecycle.stop.signal must be SIGTERM or SIGINT")
 	}
 	if t.Lifecycle.Ready != "" {
 		if _, err := regexp.Compile(t.Lifecycle.Ready); err != nil {
@@ -564,6 +595,9 @@ func (t *Template) Validate() error {
 					bad("players.log.%s needs a named group \"name\"", name)
 				}
 			}
+			if p.Log.Join == "" && p.Log.Leave != "" {
+				bad("players.log.leave needs join")
+			}
 			if p.Log.MaxSetting != "" && t.SettingByKey(p.Log.MaxSetting) == nil {
 				bad("players.log.maxSetting %q is not a setting", p.Log.MaxSetting)
 			}
@@ -757,7 +791,7 @@ func safeRel(p string) bool {
 	return p != "" && !path.IsAbs(p) && c != "." && c != ".." && !strings.HasPrefix(c, "../")
 }
 
-var passwordRe = regexp.MustCompile(`(?i)passw|secret|token|api_?key`)
+var passwordRe = regexp.MustCompile(`(?i)passw|secret|token|api_?key|auth_?key`)
 
 // fillRecommended checks the recommended value, or takes the default for
 // settings with a limited choice.

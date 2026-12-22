@@ -592,6 +592,7 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 		Env:          env,
 		WorkingDir:   workdir,
 		User:         rt.runAs,
+		StopSignal:   spec.GetStopSignal(),
 		ExposedPorts: exposed,
 		OpenStdin:    true,
 		AttachStdin:  true,

@@ -107,8 +107,13 @@ func SplitKey(path string) (section, key string) {
 
 func same(a, b string) bool { return strings.EqualFold(a, b) }
 
-// Get returns the value of the last entry with the key.
+// Get returns the value of the last entry with the key, or one field of it
+// for a path like "SECTION.KEY(Field)" (see splitField).
 func (f *File) Get(path string) (string, bool) {
+	if entry, field, _, ok := splitField(path); ok {
+		v, _ := f.Get(entry)
+		return getField(v, field)
+	}
 	section, key := SplitKey(path)
 	return f.GetIn(section, key)
 }
@@ -123,8 +128,14 @@ func (f *File) GetIn(section, key string) (string, bool) {
 	return "", false
 }
 
-// Set sets a key, adding the section at the end of the file if needed.
+// Set sets a key, adding the section at the end of the file if needed, or
+// one field of it for a path like "SECTION.KEY(Field)" (see splitField).
 func (f *File) Set(path, value string) {
+	if entry, field, quoted, ok := splitField(path); ok {
+		v, _ := f.Get(entry)
+		f.Set(entry, setField(v, field, value, quoted))
+		return
+	}
 	section, key := SplitKey(path)
 	f.SetIn(section, key, value)
 }

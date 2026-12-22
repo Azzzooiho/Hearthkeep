@@ -12,7 +12,7 @@ import (
 
 func TestBuiltinImages(t *testing.T) {
 	names := Names()
-	for _, want := range []string{"proton", "steamcmd", "wine"} {
+	for _, want := range []string{"proton", "steamcmd", "steamlinux", "wine"} {
 		img, ok := Get(want)
 		if !ok {
 			t.Fatalf("%s missing from %v", want, names)

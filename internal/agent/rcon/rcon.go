@@ -157,6 +157,13 @@ func (c *Client) Exec(ctx context.Context, command string) (string, error) {
 			// packet ("\x00\x01\x00\x00"); Minecraft does not. Nothing after
 			// the marker belongs to the command, so stop here.
 			return out.String(), nil
+		case 0:
+			// Palworld answers every command with one packet whose ID is 0
+			// (seen on v1.1.1), an ID this client never uses. It is the whole
+			// reply, and there is no end marker to wait for.
+			if !markerSent {
+				return body, nil
+			}
 		default:
 			// Stale packet from an earlier, abandoned command.
 		}

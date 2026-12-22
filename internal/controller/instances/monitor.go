@@ -268,7 +268,11 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 func (m *Manager) recordEvent(ctx context.Context, id string, j *playerEvent, at time.Time) error {
 	switch {
 	case j.name == "":
-		return nil
+		var errs []error
+		for _, n := range j.left {
+			errs = append(errs, m.d.Store.PlayerLeft(ctx, id, n, at))
+		}
+		return errors.Join(errs...)
 	case j.joined:
 		return m.d.Store.PlayerJoined(ctx, id, j.name, j.id, at)
 	}
@@ -290,6 +294,8 @@ type playerLog struct {
 type playerEvent struct {
 	name, id string
 	joined   bool
+	// left are players a count line showed to be gone.
+	left []string
 }
 
 func newPlayerLog(t *templates.Template, settings templates.Values) *playerLog {
@@ -325,14 +331,17 @@ func (p *playerLog) line(text string) *playerEvent {
 		if m := p.count.FindStringSubmatch(text); m != nil {
 			if n, err := strconv.Atoi(group(p.count, m, "online")); err == nil && n >= 0 {
 				p.counted, p.sure = n, true
-				if n == 0 {
+				// Without leave lines nobody knows who of them left.
+				ev := &playerEvent{}
+				if n == 0 || (p.leave == nil && n < len(p.online)) {
+					ev.left = slices.Clone(p.online)
 					p.online = p.online[:0]
 				}
-				return &playerEvent{}
+				return ev
 			}
 		}
 	}
-	if p.join == nil || p.leave == nil {
+	if p.join == nil {
 		return nil
 	}
 	if m := p.join.FindStringSubmatch(text); m != nil {
@@ -343,7 +352,12 @@ func (p *playerLog) line(text string) *playerEvent {
 		if ev.id != "" {
 			p.ids[ev.name] = ev.id
 		}
+		// Between two count lines, a join shows that someone is on.
+		p.counted = max(p.counted, len(p.online))
 		return ev
+	}
+	if p.leave == nil {
+		return nil
 	}
 	if m := p.leave.FindStringSubmatch(text); m != nil {
 		ev := &playerEvent{name: group(p.leave, m, "name"), id: group(p.leave, m, "id")}
@@ -356,7 +370,7 @@ func (p *playerLog) line(text string) *playerEvent {
 
 func (p *playerLog) players() Players {
 	online := len(p.online)
-	if p.counted >= 0 && p.join == nil {
+	if p.counted >= 0 && p.leave == nil {
 		online = p.counted
 	}
 	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), IDs: maps.Clone(p.ids), At: time.Now(), Sure: p.sure}

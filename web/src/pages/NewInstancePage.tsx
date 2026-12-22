@@ -199,25 +199,27 @@ function CreateForm({ template: t }: { template: Template }) {
             the next free one.
           </p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {t.ports.map((p) => {
-              const next = preview.data?.find((x) => x.name === p.name)
-              return (
-                <Field
-                  key={p.name}
-                  label={`${p.label} (${p.protocol.toUpperCase()})`}
-                  hint={
-                    p.public
-                      ? `Players connect here.${next?.note ? ` ${next.note} This server gets ${next.port}.` : ''}`
-                      : 'Used only by the panel.'
-                  }
-                  inputMode="numeric"
-                  placeholder={String(next?.port ?? p.default)}
-                  value={ports[p.name] ?? ''}
-                  onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
-                  error={err(`port:${p.name}`)}
-                />
-              )
-            })}
+            {t.ports
+              .filter((p) => !p.follows)
+              .map((p) => {
+                const next = preview.data?.find((x) => x.name === p.name)
+                return (
+                  <Field
+                    key={p.name}
+                    label={`${p.label} (${p.protocol.toUpperCase()})`}
+                    hint={
+                      p.public
+                        ? `Players connect here.${next?.note ? ` ${next.note} This server gets ${next.port}.` : ''}`
+                        : 'Used only by the panel.'
+                    }
+                    inputMode="numeric"
+                    placeholder={String(next?.port ?? p.default)}
+                    value={ports[p.name] ?? ''}
+                    onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
+                    error={err(`port:${p.name}`)}
+                  />
+                )
+              })}
           </div>
         </details>
       </Card>

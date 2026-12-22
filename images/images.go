@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Package images holds the container images Hearthkeep builds itself on
-// the host, for games no public image fits: SteamCMD, Wine and Proton.
+// the host, for games no public image fits: SteamCMD, native
+// Steam games, Wine and Proton.
 // Templates name them "hearthkeep/<name>"; the tag is a hash of the build
 // files, so changing a Dockerfile in a new release builds a new image and
 // servers keep using the old one until they restart.
@@ -20,7 +21,7 @@ import (
 	"strings"
 )
 
-//go:embed steamcmd wine proton
+//go:embed steamcmd steamlinux wine proton
 var files embed.FS
 
 // Prefix starts the names of built-in images.

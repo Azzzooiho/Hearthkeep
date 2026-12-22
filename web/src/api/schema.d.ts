@@ -3409,11 +3409,14 @@ export interface components {
             /** Format: int64 */
             default: number;
             description: string;
+            follows?: string;
             implied: boolean;
             label: string;
             name: string;
             onDemand?: boolean;
             optional?: boolean;
+            /** Format: int64 */
+            plus?: number;
             /** @enum {string} */
             probe?: "minecraft-java";
             /** @enum {string} */
@@ -3424,6 +3427,8 @@ export interface components {
             ports: components["schemas"]["PortView"][];
         };
         PortView: {
+            /** @description The port this one is tied to; it cannot be changed by itself */
+            follows?: string;
             label: string;
             name: string;
             /** @description Why this is not the standard port */
@@ -3766,7 +3771,7 @@ export interface components {
             suggestions?: components["schemas"]["Option"][];
             target?: components["schemas"]["Target"];
             /** @enum {string} */
-            type: "string" | "text" | "int" | "float" | "bool" | "enum" | "multiselect" | "steamAccount";
+            type: "string" | "text" | "int" | "float" | "bool" | "enum" | "multiselect" | "steamAccount" | "secret";
             when?: {
                 [key: string]: string[];
             };

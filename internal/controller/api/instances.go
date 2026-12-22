@@ -112,6 +112,7 @@ type PortView struct {
 	Protocol string `json:"protocol" enum:"tcp,udp"`
 	Port     int    `json:"port"`
 	Public   bool   `json:"public" doc:"Published on the host for players; others are reachable only by the panel"`
+	Follows  string `json:"follows,omitempty" doc:"The port this one is tied to; it cannot be changed by itself"`
 	Standard int    `json:"standard" doc:"The game's standard port"`
 	Note     string `json:"note,omitempty" doc:"Why this is not the standard port"`
 
