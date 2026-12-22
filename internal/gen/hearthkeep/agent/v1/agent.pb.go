@@ -2046,6 +2046,434 @@ func (x *Listener) GetLoopbackOnly() bool {
 	return false
 }
 
+type HoldPortRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Request:
+	//
+	//	*HoldPortRequest_Config
+	//	*HoldPortRequest_Answer
+	Request       isHoldPortRequest_Request `protobuf_oneof:"request"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HoldPortRequest) Reset() {
+	*x = HoldPortRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HoldPortRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HoldPortRequest) ProtoMessage() {}
+
+func (x *HoldPortRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HoldPortRequest.ProtoReflect.Descriptor instead.
+func (*HoldPortRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *HoldPortRequest) GetRequest() isHoldPortRequest_Request {
+	if x != nil {
+		return x.Request
+	}
+	return nil
+}
+
+func (x *HoldPortRequest) GetConfig() *HoldPortConfig {
+	if x != nil {
+		if x, ok := x.Request.(*HoldPortRequest_Config); ok {
+			return x.Config
+		}
+	}
+	return nil
+}
+
+func (x *HoldPortRequest) GetAnswer() *JoinAnswer {
+	if x != nil {
+		if x, ok := x.Request.(*HoldPortRequest_Answer); ok {
+			return x.Answer
+		}
+	}
+	return nil
+}
+
+type isHoldPortRequest_Request interface {
+	isHoldPortRequest_Request()
+}
+
+type HoldPortRequest_Config struct {
+	Config *HoldPortConfig `protobuf:"bytes,1,opt,name=config,proto3,oneof"`
+}
+
+type HoldPortRequest_Answer struct {
+	Answer *JoinAnswer `protobuf:"bytes,2,opt,name=answer,proto3,oneof"`
+}
+
+func (*HoldPortRequest_Config) isHoldPortRequest_Request() {}
+
+func (*HoldPortRequest_Answer) isHoldPortRequest_Request() {}
+
+type HoldPortConfig struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Port  uint32                 `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
+	// The line shown in the server list.
+	Motd          string `protobuf:"bytes,2,opt,name=motd,proto3" json:"motd,omitempty"`
+	MaxPlayers    uint32 `protobuf:"varint,3,opt,name=max_players,json=maxPlayers,proto3" json:"max_players,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HoldPortConfig) Reset() {
+	*x = HoldPortConfig{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HoldPortConfig) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HoldPortConfig) ProtoMessage() {}
+
+func (x *HoldPortConfig) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HoldPortConfig.ProtoReflect.Descriptor instead.
+func (*HoldPortConfig) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{32}
+}
+
+func (x *HoldPortConfig) GetPort() uint32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
+}
+
+func (x *HoldPortConfig) GetMotd() string {
+	if x != nil {
+		return x.Motd
+	}
+	return ""
+}
+
+func (x *HoldPortConfig) GetMaxPlayers() uint32 {
+	if x != nil {
+		return x.MaxPlayers
+	}
+	return 0
+}
+
+type JoinAnswer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// Shown to the player, who is then disconnected.
+	Message       string `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinAnswer) Reset() {
+	*x = JoinAnswer{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinAnswer) ProtoMessage() {}
+
+func (x *JoinAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinAnswer.ProtoReflect.Descriptor instead.
+func (*JoinAnswer) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{33}
+}
+
+func (x *JoinAnswer) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *JoinAnswer) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type HoldPortResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Event:
+	//
+	//	*HoldPortResponse_Listening
+	//	*HoldPortResponse_Join
+	Event         isHoldPortResponse_Event `protobuf_oneof:"event"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HoldPortResponse) Reset() {
+	*x = HoldPortResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HoldPortResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HoldPortResponse) ProtoMessage() {}
+
+func (x *HoldPortResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HoldPortResponse.ProtoReflect.Descriptor instead.
+func (*HoldPortResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{34}
+}
+
+func (x *HoldPortResponse) GetEvent() isHoldPortResponse_Event {
+	if x != nil {
+		return x.Event
+	}
+	return nil
+}
+
+func (x *HoldPortResponse) GetListening() bool {
+	if x != nil {
+		if x, ok := x.Event.(*HoldPortResponse_Listening); ok {
+			return x.Listening
+		}
+	}
+	return false
+}
+
+func (x *HoldPortResponse) GetJoin() *JoinAttempt {
+	if x != nil {
+		if x, ok := x.Event.(*HoldPortResponse_Join); ok {
+			return x.Join
+		}
+	}
+	return nil
+}
+
+type isHoldPortResponse_Event interface {
+	isHoldPortResponse_Event()
+}
+
+type HoldPortResponse_Listening struct {
+	// Sent once, when the port is open.
+	Listening bool `protobuf:"varint,1,opt,name=listening,proto3,oneof"`
+}
+
+type HoldPortResponse_Join struct {
+	Join *JoinAttempt `protobuf:"bytes,2,opt,name=join,proto3,oneof"`
+}
+
+func (*HoldPortResponse_Listening) isHoldPortResponse_Event() {}
+
+func (*HoldPortResponse_Join) isHoldPortResponse_Event() {}
+
+type JoinAttempt struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    uint64                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The name the player's game sent. Nothing proves that it is theirs.
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Address       string `protobuf:"bytes,3,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *JoinAttempt) Reset() {
+	*x = JoinAttempt{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *JoinAttempt) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*JoinAttempt) ProtoMessage() {}
+
+func (x *JoinAttempt) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use JoinAttempt.ProtoReflect.Descriptor instead.
+func (*JoinAttempt) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *JoinAttempt) GetId() uint64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *JoinAttempt) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *JoinAttempt) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+type GetDiskUsageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDiskUsageRequest) Reset() {
+	*x = GetDiskUsageRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDiskUsageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDiskUsageRequest) ProtoMessage() {}
+
+func (x *GetDiskUsageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDiskUsageRequest.ProtoReflect.Descriptor instead.
+func (*GetDiskUsageRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetDiskUsageRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type GetDiskUsageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Bytes         uint64                 `protobuf:"varint,1,opt,name=bytes,proto3" json:"bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetDiskUsageResponse) Reset() {
+	*x = GetDiskUsageResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetDiskUsageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetDiskUsageResponse) ProtoMessage() {}
+
+func (x *GetDiskUsageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetDiskUsageResponse.ProtoReflect.Descriptor instead.
+func (*GetDiskUsageResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *GetDiskUsageResponse) GetBytes() uint64 {
+	if x != nil {
+		return x.Bytes
+	}
+	return 0
+}
+
 type ConsoleLine struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	TimeUnixMs    int64                  `protobuf:"varint,1,opt,name=time_unix_ms,json=timeUnixMs,proto3" json:"time_unix_ms,omitempty"`
@@ -2057,7 +2485,7 @@ type ConsoleLine struct {
 
 func (x *ConsoleLine) Reset() {
 	*x = ConsoleLine{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2069,7 +2497,7 @@ func (x *ConsoleLine) String() string {
 func (*ConsoleLine) ProtoMessage() {}
 
 func (x *ConsoleLine) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[31]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2082,7 +2510,7 @@ func (x *ConsoleLine) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConsoleLine.ProtoReflect.Descriptor instead.
 func (*ConsoleLine) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{31}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *ConsoleLine) GetTimeUnixMs() int64 {
@@ -2117,7 +2545,7 @@ type AttachConsoleRequest struct {
 
 func (x *AttachConsoleRequest) Reset() {
 	*x = AttachConsoleRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2129,7 +2557,7 @@ func (x *AttachConsoleRequest) String() string {
 func (*AttachConsoleRequest) ProtoMessage() {}
 
 func (x *AttachConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[32]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2142,7 +2570,7 @@ func (x *AttachConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachConsoleRequest.ProtoReflect.Descriptor instead.
 func (*AttachConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{32}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *AttachConsoleRequest) GetInstanceId() string {
@@ -2168,7 +2596,7 @@ type AttachConsoleResponse struct {
 
 func (x *AttachConsoleResponse) Reset() {
 	*x = AttachConsoleResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2180,7 +2608,7 @@ func (x *AttachConsoleResponse) String() string {
 func (*AttachConsoleResponse) ProtoMessage() {}
 
 func (x *AttachConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[33]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2193,7 +2621,7 @@ func (x *AttachConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachConsoleResponse.ProtoReflect.Descriptor instead.
 func (*AttachConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{33}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *AttachConsoleResponse) GetLines() []*ConsoleLine {
@@ -2213,7 +2641,7 @@ type SendInputRequest struct {
 
 func (x *SendInputRequest) Reset() {
 	*x = SendInputRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2225,7 +2653,7 @@ func (x *SendInputRequest) String() string {
 func (*SendInputRequest) ProtoMessage() {}
 
 func (x *SendInputRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[34]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2238,7 +2666,7 @@ func (x *SendInputRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendInputRequest.ProtoReflect.Descriptor instead.
 func (*SendInputRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{34}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *SendInputRequest) GetInstanceId() string {
@@ -2263,7 +2691,7 @@ type SendInputResponse struct {
 
 func (x *SendInputResponse) Reset() {
 	*x = SendInputResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2275,7 +2703,7 @@ func (x *SendInputResponse) String() string {
 func (*SendInputResponse) ProtoMessage() {}
 
 func (x *SendInputResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[35]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2288,7 +2716,7 @@ func (x *SendInputResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendInputResponse.ProtoReflect.Descriptor instead.
 func (*SendInputResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{35}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{42}
 }
 
 type AppendConsoleRequest struct {
@@ -2301,7 +2729,7 @@ type AppendConsoleRequest struct {
 
 func (x *AppendConsoleRequest) Reset() {
 	*x = AppendConsoleRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2313,7 +2741,7 @@ func (x *AppendConsoleRequest) String() string {
 func (*AppendConsoleRequest) ProtoMessage() {}
 
 func (x *AppendConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[36]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2326,7 +2754,7 @@ func (x *AppendConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppendConsoleRequest.ProtoReflect.Descriptor instead.
 func (*AppendConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{36}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *AppendConsoleRequest) GetInstanceId() string {
@@ -2351,7 +2779,7 @@ type AppendConsoleResponse struct {
 
 func (x *AppendConsoleResponse) Reset() {
 	*x = AppendConsoleResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2363,7 +2791,7 @@ func (x *AppendConsoleResponse) String() string {
 func (*AppendConsoleResponse) ProtoMessage() {}
 
 func (x *AppendConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[37]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2376,7 +2804,7 @@ func (x *AppendConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AppendConsoleResponse.ProtoReflect.Descriptor instead.
 func (*AppendConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{37}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{44}
 }
 
 type GetStatsRequest struct {
@@ -2387,7 +2815,7 @@ type GetStatsRequest struct {
 
 func (x *GetStatsRequest) Reset() {
 	*x = GetStatsRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2399,7 +2827,7 @@ func (x *GetStatsRequest) String() string {
 func (*GetStatsRequest) ProtoMessage() {}
 
 func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[38]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2412,7 +2840,7 @@ func (x *GetStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetStatsRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{38}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{45}
 }
 
 type InstanceStats struct {
@@ -2432,7 +2860,7 @@ type InstanceStats struct {
 
 func (x *InstanceStats) Reset() {
 	*x = InstanceStats{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2444,7 +2872,7 @@ func (x *InstanceStats) String() string {
 func (*InstanceStats) ProtoMessage() {}
 
 func (x *InstanceStats) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[39]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2457,7 +2885,7 @@ func (x *InstanceStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceStats.ProtoReflect.Descriptor instead.
 func (*InstanceStats) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{39}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *InstanceStats) GetInstanceId() string {
@@ -2525,7 +2953,7 @@ type GetStatsResponse struct {
 
 func (x *GetStatsResponse) Reset() {
 	*x = GetStatsResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2537,7 +2965,7 @@ func (x *GetStatsResponse) String() string {
 func (*GetStatsResponse) ProtoMessage() {}
 
 func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[40]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2550,7 +2978,7 @@ func (x *GetStatsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetStatsResponse.ProtoReflect.Descriptor instead.
 func (*GetStatsResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{40}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetStatsResponse) GetStats() []*InstanceStats {
@@ -2573,7 +3001,7 @@ type RconCommandRequest struct {
 
 func (x *RconCommandRequest) Reset() {
 	*x = RconCommandRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2585,7 +3013,7 @@ func (x *RconCommandRequest) String() string {
 func (*RconCommandRequest) ProtoMessage() {}
 
 func (x *RconCommandRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[41]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2598,7 +3026,7 @@ func (x *RconCommandRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RconCommandRequest.ProtoReflect.Descriptor instead.
 func (*RconCommandRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{41}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *RconCommandRequest) GetInstanceId() string {
@@ -2645,7 +3073,7 @@ type RconCommandResponse struct {
 
 func (x *RconCommandResponse) Reset() {
 	*x = RconCommandResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2657,7 +3085,7 @@ func (x *RconCommandResponse) String() string {
 func (*RconCommandResponse) ProtoMessage() {}
 
 func (x *RconCommandResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[42]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2670,7 +3098,7 @@ func (x *RconCommandResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RconCommandResponse.ProtoReflect.Descriptor instead.
 func (*RconCommandResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{42}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *RconCommandResponse) GetOutput() string {
@@ -2693,7 +3121,7 @@ type HTTPGetRequest struct {
 
 func (x *HTTPGetRequest) Reset() {
 	*x = HTTPGetRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2705,7 +3133,7 @@ func (x *HTTPGetRequest) String() string {
 func (*HTTPGetRequest) ProtoMessage() {}
 
 func (x *HTTPGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[43]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2718,7 +3146,7 @@ func (x *HTTPGetRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HTTPGetRequest.ProtoReflect.Descriptor instead.
 func (*HTTPGetRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{43}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *HTTPGetRequest) GetInstanceId() string {
@@ -2760,7 +3188,7 @@ type HTTPGetResponse struct {
 
 func (x *HTTPGetResponse) Reset() {
 	*x = HTTPGetResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2772,7 +3200,7 @@ func (x *HTTPGetResponse) String() string {
 func (*HTTPGetResponse) ProtoMessage() {}
 
 func (x *HTTPGetResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[44]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2785,7 +3213,7 @@ func (x *HTTPGetResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HTTPGetResponse.ProtoReflect.Descriptor instead.
 func (*HTTPGetResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{44}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *HTTPGetResponse) GetStatus() int32 {
@@ -2813,7 +3241,7 @@ type PullImageRequest struct {
 
 func (x *PullImageRequest) Reset() {
 	*x = PullImageRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2825,7 +3253,7 @@ func (x *PullImageRequest) String() string {
 func (*PullImageRequest) ProtoMessage() {}
 
 func (x *PullImageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[45]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2838,7 +3266,7 @@ func (x *PullImageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullImageRequest.ProtoReflect.Descriptor instead.
 func (*PullImageRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{45}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *PullImageRequest) GetImage() string {
@@ -2870,7 +3298,7 @@ type PullImageResponse struct {
 
 func (x *PullImageResponse) Reset() {
 	*x = PullImageResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2882,7 +3310,7 @@ func (x *PullImageResponse) String() string {
 func (*PullImageResponse) ProtoMessage() {}
 
 func (x *PullImageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[46]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2895,7 +3323,7 @@ func (x *PullImageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PullImageResponse.ProtoReflect.Descriptor instead.
 func (*PullImageResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{46}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *PullImageResponse) GetStatus() string {
@@ -2942,7 +3370,7 @@ type DownloadFileRequest struct {
 
 func (x *DownloadFileRequest) Reset() {
 	*x = DownloadFileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2954,7 +3382,7 @@ func (x *DownloadFileRequest) String() string {
 func (*DownloadFileRequest) ProtoMessage() {}
 
 func (x *DownloadFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[47]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2967,7 +3395,7 @@ func (x *DownloadFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadFileRequest.ProtoReflect.Descriptor instead.
 func (*DownloadFileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{47}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *DownloadFileRequest) GetInstanceId() string {
@@ -3023,7 +3451,7 @@ type DownloadFileResponse struct {
 
 func (x *DownloadFileResponse) Reset() {
 	*x = DownloadFileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3035,7 +3463,7 @@ func (x *DownloadFileResponse) String() string {
 func (*DownloadFileResponse) ProtoMessage() {}
 
 func (x *DownloadFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[48]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3048,7 +3476,7 @@ func (x *DownloadFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DownloadFileResponse.ProtoReflect.Descriptor instead.
 func (*DownloadFileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{48}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *DownloadFileResponse) GetDone() uint64 {
@@ -3090,7 +3518,7 @@ type RunTaskRequest struct {
 
 func (x *RunTaskRequest) Reset() {
 	*x = RunTaskRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3102,7 +3530,7 @@ func (x *RunTaskRequest) String() string {
 func (*RunTaskRequest) ProtoMessage() {}
 
 func (x *RunTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[49]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3115,7 +3543,7 @@ func (x *RunTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTaskRequest.ProtoReflect.Descriptor instead.
 func (*RunTaskRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{49}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *RunTaskRequest) GetInstanceId() string {
@@ -3201,7 +3629,7 @@ type SendTaskInputRequest struct {
 
 func (x *SendTaskInputRequest) Reset() {
 	*x = SendTaskInputRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3213,7 +3641,7 @@ func (x *SendTaskInputRequest) String() string {
 func (*SendTaskInputRequest) ProtoMessage() {}
 
 func (x *SendTaskInputRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[50]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3226,7 +3654,7 @@ func (x *SendTaskInputRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTaskInputRequest.ProtoReflect.Descriptor instead.
 func (*SendTaskInputRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{50}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *SendTaskInputRequest) GetInstanceId() string {
@@ -3258,7 +3686,7 @@ type SendTaskInputResponse struct {
 
 func (x *SendTaskInputResponse) Reset() {
 	*x = SendTaskInputResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3270,7 +3698,7 @@ func (x *SendTaskInputResponse) String() string {
 func (*SendTaskInputResponse) ProtoMessage() {}
 
 func (x *SendTaskInputResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[51]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3283,7 +3711,7 @@ func (x *SendTaskInputResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendTaskInputResponse.ProtoReflect.Descriptor instead.
 func (*SendTaskInputResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{51}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{58}
 }
 
 type RemoveSteamProfileRequest struct {
@@ -3295,7 +3723,7 @@ type RemoveSteamProfileRequest struct {
 
 func (x *RemoveSteamProfileRequest) Reset() {
 	*x = RemoveSteamProfileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3307,7 +3735,7 @@ func (x *RemoveSteamProfileRequest) String() string {
 func (*RemoveSteamProfileRequest) ProtoMessage() {}
 
 func (x *RemoveSteamProfileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[52]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3320,7 +3748,7 @@ func (x *RemoveSteamProfileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSteamProfileRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSteamProfileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{52}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *RemoveSteamProfileRequest) GetProfile() string {
@@ -3338,7 +3766,7 @@ type RemoveSteamProfileResponse struct {
 
 func (x *RemoveSteamProfileResponse) Reset() {
 	*x = RemoveSteamProfileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3350,7 +3778,7 @@ func (x *RemoveSteamProfileResponse) String() string {
 func (*RemoveSteamProfileResponse) ProtoMessage() {}
 
 func (x *RemoveSteamProfileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[53]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3363,7 +3791,7 @@ func (x *RemoveSteamProfileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSteamProfileResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSteamProfileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{53}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{60}
 }
 
 type RunTaskResponse struct {
@@ -3378,7 +3806,7 @@ type RunTaskResponse struct {
 
 func (x *RunTaskResponse) Reset() {
 	*x = RunTaskResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3390,7 +3818,7 @@ func (x *RunTaskResponse) String() string {
 func (*RunTaskResponse) ProtoMessage() {}
 
 func (x *RunTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[54]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3403,7 +3831,7 @@ func (x *RunTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunTaskResponse.ProtoReflect.Descriptor instead.
 func (*RunTaskResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{54}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *RunTaskResponse) GetLines() []*ConsoleLine {
@@ -3443,7 +3871,7 @@ type FileInfo struct {
 
 func (x *FileInfo) Reset() {
 	*x = FileInfo{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3455,7 +3883,7 @@ func (x *FileInfo) String() string {
 func (*FileInfo) ProtoMessage() {}
 
 func (x *FileInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[55]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3468,7 +3896,7 @@ func (x *FileInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileInfo.ProtoReflect.Descriptor instead.
 func (*FileInfo) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{55}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *FileInfo) GetName() string {
@@ -3530,7 +3958,7 @@ type ListFilesRequest struct {
 
 func (x *ListFilesRequest) Reset() {
 	*x = ListFilesRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3542,7 +3970,7 @@ func (x *ListFilesRequest) String() string {
 func (*ListFilesRequest) ProtoMessage() {}
 
 func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[56]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3555,7 +3983,7 @@ func (x *ListFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFilesRequest.ProtoReflect.Descriptor instead.
 func (*ListFilesRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{56}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *ListFilesRequest) GetInstanceId() string {
@@ -3581,7 +4009,7 @@ type ListFilesResponse struct {
 
 func (x *ListFilesResponse) Reset() {
 	*x = ListFilesResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3593,7 +4021,7 @@ func (x *ListFilesResponse) String() string {
 func (*ListFilesResponse) ProtoMessage() {}
 
 func (x *ListFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[57]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3606,7 +4034,7 @@ func (x *ListFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListFilesResponse.ProtoReflect.Descriptor instead.
 func (*ListFilesResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{57}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ListFilesResponse) GetEntries() []*FileInfo {
@@ -3626,7 +4054,7 @@ type StatFileRequest struct {
 
 func (x *StatFileRequest) Reset() {
 	*x = StatFileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3638,7 +4066,7 @@ func (x *StatFileRequest) String() string {
 func (*StatFileRequest) ProtoMessage() {}
 
 func (x *StatFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[58]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3651,7 +4079,7 @@ func (x *StatFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatFileRequest.ProtoReflect.Descriptor instead.
 func (*StatFileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{58}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *StatFileRequest) GetInstanceId() string {
@@ -3677,7 +4105,7 @@ type StatFileResponse struct {
 
 func (x *StatFileResponse) Reset() {
 	*x = StatFileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3689,7 +4117,7 @@ func (x *StatFileResponse) String() string {
 func (*StatFileResponse) ProtoMessage() {}
 
 func (x *StatFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[59]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3702,7 +4130,7 @@ func (x *StatFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StatFileResponse.ProtoReflect.Descriptor instead.
 func (*StatFileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{59}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *StatFileResponse) GetInfo() *FileInfo {
@@ -3724,7 +4152,7 @@ type ReadFileRequest struct {
 
 func (x *ReadFileRequest) Reset() {
 	*x = ReadFileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3736,7 +4164,7 @@ func (x *ReadFileRequest) String() string {
 func (*ReadFileRequest) ProtoMessage() {}
 
 func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[60]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3749,7 +4177,7 @@ func (x *ReadFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileRequest.ProtoReflect.Descriptor instead.
 func (*ReadFileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{60}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *ReadFileRequest) GetInstanceId() string {
@@ -3784,7 +4212,7 @@ type ReadFileResponse struct {
 
 func (x *ReadFileResponse) Reset() {
 	*x = ReadFileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3796,7 +4224,7 @@ func (x *ReadFileResponse) String() string {
 func (*ReadFileResponse) ProtoMessage() {}
 
 func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[61]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3809,7 +4237,7 @@ func (x *ReadFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadFileResponse.ProtoReflect.Descriptor instead.
 func (*ReadFileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{61}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *ReadFileResponse) GetInfo() *FileInfo {
@@ -3841,7 +4269,7 @@ type WriteFileRequest struct {
 
 func (x *WriteFileRequest) Reset() {
 	*x = WriteFileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3853,7 +4281,7 @@ func (x *WriteFileRequest) String() string {
 func (*WriteFileRequest) ProtoMessage() {}
 
 func (x *WriteFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[62]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3866,7 +4294,7 @@ func (x *WriteFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileRequest.ProtoReflect.Descriptor instead.
 func (*WriteFileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{62}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *WriteFileRequest) GetInstanceId() string {
@@ -3914,7 +4342,7 @@ type WriteFileResponse struct {
 
 func (x *WriteFileResponse) Reset() {
 	*x = WriteFileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[63]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3926,7 +4354,7 @@ func (x *WriteFileResponse) String() string {
 func (*WriteFileResponse) ProtoMessage() {}
 
 func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[63]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3939,7 +4367,7 @@ func (x *WriteFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WriteFileResponse.ProtoReflect.Descriptor instead.
 func (*WriteFileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{63}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *WriteFileResponse) GetSize() uint64 {
@@ -3959,7 +4387,7 @@ type MakeDirRequest struct {
 
 func (x *MakeDirRequest) Reset() {
 	*x = MakeDirRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[64]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3971,7 +4399,7 @@ func (x *MakeDirRequest) String() string {
 func (*MakeDirRequest) ProtoMessage() {}
 
 func (x *MakeDirRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[64]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3984,7 +4412,7 @@ func (x *MakeDirRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MakeDirRequest.ProtoReflect.Descriptor instead.
 func (*MakeDirRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{64}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *MakeDirRequest) GetInstanceId() string {
@@ -4009,7 +4437,7 @@ type MakeDirResponse struct {
 
 func (x *MakeDirResponse) Reset() {
 	*x = MakeDirResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[65]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4021,7 +4449,7 @@ func (x *MakeDirResponse) String() string {
 func (*MakeDirResponse) ProtoMessage() {}
 
 func (x *MakeDirResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[65]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4034,7 +4462,7 @@ func (x *MakeDirResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MakeDirResponse.ProtoReflect.Descriptor instead.
 func (*MakeDirResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{65}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{72}
 }
 
 type MoveFileRequest struct {
@@ -4048,7 +4476,7 @@ type MoveFileRequest struct {
 
 func (x *MoveFileRequest) Reset() {
 	*x = MoveFileRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[66]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4060,7 +4488,7 @@ func (x *MoveFileRequest) String() string {
 func (*MoveFileRequest) ProtoMessage() {}
 
 func (x *MoveFileRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[66]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4073,7 +4501,7 @@ func (x *MoveFileRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveFileRequest.ProtoReflect.Descriptor instead.
 func (*MoveFileRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{66}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *MoveFileRequest) GetInstanceId() string {
@@ -4105,7 +4533,7 @@ type MoveFileResponse struct {
 
 func (x *MoveFileResponse) Reset() {
 	*x = MoveFileResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[67]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4117,7 +4545,7 @@ func (x *MoveFileResponse) String() string {
 func (*MoveFileResponse) ProtoMessage() {}
 
 func (x *MoveFileResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[67]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4130,7 +4558,7 @@ func (x *MoveFileResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MoveFileResponse.ProtoReflect.Descriptor instead.
 func (*MoveFileResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{67}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{74}
 }
 
 type DeleteFilesRequest struct {
@@ -4143,7 +4571,7 @@ type DeleteFilesRequest struct {
 
 func (x *DeleteFilesRequest) Reset() {
 	*x = DeleteFilesRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[68]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4155,7 +4583,7 @@ func (x *DeleteFilesRequest) String() string {
 func (*DeleteFilesRequest) ProtoMessage() {}
 
 func (x *DeleteFilesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[68]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4168,7 +4596,7 @@ func (x *DeleteFilesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFilesRequest.ProtoReflect.Descriptor instead.
 func (*DeleteFilesRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{68}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *DeleteFilesRequest) GetInstanceId() string {
@@ -4193,7 +4621,7 @@ type DeleteFilesResponse struct {
 
 func (x *DeleteFilesResponse) Reset() {
 	*x = DeleteFilesResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[69]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4205,7 +4633,7 @@ func (x *DeleteFilesResponse) String() string {
 func (*DeleteFilesResponse) ProtoMessage() {}
 
 func (x *DeleteFilesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[69]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4218,7 +4646,7 @@ func (x *DeleteFilesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteFilesResponse.ProtoReflect.Descriptor instead.
 func (*DeleteFilesResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{69}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{76}
 }
 
 type ExtractArchiveRequest struct {
@@ -4236,7 +4664,7 @@ type ExtractArchiveRequest struct {
 
 func (x *ExtractArchiveRequest) Reset() {
 	*x = ExtractArchiveRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[70]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4248,7 +4676,7 @@ func (x *ExtractArchiveRequest) String() string {
 func (*ExtractArchiveRequest) ProtoMessage() {}
 
 func (x *ExtractArchiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[70]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4261,7 +4689,7 @@ func (x *ExtractArchiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractArchiveRequest.ProtoReflect.Descriptor instead.
 func (*ExtractArchiveRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{70}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ExtractArchiveRequest) GetInstanceId() string {
@@ -4302,7 +4730,7 @@ type ExtractArchiveResponse struct {
 
 func (x *ExtractArchiveResponse) Reset() {
 	*x = ExtractArchiveResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[71]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4314,7 +4742,7 @@ func (x *ExtractArchiveResponse) String() string {
 func (*ExtractArchiveResponse) ProtoMessage() {}
 
 func (x *ExtractArchiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[71]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4327,7 +4755,7 @@ func (x *ExtractArchiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExtractArchiveResponse.ProtoReflect.Descriptor instead.
 func (*ExtractArchiveResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{71}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ExtractArchiveResponse) GetFiles() uint64 {
@@ -4356,7 +4784,7 @@ type CreateArchiveRequest struct {
 
 func (x *CreateArchiveRequest) Reset() {
 	*x = CreateArchiveRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[72]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4368,7 +4796,7 @@ func (x *CreateArchiveRequest) String() string {
 func (*CreateArchiveRequest) ProtoMessage() {}
 
 func (x *CreateArchiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[72]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4381,7 +4809,7 @@ func (x *CreateArchiveRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateArchiveRequest.ProtoReflect.Descriptor instead.
 func (*CreateArchiveRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{72}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *CreateArchiveRequest) GetInstanceId() string {
@@ -4415,7 +4843,7 @@ type CreateArchiveResponse struct {
 
 func (x *CreateArchiveResponse) Reset() {
 	*x = CreateArchiveResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[73]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4427,7 +4855,7 @@ func (x *CreateArchiveResponse) String() string {
 func (*CreateArchiveResponse) ProtoMessage() {}
 
 func (x *CreateArchiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[73]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4440,7 +4868,7 @@ func (x *CreateArchiveResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateArchiveResponse.ProtoReflect.Descriptor instead.
 func (*CreateArchiveResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{73}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *CreateArchiveResponse) GetFiles() uint64 {
@@ -4475,7 +4903,7 @@ type CreateBackupRequest struct {
 
 func (x *CreateBackupRequest) Reset() {
 	*x = CreateBackupRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[74]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4487,7 +4915,7 @@ func (x *CreateBackupRequest) String() string {
 func (*CreateBackupRequest) ProtoMessage() {}
 
 func (x *CreateBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[74]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4500,7 +4928,7 @@ func (x *CreateBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupRequest.ProtoReflect.Descriptor instead.
 func (*CreateBackupRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{74}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *CreateBackupRequest) GetInstanceId() string {
@@ -4552,7 +4980,7 @@ type CreateBackupResponse struct {
 
 func (x *CreateBackupResponse) Reset() {
 	*x = CreateBackupResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[75]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4564,7 +4992,7 @@ func (x *CreateBackupResponse) String() string {
 func (*CreateBackupResponse) ProtoMessage() {}
 
 func (x *CreateBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[75]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4577,7 +5005,7 @@ func (x *CreateBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBackupResponse.ProtoReflect.Descriptor instead.
 func (*CreateBackupResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{75}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *CreateBackupResponse) GetFiles() uint64 {
@@ -4621,7 +5049,7 @@ type RestoreBackupRequest struct {
 
 func (x *RestoreBackupRequest) Reset() {
 	*x = RestoreBackupRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[76]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4633,7 +5061,7 @@ func (x *RestoreBackupRequest) String() string {
 func (*RestoreBackupRequest) ProtoMessage() {}
 
 func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[76]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4646,7 +5074,7 @@ func (x *RestoreBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreBackupRequest.ProtoReflect.Descriptor instead.
 func (*RestoreBackupRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{76}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *RestoreBackupRequest) GetInstanceId() string {
@@ -4680,7 +5108,7 @@ type RestoreBackupResponse struct {
 
 func (x *RestoreBackupResponse) Reset() {
 	*x = RestoreBackupResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[77]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4692,7 +5120,7 @@ func (x *RestoreBackupResponse) String() string {
 func (*RestoreBackupResponse) ProtoMessage() {}
 
 func (x *RestoreBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[77]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4705,7 +5133,7 @@ func (x *RestoreBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreBackupResponse.ProtoReflect.Descriptor instead.
 func (*RestoreBackupResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{77}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *RestoreBackupResponse) GetFiles() uint64 {
@@ -4732,7 +5160,7 @@ type ReadBackupRequest struct {
 
 func (x *ReadBackupRequest) Reset() {
 	*x = ReadBackupRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[78]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4744,7 +5172,7 @@ func (x *ReadBackupRequest) String() string {
 func (*ReadBackupRequest) ProtoMessage() {}
 
 func (x *ReadBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[78]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4757,7 +5185,7 @@ func (x *ReadBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBackupRequest.ProtoReflect.Descriptor instead.
 func (*ReadBackupRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{78}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ReadBackupRequest) GetInstanceId() string {
@@ -4785,7 +5213,7 @@ type ReadBackupResponse struct {
 
 func (x *ReadBackupResponse) Reset() {
 	*x = ReadBackupResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[79]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4797,7 +5225,7 @@ func (x *ReadBackupResponse) String() string {
 func (*ReadBackupResponse) ProtoMessage() {}
 
 func (x *ReadBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[79]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4810,7 +5238,7 @@ func (x *ReadBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadBackupResponse.ProtoReflect.Descriptor instead.
 func (*ReadBackupResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{79}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ReadBackupResponse) GetData() []byte {
@@ -4837,7 +5265,7 @@ type DeleteBackupRequest struct {
 
 func (x *DeleteBackupRequest) Reset() {
 	*x = DeleteBackupRequest{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[80]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4849,7 +5277,7 @@ func (x *DeleteBackupRequest) String() string {
 func (*DeleteBackupRequest) ProtoMessage() {}
 
 func (x *DeleteBackupRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[80]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4862,7 +5290,7 @@ func (x *DeleteBackupRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBackupRequest.ProtoReflect.Descriptor instead.
 func (*DeleteBackupRequest) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{80}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *DeleteBackupRequest) GetInstanceId() string {
@@ -4887,7 +5315,7 @@ type DeleteBackupResponse struct {
 
 func (x *DeleteBackupResponse) Reset() {
 	*x = DeleteBackupResponse{}
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[81]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4899,7 +5327,7 @@ func (x *DeleteBackupResponse) String() string {
 func (*DeleteBackupResponse) ProtoMessage() {}
 
 func (x *DeleteBackupResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[81]
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4912,7 +5340,7 @@ func (x *DeleteBackupResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteBackupResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBackupResponse) Descriptor() ([]byte, []int) {
-	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{81}
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{88}
 }
 
 var File_hearthkeep_agent_v1_agent_proto protoreflect.FileDescriptor
@@ -5047,7 +5475,33 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\bListener\x129\n" +
 	"\bprotocol\x18\x01 \x01(\x0e2\x1d.hearthkeep.agent.v1.ProtocolR\bprotocol\x12\x12\n" +
 	"\x04port\x18\x02 \x01(\rR\x04port\x12#\n" +
-	"\rloopback_only\x18\x03 \x01(\bR\floopbackOnly\"\x7f\n" +
+	"\rloopback_only\x18\x03 \x01(\bR\floopbackOnly\"\x96\x01\n" +
+	"\x0fHoldPortRequest\x12=\n" +
+	"\x06config\x18\x01 \x01(\v2#.hearthkeep.agent.v1.HoldPortConfigH\x00R\x06config\x129\n" +
+	"\x06answer\x18\x02 \x01(\v2\x1f.hearthkeep.agent.v1.JoinAnswerH\x00R\x06answerB\t\n" +
+	"\arequest\"Y\n" +
+	"\x0eHoldPortConfig\x12\x12\n" +
+	"\x04port\x18\x01 \x01(\rR\x04port\x12\x12\n" +
+	"\x04motd\x18\x02 \x01(\tR\x04motd\x12\x1f\n" +
+	"\vmax_players\x18\x03 \x01(\rR\n" +
+	"maxPlayers\"6\n" +
+	"\n" +
+	"JoinAnswer\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"s\n" +
+	"\x10HoldPortResponse\x12\x1e\n" +
+	"\tlistening\x18\x01 \x01(\bH\x00R\tlistening\x126\n" +
+	"\x04join\x18\x02 \x01(\v2 .hearthkeep.agent.v1.JoinAttemptH\x00R\x04joinB\a\n" +
+	"\x05event\"K\n" +
+	"\vJoinAttempt\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
+	"\aaddress\x18\x03 \x01(\tR\aaddress\"6\n" +
+	"\x13GetDiskUsageRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\",\n" +
+	"\x14GetDiskUsageResponse\x12\x14\n" +
+	"\x05bytes\x18\x01 \x01(\x04R\x05bytes\"\x7f\n" +
 	"\vConsoleLine\x12 \n" +
 	"\ftime_unix_ms\x18\x01 \x01(\x03R\n" +
 	"timeUnixMs\x12:\n" +
@@ -5277,7 +5731,7 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x15CONSOLE_STREAM_STDOUT\x10\x01\x12\x19\n" +
 	"\x15CONSOLE_STREAM_STDERR\x10\x02\x12\x18\n" +
 	"\x14CONSOLE_STREAM_STDIN\x10\x03\x12\x18\n" +
-	"\x14CONSOLE_STREAM_PANEL\x10\x042\xbb\x1c\n" +
+	"\x14CONSOLE_STREAM_PANEL\x10\x042\x81\x1e\n" +
 	"\fAgentService\x12M\n" +
 	"\x04Ping\x12 .hearthkeep.agent.v1.PingRequest\x1a!.hearthkeep.agent.v1.PingResponse\"\x00\x12b\n" +
 	"\vGetHostInfo\x12'.hearthkeep.agent.v1.GetHostInfoRequest\x1a(.hearthkeep.agent.v1.GetHostInfoResponse\"\x00\x12n\n" +
@@ -5297,13 +5751,15 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\rAppendConsole\x12).hearthkeep.agent.v1.AppendConsoleRequest\x1a*.hearthkeep.agent.v1.AppendConsoleResponse\"\x00\x12Y\n" +
 	"\bGetStats\x12$.hearthkeep.agent.v1.GetStatsRequest\x1a%.hearthkeep.agent.v1.GetStatsResponse\"\x00\x12b\n" +
 	"\vRconCommand\x12'.hearthkeep.agent.v1.RconCommandRequest\x1a(.hearthkeep.agent.v1.RconCommandResponse\"\x00\x12V\n" +
-	"\aHTTPGet\x12#.hearthkeep.agent.v1.HTTPGetRequest\x1a$.hearthkeep.agent.v1.HTTPGetResponse\"\x00\x12^\n" +
+	"\aHTTPGet\x12#.hearthkeep.agent.v1.HTTPGetRequest\x1a$.hearthkeep.agent.v1.HTTPGetResponse\"\x00\x12]\n" +
+	"\bHoldPort\x12$.hearthkeep.agent.v1.HoldPortRequest\x1a%.hearthkeep.agent.v1.HoldPortResponse\"\x00(\x010\x01\x12^\n" +
 	"\tPullImage\x12%.hearthkeep.agent.v1.PullImageRequest\x1a&.hearthkeep.agent.v1.PullImageResponse\"\x000\x01\x12g\n" +
 	"\fDownloadFile\x12(.hearthkeep.agent.v1.DownloadFileRequest\x1a).hearthkeep.agent.v1.DownloadFileResponse\"\x000\x01\x12X\n" +
 	"\aRunTask\x12#.hearthkeep.agent.v1.RunTaskRequest\x1a$.hearthkeep.agent.v1.RunTaskResponse\"\x000\x01\x12h\n" +
 	"\rSendTaskInput\x12).hearthkeep.agent.v1.SendTaskInputRequest\x1a*.hearthkeep.agent.v1.SendTaskInputResponse\"\x00\x12w\n" +
 	"\x12RemoveSteamProfile\x12..hearthkeep.agent.v1.RemoveSteamProfileRequest\x1a/.hearthkeep.agent.v1.RemoveSteamProfileResponse\"\x00\x12\\\n" +
-	"\tListFiles\x12%.hearthkeep.agent.v1.ListFilesRequest\x1a&.hearthkeep.agent.v1.ListFilesResponse\"\x00\x12Y\n" +
+	"\tListFiles\x12%.hearthkeep.agent.v1.ListFilesRequest\x1a&.hearthkeep.agent.v1.ListFilesResponse\"\x00\x12e\n" +
+	"\fGetDiskUsage\x12(.hearthkeep.agent.v1.GetDiskUsageRequest\x1a).hearthkeep.agent.v1.GetDiskUsageResponse\"\x00\x12Y\n" +
 	"\bStatFile\x12$.hearthkeep.agent.v1.StatFileRequest\x1a%.hearthkeep.agent.v1.StatFileResponse\"\x00\x12[\n" +
 	"\bReadFile\x12$.hearthkeep.agent.v1.ReadFileRequest\x1a%.hearthkeep.agent.v1.ReadFileResponse\"\x000\x01\x12\\\n" +
 	"\tWriteFile\x12%.hearthkeep.agent.v1.WriteFileRequest\x1a&.hearthkeep.agent.v1.WriteFileResponse\"\x00\x12V\n" +
@@ -5333,7 +5789,7 @@ func file_hearthkeep_agent_v1_agent_proto_rawDescGZIP() []byte {
 }
 
 var file_hearthkeep_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 83)
+var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 90)
 var file_hearthkeep_agent_v1_agent_proto_goTypes = []any{
 	(WarningSeverity)(0),               // 0: hearthkeep.agent.v1.WarningSeverity
 	(Protocol)(0),                      // 1: hearthkeep.agent.v1.Protocol
@@ -5370,58 +5826,65 @@ var file_hearthkeep_agent_v1_agent_proto_goTypes = []any{
 	(*ListListenersRequest)(nil),       // 32: hearthkeep.agent.v1.ListListenersRequest
 	(*ListListenersResponse)(nil),      // 33: hearthkeep.agent.v1.ListListenersResponse
 	(*Listener)(nil),                   // 34: hearthkeep.agent.v1.Listener
-	(*ConsoleLine)(nil),                // 35: hearthkeep.agent.v1.ConsoleLine
-	(*AttachConsoleRequest)(nil),       // 36: hearthkeep.agent.v1.AttachConsoleRequest
-	(*AttachConsoleResponse)(nil),      // 37: hearthkeep.agent.v1.AttachConsoleResponse
-	(*SendInputRequest)(nil),           // 38: hearthkeep.agent.v1.SendInputRequest
-	(*SendInputResponse)(nil),          // 39: hearthkeep.agent.v1.SendInputResponse
-	(*AppendConsoleRequest)(nil),       // 40: hearthkeep.agent.v1.AppendConsoleRequest
-	(*AppendConsoleResponse)(nil),      // 41: hearthkeep.agent.v1.AppendConsoleResponse
-	(*GetStatsRequest)(nil),            // 42: hearthkeep.agent.v1.GetStatsRequest
-	(*InstanceStats)(nil),              // 43: hearthkeep.agent.v1.InstanceStats
-	(*GetStatsResponse)(nil),           // 44: hearthkeep.agent.v1.GetStatsResponse
-	(*RconCommandRequest)(nil),         // 45: hearthkeep.agent.v1.RconCommandRequest
-	(*RconCommandResponse)(nil),        // 46: hearthkeep.agent.v1.RconCommandResponse
-	(*HTTPGetRequest)(nil),             // 47: hearthkeep.agent.v1.HTTPGetRequest
-	(*HTTPGetResponse)(nil),            // 48: hearthkeep.agent.v1.HTTPGetResponse
-	(*PullImageRequest)(nil),           // 49: hearthkeep.agent.v1.PullImageRequest
-	(*PullImageResponse)(nil),          // 50: hearthkeep.agent.v1.PullImageResponse
-	(*DownloadFileRequest)(nil),        // 51: hearthkeep.agent.v1.DownloadFileRequest
-	(*DownloadFileResponse)(nil),       // 52: hearthkeep.agent.v1.DownloadFileResponse
-	(*RunTaskRequest)(nil),             // 53: hearthkeep.agent.v1.RunTaskRequest
-	(*SendTaskInputRequest)(nil),       // 54: hearthkeep.agent.v1.SendTaskInputRequest
-	(*SendTaskInputResponse)(nil),      // 55: hearthkeep.agent.v1.SendTaskInputResponse
-	(*RemoveSteamProfileRequest)(nil),  // 56: hearthkeep.agent.v1.RemoveSteamProfileRequest
-	(*RemoveSteamProfileResponse)(nil), // 57: hearthkeep.agent.v1.RemoveSteamProfileResponse
-	(*RunTaskResponse)(nil),            // 58: hearthkeep.agent.v1.RunTaskResponse
-	(*FileInfo)(nil),                   // 59: hearthkeep.agent.v1.FileInfo
-	(*ListFilesRequest)(nil),           // 60: hearthkeep.agent.v1.ListFilesRequest
-	(*ListFilesResponse)(nil),          // 61: hearthkeep.agent.v1.ListFilesResponse
-	(*StatFileRequest)(nil),            // 62: hearthkeep.agent.v1.StatFileRequest
-	(*StatFileResponse)(nil),           // 63: hearthkeep.agent.v1.StatFileResponse
-	(*ReadFileRequest)(nil),            // 64: hearthkeep.agent.v1.ReadFileRequest
-	(*ReadFileResponse)(nil),           // 65: hearthkeep.agent.v1.ReadFileResponse
-	(*WriteFileRequest)(nil),           // 66: hearthkeep.agent.v1.WriteFileRequest
-	(*WriteFileResponse)(nil),          // 67: hearthkeep.agent.v1.WriteFileResponse
-	(*MakeDirRequest)(nil),             // 68: hearthkeep.agent.v1.MakeDirRequest
-	(*MakeDirResponse)(nil),            // 69: hearthkeep.agent.v1.MakeDirResponse
-	(*MoveFileRequest)(nil),            // 70: hearthkeep.agent.v1.MoveFileRequest
-	(*MoveFileResponse)(nil),           // 71: hearthkeep.agent.v1.MoveFileResponse
-	(*DeleteFilesRequest)(nil),         // 72: hearthkeep.agent.v1.DeleteFilesRequest
-	(*DeleteFilesResponse)(nil),        // 73: hearthkeep.agent.v1.DeleteFilesResponse
-	(*ExtractArchiveRequest)(nil),      // 74: hearthkeep.agent.v1.ExtractArchiveRequest
-	(*ExtractArchiveResponse)(nil),     // 75: hearthkeep.agent.v1.ExtractArchiveResponse
-	(*CreateArchiveRequest)(nil),       // 76: hearthkeep.agent.v1.CreateArchiveRequest
-	(*CreateArchiveResponse)(nil),      // 77: hearthkeep.agent.v1.CreateArchiveResponse
-	(*CreateBackupRequest)(nil),        // 78: hearthkeep.agent.v1.CreateBackupRequest
-	(*CreateBackupResponse)(nil),       // 79: hearthkeep.agent.v1.CreateBackupResponse
-	(*RestoreBackupRequest)(nil),       // 80: hearthkeep.agent.v1.RestoreBackupRequest
-	(*RestoreBackupResponse)(nil),      // 81: hearthkeep.agent.v1.RestoreBackupResponse
-	(*ReadBackupRequest)(nil),          // 82: hearthkeep.agent.v1.ReadBackupRequest
-	(*ReadBackupResponse)(nil),         // 83: hearthkeep.agent.v1.ReadBackupResponse
-	(*DeleteBackupRequest)(nil),        // 84: hearthkeep.agent.v1.DeleteBackupRequest
-	(*DeleteBackupResponse)(nil),       // 85: hearthkeep.agent.v1.DeleteBackupResponse
-	nil,                                // 86: hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
+	(*HoldPortRequest)(nil),            // 35: hearthkeep.agent.v1.HoldPortRequest
+	(*HoldPortConfig)(nil),             // 36: hearthkeep.agent.v1.HoldPortConfig
+	(*JoinAnswer)(nil),                 // 37: hearthkeep.agent.v1.JoinAnswer
+	(*HoldPortResponse)(nil),           // 38: hearthkeep.agent.v1.HoldPortResponse
+	(*JoinAttempt)(nil),                // 39: hearthkeep.agent.v1.JoinAttempt
+	(*GetDiskUsageRequest)(nil),        // 40: hearthkeep.agent.v1.GetDiskUsageRequest
+	(*GetDiskUsageResponse)(nil),       // 41: hearthkeep.agent.v1.GetDiskUsageResponse
+	(*ConsoleLine)(nil),                // 42: hearthkeep.agent.v1.ConsoleLine
+	(*AttachConsoleRequest)(nil),       // 43: hearthkeep.agent.v1.AttachConsoleRequest
+	(*AttachConsoleResponse)(nil),      // 44: hearthkeep.agent.v1.AttachConsoleResponse
+	(*SendInputRequest)(nil),           // 45: hearthkeep.agent.v1.SendInputRequest
+	(*SendInputResponse)(nil),          // 46: hearthkeep.agent.v1.SendInputResponse
+	(*AppendConsoleRequest)(nil),       // 47: hearthkeep.agent.v1.AppendConsoleRequest
+	(*AppendConsoleResponse)(nil),      // 48: hearthkeep.agent.v1.AppendConsoleResponse
+	(*GetStatsRequest)(nil),            // 49: hearthkeep.agent.v1.GetStatsRequest
+	(*InstanceStats)(nil),              // 50: hearthkeep.agent.v1.InstanceStats
+	(*GetStatsResponse)(nil),           // 51: hearthkeep.agent.v1.GetStatsResponse
+	(*RconCommandRequest)(nil),         // 52: hearthkeep.agent.v1.RconCommandRequest
+	(*RconCommandResponse)(nil),        // 53: hearthkeep.agent.v1.RconCommandResponse
+	(*HTTPGetRequest)(nil),             // 54: hearthkeep.agent.v1.HTTPGetRequest
+	(*HTTPGetResponse)(nil),            // 55: hearthkeep.agent.v1.HTTPGetResponse
+	(*PullImageRequest)(nil),           // 56: hearthkeep.agent.v1.PullImageRequest
+	(*PullImageResponse)(nil),          // 57: hearthkeep.agent.v1.PullImageResponse
+	(*DownloadFileRequest)(nil),        // 58: hearthkeep.agent.v1.DownloadFileRequest
+	(*DownloadFileResponse)(nil),       // 59: hearthkeep.agent.v1.DownloadFileResponse
+	(*RunTaskRequest)(nil),             // 60: hearthkeep.agent.v1.RunTaskRequest
+	(*SendTaskInputRequest)(nil),       // 61: hearthkeep.agent.v1.SendTaskInputRequest
+	(*SendTaskInputResponse)(nil),      // 62: hearthkeep.agent.v1.SendTaskInputResponse
+	(*RemoveSteamProfileRequest)(nil),  // 63: hearthkeep.agent.v1.RemoveSteamProfileRequest
+	(*RemoveSteamProfileResponse)(nil), // 64: hearthkeep.agent.v1.RemoveSteamProfileResponse
+	(*RunTaskResponse)(nil),            // 65: hearthkeep.agent.v1.RunTaskResponse
+	(*FileInfo)(nil),                   // 66: hearthkeep.agent.v1.FileInfo
+	(*ListFilesRequest)(nil),           // 67: hearthkeep.agent.v1.ListFilesRequest
+	(*ListFilesResponse)(nil),          // 68: hearthkeep.agent.v1.ListFilesResponse
+	(*StatFileRequest)(nil),            // 69: hearthkeep.agent.v1.StatFileRequest
+	(*StatFileResponse)(nil),           // 70: hearthkeep.agent.v1.StatFileResponse
+	(*ReadFileRequest)(nil),            // 71: hearthkeep.agent.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),           // 72: hearthkeep.agent.v1.ReadFileResponse
+	(*WriteFileRequest)(nil),           // 73: hearthkeep.agent.v1.WriteFileRequest
+	(*WriteFileResponse)(nil),          // 74: hearthkeep.agent.v1.WriteFileResponse
+	(*MakeDirRequest)(nil),             // 75: hearthkeep.agent.v1.MakeDirRequest
+	(*MakeDirResponse)(nil),            // 76: hearthkeep.agent.v1.MakeDirResponse
+	(*MoveFileRequest)(nil),            // 77: hearthkeep.agent.v1.MoveFileRequest
+	(*MoveFileResponse)(nil),           // 78: hearthkeep.agent.v1.MoveFileResponse
+	(*DeleteFilesRequest)(nil),         // 79: hearthkeep.agent.v1.DeleteFilesRequest
+	(*DeleteFilesResponse)(nil),        // 80: hearthkeep.agent.v1.DeleteFilesResponse
+	(*ExtractArchiveRequest)(nil),      // 81: hearthkeep.agent.v1.ExtractArchiveRequest
+	(*ExtractArchiveResponse)(nil),     // 82: hearthkeep.agent.v1.ExtractArchiveResponse
+	(*CreateArchiveRequest)(nil),       // 83: hearthkeep.agent.v1.CreateArchiveRequest
+	(*CreateArchiveResponse)(nil),      // 84: hearthkeep.agent.v1.CreateArchiveResponse
+	(*CreateBackupRequest)(nil),        // 85: hearthkeep.agent.v1.CreateBackupRequest
+	(*CreateBackupResponse)(nil),       // 86: hearthkeep.agent.v1.CreateBackupResponse
+	(*RestoreBackupRequest)(nil),       // 87: hearthkeep.agent.v1.RestoreBackupRequest
+	(*RestoreBackupResponse)(nil),      // 88: hearthkeep.agent.v1.RestoreBackupResponse
+	(*ReadBackupRequest)(nil),          // 89: hearthkeep.agent.v1.ReadBackupRequest
+	(*ReadBackupResponse)(nil),         // 90: hearthkeep.agent.v1.ReadBackupResponse
+	(*DeleteBackupRequest)(nil),        // 91: hearthkeep.agent.v1.DeleteBackupRequest
+	(*DeleteBackupResponse)(nil),       // 92: hearthkeep.agent.v1.DeleteBackupResponse
+	nil,                                // 93: hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
 }
 var file_hearthkeep_agent_v1_agent_proto_depIdxs = []int32{
 	8,  // 0: hearthkeep.agent.v1.GetHostInfoResponse.host:type_name -> hearthkeep.agent.v1.HostInfo
@@ -5440,92 +5903,99 @@ var file_hearthkeep_agent_v1_agent_proto_depIdxs = []int32{
 	11, // 13: hearthkeep.agent.v1.CheckPortsResponse.in_use:type_name -> hearthkeep.agent.v1.PortBinding
 	34, // 14: hearthkeep.agent.v1.ListListenersResponse.listeners:type_name -> hearthkeep.agent.v1.Listener
 	1,  // 15: hearthkeep.agent.v1.Listener.protocol:type_name -> hearthkeep.agent.v1.Protocol
-	3,  // 16: hearthkeep.agent.v1.ConsoleLine.stream:type_name -> hearthkeep.agent.v1.ConsoleStream
-	35, // 17: hearthkeep.agent.v1.AttachConsoleResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	35, // 18: hearthkeep.agent.v1.AppendConsoleRequest.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	43, // 19: hearthkeep.agent.v1.GetStatsResponse.stats:type_name -> hearthkeep.agent.v1.InstanceStats
-	35, // 20: hearthkeep.agent.v1.RunTaskResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	59, // 21: hearthkeep.agent.v1.ListFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
-	59, // 22: hearthkeep.agent.v1.StatFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
-	59, // 23: hearthkeep.agent.v1.ReadFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
-	86, // 24: hearthkeep.agent.v1.CreateBackupRequest.exact:type_name -> hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
-	4,  // 25: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
-	6,  // 26: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
-	13, // 27: hearthkeep.agent.v1.AgentService.PrepareInstance:input_type -> hearthkeep.agent.v1.PrepareInstanceRequest
-	15, // 28: hearthkeep.agent.v1.AgentService.StartInstance:input_type -> hearthkeep.agent.v1.StartInstanceRequest
-	17, // 29: hearthkeep.agent.v1.AgentService.StopInstance:input_type -> hearthkeep.agent.v1.StopInstanceRequest
-	19, // 30: hearthkeep.agent.v1.AgentService.KillInstance:input_type -> hearthkeep.agent.v1.KillInstanceRequest
-	21, // 31: hearthkeep.agent.v1.AgentService.RemoveInstance:input_type -> hearthkeep.agent.v1.RemoveInstanceRequest
-	23, // 32: hearthkeep.agent.v1.AgentService.CopyInstanceData:input_type -> hearthkeep.agent.v1.CopyInstanceDataRequest
-	26, // 33: hearthkeep.agent.v1.AgentService.ListInstances:input_type -> hearthkeep.agent.v1.ListInstancesRequest
-	28, // 34: hearthkeep.agent.v1.AgentService.WatchInstances:input_type -> hearthkeep.agent.v1.WatchInstancesRequest
-	30, // 35: hearthkeep.agent.v1.AgentService.CheckPorts:input_type -> hearthkeep.agent.v1.CheckPortsRequest
-	32, // 36: hearthkeep.agent.v1.AgentService.ListListeners:input_type -> hearthkeep.agent.v1.ListListenersRequest
-	36, // 37: hearthkeep.agent.v1.AgentService.AttachConsole:input_type -> hearthkeep.agent.v1.AttachConsoleRequest
-	38, // 38: hearthkeep.agent.v1.AgentService.SendInput:input_type -> hearthkeep.agent.v1.SendInputRequest
-	40, // 39: hearthkeep.agent.v1.AgentService.AppendConsole:input_type -> hearthkeep.agent.v1.AppendConsoleRequest
-	42, // 40: hearthkeep.agent.v1.AgentService.GetStats:input_type -> hearthkeep.agent.v1.GetStatsRequest
-	45, // 41: hearthkeep.agent.v1.AgentService.RconCommand:input_type -> hearthkeep.agent.v1.RconCommandRequest
-	47, // 42: hearthkeep.agent.v1.AgentService.HTTPGet:input_type -> hearthkeep.agent.v1.HTTPGetRequest
-	49, // 43: hearthkeep.agent.v1.AgentService.PullImage:input_type -> hearthkeep.agent.v1.PullImageRequest
-	51, // 44: hearthkeep.agent.v1.AgentService.DownloadFile:input_type -> hearthkeep.agent.v1.DownloadFileRequest
-	53, // 45: hearthkeep.agent.v1.AgentService.RunTask:input_type -> hearthkeep.agent.v1.RunTaskRequest
-	54, // 46: hearthkeep.agent.v1.AgentService.SendTaskInput:input_type -> hearthkeep.agent.v1.SendTaskInputRequest
-	56, // 47: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:input_type -> hearthkeep.agent.v1.RemoveSteamProfileRequest
-	60, // 48: hearthkeep.agent.v1.AgentService.ListFiles:input_type -> hearthkeep.agent.v1.ListFilesRequest
-	62, // 49: hearthkeep.agent.v1.AgentService.StatFile:input_type -> hearthkeep.agent.v1.StatFileRequest
-	64, // 50: hearthkeep.agent.v1.AgentService.ReadFile:input_type -> hearthkeep.agent.v1.ReadFileRequest
-	66, // 51: hearthkeep.agent.v1.AgentService.WriteFile:input_type -> hearthkeep.agent.v1.WriteFileRequest
-	68, // 52: hearthkeep.agent.v1.AgentService.MakeDir:input_type -> hearthkeep.agent.v1.MakeDirRequest
-	70, // 53: hearthkeep.agent.v1.AgentService.MoveFile:input_type -> hearthkeep.agent.v1.MoveFileRequest
-	72, // 54: hearthkeep.agent.v1.AgentService.DeleteFiles:input_type -> hearthkeep.agent.v1.DeleteFilesRequest
-	74, // 55: hearthkeep.agent.v1.AgentService.ExtractArchive:input_type -> hearthkeep.agent.v1.ExtractArchiveRequest
-	76, // 56: hearthkeep.agent.v1.AgentService.CreateArchive:input_type -> hearthkeep.agent.v1.CreateArchiveRequest
-	78, // 57: hearthkeep.agent.v1.AgentService.CreateBackup:input_type -> hearthkeep.agent.v1.CreateBackupRequest
-	80, // 58: hearthkeep.agent.v1.AgentService.RestoreBackup:input_type -> hearthkeep.agent.v1.RestoreBackupRequest
-	82, // 59: hearthkeep.agent.v1.AgentService.ReadBackup:input_type -> hearthkeep.agent.v1.ReadBackupRequest
-	84, // 60: hearthkeep.agent.v1.AgentService.DeleteBackup:input_type -> hearthkeep.agent.v1.DeleteBackupRequest
-	5,  // 61: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
-	7,  // 62: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
-	14, // 63: hearthkeep.agent.v1.AgentService.PrepareInstance:output_type -> hearthkeep.agent.v1.PrepareInstanceResponse
-	16, // 64: hearthkeep.agent.v1.AgentService.StartInstance:output_type -> hearthkeep.agent.v1.StartInstanceResponse
-	18, // 65: hearthkeep.agent.v1.AgentService.StopInstance:output_type -> hearthkeep.agent.v1.StopInstanceResponse
-	20, // 66: hearthkeep.agent.v1.AgentService.KillInstance:output_type -> hearthkeep.agent.v1.KillInstanceResponse
-	22, // 67: hearthkeep.agent.v1.AgentService.RemoveInstance:output_type -> hearthkeep.agent.v1.RemoveInstanceResponse
-	24, // 68: hearthkeep.agent.v1.AgentService.CopyInstanceData:output_type -> hearthkeep.agent.v1.CopyInstanceDataResponse
-	27, // 69: hearthkeep.agent.v1.AgentService.ListInstances:output_type -> hearthkeep.agent.v1.ListInstancesResponse
-	29, // 70: hearthkeep.agent.v1.AgentService.WatchInstances:output_type -> hearthkeep.agent.v1.WatchInstancesResponse
-	31, // 71: hearthkeep.agent.v1.AgentService.CheckPorts:output_type -> hearthkeep.agent.v1.CheckPortsResponse
-	33, // 72: hearthkeep.agent.v1.AgentService.ListListeners:output_type -> hearthkeep.agent.v1.ListListenersResponse
-	37, // 73: hearthkeep.agent.v1.AgentService.AttachConsole:output_type -> hearthkeep.agent.v1.AttachConsoleResponse
-	39, // 74: hearthkeep.agent.v1.AgentService.SendInput:output_type -> hearthkeep.agent.v1.SendInputResponse
-	41, // 75: hearthkeep.agent.v1.AgentService.AppendConsole:output_type -> hearthkeep.agent.v1.AppendConsoleResponse
-	44, // 76: hearthkeep.agent.v1.AgentService.GetStats:output_type -> hearthkeep.agent.v1.GetStatsResponse
-	46, // 77: hearthkeep.agent.v1.AgentService.RconCommand:output_type -> hearthkeep.agent.v1.RconCommandResponse
-	48, // 78: hearthkeep.agent.v1.AgentService.HTTPGet:output_type -> hearthkeep.agent.v1.HTTPGetResponse
-	50, // 79: hearthkeep.agent.v1.AgentService.PullImage:output_type -> hearthkeep.agent.v1.PullImageResponse
-	52, // 80: hearthkeep.agent.v1.AgentService.DownloadFile:output_type -> hearthkeep.agent.v1.DownloadFileResponse
-	58, // 81: hearthkeep.agent.v1.AgentService.RunTask:output_type -> hearthkeep.agent.v1.RunTaskResponse
-	55, // 82: hearthkeep.agent.v1.AgentService.SendTaskInput:output_type -> hearthkeep.agent.v1.SendTaskInputResponse
-	57, // 83: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:output_type -> hearthkeep.agent.v1.RemoveSteamProfileResponse
-	61, // 84: hearthkeep.agent.v1.AgentService.ListFiles:output_type -> hearthkeep.agent.v1.ListFilesResponse
-	63, // 85: hearthkeep.agent.v1.AgentService.StatFile:output_type -> hearthkeep.agent.v1.StatFileResponse
-	65, // 86: hearthkeep.agent.v1.AgentService.ReadFile:output_type -> hearthkeep.agent.v1.ReadFileResponse
-	67, // 87: hearthkeep.agent.v1.AgentService.WriteFile:output_type -> hearthkeep.agent.v1.WriteFileResponse
-	69, // 88: hearthkeep.agent.v1.AgentService.MakeDir:output_type -> hearthkeep.agent.v1.MakeDirResponse
-	71, // 89: hearthkeep.agent.v1.AgentService.MoveFile:output_type -> hearthkeep.agent.v1.MoveFileResponse
-	73, // 90: hearthkeep.agent.v1.AgentService.DeleteFiles:output_type -> hearthkeep.agent.v1.DeleteFilesResponse
-	75, // 91: hearthkeep.agent.v1.AgentService.ExtractArchive:output_type -> hearthkeep.agent.v1.ExtractArchiveResponse
-	77, // 92: hearthkeep.agent.v1.AgentService.CreateArchive:output_type -> hearthkeep.agent.v1.CreateArchiveResponse
-	79, // 93: hearthkeep.agent.v1.AgentService.CreateBackup:output_type -> hearthkeep.agent.v1.CreateBackupResponse
-	81, // 94: hearthkeep.agent.v1.AgentService.RestoreBackup:output_type -> hearthkeep.agent.v1.RestoreBackupResponse
-	83, // 95: hearthkeep.agent.v1.AgentService.ReadBackup:output_type -> hearthkeep.agent.v1.ReadBackupResponse
-	85, // 96: hearthkeep.agent.v1.AgentService.DeleteBackup:output_type -> hearthkeep.agent.v1.DeleteBackupResponse
-	61, // [61:97] is the sub-list for method output_type
-	25, // [25:61] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	36, // 16: hearthkeep.agent.v1.HoldPortRequest.config:type_name -> hearthkeep.agent.v1.HoldPortConfig
+	37, // 17: hearthkeep.agent.v1.HoldPortRequest.answer:type_name -> hearthkeep.agent.v1.JoinAnswer
+	39, // 18: hearthkeep.agent.v1.HoldPortResponse.join:type_name -> hearthkeep.agent.v1.JoinAttempt
+	3,  // 19: hearthkeep.agent.v1.ConsoleLine.stream:type_name -> hearthkeep.agent.v1.ConsoleStream
+	42, // 20: hearthkeep.agent.v1.AttachConsoleResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	42, // 21: hearthkeep.agent.v1.AppendConsoleRequest.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	50, // 22: hearthkeep.agent.v1.GetStatsResponse.stats:type_name -> hearthkeep.agent.v1.InstanceStats
+	42, // 23: hearthkeep.agent.v1.RunTaskResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	66, // 24: hearthkeep.agent.v1.ListFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
+	66, // 25: hearthkeep.agent.v1.StatFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	66, // 26: hearthkeep.agent.v1.ReadFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	93, // 27: hearthkeep.agent.v1.CreateBackupRequest.exact:type_name -> hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
+	4,  // 28: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
+	6,  // 29: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
+	13, // 30: hearthkeep.agent.v1.AgentService.PrepareInstance:input_type -> hearthkeep.agent.v1.PrepareInstanceRequest
+	15, // 31: hearthkeep.agent.v1.AgentService.StartInstance:input_type -> hearthkeep.agent.v1.StartInstanceRequest
+	17, // 32: hearthkeep.agent.v1.AgentService.StopInstance:input_type -> hearthkeep.agent.v1.StopInstanceRequest
+	19, // 33: hearthkeep.agent.v1.AgentService.KillInstance:input_type -> hearthkeep.agent.v1.KillInstanceRequest
+	21, // 34: hearthkeep.agent.v1.AgentService.RemoveInstance:input_type -> hearthkeep.agent.v1.RemoveInstanceRequest
+	23, // 35: hearthkeep.agent.v1.AgentService.CopyInstanceData:input_type -> hearthkeep.agent.v1.CopyInstanceDataRequest
+	26, // 36: hearthkeep.agent.v1.AgentService.ListInstances:input_type -> hearthkeep.agent.v1.ListInstancesRequest
+	28, // 37: hearthkeep.agent.v1.AgentService.WatchInstances:input_type -> hearthkeep.agent.v1.WatchInstancesRequest
+	30, // 38: hearthkeep.agent.v1.AgentService.CheckPorts:input_type -> hearthkeep.agent.v1.CheckPortsRequest
+	32, // 39: hearthkeep.agent.v1.AgentService.ListListeners:input_type -> hearthkeep.agent.v1.ListListenersRequest
+	43, // 40: hearthkeep.agent.v1.AgentService.AttachConsole:input_type -> hearthkeep.agent.v1.AttachConsoleRequest
+	45, // 41: hearthkeep.agent.v1.AgentService.SendInput:input_type -> hearthkeep.agent.v1.SendInputRequest
+	47, // 42: hearthkeep.agent.v1.AgentService.AppendConsole:input_type -> hearthkeep.agent.v1.AppendConsoleRequest
+	49, // 43: hearthkeep.agent.v1.AgentService.GetStats:input_type -> hearthkeep.agent.v1.GetStatsRequest
+	52, // 44: hearthkeep.agent.v1.AgentService.RconCommand:input_type -> hearthkeep.agent.v1.RconCommandRequest
+	54, // 45: hearthkeep.agent.v1.AgentService.HTTPGet:input_type -> hearthkeep.agent.v1.HTTPGetRequest
+	35, // 46: hearthkeep.agent.v1.AgentService.HoldPort:input_type -> hearthkeep.agent.v1.HoldPortRequest
+	56, // 47: hearthkeep.agent.v1.AgentService.PullImage:input_type -> hearthkeep.agent.v1.PullImageRequest
+	58, // 48: hearthkeep.agent.v1.AgentService.DownloadFile:input_type -> hearthkeep.agent.v1.DownloadFileRequest
+	60, // 49: hearthkeep.agent.v1.AgentService.RunTask:input_type -> hearthkeep.agent.v1.RunTaskRequest
+	61, // 50: hearthkeep.agent.v1.AgentService.SendTaskInput:input_type -> hearthkeep.agent.v1.SendTaskInputRequest
+	63, // 51: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:input_type -> hearthkeep.agent.v1.RemoveSteamProfileRequest
+	67, // 52: hearthkeep.agent.v1.AgentService.ListFiles:input_type -> hearthkeep.agent.v1.ListFilesRequest
+	40, // 53: hearthkeep.agent.v1.AgentService.GetDiskUsage:input_type -> hearthkeep.agent.v1.GetDiskUsageRequest
+	69, // 54: hearthkeep.agent.v1.AgentService.StatFile:input_type -> hearthkeep.agent.v1.StatFileRequest
+	71, // 55: hearthkeep.agent.v1.AgentService.ReadFile:input_type -> hearthkeep.agent.v1.ReadFileRequest
+	73, // 56: hearthkeep.agent.v1.AgentService.WriteFile:input_type -> hearthkeep.agent.v1.WriteFileRequest
+	75, // 57: hearthkeep.agent.v1.AgentService.MakeDir:input_type -> hearthkeep.agent.v1.MakeDirRequest
+	77, // 58: hearthkeep.agent.v1.AgentService.MoveFile:input_type -> hearthkeep.agent.v1.MoveFileRequest
+	79, // 59: hearthkeep.agent.v1.AgentService.DeleteFiles:input_type -> hearthkeep.agent.v1.DeleteFilesRequest
+	81, // 60: hearthkeep.agent.v1.AgentService.ExtractArchive:input_type -> hearthkeep.agent.v1.ExtractArchiveRequest
+	83, // 61: hearthkeep.agent.v1.AgentService.CreateArchive:input_type -> hearthkeep.agent.v1.CreateArchiveRequest
+	85, // 62: hearthkeep.agent.v1.AgentService.CreateBackup:input_type -> hearthkeep.agent.v1.CreateBackupRequest
+	87, // 63: hearthkeep.agent.v1.AgentService.RestoreBackup:input_type -> hearthkeep.agent.v1.RestoreBackupRequest
+	89, // 64: hearthkeep.agent.v1.AgentService.ReadBackup:input_type -> hearthkeep.agent.v1.ReadBackupRequest
+	91, // 65: hearthkeep.agent.v1.AgentService.DeleteBackup:input_type -> hearthkeep.agent.v1.DeleteBackupRequest
+	5,  // 66: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
+	7,  // 67: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
+	14, // 68: hearthkeep.agent.v1.AgentService.PrepareInstance:output_type -> hearthkeep.agent.v1.PrepareInstanceResponse
+	16, // 69: hearthkeep.agent.v1.AgentService.StartInstance:output_type -> hearthkeep.agent.v1.StartInstanceResponse
+	18, // 70: hearthkeep.agent.v1.AgentService.StopInstance:output_type -> hearthkeep.agent.v1.StopInstanceResponse
+	20, // 71: hearthkeep.agent.v1.AgentService.KillInstance:output_type -> hearthkeep.agent.v1.KillInstanceResponse
+	22, // 72: hearthkeep.agent.v1.AgentService.RemoveInstance:output_type -> hearthkeep.agent.v1.RemoveInstanceResponse
+	24, // 73: hearthkeep.agent.v1.AgentService.CopyInstanceData:output_type -> hearthkeep.agent.v1.CopyInstanceDataResponse
+	27, // 74: hearthkeep.agent.v1.AgentService.ListInstances:output_type -> hearthkeep.agent.v1.ListInstancesResponse
+	29, // 75: hearthkeep.agent.v1.AgentService.WatchInstances:output_type -> hearthkeep.agent.v1.WatchInstancesResponse
+	31, // 76: hearthkeep.agent.v1.AgentService.CheckPorts:output_type -> hearthkeep.agent.v1.CheckPortsResponse
+	33, // 77: hearthkeep.agent.v1.AgentService.ListListeners:output_type -> hearthkeep.agent.v1.ListListenersResponse
+	44, // 78: hearthkeep.agent.v1.AgentService.AttachConsole:output_type -> hearthkeep.agent.v1.AttachConsoleResponse
+	46, // 79: hearthkeep.agent.v1.AgentService.SendInput:output_type -> hearthkeep.agent.v1.SendInputResponse
+	48, // 80: hearthkeep.agent.v1.AgentService.AppendConsole:output_type -> hearthkeep.agent.v1.AppendConsoleResponse
+	51, // 81: hearthkeep.agent.v1.AgentService.GetStats:output_type -> hearthkeep.agent.v1.GetStatsResponse
+	53, // 82: hearthkeep.agent.v1.AgentService.RconCommand:output_type -> hearthkeep.agent.v1.RconCommandResponse
+	55, // 83: hearthkeep.agent.v1.AgentService.HTTPGet:output_type -> hearthkeep.agent.v1.HTTPGetResponse
+	38, // 84: hearthkeep.agent.v1.AgentService.HoldPort:output_type -> hearthkeep.agent.v1.HoldPortResponse
+	57, // 85: hearthkeep.agent.v1.AgentService.PullImage:output_type -> hearthkeep.agent.v1.PullImageResponse
+	59, // 86: hearthkeep.agent.v1.AgentService.DownloadFile:output_type -> hearthkeep.agent.v1.DownloadFileResponse
+	65, // 87: hearthkeep.agent.v1.AgentService.RunTask:output_type -> hearthkeep.agent.v1.RunTaskResponse
+	62, // 88: hearthkeep.agent.v1.AgentService.SendTaskInput:output_type -> hearthkeep.agent.v1.SendTaskInputResponse
+	64, // 89: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:output_type -> hearthkeep.agent.v1.RemoveSteamProfileResponse
+	68, // 90: hearthkeep.agent.v1.AgentService.ListFiles:output_type -> hearthkeep.agent.v1.ListFilesResponse
+	41, // 91: hearthkeep.agent.v1.AgentService.GetDiskUsage:output_type -> hearthkeep.agent.v1.GetDiskUsageResponse
+	70, // 92: hearthkeep.agent.v1.AgentService.StatFile:output_type -> hearthkeep.agent.v1.StatFileResponse
+	72, // 93: hearthkeep.agent.v1.AgentService.ReadFile:output_type -> hearthkeep.agent.v1.ReadFileResponse
+	74, // 94: hearthkeep.agent.v1.AgentService.WriteFile:output_type -> hearthkeep.agent.v1.WriteFileResponse
+	76, // 95: hearthkeep.agent.v1.AgentService.MakeDir:output_type -> hearthkeep.agent.v1.MakeDirResponse
+	78, // 96: hearthkeep.agent.v1.AgentService.MoveFile:output_type -> hearthkeep.agent.v1.MoveFileResponse
+	80, // 97: hearthkeep.agent.v1.AgentService.DeleteFiles:output_type -> hearthkeep.agent.v1.DeleteFilesResponse
+	82, // 98: hearthkeep.agent.v1.AgentService.ExtractArchive:output_type -> hearthkeep.agent.v1.ExtractArchiveResponse
+	84, // 99: hearthkeep.agent.v1.AgentService.CreateArchive:output_type -> hearthkeep.agent.v1.CreateArchiveResponse
+	86, // 100: hearthkeep.agent.v1.AgentService.CreateBackup:output_type -> hearthkeep.agent.v1.CreateBackupResponse
+	88, // 101: hearthkeep.agent.v1.AgentService.RestoreBackup:output_type -> hearthkeep.agent.v1.RestoreBackupResponse
+	90, // 102: hearthkeep.agent.v1.AgentService.ReadBackup:output_type -> hearthkeep.agent.v1.ReadBackupResponse
+	92, // 103: hearthkeep.agent.v1.AgentService.DeleteBackup:output_type -> hearthkeep.agent.v1.DeleteBackupResponse
+	66, // [66:104] is the sub-list for method output_type
+	28, // [28:66] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_hearthkeep_agent_v1_agent_proto_init() }
@@ -5533,13 +6003,21 @@ func file_hearthkeep_agent_v1_agent_proto_init() {
 	if File_hearthkeep_agent_v1_agent_proto != nil {
 		return
 	}
+	file_hearthkeep_agent_v1_agent_proto_msgTypes[31].OneofWrappers = []any{
+		(*HoldPortRequest_Config)(nil),
+		(*HoldPortRequest_Answer)(nil),
+	}
+	file_hearthkeep_agent_v1_agent_proto_msgTypes[34].OneofWrappers = []any{
+		(*HoldPortResponse_Listening)(nil),
+		(*HoldPortResponse_Join)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hearthkeep_agent_v1_agent_proto_rawDesc), len(file_hearthkeep_agent_v1_agent_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   83,
+			NumMessages:   90,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
