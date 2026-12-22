@@ -41,6 +41,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -66,7 +68,7 @@ const (
 var Keep = []string{"server.properties", "allowlist.json", "permissions.json", "packetlimitconfig.json", "profanity_filter.wlist"}
 
 // ErrNotFound means a version cannot be downloaded.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = say.New("not found")
 
 // Resolver looks up download URLs.
 type Resolver struct {
@@ -112,7 +114,7 @@ func (r *Resolver) fetchLinks(ctx context.Context) (map[string]string, error) {
 		r.mu.Unlock()
 		return links, nil
 	}
-	return nil, fmt.Errorf("could not read Mojang's download links: %w", errors.Join(errs...))
+	return nil, say.Errorf("could not read Mojang's download links: %w", errors.Join(errs...))
 }
 
 func (r *Resolver) fetch(ctx context.Context, u string) (map[string]string, error) {
@@ -171,12 +173,12 @@ func (r *Resolver) Resolve(ctx context.Context, v string) (string, string, error
 	case "preview":
 		u := links[typePreview]
 		if u == "" {
-			return "", "", fmt.Errorf("Mojang lists no preview version right now: %w", ErrNotFound)
+			return "", "", say.Errorf("Mojang lists no preview version right now: %w", ErrNotFound)
 		}
 		return VersionOf(u), u, nil
 	}
 	if !versionRe.MatchString(v) {
-		return "", "", fmt.Errorf("%q is not a Bedrock version (use latest, preview or a number like 1.26.71.1)", v)
+		return "", "", say.Errorf("%q is not a Bedrock version (use latest, preview or a number like 1.26.71.1)", v)
 	}
 	base := links[typeRelease]
 	if VersionOf(base) == "" {
@@ -224,7 +226,7 @@ func Install(ctx context.Context, r *Resolver, ops Ops, version string) (map[str
 	zip := ".hearthkeep/bedrock-server-" + v + ".zip"
 	if err := ops.Download(ctx, url, zip, "", ""); err != nil {
 		if strings.Contains(err.Error(), "HTTP 404") || strings.Contains(err.Error(), "HTTP 403") {
-			return nil, fmt.Errorf("Mojang does not offer version %s for download: %w", v, ErrNotFound)
+			return nil, say.Errorf("Mojang does not offer version %s for download: %w", v, ErrNotFound)
 		}
 		return nil, err
 	}

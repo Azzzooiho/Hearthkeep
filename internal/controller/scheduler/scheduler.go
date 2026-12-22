@@ -18,6 +18,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/robfig/cron/v3"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
@@ -34,10 +36,10 @@ var parser = cron.NewParser(cron.Minute | cron.Hour | cron.Dom | cron.Month | cr
 // does not follow the clock.
 func Parse(expr string) (cron.Schedule, error) {
 	if len(expr) > 100 {
-		return nil, errors.New("the schedule is too long")
+		return nil, say.New("the schedule is too long")
 	}
 	if len(expr) > 6 && expr[:6] == "@every" {
-		return nil, errors.New("@every is not supported; use five fields, e.g. \"0 */6 * * *\" for every 6 hours")
+		return nil, say.New("@every is not supported; use five fields, e.g. \"0 */6 * * *\" for every 6 hours")
 	}
 	return parser.Parse(expr)
 }

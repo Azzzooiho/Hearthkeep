@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // SteamAccount is a Steam login saved in the panel.
@@ -23,7 +25,7 @@ type SteamAccount struct {
 }
 
 // ErrSteamAccountExists is returned for a username saved twice.
-var ErrSteamAccountExists = errors.New("this Steam account is already saved")
+var ErrSteamAccountExists = say.New("this Steam account is already saved")
 
 // SteamAAD is the additional data a Steam password is sealed with.
 func SteamAAD(id int64) []byte { return []byte("steam-account:" + strconv.FormatInt(id, 10)) }

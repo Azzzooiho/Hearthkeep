@@ -9,6 +9,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
@@ -72,7 +74,7 @@ func (m *Manager) FollowConsole(ctx context.Context, id string, history int, fn 
 func (m *Manager) SendCommand(ctx context.Context, id, line string) error {
 	line = strings.TrimRight(line, "\r\n")
 	if line == "" || len(line) > maxCommandLen || strings.ContainsAny(line, "\r\n") || !utf8.ValidString(line) {
-		return fmt.Errorf("%w: a command is one line of up to %d characters", ErrInvalid, maxCommandLen)
+		return say.Errorf("%w: a command is one line of up to %d characters", ErrInvalid, maxCommandLen)
 	}
 	in, err := m.Get(ctx, id)
 	if err != nil {
@@ -87,10 +89,10 @@ func (m *Manager) SendCommand(ctx context.Context, id, line string) error {
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if !isRunning {
-		return fmt.Errorf("%w: the server is not running", ErrState)
+		return say.Errorf("%w: the server is not running", ErrState)
 	}
 	if t.Console.Input == "none" {
-		return fmt.Errorf("%w: this game has no console to send commands to", ErrState)
+		return say.Errorf("%w: this game has no console to send commands to", ErrState)
 	}
 	m.noteCommand(id, t.Lifecycle.Stop.Command, line)
 	if t.Console.Input == "rcon" {

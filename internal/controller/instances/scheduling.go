@@ -4,10 +4,11 @@ package instances
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -15,11 +16,11 @@ import (
 )
 
 // ErrNoBroadcast is returned when a game has no way to message players.
-var ErrNoBroadcast = errors.New("this game has no command to message players")
+var ErrNoBroadcast = say.New("this game has no command to message players")
 
 // ErrNoUpdateCheck is returned when the panel cannot tell whether a newer
 // version exists for this game.
-var ErrNoUpdateCheck = errors.New("the panel cannot check this game for updates")
+var ErrNoUpdateCheck = say.New("the panel cannot check this game for updates")
 
 // Broadcast shows a message to the players on a running server, using the
 // template's broadcast command.
@@ -74,7 +75,7 @@ func (m *Manager) CheckUpdate(ctx context.Context, id string) (UpdateInfo, error
 		return UpdateInfo{}, err
 	}
 	if in.InstallState != store.InstallInstalled && HasVersions(t) {
-		return UpdateInfo{}, fmt.Errorf("%w: the server is not installed", ErrState)
+		return UpdateInfo{}, say.Errorf("%w: the server is not installed", ErrState)
 	}
 	vals := t.WithDefaults(in.Settings)
 	str := func(k string) string { s, _ := vals[k].(string); return s }

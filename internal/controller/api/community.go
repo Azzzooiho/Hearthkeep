@@ -60,13 +60,13 @@ type communityListOutput struct {
 func communityErr(err error) error {
 	switch {
 	case errors.Is(err, community.ErrInvalid):
-		return huma.Error422UnprocessableEntity(err.Error())
+		return problem(422, err)
 	case errors.Is(err, community.ErrRepo):
-		return huma.Error502BadGateway(err.Error())
+		return problem(502, err)
 	case errors.Is(err, community.ErrChanged), errors.Is(err, community.ErrHostNetwork), errors.Is(err, community.ErrInUse):
-		return huma.Error409Conflict(err.Error())
+		return problem(409, err)
 	case errors.Is(err, community.ErrNotFound):
-		return huma.Error404NotFound(err.Error())
+		return problem(404, err)
 	}
 	return err
 }

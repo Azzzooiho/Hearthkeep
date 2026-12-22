@@ -17,6 +17,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // JoinAddress is an address to give to players.
@@ -125,11 +126,11 @@ func (s *Server) netErr(err error) error {
 	var ce interface{ HelperMessage() string }
 	switch {
 	case errors.Is(err, network.ErrInvalid):
-		return huma.Error422UnprocessableEntity(err.Error())
+		return problem(422, err)
 	case errors.Is(err, helper.ErrUnavailable):
-		return huma.Error409Conflict("The helper service is not running on this machine, so the firewall cannot be changed from here.")
+		return huma.Error409Conflict("The firewall cannot be changed from here, because the helper service is not running on this machine.")
 	case errors.As(err, &ce):
-		return huma.Error409Conflict("The firewall was not changed: " + ce.HelperMessage() + ".")
+		return problem(409, say.Errorf("The firewall was not changed: %s.", ce.HelperMessage()))
 	}
 	return s.instErr(err)
 }

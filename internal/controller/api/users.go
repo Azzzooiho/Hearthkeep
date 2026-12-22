@@ -17,6 +17,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // Invite links last a week unless the admin picks otherwise.
@@ -149,7 +150,7 @@ func validateRole(b *roleBody) error {
 	}
 	for _, p := range b.Permissions {
 		if !rbac.Known(rbac.Perm(p)) {
-			return huma.Error422UnprocessableEntity("unknown permission " + strconv.Quote(p))
+			return problem(422, say.Errorf("unknown permission %q", p))
 		}
 	}
 	if b.Permissions == nil {
@@ -164,9 +165,9 @@ func accessErr(err error, what string) error {
 	case err == nil:
 		return nil
 	case errors.Is(err, store.ErrNotFound):
-		return huma.Error404NotFound(what + " not found")
+		return problem(404, say.Errorf("%s was not found", what))
 	case errors.Is(err, store.ErrConflict):
-		return huma.Error409Conflict(what + " already exists")
+		return problem(409, say.Errorf("%s already exists", what))
 	}
 	return err
 }
@@ -699,7 +700,7 @@ func (s *Server) registerUsers(api huma.API) {
 			return nil, err
 		}
 		if err := auth.ValidatePassword(in.Body.Password); err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
+			return nil, problem(422, err)
 		}
 		hash, err := s.d.Hasher.Hash(ctx, in.Body.Password)
 		if err != nil {
@@ -787,7 +788,7 @@ func (s *Server) lookupInvite(ctx context.Context, token string) (store.Invite, 
 
 func (s *Server) setPassword(ctx context.Context, userID int64, pw string) error {
 	if err := auth.ValidatePassword(pw); err != nil {
-		return huma.Error422UnprocessableEntity(err.Error())
+		return problem(422, err)
 	}
 	hash, err := s.d.Hasher.Hash(ctx, pw)
 	if err != nil {

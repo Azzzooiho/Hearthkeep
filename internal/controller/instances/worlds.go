@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/nbt"
@@ -30,8 +32,8 @@ const (
 
 // World errors.
 var (
-	ErrNoWorlds   = errors.New("this game's worlds cannot be managed here")
-	ErrNewerWorld = errors.New("this world was last played in a newer version of the game than the server runs, which can damage it")
+	ErrNoWorlds   = say.New("this game's worlds cannot be managed here")
+	ErrNewerWorld = say.New("this world was last played in a newer version of the game than the server runs, which can damage it")
 )
 
 // The Nether and the End of a world, which Paper and Spigot keep in folders
@@ -155,7 +157,7 @@ func archiveExt(name string) (string, error) {
 			return ext, nil
 		}
 	}
-	return "", fmt.Errorf("%w: send the world as a .zip or .mcworld file", ErrInvalid)
+	return "", say.Errorf("%w: send the world as a .zip or .mcworld file", ErrInvalid)
 }
 
 // CheckWorld unpacks the uploaded archive and says which worlds are in it.
@@ -185,7 +187,7 @@ func (m *Manager) CheckWorld(ctx context.Context, id, name string) ([]World, err
 		found, err = m.findWorlds(ctx, in, t, tw, worldsStage, 0)
 	}
 	if err == nil && len(found) == 0 {
-		err = fmt.Errorf("%w: no world found in %s. A world is a folder with a file named level.dat inside", ErrInvalid, name)
+		err = say.Errorf("%w: no world found in %s. A world is a folder with a file named level.dat inside", ErrInvalid, name)
 	}
 	if err != nil {
 		_ = m.removeIfThere(context.WithoutCancel(ctx), id, worldsStage)
@@ -202,9 +204,9 @@ func (m *Manager) findWorlds(ctx context.Context, in store.Instance, t *template
 	if ok {
 		if java != (tw.Edition == "java") {
 			if java {
-				return nil, fmt.Errorf("%w: %q is a world from Minecraft Java Edition. This server runs Bedrock Edition, which cannot open it", ErrInvalid, w.Name)
+				return nil, say.Errorf("%w: %q is a world from Minecraft Java Edition. This server runs Bedrock Edition, which cannot open it", ErrInvalid, w.Name)
 			}
-			return nil, fmt.Errorf("%w: %q is a world from Minecraft Bedrock Edition (phone, console or Windows). This server runs Java Edition, which cannot open it", ErrInvalid, w.Name)
+			return nil, say.Errorf("%w: %q is a world from Minecraft Bedrock Edition (phone, console or Windows). This server runs Java Edition, which cannot open it", ErrInvalid, w.Name)
 		}
 		w.Folder = strings.TrimPrefix(strings.TrimPrefix(dir, worldsStage), "/")
 		return []World{w}, nil
@@ -226,7 +228,7 @@ func (m *Manager) findWorlds(ctx context.Context, in store.Instance, t *template
 			return nil, err
 		}
 		if out = append(out, ws...); len(out) > 100 {
-			return nil, fmt.Errorf("%w: there are more than 100 worlds in this file. Send one world at a time", ErrInvalid)
+			return nil, say.Errorf("%w: there are more than 100 worlds in this file. Send one world at a time", ErrInvalid)
 		}
 	}
 	return foldSides(out), nil
@@ -247,7 +249,7 @@ func (m *Manager) ImportWorld(ctx context.Context, id string, req ImportRequest)
 		return World{}, err
 	}
 	if in.InstallState != store.InstallInstalled {
-		return World{}, fmt.Errorf("%w: install the server first", ErrState)
+		return World{}, say.Errorf("%w: install the server first", ErrState)
 	}
 	l, err := m.claim(id, opImportWorld)
 	if err != nil {
@@ -255,7 +257,7 @@ func (m *Manager) ImportWorld(ctx context.Context, id string, req ImportRequest)
 	}
 	defer m.release(l, "")
 	if m.isRunning(id) {
-		return World{}, fmt.Errorf("%w: stop the server before importing a world", ErrState)
+		return World{}, say.Errorf("%w: stop the server before importing a world", ErrState)
 	}
 	src := worldsStage
 	if f := cleanPath(req.Folder); f != "" {
@@ -266,10 +268,10 @@ func (m *Manager) ImportWorld(ctx context.Context, id string, req ImportRequest)
 		return World{}, err
 	}
 	if !ok {
-		return World{}, fmt.Errorf("%w: the uploaded world is gone. Choose the file again", ErrState)
+		return World{}, say.Errorf("%w: the uploaded world is gone. Choose the file again", ErrState)
 	}
 	if w.Newer && !req.AcceptNewer {
-		return World{}, fmt.Errorf("%w (%s; the server runs %s)", ErrNewerWorld, w.Version, in.Install["version"])
+		return World{}, say.Errorf("%w (%s; the server runs %s)", ErrNewerWorld, w.Version, in.Install["version"])
 	}
 	name, err := m.freeWorldName(ctx, id, t, tw, w.Name)
 	if err != nil {
@@ -291,7 +293,7 @@ func (m *Manager) ImportWorld(ctx context.Context, id string, req ImportRequest)
 		return World{}, err
 	}
 	if _, err := m.SaveSettings(ctx, id, map[string]any{tw.Setting: name}); err != nil {
-		return World{}, fmt.Errorf("the world is in the folder %q, but choosing it failed: %w", name, err)
+		return World{}, say.Errorf("the world is in the folder %q, but choosing it failed: %w", name, err)
 	}
 	if err := m.removeIfThere(ctx, id, worldsWork); err != nil {
 		m.d.Log.Warn("remove an import's files", "instance", id, "err", err)
@@ -368,11 +370,11 @@ func (m *Manager) freeWorldName(ctx context.Context, id string, t *templates.Tem
 			continue
 		}
 		if _, err := t.SettingByKey(tw.Setting).Normalize(n); err != nil {
-			return "", fmt.Errorf("%w: the world's name does not work as a folder name: %w", ErrInvalid, err)
+			return "", say.Errorf("%w: the world's name does not work as a folder name: %w", ErrInvalid, err)
 		}
 		return n, nil
 	}
-	return "", fmt.Errorf("%w: there are too many worlds named %q", ErrInvalid, base)
+	return "", say.Errorf("%w: there are too many worlds named %q", ErrInvalid, base)
 }
 
 // DiscardWorld removes an uploaded world that was not imported.
@@ -409,7 +411,7 @@ func (m *Manager) PackWorld(ctx context.Context, id, folder string) (filename st
 	}
 	defer m.release(l, "")
 	if ws[i].Active && m.isRunning(id) {
-		return "", nil, fmt.Errorf("%w: stop the server before downloading the world it is using, so the copy is complete", ErrState)
+		return "", nil, say.Errorf("%w: stop the server before downloading the world it is using, so the copy is complete", ErrState)
 	}
 	dir := path.Join(tw.Dir, folder)
 	entries, err := m.ListFiles(ctx, id, tw.Dir)

@@ -4,11 +4,12 @@ package instances
 
 import (
 	"context"
-	"errors"
 	"slices"
 	"strconv"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
@@ -18,7 +19,7 @@ import (
 )
 
 // ErrNoVersions means a template has no version list.
-var ErrNoVersions = errors.New("this template has no version list")
+var ErrNoVersions = say.New("this template has no version list")
 
 // Versions lists the versions a template can install, newest first.
 // flavor is the server type for templates that have one.

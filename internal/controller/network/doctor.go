@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
@@ -107,7 +109,7 @@ func (s *Service) Check(ctx context.Context, id string, outside bool) ([]Step, e
 	t := &target{in: in, tpl: tpl, ports: publicPorts(in), direct: s.direct(in), net: s.d.Net(),
 		lookup: outside || s.LookupEnabled(ctx)}
 	if len(t.ports) == 0 {
-		return nil, fmt.Errorf("%w: this server has no ports for players", ErrInvalid)
+		return nil, say.Errorf("%w: this server has no ports for players", ErrInvalid)
 	}
 	checks := []struct {
 		id, title string

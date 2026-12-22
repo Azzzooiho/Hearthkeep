@@ -14,6 +14,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -645,7 +647,7 @@ func (m *Manager) httpPlayers(ctx context.Context, in store.Instance, h *templat
 		}
 	}
 	if port == 0 {
-		return Players{}, fmt.Errorf("the instance has no %q port", h.Port)
+		return Players{}, say.Errorf("the instance has no %q port", h.Port)
 	}
 	res, err := m.d.Agent.HTTPGet(ctx, connect.NewRequest(&agentv1.HTTPGetRequest{InstanceId: in.ID, Port: uint32(port), Path: h.Path})) //nolint:gosec // validated range
 	if err != nil {
@@ -673,7 +675,7 @@ func parseHTTPPlayers(body []byte, online, maxField string) (Players, error) {
 	p := Players{Names: []string{}}
 	var ok bool
 	if p.Online, ok = num(online); !ok {
-		return Players{}, fmt.Errorf("no number field %q", online)
+		return Players{}, say.Errorf("no number field %q", online)
 	}
 	if maxField != "" {
 		p.Max, _ = num(maxField)
@@ -716,7 +718,7 @@ func (m *Manager) rcon(ctx context.Context, in store.Instance, t *templates.Temp
 // rconTimeout sends an RCON command and waits up to timeout for the reply.
 func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templates.Template, cmd string, timeout time.Duration) (string, error) {
 	if t.RCON == nil {
-		return "", errors.New("this game has no RCON")
+		return "", say.New("this game has no RCON")
 	}
 	var port int
 	for _, p := range in.Ports {
@@ -725,7 +727,7 @@ func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templat
 		}
 	}
 	if port == 0 {
-		return "", fmt.Errorf("the instance has no %q port", t.RCON.Port)
+		return "", say.Errorf("the instance has no %q port", t.RCON.Port)
 	}
 	sec, err := m.openSecrets(in)
 	if err != nil {

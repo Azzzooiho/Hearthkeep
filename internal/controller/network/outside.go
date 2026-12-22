@@ -14,13 +14,15 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // errNoTest means no website can test this kind of port.
-var errNoTest = errors.New("cannot be tested")
+var errNoTest = say.New("cannot be tested")
 
 // Outside tries to connect from somewhere else on the internet.
 type Outside interface {
@@ -141,7 +143,7 @@ func (w *websites) tcp(ctx context.Context, addr string) (bool, error) {
 		return false, err
 	}
 	if start.OK != 1 || start.ID == "" {
-		return false, errors.New("check-host.net did not accept the test")
+		return false, say.New("check-host.net did not accept the test")
 	}
 	failed := 0
 	for range 20 {
@@ -174,7 +176,7 @@ func (w *websites) tcp(ctx context.Context, addr string) (bool, error) {
 		}
 	}
 	if failed == 0 {
-		return false, errors.New("check-host.net gave no result")
+		return false, say.New("check-host.net gave no result")
 	}
 	return false, nil
 }

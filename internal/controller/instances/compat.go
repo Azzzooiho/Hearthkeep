@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -27,13 +29,13 @@ import (
 var (
 	// ErrNeedsConfirm means an update would move the server to another
 	// version or type without anyone having seen what that does.
-	ErrNeedsConfirm = errors.New("this changes the server's version, so check it and confirm first")
+	ErrNeedsConfirm = say.New("this changes the server's version, so check it and confirm first")
 	// ErrCheckOutdated means the confirmed summary is no longer what would
 	// happen.
-	ErrCheckOutdated = errors.New("something changed since you checked; look at the new summary and confirm again")
+	ErrCheckOutdated = say.New("something changed since you checked; look at the new summary and confirm again")
 	// ErrDowngrade means an older version was asked for without accepting
 	// the risk to worlds.
-	ErrDowngrade = errors.New("this is an older version: worlds usually cannot be opened by an older version, so confirm the downgrade too")
+	ErrDowngrade = say.New("this is an older version: worlds usually cannot be opened by an older version, so confirm the downgrade too")
 )
 
 // ModStatus is what a version change means for one plugin or mod.
@@ -183,7 +185,7 @@ func (m *Manager) CheckVersion(ctx context.Context, id, flavor, version string) 
 		return nil, fmt.Errorf("%w: %w", ErrInvalid, ErrNoVersions)
 	}
 	if in.InstallState != store.InstallInstalled || in.Install["version"] == "" {
-		return nil, fmt.Errorf("%w: install the server first", ErrState)
+		return nil, say.Errorf("%w: install the server first", ErrState)
 	}
 	old := t.WithDefaults(in.Settings)
 	if version == "" {

@@ -19,7 +19,6 @@ package assettoserver
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -27,6 +26,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/version"
@@ -114,7 +115,7 @@ func (r *Resolver) List(ctx context.Context) (*gameversion.VersionList, error) {
 }
 
 // ErrNoRelease means GitHub listed no usable release.
-var ErrNoRelease = errors.New("no AssettoServer release found")
+var ErrNoRelease = say.New("no AssettoServer release found")
 
 // Resolve turns "latest" into the newest stable version and checks the
 // form of any other version.
@@ -122,7 +123,7 @@ func (r *Resolver) Resolve(ctx context.Context, v string) (string, error) {
 	v = strings.TrimPrefix(strings.TrimSpace(v), "v")
 	if v != "" && v != "latest" {
 		if !versionRe.MatchString(v) {
-			return "", fmt.Errorf("%q is not an AssettoServer version (use latest or a number like 0.0.54)", v)
+			return "", say.Errorf("%q is not an AssettoServer version (use latest or a number like 0.0.54)", v)
 		}
 		return v, nil
 	}

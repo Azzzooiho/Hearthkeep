@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -102,7 +104,7 @@ func (m *Manager) SetBridge(ctx context.Context, id string, on bool, by string) 
 		return err
 	}
 	if t.Bridge == nil {
-		return fmt.Errorf("%w: this game cannot do that", ErrInvalid)
+		return say.Errorf("%w: this game cannot do that", ErrInvalid)
 	}
 	l, err := m.claim(id, "configuring")
 	if err != nil {
@@ -110,7 +112,7 @@ func (m *Manager) SetBridge(ctx context.Context, id string, on bool, by string) 
 	}
 	defer m.release(l, "")
 	if m.isRunning(id) {
-		return fmt.Errorf("%w: stop the server first", ErrState)
+		return say.Errorf("%w: stop the server first", ErrState)
 	}
 	in, err := m.Get(ctx, id)
 	if err != nil {
@@ -121,7 +123,7 @@ func (m *Manager) SetBridge(ctx context.Context, id string, on bool, by string) 
 		return m.bridgeOff(ctx, in, t, want)
 	}
 	if len(want) == 0 {
-		return fmt.Errorf("%w: this server type cannot do it. Paper, Purpur, Fabric and NeoForge can", ErrInvalid)
+		return say.Errorf("%w: this server type cannot do it. Paper, Purpur, Fabric and NeoForge can", ErrInvalid)
 	}
 	// Ask for all of them before changing anything.
 	mc, err := m.modContext(ctx, id)
@@ -135,10 +137,10 @@ func (m *Manager) SetBridge(ctx context.Context, id string, on bool, by string) 
 		}
 		vs, err := src.Versions(ctx, w.Project, mc.target)
 		if err != nil {
-			return fmt.Errorf("%w: could not look up %s: %w", ErrSite, w.Name, err)
+			return say.Errorf("%w: could not look up %s: %w", ErrSite, w.Name, err)
 		}
 		if _, ok := mods.Latest(vs); !ok {
-			return fmt.Errorf("%w: %s has no version for Minecraft %s yet. New Minecraft versions often take a few days; an older version works now", ErrInvalid, w.Name, mc.target.GameVersion)
+			return say.Errorf("%w: %s has no version for Minecraft %s yet. New Minecraft versions often take a few days; an older version works now", ErrInvalid, w.Name, mc.target.GameVersion)
 		}
 	}
 	_, had, err := m.Mods(ctx, id)
@@ -228,7 +230,7 @@ func (m *Manager) bridgeOff(ctx context.Context, in store.Instance, t *templates
 }
 
 // ErrSite means a website the panel needs did not answer.
-var ErrSite = errors.New("a website did not answer")
+var ErrSite = say.New("a website did not answer")
 
 // ---- how to join ----
 

@@ -19,17 +19,19 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
 // Lookup errors.
 var (
 	// ErrUnknown means the site does not know the name.
-	ErrUnknown = errors.New("no player with that name was found")
+	ErrUnknown = say.New("no player with that name was found")
 	// ErrUnavailable means the site could not be asked.
-	ErrUnavailable = errors.New("the player lookup is not reachable right now")
+	ErrUnavailable = say.New("the player lookup is not reachable right now")
 	// ErrBadName means it cannot be a player name.
-	ErrBadName = errors.New("that is not a possible player name")
+	ErrBadName = say.New("that is not a possible player name")
 )
 
 // Account is a player account.
@@ -161,7 +163,7 @@ func (l *Lookup) get(ctx context.Context, u string, out any) error {
 		return fmt.Errorf("%w: HTTP %d", ErrUnavailable, res.StatusCode)
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return fmt.Errorf("%w: unexpected answer", ErrUnavailable)
+		return say.Errorf("%w: unexpected answer", ErrUnavailable)
 	}
 	return nil
 }

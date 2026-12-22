@@ -14,6 +14,8 @@ import (
 	"sync"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"golang.org/x/crypto/argon2"
 )
 
@@ -38,7 +40,7 @@ const (
 )
 
 // ErrMismatch is returned when a password does not match its hash.
-var ErrMismatch = errors.New("password does not match")
+var ErrMismatch = say.New("password does not match")
 
 // Hasher hashes and verifies passwords. It limits how many hashes run at
 // once, because each one allocates MemoryKiB of RAM; without a limit, a
@@ -74,10 +76,10 @@ func (h *Hasher) release() { <-h.sem }
 func ValidatePassword(pw string) error {
 	n := utf8.RuneCountInString(pw)
 	if n < MinPasswordLen {
-		return fmt.Errorf("password must be at least %d characters", MinPasswordLen)
+		return say.Errorf("password must be at least %d characters", MinPasswordLen)
 	}
 	if len(pw) > MaxPasswordLen {
-		return fmt.Errorf("password must be at most %d bytes", MaxPasswordLen)
+		return say.Errorf("password must be at most %d bytes", MaxPasswordLen)
 	}
 	return nil
 }
@@ -86,7 +88,7 @@ func ValidatePassword(pw string) error {
 // $argon2id$v=19$m=65536,t=3,p=2$<salt>$<key>
 func (h *Hasher) Hash(ctx context.Context, pw string) (string, error) {
 	if len(pw) > MaxPasswordLen {
-		return "", errors.New("password too long")
+		return "", say.New("password too long")
 	}
 	salt := make([]byte, h.Params.SaltLen)
 	if _, err := rand.Read(salt); err != nil {
@@ -150,7 +152,7 @@ func decodeHash(s string) (Argon2Params, []byte, []byte, error) {
 	var p Argon2Params
 	parts := strings.Split(s, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
-		return p, nil, nil, errors.New("unsupported password hash format")
+		return p, nil, nil, say.New("unsupported password hash format")
 	}
 	var v int
 	if _, err := fmt.Sscanf(parts[2], "v=%d", &v); err != nil || v != argon2.Version {
@@ -161,7 +163,7 @@ func decodeHash(s string) (Argon2Params, []byte, []byte, error) {
 	}
 	// Refuse absurd parameters from a tampered database.
 	if p.MemoryKiB == 0 || p.MemoryKiB > 1<<20 || p.Iterations == 0 || p.Iterations > 20 || p.Parallelism == 0 {
-		return p, nil, nil, errors.New("argon2 parameters out of range")
+		return p, nil, nil, say.New("argon2 parameters out of range")
 	}
 	b64 := base64.RawStdEncoding
 	salt, err := b64.DecodeString(parts[4])

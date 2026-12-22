@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
@@ -18,7 +20,7 @@ import (
 )
 
 // ErrDenied is the only reason a client is told about.
-var ErrDenied = errors.New("wrong username or password")
+var ErrDenied = say.New("wrong username or password")
 
 // Access implements sftpd.Auth.
 type Access struct {
@@ -107,7 +109,7 @@ func (a *Access) Folders(ctx context.Context, userID int64) ([]sftpd.Folder, err
 		return nil, err
 	}
 	if u.Disabled {
-		return nil, errors.New("the account is disabled")
+		return nil, say.New("the account is disabled")
 	}
 	set, err := a.Store.Permissions(ctx, u)
 	if err != nil {

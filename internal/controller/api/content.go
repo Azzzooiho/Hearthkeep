@@ -16,6 +16,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 	"github.com/azzzooiho/hearthkeep/internal/textdiff"
 )
 
@@ -172,9 +173,9 @@ func (s *Server) fileVersion(ctx context.Context, in *versionInput, p rbac.Perm)
 func (s *Server) contentErr(err error) error {
 	switch {
 	case errors.Is(err, instances.ErrVersionNotFound), errors.Is(err, instances.ErrPresetNotFound):
-		return huma.Error404NotFound(err.Error())
+		return problem(404, err)
 	case errors.Is(err, instances.ErrPresetExists), errors.Is(err, instances.ErrNewerWorld):
-		return huma.Error409Conflict(err.Error())
+		return problem(409, err)
 	}
 	return s.instErr(err)
 }
@@ -397,7 +398,7 @@ func (s *Server) registerContent(api huma.API) {
 			}
 			for _, p := range ps {
 				if p.TemplateID == inst.TemplateID && strings.EqualFold(p.Name, strings.TrimSpace(in.Body.Name)) && !ownsPreset(cur, p) {
-					return nil, huma.Error403Forbidden("this preset belongs to " + p.CreatedBy + ". Pick another name.")
+					return nil, problem(403, say.Errorf("this preset belongs to %s. Pick another name.", p.CreatedBy))
 				}
 			}
 		}
@@ -434,6 +435,6 @@ func (s *Server) registerContent(api huma.API) {
 			s.audit(ctx, "preset.delete", "preset", map[string]any{"preset": p.Name, "game": p.TemplateID})
 			return nil, nil
 		}
-		return nil, huma.Error404NotFound(instances.ErrPresetNotFound.Error())
+		return nil, problem(404, instances.ErrPresetNotFound)
 	})
 }

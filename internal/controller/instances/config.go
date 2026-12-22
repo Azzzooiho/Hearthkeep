@@ -10,6 +10,8 @@ import (
 	"maps"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/images"
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/jsonkv"
@@ -107,7 +109,7 @@ func parseConfig(format, newEnc string, data []byte) (configDoc, error) {
 	case "yaml":
 		return yamlkv.Parse(data), nil
 	}
-	return nil, fmt.Errorf("config format %q is not supported", format)
+	return nil, say.Errorf("config format %q is not supported", format)
 }
 
 func (m *Manager) loadConfig(ctx context.Context, id string, cf *templates.ConfigFile) (*configEdit, error) {
@@ -285,7 +287,7 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, changes map[strin
 	busy := l.busy
 	m.mu.Unlock()
 	if busy == "installing" {
-		return SettingsResult{}, fmt.Errorf("%w: wait for the install to finish", ErrBusy)
+		return SettingsResult{}, say.Errorf("%w: wait for the install to finish", ErrBusy)
 	}
 	cur, err := m.Settings(ctx, id)
 	if err != nil {
@@ -305,7 +307,7 @@ func (m *Manager) SaveSettings(ctx context.Context, id string, changes map[strin
 				continue
 			}
 			if cf := t.ConfigFile(s.Target.File); cf != nil && cf.LockedWhileRunning {
-				return SettingsResult{}, fmt.Errorf("%w: stop the server before changing %q; the game rewrites %s when it stops", ErrState, s.Label, cf.Path)
+				return SettingsResult{}, say.Errorf("%w: stop the server before changing %q; the game rewrites %s when it stops", ErrState, s.Label, cf.Path)
 			}
 		}
 	}

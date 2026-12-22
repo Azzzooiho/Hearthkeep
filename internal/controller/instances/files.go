@@ -14,6 +14,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
@@ -23,9 +25,9 @@ import (
 
 // File errors.
 var (
-	ErrFileChanged = errors.New("the file was changed by someone else since you opened it")
-	ErrNotText     = errors.New("this is not a text file the editor can open")
-	ErrFileMissing = errors.New("file not found")
+	ErrFileChanged = say.New("the file was changed by someone else since you opened it")
+	ErrNotText     = say.New("this is not a text file the editor can open")
+	ErrFileMissing = say.New("file not found")
 )
 
 // MaxTextSize is the largest file the text editor opens.
@@ -155,7 +157,7 @@ func (m *Manager) WriteText(ctx context.Context, id, path, content, expectHash s
 		return "", err
 	}
 	if len(content) > MaxTextSize {
-		return "", fmt.Errorf("%w: the file is larger than %d MiB", ErrInvalid, MaxTextSize>>20)
+		return "", say.Errorf("%w: the file is larger than %d MiB", ErrInvalid, MaxTextSize>>20)
 	}
 	if err := m.checkLocked(ctx, id, path); err != nil {
 		return "", err
@@ -203,7 +205,7 @@ func (m *Manager) checkLocked(ctx context.Context, id, path string) error {
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if isRunning {
-		return fmt.Errorf("%w: stop the server before editing %s; the game rewrites it when it stops", ErrState, cf.Path)
+		return say.Errorf("%w: stop the server before editing %s; the game rewrites it when it stops", ErrState, cf.Path)
 	}
 	return nil
 }
@@ -245,7 +247,7 @@ func (m *Manager) UploadChunk(ctx context.Context, id, path string, offset int64
 		return 0, err
 	}
 	if offset < 0 || len(data) > MaxUploadChunk {
-		return 0, fmt.Errorf("%w: bad chunk", ErrInvalid)
+		return 0, say.Errorf("%w: bad chunk", ErrInvalid)
 	}
 	var size uint64
 	for i := 0; ; i += writeChunk {

@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
@@ -51,13 +53,13 @@ const (
 
 // Errors the API maps to HTTP statuses.
 var (
-	ErrNotFound        = errors.New("instance not found")
-	ErrBusy            = errors.New("the instance is busy")
+	ErrNotFound        = say.New("instance not found")
+	ErrBusy            = say.New("the instance is busy")
 	ErrInvalid         = errors.New("invalid request")
-	ErrState           = errors.New("not possible in the instance's current state")
+	ErrState           = say.New("not possible in the instance's current state")
 	ErrPortConflict    = errors.New("port conflict")
-	ErrAgent           = errors.New("node agent error")
-	ErrEULARequired    = errors.New("the game's licence must be accepted")
+	ErrAgent           = say.New("node agent error")
+	ErrEULARequired    = say.New("the game's licence must be accepted")
 	ErrUnknownTemplate = errors.New("unknown template")
 )
 
@@ -355,7 +357,7 @@ func (m *Manager) List(ctx context.Context) ([]store.Instance, error) {
 func (m *Manager) Template(in store.Instance) (*templates.Template, error) {
 	t, ok := m.d.Templates.Get(in.TemplateID)
 	if !ok {
-		return nil, fmt.Errorf("%w %q (was it removed?)", ErrUnknownTemplate, in.TemplateID)
+		return nil, say.Errorf("%w %q (was it removed?)", ErrUnknownTemplate, in.TemplateID)
 	}
 	return t, nil
 }
@@ -449,7 +451,7 @@ func (m *Manager) openSecrets(in store.Instance) (map[string]string, error) {
 	}
 	b, err := m.d.Box.Open(in.SecretsEnc, secretsAAD(in.ID))
 	if err != nil {
-		return nil, fmt.Errorf("decrypt instance secrets: %w", err)
+		return nil, say.Errorf("decrypt instance secrets: %w", err)
 	}
 	return out, json.Unmarshal(b, &out)
 }

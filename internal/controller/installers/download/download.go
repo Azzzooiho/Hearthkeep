@@ -11,7 +11,6 @@ package download
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -20,6 +19,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -32,7 +33,7 @@ const GitHubAPI = "https://api.github.com"
 const cacheTTL = 30 * time.Minute
 
 // ErrNotFound means the version does not exist or cannot be installed.
-var ErrNotFound = errors.New("version not found")
+var ErrNotFound = say.New("version not found")
 
 // File is what to download for one version.
 type File struct {
@@ -91,11 +92,11 @@ func (r *Resolver) releases(ctx context.Context, repo string) ([]release, error)
 	}
 	defer func() { _ = res.Body.Close() }()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("GitHub releases of %s: HTTP %s", repo, res.Status)
+		return nil, say.Errorf("GitHub releases of %s: HTTP %s", repo, res.Status)
 	}
 	var rel []release
 	if err := json.NewDecoder(io.LimitReader(res.Body, 16<<20)).Decode(&rel); err != nil {
-		return nil, fmt.Errorf("GitHub releases of %s: %w", repo, err)
+		return nil, say.Errorf("GitHub releases of %s: %w", repo, err)
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -186,7 +187,7 @@ func (r *Resolver) Resolve(ctx context.Context, d *templates.Download, v string)
 	if v == "" || v == "latest" {
 		f, ok := latest(fs)
 		if !ok {
-			return File{}, fmt.Errorf("%w: there is no version to install", ErrNotFound)
+			return File{}, say.Errorf("%w: there is no version to install", ErrNotFound)
 		}
 		return f, nil
 	}
@@ -216,7 +217,7 @@ func Install(ctx context.Context, ops Ops, d *templates.Download, f File, from s
 	ops.Log("Installing version " + f.Version + ".")
 	if !templates.IsArchive(f.Name) {
 		if d.Path == "" {
-			return fmt.Errorf("the template does not say where %s goes", f.Name)
+			return say.Errorf("the template does not say where %s goes", f.Name)
 		}
 		if err := ops.Download(ctx, f.URL, d.Path, "", f.SHA256); err != nil {
 			return err
@@ -232,7 +233,7 @@ func Install(ctx context.Context, ops Ops, d *templates.Download, f File, from s
 			return fmt.Errorf("unpack: %w", err)
 		}
 		if n == 0 {
-			return fmt.Errorf("the download has no files in %q; the template does not fit this version", from)
+			return say.Errorf("the download has no files in %q; the template does not fit this version", from)
 		}
 		if err := ops.Delete(ctx, tmp); err != nil {
 			return err
@@ -240,7 +241,7 @@ func Install(ctx context.Context, ops Ops, d *templates.Download, f File, from s
 	}
 	if len(d.Executable) > 0 {
 		if err := ops.SetExecutable(ctx, d.Executable...); err != nil {
-			return fmt.Errorf("mark the programs: %w", err)
+			return say.Errorf("mark the programs: %w", err)
 		}
 	}
 	return nil

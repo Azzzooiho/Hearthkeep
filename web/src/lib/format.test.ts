@@ -20,7 +20,14 @@ test('problemMessage prefers field errors for 422', () => {
     problemMessage({ detail: 'validation failed', errors: [{ message: 'too short', location: 'body.password' }] }, 422),
   ).toBe('password: too short')
   expect(problemMessage({ detail: 'nope' }, 401)).toBe('nope')
-  expect(problemMessage(undefined, 500)).toBe('Request failed (500)')
+  expect(problemMessage({ detail: 'the server is already running', code: 'theServerIsAlreadyRunning' }, 409)).toBe(
+    'The server is already awake.',
+  )
+  expect(problemMessage({ detail: 'x', code: 'noFreePortFor', values: ['udp'] }, 409)).toContain('for udp.')
+  expect(problemMessage({ detail: 'something new', code: 'somethingNew' }, 409)).toBe('something new')
+  expect(problemMessage(undefined, 500)).toBe(
+    'Hearthkeep did not answer as expected (500). Reload the page and try again.',
+  )
 })
 
 test('safeRedirect only allows local paths', () => {

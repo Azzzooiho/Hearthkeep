@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import createClient, { type Middleware } from 'openapi-fetch'
+import { known, t } from '../lib/i18n'
 import type { components, paths } from './schema'
-import { t } from '../lib/i18n'
 
 export type Schemas = components['schemas']
 
@@ -55,6 +55,9 @@ export interface Problem {
   title?: string
   status?: number
   detail?: string
+  /** Which text detail is, and the values in it (see locales/en/server.json). */
+  code?: string
+  values?: string[] | null
   errors?: { message?: string; location?: string; value?: unknown }[]
 }
 
@@ -75,7 +78,14 @@ export function problemMessage(p: Problem | undefined, status: number): string {
     const where = field.location?.replace(/^body\./, '')
     return where ? `${where}: ${field.message}` : field.message
   }
-  return p.detail || p.title || t('client:requestFailed', { status })
+  return serverWords(p) ?? p.detail ?? p.title ?? t('client:requestFailed', { status })
+}
+
+/** The page's own words for a message of the server, if it has them. */
+export function serverWords(p: { code?: string; values?: string[] | null }): string | undefined {
+  const key = `server:${p.code}`
+  if (!p.code || !known(key)) return undefined
+  return t(key, Object.fromEntries((p.values ?? []).map((v, i) => [`v${i}`, v])))
 }
 
 /** Unwrap an openapi-fetch result, throwing ApiError on failure. */

@@ -51,3 +51,8 @@ export function tidy(values: Record<string, unknown> = {}): Record<string, unkno
 export function t(key: string, values?: Record<string, unknown>): string {
   return i18next.t(key, tidy(values))
 }
+
+/** Whether there are words for a key, in the reader's language or English. */
+export function known(key: string): boolean {
+  return i18next.exists(key)
+}

@@ -5,12 +5,13 @@ package instances
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"path"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -39,7 +40,7 @@ var (
 
 func entryListOf(t *templates.Template) (*templates.EntryList, error) {
 	if t.EntryList == nil {
-		return nil, fmt.Errorf("%w: this game has no entry list", ErrInvalid)
+		return nil, say.Errorf("%w: this game has no entry list", ErrInvalid)
 	}
 	return t.EntryList, nil
 }
@@ -165,27 +166,27 @@ func (m *Manager) SetEntryList(ctx context.Context, id string, entries []Entry) 
 		return err
 	}
 	if len(entries) == 0 {
-		return fmt.Errorf("%w: the grid needs at least one car", ErrInvalid)
+		return say.Errorf("%w: the grid needs at least one car", ErrInvalid)
 	}
 	var models []string
 	for i, e := range entries {
 		if !contentNameRe.MatchString(e.Model) || (e.Skin != "" && !contentNameRe.MatchString(e.Skin)) {
-			return fmt.Errorf("%w: car %d: model and skin are folder names", ErrInvalid, i+1)
+			return say.Errorf("%w: car %d: model and skin are folder names", ErrInvalid, i+1)
 		}
 		if !guidRe.MatchString(e.GUID) {
-			return fmt.Errorf("%w: car %d: GUID is a Steam ID (digits)", ErrInvalid, i+1)
+			return say.Errorf("%w: car %d: GUID is a Steam ID (digits)", ErrInvalid, i+1)
 		}
 		for _, s := range []string{e.DriverName, e.Team} {
 			if len(s) > 100 || strings.ContainsAny(s, "\r\n[]=") {
-				return fmt.Errorf("%w: car %d: names cannot contain line breaks, brackets or =", ErrInvalid, i+1)
+				return say.Errorf("%w: car %d: names cannot contain line breaks, brackets or =", ErrInvalid, i+1)
 			}
 		}
 		if e.Ballast < 0 || e.Ballast > 1000 || e.Restrictor < 0 || e.Restrictor > 100 {
-			return fmt.Errorf("%w: car %d: ballast is 0-1000 kg and restrictor 0-100%%", ErrInvalid, i+1)
+			return say.Errorf("%w: car %d: ballast is 0-1000 kg and restrictor 0-100%%", ErrInvalid, i+1)
 		}
 		for k, v := range e.Extra {
 			if knownEntryKey[strings.ToUpper(k)] || !extraKeyRe.MatchString(k) || strings.ContainsAny(v, "\r\n") {
-				return fmt.Errorf("%w: car %d: bad extra key %q", ErrInvalid, i+1, k)
+				return say.Errorf("%w: car %d: bad extra key %q", ErrInvalid, i+1, k)
 			}
 		}
 		if !slices.Contains(models, e.Model) {
@@ -241,7 +242,7 @@ type ContentList struct {
 
 func contentOf(t *templates.Template) (*templates.Content, error) {
 	if t.Content == nil {
-		return nil, fmt.Errorf("%w: this game has no content folder", ErrInvalid)
+		return nil, say.Errorf("%w: this game has no content folder", ErrInvalid)
 	}
 	return t.Content, nil
 }
@@ -357,7 +358,7 @@ func (m *Manager) InstallContent(ctx context.Context, id, upload string) (cars, 
 	move := func(src, kind string) error {
 		name := path.Base(src)
 		if !contentNameRe.MatchString(name) {
-			return fmt.Errorf("%w: %q is not a usable folder name", ErrInvalid, name)
+			return say.Errorf("%w: %q is not a usable folder name", ErrInvalid, name)
 		}
 		dest := path.Join(c.Dir, kind, name)
 		if err := m.DeleteFiles(ctx, id, []string{dest}); err != nil && !isMissing(err) {
@@ -423,7 +424,7 @@ func (m *Manager) InstallContent(ctx context.Context, id, upload string) (cars, 
 		return cars, tracks, err
 	}
 	if len(cars)+len(tracks) == 0 {
-		return nil, nil, fmt.Errorf("%w: no car or track found; upload a zip with car or track folders", ErrInvalid)
+		return nil, nil, say.Errorf("%w: no car or track found; upload a zip with car or track folders", ErrInvalid)
 	}
 	return cars, tracks, nil
 }

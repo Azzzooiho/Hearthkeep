@@ -6,8 +6,9 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
@@ -18,7 +19,7 @@ import (
 // anyone who may stop them still can.
 
 // ErrMaintenance is returned for a start that maintenance mode blocks.
-var ErrMaintenance = fmt.Errorf("%w: maintenance mode is on, so only an administrator can start this server", ErrState)
+var ErrMaintenance = say.Errorf("%w: maintenance mode is on, so only an administrator can start this server", ErrState)
 
 const maintenanceKey = "maintenance"
 

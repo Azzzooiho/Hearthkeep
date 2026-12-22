@@ -19,6 +19,8 @@ import (
 	"sync"
 	"text/template"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"gopkg.in/yaml.v3"
 )
 
@@ -719,7 +721,7 @@ func (r *Registry) Put(t *Template) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if old := r.byID[t.ID]; old != nil && !old.Community() {
-		return fmt.Errorf("the panel already has a template with the ID %q", t.ID)
+		return say.Errorf("the panel already has a template with the ID %q", t.ID)
 	}
 	r.byID[t.ID] = t
 	return nil

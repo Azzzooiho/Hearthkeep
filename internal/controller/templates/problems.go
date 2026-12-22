@@ -3,13 +3,13 @@
 package templates
 
 import (
-	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 	"sync"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // CommonProblems are faults any game can have. The lines come from the
@@ -48,7 +48,7 @@ var OutOfMemory = Problem{Title: CommonProblems[2].Title, Fix: CommonProblems[2]
 
 func (p Problem) validate() error {
 	if p.Pattern == "" || p.Title == "" || p.Fix == "" {
-		return errors.New("needs a pattern, a title and a fix")
+		return say.New("needs a pattern, a title and a fix")
 	}
 	re, err := regexp.Compile(p.Pattern)
 	if err != nil {
@@ -56,7 +56,7 @@ func (p Problem) validate() error {
 	}
 	for _, m := range placeholderRe.FindAllStringSubmatch(p.Title+p.Fix, -1) {
 		if re.SubexpIndex(m[1]) < 0 {
-			return fmt.Errorf("{%s} is not a named group of the pattern", m[1])
+			return say.Errorf("{%s} is not a named group of the pattern", m[1])
 		}
 	}
 	return nil

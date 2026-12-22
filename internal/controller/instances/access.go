@@ -10,6 +10,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -46,7 +48,7 @@ var (
 
 func accessOf(t *templates.Template) (*templates.Access, error) {
 	if t.Access == nil || t.Access.Format != "" {
-		return nil, fmt.Errorf("%w: this game has no allow list or permissions to edit", ErrInvalid)
+		return nil, say.Errorf("%w: this game has no allow list or permissions to edit", ErrInvalid)
 	}
 	return t.Access, nil
 }
@@ -89,7 +91,7 @@ func (m *Manager) readJSONList(ctx context.Context, id, p string, v any) error {
 		return nil
 	}
 	if err := json.Unmarshal(data, v); err != nil {
-		return fmt.Errorf("%w: %s is not valid JSON: %w", ErrInvalid, p, err)
+		return say.Errorf("%w: %s is not valid JSON: %w", ErrInvalid, p, err)
 	}
 	return nil
 }
@@ -101,14 +103,14 @@ func (m *Manager) SetAllowlist(ctx context.Context, id string, entries []AllowEn
 	for i, e := range entries {
 		e.Name = strings.TrimSpace(e.Name)
 		if !playerNameRe.MatchString(e.Name) {
-			return fmt.Errorf("%w: %q is not a valid player name", ErrInvalid, e.Name)
+			return say.Errorf("%w: %q is not a valid player name", ErrInvalid, e.Name)
 		}
 		if e.XUID != "" && !xuidRe.MatchString(e.XUID) {
-			return fmt.Errorf("%w: %q is not a valid account ID", ErrInvalid, e.XUID)
+			return say.Errorf("%w: %q is not a valid account ID", ErrInvalid, e.XUID)
 		}
 		k := strings.ToLower(e.Name)
 		if seen[k] {
-			return fmt.Errorf("%w: %s is listed twice", ErrInvalid, e.Name)
+			return say.Errorf("%w: %s is listed twice", ErrInvalid, e.Name)
 		}
 		seen[k] = true
 		entries[i] = e
@@ -133,13 +135,13 @@ func (m *Manager) SetPermissions(ctx context.Context, id string, entries []Permi
 	seen := map[string]bool{}
 	for _, e := range entries {
 		if !xuidRe.MatchString(e.XUID) {
-			return fmt.Errorf("%w: %q is not a valid account ID; players get one when they first join", ErrInvalid, e.XUID)
+			return say.Errorf("%w: %q is not a valid account ID; players get one when they first join", ErrInvalid, e.XUID)
 		}
 		if !slices.Contains(a.Levels, e.Permission) {
-			return fmt.Errorf("%w: permission must be one of %s", ErrInvalid, strings.Join(a.Levels, ", "))
+			return say.Errorf("%w: permission must be one of %s", ErrInvalid, strings.Join(a.Levels, ", "))
 		}
 		if seen[e.XUID] {
-			return fmt.Errorf("%w: account %s is listed twice", ErrInvalid, e.XUID)
+			return say.Errorf("%w: account %s is listed twice", ErrInvalid, e.XUID)
 		}
 		seen[e.XUID] = true
 	}
@@ -161,7 +163,7 @@ func (m *Manager) writeAccess(ctx context.Context, id string, pick func(*templat
 	}
 	f := pick(a)
 	if f == nil {
-		return fmt.Errorf("%w: this game has no such list", ErrInvalid)
+		return say.Errorf("%w: this game has no such list", ErrInvalid)
 	}
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
@@ -177,7 +179,7 @@ func (m *Manager) writeAccess(ctx context.Context, id string, pick func(*templat
 	if isRunning && f.Reload != "" {
 		m.consoleLines(ctx, id, agentv1.ConsoleStream_CONSOLE_STREAM_STDIN, f.Reload)
 		if _, err := m.d.Agent.SendInput(ctx, connect.NewRequest(&agentv1.SendInputRequest{InstanceId: id, Line: f.Reload})); err != nil {
-			return fmt.Errorf("%w: saved, but the server was not told to reload: %w", ErrAgent, err)
+			return say.Errorf("%w: saved, but the running server did not reload it: %w", ErrAgent, err)
 		}
 	}
 	return nil

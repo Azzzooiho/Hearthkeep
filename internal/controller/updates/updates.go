@@ -8,7 +8,6 @@ package updates
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/release"
 	"github.com/azzzooiho/hearthkeep/internal/version"
@@ -145,7 +146,7 @@ func (c *Checker) fetch(ctx context.Context) (ghRelease, error) {
 		return newest, err
 	}
 	if !release.ValidVersion(newest.version()) {
-		return newest, fmt.Errorf("unexpected release tag %q", newest.TagName)
+		return newest, say.Errorf("unexpected release tag %q", newest.TagName)
 	}
 	if !strings.HasPrefix(newest.HTMLURL, "https://github.com/") {
 		newest.HTMLURL = "https://github.com/" + c.Repo + "/releases"
@@ -153,7 +154,7 @@ func (c *Checker) fetch(ctx context.Context) (ghRelease, error) {
 	return newest, nil
 }
 
-var errNoRelease = errors.New("no release published yet")
+var errNoRelease = say.New("no release published yet")
 
 func (c *Checker) getJSON(ctx context.Context, path string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet,

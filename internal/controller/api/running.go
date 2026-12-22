@@ -45,7 +45,7 @@ func memoryErr(e *instances.MemoryError, set *rbac.Set) error {
 			ID: o.ID, Name: o.Name, Frees: o.Frees, Enough: o.Enough, Players: o.Players, CanStop: set.Can(o.ID, rbac.Power),
 		}})
 	}
-	return huma.Error409Conflict(e.Error(), details...)
+	return problem(409, e, details...)
 }
 
 // ResourcesView says what a server may use, used and stores.

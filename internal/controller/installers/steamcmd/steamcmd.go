@@ -29,6 +29,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // Session is a running SteamCMD with its standard input open.
@@ -84,7 +86,7 @@ var (
 )
 
 // ErrLogin is a refused login; the message says why.
-var ErrLogin = errors.New("Steam refused the login")
+var ErrLogin = say.New("Steam refused the login")
 
 // Run installs or updates req.App through s. log receives progress for the
 // person watching; ask is called when Steam wants a Steam Guard code.
@@ -93,19 +95,19 @@ func Run(ctx context.Context, s Session, req Request, log func(string), ask Aske
 		return errors.New("no Steam app ID")
 	}
 	if req.Beta != "" && !branchRe.MatchString(req.Beta) {
-		return fmt.Errorf("invalid branch name %q", req.Beta)
+		return say.Errorf("invalid branch name %q", req.Beta)
 	}
 	if req.Username != "" && !userRe.MatchString(req.Username) {
-		return errors.New("invalid Steam account name")
+		return say.New("invalid Steam account name")
 	}
 	if strings.ContainsAny(req.Password, "\r\n") {
-		return errors.New("the Steam password cannot contain line breaks")
+		return say.New("the Steam password cannot contain line breaks")
 	}
 	r := &reader{lines: s.Lines()}
 
 	log("Starting SteamCMD (it updates itself the first time)…")
 	if err := r.until(ctx, StartTimeout, func(l string) (bool, error) { return promptRe.MatchString(l), nil }); err != nil {
-		return fmt.Errorf("SteamCMD did not start: %w", err)
+		return say.Errorf("SteamCMD did not start: %w", err)
 	}
 	// Commands before the login produce no prompt of their own we rely on,
 	// so they are sent together; SteamCMD runs them in order.
@@ -150,7 +152,7 @@ func Run(ctx context.Context, s Session, req Request, log func(string), ask Aske
 	if err := s.Send(ctx, "quit"); err != nil {
 		return err
 	}
-	result := errors.New("SteamCMD stopped without saying whether the download worked")
+	result := say.New("SteamCMD stopped without saying whether the download worked")
 	err := r.until(ctx, UpdateTimeout, func(l string) (bool, error) {
 		if m := successRe.FindStringSubmatch(l); m != nil && m[1] == strconv.Itoa(req.App) {
 			result = nil
@@ -192,14 +194,14 @@ func login(ctx context.Context, s Session, r *reader, log func(string), ask Aske
 		})
 		if err != nil {
 			if errors.Is(err, errExited) {
-				return fmt.Errorf("%w: SteamCMD stopped while logging in", ErrLogin)
+				return say.Errorf("%w: SteamCMD stopped while logging in", ErrLogin)
 			}
 			return err
 		}
 		switch {
 		case guard != "":
 			if ask == nil {
-				return fmt.Errorf("%w: Steam asked for a Steam Guard code", ErrLogin)
+				return say.Errorf("%w: Steam asked for a Steam Guard code", ErrLogin)
 			}
 			log("Steam wants a Steam Guard code. Enter it on the server's page.")
 			actx, cancel := context.WithTimeout(ctx, CodeTimeout)
@@ -210,7 +212,7 @@ func login(ctx context.Context, s Session, r *reader, log func(string), ask Aske
 			}
 			code = strings.TrimSpace(code)
 			if code == "" || strings.ContainsAny(code, " \r\n") || len(code) > 16 {
-				return fmt.Errorf("%w: that is not a Steam Guard code", ErrLogin)
+				return say.Errorf("%w: that is not a Steam Guard code", ErrLogin)
 			}
 			if err := s.Send(ctx, code, code); err != nil {
 				return err
@@ -249,7 +251,7 @@ func (r *reader) exited() error {
 	if len(r.last) == 0 {
 		return errExited
 	}
-	return fmt.Errorf("%w; its last output was: %s", errExited, strings.Join(r.last, " | "))
+	return say.Errorf("%w; its last output was: %s", errExited, strings.Join(r.last, " | "))
 }
 
 // until reads lines until match returns true or an error, SteamCMD exits
@@ -281,9 +283,9 @@ func (r *reader) until(ctx context.Context, timeout time.Duration, match func(st
 			}
 		case <-t.C:
 			if len(r.last) > 0 {
-				return fmt.Errorf("no answer from SteamCMD within %s; its last output was: %s", timeout, strings.Join(r.last, " | "))
+				return say.Errorf("no answer from SteamCMD within %s; its last output was: %s", timeout, strings.Join(r.last, " | "))
 			}
-			return fmt.Errorf("no answer from SteamCMD within %s", timeout)
+			return say.Errorf("no answer from SteamCMD within %s", timeout)
 		case <-ctx.Done():
 			return ctx.Err()
 		}

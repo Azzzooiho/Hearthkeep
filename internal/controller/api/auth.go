@@ -15,6 +15,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -75,7 +76,7 @@ func tooMany(wait time.Duration) error {
 		secs = 1
 	}
 	return huma.ErrorWithHeaders(
-		huma.Error429TooManyRequests("too many attempts, try again in "+(time.Duration(secs)*time.Second).String()),
+		problem(429, say.Errorf("too many attempts, try again in %s", time.Duration(secs)*time.Second)),
 		http.Header{"Retry-After": {strconv.Itoa(secs)}},
 	)
 }
@@ -165,7 +166,7 @@ func (s *Server) completeSetup(ctx context.Context, in *setupInput) (*sessionOut
 		return nil, huma.Error401Unauthorized("the setup token is not correct; run 'sudo hearthkeep setup-token' on the server to see it")
 	}
 	if err := auth.ValidatePassword(in.Body.Password); err != nil {
-		return nil, huma.Error422UnprocessableEntity(err.Error())
+		return nil, problem(422, err)
 	}
 	hash, err := s.d.Hasher.Hash(ctx, in.Body.Password)
 	if err != nil {

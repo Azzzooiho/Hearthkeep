@@ -9,6 +9,8 @@ import (
 	"path"
 	"strconv"
 	"strings"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // Ops are the agent operations an install needs. The controller provides
@@ -111,7 +113,7 @@ func Install(ctx context.Context, r *Resolver, ops Ops, req Request) (Result, er
 		}
 		out["launch"] = launch
 	default:
-		return nil, fmt.Errorf("unknown server type %q", req.Flavor)
+		return nil, say.Errorf("unknown server type %q", req.Flavor)
 	}
 	ops.Log(fmt.Sprintf("Installed %s.", desc))
 	return out, nil
@@ -146,7 +148,7 @@ func runInstaller(ctx context.Context, ops Ops, res *Resolution, java int) (stri
 		return "", fmt.Errorf("installer: %w", err)
 	}
 	if code != 0 {
-		return "", fmt.Errorf("the installer failed with exit code %d (see the output above)", code)
+		return "", say.Errorf("the installer failed with exit code %d (see the output above)", code)
 	}
 	return findLaunch(ctx, ops, res)
 }
@@ -192,5 +194,5 @@ func findLaunch(ctx context.Context, ops Ops, res *Resolution) (string, error) {
 	if shim != "" {
 		return "-jar " + shim, nil
 	}
-	return "", errors.New("the installer finished but no server jar or argument file was found")
+	return "", say.New("the installer finished but no server jar or argument file was found")
 }

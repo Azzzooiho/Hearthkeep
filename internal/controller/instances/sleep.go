@@ -10,6 +10,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -58,13 +60,13 @@ func (m *Manager) SetSleep(ctx context.Context, id string, minutes int, wake boo
 	}
 	switch {
 	case minutes < 0 || minutes > MaxEmptyMinutes:
-		return fmt.Errorf("%w: the wait must be between 0 and %d minutes", ErrInvalid, MaxEmptyMinutes)
+		return say.Errorf("%w: the wait must be between 0 and %d minutes", ErrInvalid, MaxEmptyMinutes)
 	case minutes > 0 && t.Players == nil:
-		return fmt.Errorf("%w: the panel cannot tell whether anyone plays this game, so it cannot stop it when it is empty", ErrInvalid)
+		return say.Errorf("%w: the panel cannot tell whether anyone plays this game, so it cannot stop it when it is empty", ErrInvalid)
 	case wake && t.Lifecycle.Sleep == nil:
-		return fmt.Errorf("%w: this game cannot be started by joining", ErrInvalid)
+		return say.Errorf("%w: this game cannot be started by joining", ErrInvalid)
 	case wake && minutes == 0:
-		return fmt.Errorf("%w: choose after how many minutes the server goes to sleep", ErrInvalid)
+		return say.Errorf("%w: choose after how many minutes the server goes to sleep", ErrInvalid)
 	}
 	if err := m.d.Store.SetSleep(ctx, id, minutes, wake); err != nil {
 		return err

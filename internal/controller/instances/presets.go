@@ -5,10 +5,11 @@ package instances
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -16,8 +17,8 @@ import (
 
 // Preset errors.
 var (
-	ErrPresetExists   = errors.New("there is already a preset with this name")
-	ErrPresetNotFound = errors.New("preset not found")
+	ErrPresetExists   = say.New("there is already a preset with this name")
+	ErrPresetNotFound = say.New("preset not found")
 )
 
 // presetValues keeps the settings a preset may hold and that are valid now.
@@ -41,7 +42,7 @@ func presetValues(t *templates.Template, vals map[string]any) map[string]any {
 func (m *Manager) SavePreset(ctx context.Context, id, name, by string, replace bool) (store.Preset, error) {
 	name = strings.TrimSpace(name)
 	if n := utf8.RuneCountInString(name); n == 0 || n > 60 || strings.ContainsFunc(name, func(r rune) bool { return r < ' ' }) {
-		return store.Preset{}, fmt.Errorf("%w: give the preset a name of up to 60 characters", ErrInvalid)
+		return store.Preset{}, say.Errorf("%w: give the preset a name of up to 60 characters", ErrInvalid)
 	}
 	_, t, err := m.getWithTemplate(ctx, id)
 	if err != nil {

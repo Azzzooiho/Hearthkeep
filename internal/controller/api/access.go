@@ -11,6 +11,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // permCache resolves the signed-in user's permissions once per request.
@@ -55,7 +56,7 @@ func (s *Server) authorize(ctx context.Context, instanceID string, p rbac.Perm) 
 		return nil, nil, errNoInstance
 	}
 	if !set.Can(instanceID, p) {
-		return nil, nil, huma.Error403Forbidden("you do not have the " + string(p) + " permission on this server")
+		return nil, nil, problem(403, say.Errorf("you do not have the %s permission on this server", p))
 	}
 	return cur, set, nil
 }
@@ -71,7 +72,7 @@ func (s *Server) authorizeGlobal(ctx context.Context, p rbac.Perm) (*auth.Curren
 		return nil, nil, err
 	}
 	if !set.Can("", p) {
-		return nil, nil, huma.Error403Forbidden("you do not have the " + string(p) + " permission")
+		return nil, nil, problem(403, say.Errorf("you do not have the %s permission", p))
 	}
 	return cur, set, nil
 }

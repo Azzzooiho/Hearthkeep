@@ -17,6 +17,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -64,7 +66,7 @@ func (s *Service) get(ctx context.Context, u string) (string, error) {
 		if errors.As(err, &ue) {
 			err = ue.Err
 		}
-		return "", fmt.Errorf("%s did not answer: %w", req.URL.Host, err)
+		return "", say.Errorf("%s did not answer: %w", req.URL.Host, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	b, err := io.ReadAll(io.LimitReader(resp.Body, 4096))
@@ -120,7 +122,7 @@ func (s *Service) PublicIP(ctx context.Context, age time.Duration) (netip.Addr, 
 				a.ip, a.err = ip, nil
 				break
 			}
-			err = errors.New("the answer was not a public address")
+			err = say.New("the answer was not a public address")
 		}
 		a.err = err
 	}
@@ -179,11 +181,11 @@ func (s *Service) SetDuck(ctx context.Context, name, token string) error {
 			return err
 		}
 	case !duckName.MatchString(name):
-		return fmt.Errorf("%w: the name is the part before .duckdns.org: letters, digits and dashes", ErrInvalid)
+		return say.Errorf("%w: the name is the part before .duckdns.org: letters, digits and dashes", ErrInvalid)
 	case token == "" && !old.HasToken:
-		return fmt.Errorf("%w: the token is missing", ErrInvalid)
+		return say.Errorf("%w: the token is missing", ErrInvalid)
 	case token != "" && !duckToken.MatchString(token):
-		return fmt.Errorf("%w: that does not look like a DuckDNS token; copy it from the top of duckdns.org", ErrInvalid)
+		return say.Errorf("%w: that does not look like a DuckDNS token; copy it from the top of duckdns.org", ErrInvalid)
 	case token != "":
 		if err := s.d.Store.SetSecretSetting(ctx, s.d.Box, settingDuckToken, token); err != nil {
 			return err
@@ -225,11 +227,11 @@ func (s *Service) UpdateDuck(ctx context.Context, force bool) {
 	err := func() error {
 		tok, err := s.d.Store.SecretSetting(ctx, s.d.Box, settingDuckToken)
 		if err != nil || tok == "" || d.Name == "" {
-			return errors.New("the DuckDNS name or token is missing")
+			return say.New("the DuckDNS name or token is missing")
 		}
 		ip, err := s.PublicIP(ctx, time.Minute)
 		if err != nil {
-			return fmt.Errorf("your public address could not be found: %w", err)
+			return say.Errorf("your public address could not be found: %w", err)
 		}
 		if !force && st.Error == "" && ip == st.IP && now.Sub(st.UpdatedAt) < 24*time.Hour {
 			return nil
@@ -240,7 +242,7 @@ func (s *Service) UpdateDuck(ctx context.Context, force bool) {
 			return err
 		}
 		if !strings.HasPrefix(body, "OK") {
-			return errors.New("DuckDNS refused the name or the token: check both on duckdns.org")
+			return say.New("DuckDNS refused the name or the token: check both on duckdns.org")
 		}
 		if ip != st.IP {
 			s.d.Log.Info("DuckDNS updated", "name", d.Name, "ip", ip)

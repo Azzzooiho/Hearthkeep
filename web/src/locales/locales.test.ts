@@ -51,7 +51,10 @@ test('every key used in the code exists, and every key is used', () => {
       .join('\n')
       .matchAll(/`([a-z]\w*:\w+_)\$\{/gi),
   ].map((m) => m[1] ?? '')
-  const plain = Object.keys(english).map((k) => k.replace(/_(one|other)$/, ''))
+  // The server's messages are looked up by code; a Go test checks those.
+  const plain = Object.keys(english)
+    .filter((k) => !k.startsWith('server:'))
+    .map((k) => k.replace(/_(one|other)$/, ''))
   expect(plain.filter((k) => !used.has(k) && !families.some((f) => k.startsWith(f)))).toEqual([])
 })
 

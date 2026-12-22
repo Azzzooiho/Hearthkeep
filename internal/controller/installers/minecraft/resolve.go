@@ -32,7 +32,6 @@ import (
 	"context"
 	"encoding/json"
 	"encoding/xml"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -41,6 +40,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -91,7 +92,7 @@ func NewResolver() *Resolver {
 }
 
 // ErrNotFound means a version does not exist for the server type.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = say.New("not found")
 
 const cacheTTL = 10 * time.Minute
 
@@ -320,7 +321,7 @@ func (r *Resolver) Resolve(ctx context.Context, flavor, mc, loader string) (*Res
 	case "neoforge":
 		res, err = r.resolveNeoForge(ctx, mc, loader)
 	default:
-		return nil, fmt.Errorf("unknown server type %q", flavor)
+		return nil, say.Errorf("unknown server type %q", flavor)
 	}
 	if err != nil {
 		return nil, err
@@ -350,7 +351,7 @@ func (r *Resolver) resolveVanilla(ctx context.Context, mc string) (*Resolution, 
 		return nil, err
 	}
 	if mv.Downloads.Server == nil {
-		return nil, fmt.Errorf("Mojang offers no server download for Minecraft %s", mc)
+		return nil, say.Errorf("Mojang offers no server download for Minecraft %s", mc)
 	}
 	return &Resolution{MCVersion: mc, DownloadURLs: []string{mv.Downloads.Server.URL}, SHA1: mv.Downloads.Server.SHA1}, nil
 }
@@ -409,7 +410,7 @@ func (r *Resolver) resolvePaper(ctx context.Context, mc string) (*Resolution, er
 	pick := func(v string, b *paperBuild) (*Resolution, error) {
 		d, ok := b.Downloads["server:default"]
 		if !ok || d.URL == "" {
-			return nil, fmt.Errorf("Paper %s build %d has no server download", v, b.ID)
+			return nil, say.Errorf("Paper %s build %d has no server download", v, b.ID)
 		}
 		res := &Resolution{MCVersion: v, Build: strconv.Itoa(b.ID), Java: javaMin[v], DownloadURLs: []string{d.URL}, SHA256: d.Checksums.SHA256}
 		if !stableChannel(b.Channel) {
@@ -419,7 +420,7 @@ func (r *Resolver) resolvePaper(ctx context.Context, mc string) (*Resolution, er
 	}
 	if mc != "latest" {
 		if !slices.Contains(candidates, mc) {
-			return nil, fmt.Errorf("Paper has no builds for Minecraft %s: %w", mc, ErrNotFound)
+			return nil, say.Errorf("Paper has no builds for Minecraft %s: %w", mc, ErrNotFound)
 		}
 		b, err := r.paperBuild(ctx, mc)
 		if err != nil {
@@ -440,7 +441,7 @@ func (r *Resolver) resolvePaper(ctx context.Context, mc string) (*Resolution, er
 			return pick(v, b)
 		}
 	}
-	return nil, fmt.Errorf("no stable Paper build found: %w", ErrNotFound)
+	return nil, say.Errorf("no stable Paper build found: %w", ErrNotFound)
 }
 
 func (r *Resolver) resolvePurpur(ctx context.Context, mc string) (*Resolution, error) {
@@ -453,7 +454,7 @@ func (r *Resolver) resolvePurpur(ctx context.Context, mc string) (*Resolution, e
 	if mc == "latest" {
 		mc = newest(p.Versions)
 	} else if !slices.Contains(p.Versions, mc) {
-		return nil, fmt.Errorf("Purpur has no builds for Minecraft %s: %w", mc, ErrNotFound)
+		return nil, say.Errorf("Purpur has no builds for Minecraft %s: %w", mc, ErrNotFound)
 	}
 	var v struct {
 		Builds struct {
@@ -464,7 +465,7 @@ func (r *Resolver) resolvePurpur(ctx context.Context, mc string) (*Resolution, e
 		return nil, err
 	}
 	if v.Builds.Latest == "" {
-		return nil, fmt.Errorf("Purpur has no builds for Minecraft %s: %w", mc, ErrNotFound)
+		return nil, say.Errorf("Purpur has no builds for Minecraft %s: %w", mc, ErrNotFound)
 	}
 	// UNVERIFIED: Purpur's API also reports an MD5 per build; we rely on TLS
 	// only, as itzg's client does.
@@ -498,7 +499,7 @@ func (r *Resolver) resolveFabric(ctx context.Context, mc, loader string) (*Resol
 	if mc == "latest" {
 		mc = newestStable(games)
 	} else if !slices.ContainsFunc(games, func(g fabricVersion) bool { return g.Version == mc }) {
-		return nil, fmt.Errorf("Fabric does not support Minecraft %s: %w", mc, ErrNotFound)
+		return nil, say.Errorf("Fabric does not support Minecraft %s: %w", mc, ErrNotFound)
 	}
 	var loaders []struct {
 		Loader fabricVersion `json:"loader"`
@@ -513,7 +514,7 @@ func (r *Resolver) resolveFabric(ctx context.Context, mc, loader string) (*Resol
 	if loader == "" {
 		loader = newestStable(lv)
 	} else if !slices.ContainsFunc(lv, func(l fabricVersion) bool { return l.Version == loader }) {
-		return nil, fmt.Errorf("Fabric loader %s does not exist for Minecraft %s: %w", loader, mc, ErrNotFound)
+		return nil, say.Errorf("Fabric loader %s does not exist for Minecraft %s: %w", loader, mc, ErrNotFound)
 	}
 	var installers []fabricVersion
 	if err := r.getJSON(ctx, r.EP.Fabric+"/v2/versions/installer", &installers); err != nil {
@@ -521,7 +522,7 @@ func (r *Resolver) resolveFabric(ctx context.Context, mc, loader string) (*Resol
 	}
 	inst := newestStable(installers)
 	if loader == "" || inst == "" {
-		return nil, fmt.Errorf("no stable Fabric loader or installer found: %w", ErrNotFound)
+		return nil, say.Errorf("no stable Fabric loader or installer found: %w", ErrNotFound)
 	}
 	return &Resolution{
 		MCVersion:    mc,
@@ -552,7 +553,7 @@ func (r *Resolver) resolveForge(ctx context.Context, mc, loader string) (*Resolu
 			loader = p.Promos[mc+"-latest"]
 		}
 		if loader == "" {
-			return nil, fmt.Errorf("Forge has no builds for Minecraft %s: %w", mc, ErrNotFound)
+			return nil, say.Errorf("Forge has no builds for Minecraft %s: %w", mc, ErrNotFound)
 		}
 	}
 	// Forge changed its version naming a few times; try each scheme.
@@ -628,7 +629,7 @@ func (r *Resolver) resolveNeoForge(ctx context.Context, mc, loader string) (*Res
 				}
 			}
 			if loader = newest(c); loader == "" {
-				return nil, fmt.Errorf("NeoForge has no builds for Minecraft 1.20.1: %w", ErrNotFound)
+				return nil, say.Errorf("NeoForge has no builds for Minecraft 1.20.1: %w", ErrNotFound)
 			}
 		}
 		full := "1.20.1-" + strings.TrimPrefix(loader, "1.20.1-")
@@ -673,15 +674,15 @@ func (r *Resolver) resolveNeoForge(ctx context.Context, mc, loader string) (*Res
 			note = "Only beta NeoForge builds exist for this Minecraft version."
 		}
 		if loader == "" {
-			return nil, fmt.Errorf("NeoForge has no builds for Minecraft %s: %w", mc, ErrNotFound)
+			return nil, say.Errorf("NeoForge has no builds for Minecraft %s: %w", mc, ErrNotFound)
 		}
 	} else {
 		if !slices.Contains(vs, loader) {
-			return nil, fmt.Errorf("NeoForge %s does not exist: %w", loader, ErrNotFound)
+			return nil, say.Errorf("NeoForge %s does not exist: %w", loader, ErrNotFound)
 		}
 		vmc, _, _, _ := NeoForgeMinecraft(loader)
 		if mc != "latest" && vmc != mc {
-			return nil, fmt.Errorf("NeoForge %s is for Minecraft %s, not %s", loader, vmc, mc)
+			return nil, say.Errorf("NeoForge %s is for Minecraft %s, not %s", loader, vmc, mc)
 		}
 		mc = vmc
 	}
@@ -760,7 +761,7 @@ func (r *Resolver) Versions(ctx context.Context, flavor string) ([]string, error
 			}
 		}
 	default:
-		return nil, fmt.Errorf("unknown server type %q", flavor)
+		return nil, say.Errorf("unknown server type %q", flavor)
 	}
 	out = slices.Compact(slices.SortedFunc(slices.Values(out), func(a, b string) int { return CompareVersions(b, a) }))
 	return out, nil

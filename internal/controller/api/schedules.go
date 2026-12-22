@@ -206,7 +206,7 @@ func (s *Server) registerSchedules(api huma.API) {
 		}
 		runs, err := scheduler.NextRuns(strings.Join(strings.Fields(in.Cron), " "), time.Now().In(s.d.Scheduler.Location()), 3)
 		if err != nil {
-			return nil, huma.Error422UnprocessableEntity(err.Error())
+			return nil, problem(422, err)
 		}
 		out := &previewOutput{}
 		out.Body.NextRuns = runs
