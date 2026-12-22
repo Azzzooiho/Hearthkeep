@@ -1,0 +1,9 @@
+{
+  "someoneWhoManagesThisServer": "Someone who manages this server has to enter the Steam Guard code.",
+  "steamIsWaitingForA": "Steam is waiting for a code",
+  "steamWantsASteamGuard": "Steam wants a Steam Guard code",
+  "steamSentACodeTo": "Steam sent a code to the account owner's email or Steam app. Enter it here to continue the download. Steam then remembers this server, so it rarely asks again.",
+  "steamSaid": "Steam said: {{message}}",
+  "steamGuardCode": "Steam Guard code",
+  "sendCode": "Send code"
+}

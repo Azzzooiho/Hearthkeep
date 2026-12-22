@@ -9,12 +9,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 )
 
 // ErrInUse is returned when deleting something that is still referenced,
 // such as a role with grants.
-var ErrInUse = errors.New("still in use")
+var ErrInUse = say.New("still in use")
 
 // ---- users ----
 

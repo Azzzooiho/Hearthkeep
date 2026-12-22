@@ -107,6 +107,43 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 	return r, nil
 }
 
+// keepStarts is how many start times are kept for each server.
+const keepStarts = 20
+
+// StartTook records how long a start took. The same start counts once.
+func (s *Store) StartTook(ctx context.Context, id string, started time.Time, took time.Duration) error {
+	_, err := s.DB.ExecContext(ctx, `INSERT OR IGNORE INTO instance_starts (instance_id, started_at, seconds) VALUES (?, ?, ?)`,
+		id, started.Unix(), int64(took.Round(time.Second)/time.Second))
+	if err != nil {
+		return ignoreDeleted(err)
+	}
+	_, err = s.DB.ExecContext(ctx, `DELETE FROM instance_starts WHERE instance_id = ? AND started_at NOT IN
+		(SELECT started_at FROM instance_starts WHERE instance_id = ? ORDER BY started_at DESC LIMIT ?)`, id, id, keepStarts)
+	return err
+}
+
+// TypicalStart is the middle one of a server's last start times, or 0
+// without any. One slow start (a new world) hardly moves it.
+func (s *Store) TypicalStart(ctx context.Context, id string) (time.Duration, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT seconds FROM instance_starts WHERE instance_id = ? ORDER BY seconds`, id)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []int64
+	for rows.Next() {
+		var n int64
+		if err := rows.Scan(&n); err != nil {
+			return 0, err
+		}
+		all = append(all, n)
+	}
+	if err := rows.Err(); err != nil || len(all) == 0 {
+		return 0, err
+	}
+	return time.Duration(all[len(all)/2]) * time.Second, nil
+}
+
 // ignoreDeleted drops the error of writing about a server that was deleted
 // in the meantime.
 func ignoreDeleted(err error) error {

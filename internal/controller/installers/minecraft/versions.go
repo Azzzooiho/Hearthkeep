@@ -4,10 +4,11 @@ package minecraft
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/gameversion"
 )
@@ -174,7 +175,7 @@ func (r *Resolver) supported(ctx context.Context, flavor string, m *mojangManife
 		}
 		return out, newest(vs), nil
 	}
-	return nil, "", fmt.Errorf("unknown server type %q", flavor)
+	return nil, "", say.Errorf("unknown server type %q", flavor)
 }
 
 // Older reports whether Minecraft version a came out before b, by Mojang's

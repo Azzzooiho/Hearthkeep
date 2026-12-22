@@ -12,6 +12,8 @@ import { DiffLines } from '../components/DiffLines'
 import { ConfirmDialog, Dialog } from '../components/Dialog'
 import { Toggle } from '../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
+import { Trans } from '../components/Trans'
+import { t } from '../lib/i18n'
 
 const docsURL = 'https://github.com/Azzzooiho/hearthkeep/blob/main/docs/templates.md'
 
@@ -30,25 +32,22 @@ export function GamesPage() {
     e.preventDefault()
     look(repo.trim())
   }
-  const found = review?.check.templates?.find((t) => t.path === review.path)
+  const found = review?.check.templates?.find((item) => item.path === review.path)
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">More games</h1>
-      <p className="max-w-prose text-muted">
-        A template teaches the panel how to run a game. Other people share theirs on GitHub, and you can add them here.
-      </p>
+      <h1 className="text-2xl font-semibold tracking-tight">{t('games:moreGames')}</h1>
+      <p className="max-w-prose text-muted">{t('games:aTemplateTeachesThePanel')}</p>
       <Card>
-        <CardTitle>Add games from GitHub</CardTitle>
+        <CardTitle>{t('games:addGamesFromGithub')}</CardTitle>
         <div className="flex flex-col gap-4">
-          <Alert tone="warning" title="Only add templates from people you trust">
-            A template decides which programs run on your machine. Nothing is installed before you have seen what it
-            does.
+          <Alert tone="warning" title={t('games:onlyAddTemplatesFromPeople')}>
+            {t('games:aTemplateDecidesWhichPrograms')}
           </Alert>
           <form onSubmit={submit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
             <div className="flex-1">
               <Field
-                label="GitHub repository"
-                placeholder="owner/name"
+                label={t('games:githubRepository')}
+                placeholder={t('games:ownerName')}
                 autoCapitalize="none"
                 autoComplete="off"
                 spellCheck={false}
@@ -57,7 +56,7 @@ export function GamesPage() {
               />
             </div>
             <Button type="submit" loading={check.isPending} disabled={!repo.trim()}>
-              Show its games
+              {t('games:showItsGames')}
             </Button>
           </form>
           {check.error && <Alert tone="critical">{check.error.message}</Alert>}
@@ -67,7 +66,7 @@ export function GamesPage() {
         </div>
       </Card>
       <Card>
-        <CardTitle>Added games</CardTitle>
+        <CardTitle>{t('games:addedGames')}</CardTitle>
         {data ? (
           <Installed list={data} busy={check.isPending} onCheck={look} />
         ) : error ? (
@@ -77,11 +76,10 @@ export function GamesPage() {
         )}
       </Card>
       <p className="text-sm text-muted">
-        Want to make one yourself?{' '}
-        <a className="underline" href={docsURL} target="_blank" rel="noreferrer">
-          This is how templates work
-        </a>
-        .
+        <Trans
+          i18nKey="games:wantToMakeOneYourself"
+          components={{ 1: <a className="underline" href={docsURL} target="_blank" rel="noreferrer" /> }}
+        />
       </p>
       {review && found && (
         <ReviewDialog
@@ -99,29 +97,33 @@ export function GamesPage() {
   )
 }
 
-const statusText = { new: '', installed: 'You have this one', update: 'Changed since you added it' }
+const statusText = { new: '', installed: t('games:youHaveThisOne'), update: t('games:changedSinceYouAddedIt') }
 
 function Offer({ found, onReview }: { found: CommunityCheck; onReview: (path: string) => void }) {
   return (
-    <section aria-label={`Games in ${found.repo}`}>
+    <section aria-label={t('games:gamesIn', { repo: found.repo })}>
       <p className="text-sm text-muted">
-        {found.repo}, last changed {new Date(found.date).toLocaleDateString()}
+        {t('games:lastChanged', { repo: found.repo, value: new Date(found.date).toLocaleDateString() })}
       </p>
       <ul className="divide-y divide-border">
-        {found.templates?.map((t) => (
-          <li key={t.path} className="flex flex-wrap items-center justify-between gap-3 py-3">
+        {found.templates?.map((item) => (
+          <li key={item.path} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 flex-1 basis-60">
-              <p className="font-medium">{t.name || t.path}</p>
-              {t.summary && <p className="text-sm text-muted">{t.summary}</p>}
-              {t.problem ? (
-                <p className="text-sm break-words text-danger">Cannot be added: {t.problem}</p>
+              <p className="font-medium">{item.name || item.path}</p>
+              {item.summary && <p className="text-sm text-muted">{item.summary}</p>}
+              {item.problem ? (
+                <p className="text-sm break-words text-danger">{t('games:cannotBeAdded', { problem: item.problem })}</p>
               ) : (
-                statusText[t.status] && <p className="text-sm">{statusText[t.status]}</p>
+                statusText[item.status] && <p className="text-sm">{statusText[item.status]}</p>
               )}
             </div>
-            {!t.problem && t.status !== 'installed' && (
-              <Button variant="secondary" aria-label={`Review ${t.name}`} onClick={() => onReview(t.path)}>
-                {t.status === 'update' ? 'Review the changes' : 'Review'}
+            {!item.problem && item.status !== 'installed' && (
+              <Button
+                variant="secondary"
+                aria-label={t('games:review', { name: item.name })}
+                onClick={() => onReview(item.path)}
+              >
+                {item.status === 'update' ? t('games:reviewTheChanges') : t('games:review2')}
               </Button>
             )}
           </li>
@@ -143,41 +145,46 @@ function Installed({
   const { remove } = useCommunity()
   const [removing, setRemoving] = useState<CommunityTemplate | null>(null)
   const close = useCallback(() => setRemoving(null), [])
-  if (list.length === 0) return <p className="text-muted">None yet.</p>
+  if (list.length === 0) return <p className="text-muted">{t('games:noneYet')}</p>
   return (
     <>
       <ul className="divide-y divide-border">
-        {list.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+        {list.map((item) => (
+          <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
             <div className="min-w-0 flex-1 basis-60">
-              <p className="font-medium">{t.name}</p>
+              <p className="font-medium">{item.name}</p>
               <p className="text-sm break-words text-muted">
-                From {t.repo}, added by {t.installedBy} on {new Date(t.installedAt).toLocaleDateString()}.{' '}
-                {t.servers === 0
-                  ? 'No server uses it.'
-                  : `${t.servers} ${t.servers === 1 ? 'server uses' : 'servers use'} it.`}
+                {t('games:fromAddedByOn', {
+                  repo: item.repo,
+                  installedBy: item.installedBy,
+                  value: new Date(item.installedAt).toLocaleDateString(),
+                  value2:
+                    item.servers === 0
+                      ? t('games:noServerUsesIt')
+                      : t('games:serversUseIt', { servers: item.servers, count: item.servers }),
+                })}
               </p>
-              {t.problem && <p className="text-sm text-danger">{t.problem}</p>}
+              {item.problem && <p className="text-sm text-danger">{item.problem}</p>}
             </div>
             <div className="flex gap-2">
               <Button
                 variant="secondary"
                 disabled={busy}
-                aria-label={`Look for changes to ${t.name}`}
-                onClick={() => onCheck(t.repo)}
+                aria-label={t('games:lookForChangesTo', { name: item.name })}
+                onClick={() => onCheck(item.repo)}
               >
-                Look for changes
+                {t('games:lookForChanges')}
               </Button>
               <Button
                 variant="ghost"
-                aria-label={`Remove ${t.name}`}
-                disabled={t.servers > 0}
+                aria-label={t('games:remove2', { name: item.name })}
+                disabled={item.servers > 0}
                 onClick={() => {
                   remove.reset()
-                  setRemoving(t)
+                  setRemoving(item)
                 }}
               >
-                Remove
+                {t('games:remove')}
               </Button>
             </div>
           </li>
@@ -186,14 +193,14 @@ function Installed({
       <ConfirmDialog
         open={removing !== null}
         onClose={close}
-        title={`Remove ${removing?.name}?`}
-        confirmLabel="Remove"
+        title={t('games:remove3', { name: removing?.name })}
+        confirmLabel={t('games:remove')}
         danger
         pending={remove.isPending}
         error={remove.error?.message}
         onConfirm={() => removing && remove.mutate(removing.id, { onSuccess: close })}
       >
-        <p>You can no longer create servers for this game. You can add it again later.</p>
+        <p>{t('games:youCanNoLongerCreate')}</p>
       </ConfirmDialog>
     </>
   )
@@ -201,7 +208,7 @@ function Installed({
 
 function ReviewDialog({
   check,
-  found: t,
+  found: item,
   onClose,
   onDone,
 }: {
@@ -213,30 +220,30 @@ function ReviewDialog({
   const { install } = useCommunity()
   const [trust, setTrust] = useState(false)
   const [host, setHost] = useState(false)
-  const r = t.review
+  const r = item.review
   if (!r) return null
-  const update = t.status === 'update'
+  const update = item.status === 'update'
   return (
     <Dialog
       open
       onClose={onClose}
-      title={update ? `Update ${t.name}?` : `Add ${t.name}?`}
+      title={update ? t('games:update', { name: item.name }) : t('games:add', { name: item.name })}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('games:cancel')}
           </Button>
           <Button
             disabled={!trust || (r.hostNetwork && !host)}
             loading={install.isPending}
             onClick={() =>
               install.mutate(
-                { repo: check.repo, commit: check.commit, path: t.path, hash: t.hash, acceptHostNetwork: host },
+                { repo: check.repo, commit: check.commit, path: item.path, hash: item.hash, acceptHostNetwork: host },
                 { onSuccess: onDone },
               )
             }
           >
-            {update ? 'Update' : 'Add'}
+            {update ? t('games:update2') : t('games:add2')}
           </Button>
         </>
       }
@@ -247,37 +254,37 @@ function ReviewDialog({
             {w}
           </Alert>
         ))}
-        {update && (t.changes ?? []).length > 0 && (
+        {update && (item.changes ?? []).length > 0 && (
           <section>
-            <h3 className="font-medium">What changed</h3>
-            <DiffLines lines={t.changes ?? []} />
+            <h3 className="font-medium">{t('games:whatChanged')}</h3>
+            <DiffLines lines={item.changes ?? []} />
           </section>
         )}
         <dl className="flex flex-col gap-3">
-          <Fact name="Made by">{check.repo} on GitHub</Fact>
-          <Fact name="Runs in (container image)">
+          <Fact name={t('games:madeBy')}>{t('games:onGithub', { repo: check.repo })}</Fact>
+          <Fact name={t('games:runsInContainerImage')}>
             <code className="break-all">{r.image}</code>
           </Fact>
-          <Fact name="Starts with">
+          <Fact name={t('games:startsWith')}>
             <code className="break-all whitespace-pre-wrap">{r.command}</code>
           </Fact>
           <Fact name="Network">
-            {r.hostNetwork ? "Shares this machine's network" : 'Its own, separate from the machine'}
+            {r.hostNetwork ? t('games:sharesThisMachinesNetwork') : t('games:itsOwnSeparateFromThe')}
           </Fact>
           <List name="Ports" items={r.ports} />
           <List name="Downloads" items={r.downloads} />
-          <List name="Writes these files" items={r.files} />
-          <List name="Sets these variables" items={r.environment} />
+          <List name={t('games:writesTheseFiles')} items={r.files} />
+          <List name={t('games:setsTheseVariables')} items={r.environment} />
         </dl>
         <details>
-          <summary className="cursor-pointer">The whole template</summary>
-          <pre className="mt-2 max-h-64 overflow-auto rounded bg-surface-2 p-2 text-xs">{t.content}</pre>
+          <summary className="cursor-pointer">{t('games:theWholeTemplate')}</summary>
+          <pre className="mt-2 max-h-64 overflow-auto rounded bg-surface-2 p-2 text-xs">{item.content}</pre>
         </details>
-        <Toggle label={`I trust ${check.repo}`} checked={trust} onChange={setTrust} />
+        <Toggle label={t('games:iTrust', { repo: check.repo })} checked={trust} onChange={setTrust} />
         {r.hostNetwork && (
           <Toggle
-            label="It may use this machine's network"
-            hint="Only a few games need this. If you are not sure, do not add it."
+            label={t('games:itMayUseThisMachines')}
+            hint={t('games:onlyAFewGamesNeed')}
             checked={host}
             onChange={setHost}
           />

@@ -1,0 +1,21 @@
+{
+  "steamAccounts": "Steam accounts",
+  "addAccount": "Add account",
+  "someGameServersAssettoCorsa": "Some game servers (Assetto Corsa Competizione) can only be downloaded by a Steam account that owns the game. Save the account here, then choose it in the server's settings. Passwords are stored encrypted and never shown again. Only administrators can choose a saved account for a server. An account made just for servers is safest.",
+  "loadingSteamAccounts": "Loading Steam accounts",
+  "noSteamAccountIsSaved": "No Steam account is saved.",
+  "lastUsed": "Last used {{value}}",
+  "notUsedYet": "Not used yet",
+  "changePassword": "Change password",
+  "remove": "Remove {{username}}",
+  "serversSetToThisAccount": "Servers set to this account cannot download updates until you choose another one. Steam forgets this machine too, so adding the account again asks for a Steam Guard code.",
+  "remove2": "Remove {{username}}?",
+  "remove3": "Remove",
+  "addASteamAccount": "Add a Steam account",
+  "cancel": "Cancel",
+  "save": "Save",
+  "accountName": "Account name",
+  "theNameYouSignIn": "The name you sign in to Steam with, not your profile name.",
+  "password": "Password",
+  "newPasswordFor": "New password for {{username}}"
+}

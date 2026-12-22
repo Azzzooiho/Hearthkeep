@@ -147,7 +147,7 @@ test('quick search ranks and needs every word', () => {
 test('Ctrl+K jumps to a setting, even an advanced one', async () => {
   mockApi(base(admin, server()))
   const router = renderAt('/')
-  await screen.findByRole('heading', { name: 'Dashboard' })
+  await screen.findByRole('heading', { name: 'Home' })
   await userEvent.keyboard('{Control>}k{/Control}')
   await userEvent.type(await screen.findByRole('combobox'), 'fight')
   expect(await screen.findByRole('option', { name: /Players can fight/ })).toHaveAttribute('aria-selected', 'true')
@@ -176,7 +176,7 @@ test('quick search finds files and opens them', async () => {
 test('quick search offers a friend only what they may open', async () => {
   mockApi(base(friend, server({ permissions: ['instance.view'] })))
   renderAt('/')
-  await screen.findByRole('heading', { name: 'Dashboard' })
+  await screen.findByRole('heading', { name: 'Home' })
   await userEvent.keyboard('{Control>}k{/Control}')
   const box = await screen.findByRole('combobox')
   for (const word of ['users', 'console', 'fight', 'settings']) {

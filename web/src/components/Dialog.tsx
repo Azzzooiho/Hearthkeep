@@ -2,6 +2,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { Alert, Button } from './ui'
+import { t } from '../lib/i18n'
 
 /** A modal dialog that closes on Escape and on a click outside. */
 export function Dialog({
@@ -48,7 +49,7 @@ export function Dialog({
           <h2 id={titleId} className="text-base font-semibold">
             {title}
           </h2>
-          <Button variant="ghost" aria-label="Close" data-close onClick={onClose} className="px-3">
+          <Button variant="ghost" aria-label={t('dialog:close')} data-close onClick={onClose} className="px-3">
             <X className="size-5" />
           </Button>
         </div>
@@ -93,7 +94,7 @@ export function ConfirmDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Cancel
+            {t('dialog:cancel')}
           </Button>
           <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={pending}>
             {confirmLabel}

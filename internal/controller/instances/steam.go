@@ -5,11 +5,12 @@ package instances
 import (
 	"context"
 	"errors"
-	"fmt"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"connectrpc.com/connect"
 
@@ -31,13 +32,13 @@ type Prompt struct {
 const PromptSteamGuard = "steamGuard"
 
 // ErrNoPrompt means the instance is not waiting for an answer.
-var ErrNoPrompt = errors.New("the server is not waiting for an answer")
+var ErrNoPrompt = say.New("the server is not waiting for an answer")
 
 // AnswerPrompt gives the waiting install its answer.
 func (m *Manager) AnswerPrompt(_ context.Context, id, answer string) error {
 	answer = strings.TrimSpace(answer)
 	if answer == "" || len(answer) > 64 || strings.ContainsAny(answer, "\r\n") {
-		return fmt.Errorf("%w: enter the code Steam sent you", ErrInvalid)
+		return say.Errorf("%w: enter the code Steam sent you", ErrInvalid)
 	}
 	l := m.get(id)
 	m.mu.Lock()
@@ -110,18 +111,18 @@ func (m *Manager) steamInstall(ctx context.Context, in store.Instance, t *templa
 			return m.steamUploaded(ctx, in, t)
 		}
 		if m.d.Box == nil {
-			return nil, errors.New("saved Steam accounts are not available")
+			return nil, say.New("saved Steam accounts are not available")
 		}
 		a, err := m.d.Store.SteamAccount(ctx, account)
 		if errors.Is(err, store.ErrNotFound) {
-			return nil, errors.New("the Steam account chosen in Settings was removed; choose another one")
+			return nil, say.New("the Steam account chosen in Settings was removed; choose another one")
 		}
 		if err != nil {
 			return nil, err
 		}
 		pw, err := m.d.Box.Open(a.Sealed, store.SteamAAD(a.ID))
 		if err != nil {
-			return nil, errors.New("the saved Steam password cannot be read; enter it again on the Steam accounts page")
+			return nil, say.New("the saved Steam password cannot be read; enter it again on the Steam accounts page")
 		}
 		req.Username, req.Password = a.Username, string(pw)
 		ops.Log("Logging in to Steam as " + a.Username + ".")
@@ -163,7 +164,7 @@ func (m *Manager) steamInstall(ctx context.Context, in store.Instance, t *templa
 	}
 	if len(st.Remove) > 0 {
 		if err := ops.Delete(ctx, st.Remove...); err != nil {
-			return nil, fmt.Errorf("remove files after the download: %w", err)
+			return nil, say.Errorf("remove files after the download: %w", err)
 		}
 	}
 	return map[string]string{"version": "steam", "steamApp": strconv.Itoa(st.App)}, nil
@@ -173,7 +174,7 @@ func (m *Manager) steamInstall(ctx context.Context, in store.Instance, t *templa
 // must have been uploaded.
 func (m *Manager) steamUploaded(ctx context.Context, in store.Instance, t *templates.Template) (map[string]string, error) {
 	if t.Upload == nil {
-		return nil, errors.New("choose the Steam account to download with in Settings")
+		return nil, say.New("choose the Steam account to download with in Settings")
 	}
 	for _, p := range t.Upload.Requires {
 		ok, err := m.exists(ctx, in.ID, p)
@@ -181,7 +182,7 @@ func (m *Manager) steamUploaded(ctx context.Context, in store.Instance, t *templ
 			return nil, err
 		}
 		if !ok {
-			return nil, fmt.Errorf("no Steam account is chosen in Settings and %s was not uploaded. Choose a Steam account that owns the game, or upload the server files first", p)
+			return nil, say.Errorf("no Steam account is chosen in Settings and %s was not uploaded. Choose a Steam account that owns the game, or upload the server files first", p)
 		}
 	}
 	m.panel(ctx, in.ID, "No Steam account chosen: using the uploaded server files.")

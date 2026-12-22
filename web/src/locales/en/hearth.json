@@ -1,0 +1,16 @@
+{
+  "embers": "The embers are resting",
+  "catching": "The fire is catching",
+  "aSmallFlame": "A small flame is burning",
+  "friendsByTheFire_one": "One friend by the fire",
+  "friendsByTheFire_other": "{{count}} friends by the fire",
+  "areIn_one": "{{names}} is in {{server}}.",
+  "areIn_other": "{{names}} are in {{server}}.",
+  "friendsIn_one": "One friend is in {{server}}.",
+  "friendsIn_other": "{{count}} friends are in {{server}}.",
+  "awakeAndEmpty_one": "{{names}} is awake. Nobody has arrived yet.",
+  "awakeAndEmpty_other": "{{names}} are awake. Nobody has arrived yet.",
+  "someoneIsWaking": "A server is waking up.",
+  "allResting": "All your servers are resting. Wake one whenever you like.",
+  "noServers": "Create your first server to light the fire."
+}

@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // Install states.
@@ -134,7 +136,7 @@ func timePtr(t *time.Time) any {
 }
 
 // ErrPortInUse is returned when a public port is taken by another instance.
-var ErrPortInUse = errors.New("port is used by another instance")
+var ErrPortInUse = say.New("port is used by another instance")
 
 // CreateInstance stores a new instance with its ports.
 func (s *Store) CreateInstance(ctx context.Context, in Instance) error {

@@ -18,11 +18,12 @@ import { WhitelistCard } from '../../components/WhitelistCard'
 import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { can } from '../../lib/permissions'
+import { t } from '../../lib/i18n'
 
 const levelLabels: Record<string, string> = {
-  visitor: 'Visitor (look only)',
-  member: 'Member (play)',
-  operator: 'Operator (commands)',
+  visitor: t('players:visitorLookOnly'),
+  member: t('players:memberPlay'),
+  operator: t('players:operatorCommands'),
 }
 
 /** Who plays, and what they may do. */
@@ -31,7 +32,7 @@ export function PlayersTab() {
   const { data: inst } = useQuery(instanceQuery(id))
   const template = useInstanceTemplate(inst)
   const people = useQuery(peopleQuery(id))
-  if (people.isPending) return <Spinner label="Loading players" />
+  if (people.isPending) return <Spinner label={t('players:loadingPlayers')} />
   if (people.error) return <Alert tone="critical">{people.error.message}</Alert>
   const canAct = can(inst, 'console.write')
   const canAllow = canAct || can(inst, 'settings')
@@ -49,7 +50,7 @@ export function PlayersTab() {
 function BedrockAccess({ id }: { id: string }) {
   const { data: inst } = useQuery(instanceQuery(id))
   const access = useQuery(accessQuery(id))
-  if (access.isPending) return <Spinner label="Loading players" />
+  if (access.isPending) return <Spinner label={t('players:loadingPlayers')} />
   if (access.error) return <Alert tone="critical">{access.error.message}</Alert>
   const editable = can(inst, 'settings')
   const names = new Map(access.data.seen.filter((p) => p.accountId).map((p) => [p.accountId, p.name]))
@@ -102,20 +103,17 @@ function AllowlistCard({
   const suggestions = seen.filter((p) => !draft.some((e) => e.name.toLowerCase() === p.name.toLowerCase()))
   return (
     <Card>
-      <CardTitle>Allow list</CardTitle>
-      <p className="mb-3 text-sm text-muted">
-        When the allow list is turned on (Settings → Allow list), only these players can join. Changes apply right away,
-        even while the server runs.
-      </p>
+      <CardTitle>{t('players:allowList')}</CardTitle>
+      <p className="mb-3 text-sm text-muted">{t('players:whenTheAllowListIs')}</p>
       {draft.length === 0 ? (
-        <p className="text-sm text-muted">Nobody is on the list yet.</p>
+        <p className="text-sm text-muted">{t('players:nobodyIsOnTheList')}</p>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {draft.map((e, i) => (
             <li key={e.name} className="flex flex-wrap items-center gap-3 px-3 py-2">
               <span className="min-w-0 flex-1 truncate font-medium">{e.name}</span>
               <Toggle
-                label="Can join when full"
+                label={t('players:canJoinWhenFull')}
                 checked={e.ignoresPlayerLimit}
                 disabled={!editable}
                 onChange={(v) => setDraft(draft.map((d, j) => (j === i ? { ...d, ignoresPlayerLimit: v } : d)))}
@@ -123,7 +121,7 @@ function AllowlistCard({
               {editable && (
                 <Button
                   variant="ghost"
-                  aria-label={`Remove ${e.name}`}
+                  aria-label={t('players:remove', { name: e.name })}
                   icon={<Trash2 className="size-4" />}
                   onClick={() => setDraft(draft.filter((_, j) => j !== i))}
                 />
@@ -143,23 +141,28 @@ function AllowlistCard({
           }}
         >
           <div className="min-w-48 flex-1">
-            <Field label="Gamertag" value={name} onChange={(e) => setName(e.target.value)} maxLength={32} />
+            <Field
+              label={t('players:gamertag')}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={32}
+            />
           </div>
           <Button type="submit" variant="secondary" icon={<Plus className="size-4" />} disabled={!name.trim()}>
-            Add
+            {t('players:add')}
           </Button>
         </form>
       )}
       {(check.data?.status === 'unknown' || check.data?.status === 'invalid') && (
         <div className="mt-3">
-          <Alert tone="warning" title={`Is “${check.data.name}” spelled right?`}>
-            No Xbox account with this name was found. The lookup does not know everybody, so it can still be correct.
+          <Alert tone="warning" title={t('players:isSpelledRight', { name: check.data.name })}>
+            {t('players:noXboxAccountWithThis')}
           </Alert>
         </div>
       )}
       {editable && suggestions.length > 0 && (
         <div className="mt-3">
-          <p className="mb-2 text-sm text-muted">Players who joined before:</p>
+          <p className="mb-2 text-sm text-muted">{t('players:playersWhoJoinedBefore')}</p>
           <div className="flex flex-wrap gap-2">
             {suggestions.slice(0, 20).map((p) => (
               <Button key={p.name} variant="secondary" onClick={() => add(p.name, p.accountId)}>
@@ -177,11 +180,11 @@ function AllowlistCard({
       {editable && (
         <div className="mt-4 flex gap-2">
           <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(draft)}>
-            Save allow list
+            {t('players:saveAllowList')}
           </Button>
           {dirty && (
             <Button variant="ghost" onClick={() => setDraft(entries)}>
-              Undo changes
+              {t('players:undoChanges')}
             </Button>
           )}
         </div>
@@ -212,24 +215,21 @@ function PermissionsCard({
   const candidates = seen.filter((p) => p.accountId && !draft.some((e) => e.xuid === p.accountId))
   return (
     <Card>
-      <CardTitle>Permissions</CardTitle>
-      <p className="mb-3 text-sm text-muted">
-        Give a player more (or less) than the default permission. Players appear here after they have joined once,
-        because the game identifies them by their Xbox account number.
-      </p>
+      <CardTitle>{t('players:permissions')}</CardTitle>
+      <p className="mb-3 text-sm text-muted">{t('players:giveAPlayerMoreOr')}</p>
       {draft.length === 0 ? (
-        <p className="text-sm text-muted">Everyone has the default permission.</p>
+        <p className="text-sm text-muted">{t('players:everyoneHasTheDefaultPermission')}</p>
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {draft.map((e, i) => (
             <li key={e.xuid} className="flex flex-wrap items-end gap-3 px-3 py-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate font-medium">{names.get(e.xuid) ?? 'Unknown player'}</p>
-                <p className="text-xs text-muted">Account {e.xuid}</p>
+                <p className="truncate font-medium">{names.get(e.xuid) ?? t('players:unknownPlayer')}</p>
+                <p className="text-xs text-muted">{t('players:account', { xuid: e.xuid })}</p>
               </div>
               <div className="w-56">
                 <SelectField
-                  label="Permission"
+                  label={t('players:permission')}
                   options={options}
                   value={e.permission}
                   disabled={!editable}
@@ -241,7 +241,7 @@ function PermissionsCard({
               {editable && (
                 <Button
                   variant="ghost"
-                  aria-label="Remove"
+                  aria-label={t('players:remove2')}
                   icon={<Trash2 className="size-4" />}
                   onClick={() => setDraft(draft.filter((_, j) => j !== i))}
                 />
@@ -252,13 +252,13 @@ function PermissionsCard({
       )}
       {editable && candidates.length > 0 && (
         <div className="mt-3">
-          <p className="mb-2 text-sm text-muted">Add a player:</p>
+          <p className="mb-2 text-sm text-muted">{t('players:addAPlayer')}</p>
           <div className="flex flex-wrap gap-2">
             {candidates.slice(0, 20).map((p) => (
               <Button
                 key={p.accountId}
                 variant="secondary"
-                title={`Last seen ${new Date(p.lastSeen).toLocaleString()}`}
+                title={t('players:lastSeen', { value: new Date(p.lastSeen).toLocaleString() })}
                 onClick={() =>
                   setDraft([
                     ...draft,
@@ -283,11 +283,11 @@ function PermissionsCard({
       {editable && (
         <div className="mt-4 flex gap-2">
           <Button disabled={!dirty} loading={save.isPending} onClick={() => save.mutate(draft)}>
-            Save permissions
+            {t('players:savePermissions')}
           </Button>
           {dirty && (
             <Button variant="ghost" onClick={() => setDraft(entries)}>
-              Undo changes
+              {t('players:undoChanges')}
             </Button>
           )}
         </div>

@@ -273,6 +273,7 @@ settings:
     help: "Which cars drivers may bring. One group gives fairer races than \"Any car\"."
     target: {file: server/cfg/settings.json, key: carGroup}
   - key: track_medals
+    advanced: true
     label: Track medals needed
     group: Rules
     type: int
@@ -282,6 +283,7 @@ settings:
     help: "How many of the track's 3 medals a driver must have earned. 0 lets beginners join."
     target: {file: server/cfg/settings.json, key: trackMedalsRequirement}
   - key: safety_rating
+    advanced: true
     label: Safety rating needed
     group: Rules
     type: int
@@ -291,6 +293,7 @@ settings:
     help: -1 lets anyone join.
     target: {file: server/cfg/settings.json, key: safetyRatingRequirement}
   - key: racecraft_rating
+    advanced: true
     label: Racecraft rating needed
     group: Rules
     type: int
@@ -300,6 +303,7 @@ settings:
     help: -1 lets anyone join.
     target: {file: server/cfg/settings.json, key: racecraftRatingRequirement}
   - key: race_locked
+    advanced: true
     label: No joining during the race
     group: Rules
     type: bool
@@ -307,6 +311,7 @@ settings:
     help: "On: people who arrive during the race wait for the next session. Off: they can join in the middle."
     target: {file: server/cfg/settings.json, key: isRaceLocked}
   - key: auto_dq
+    advanced: true
     label: Disqualify automatically
     group: Rules
     type: bool
@@ -376,6 +381,7 @@ settings:
     help: "0 is dry, 1 is a storm."
     target: {file: server/cfg/event.json, key: rain}
   - key: weather_randomness
+    advanced: true
     label: Weather changes (0 = fixed, 7 = wild)
     group: Event
     type: int

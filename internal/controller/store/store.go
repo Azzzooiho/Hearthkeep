@@ -10,10 +10,12 @@ import (
 	"errors"
 	"strings"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // ErrNotFound is returned when a row does not exist.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = say.New("not found")
 
 // ErrConflict is returned when a unique constraint is violated.
 var ErrConflict = errors.New("already exists")

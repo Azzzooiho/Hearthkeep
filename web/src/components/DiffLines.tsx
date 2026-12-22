@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import clsx from 'clsx'
 import type { Schemas } from '../api/client'
+import { t } from '../lib/i18n'
 
 /** The changes between two versions of a text. */
 export function DiffLines({ lines }: { lines: Schemas['Line'][] }) {
@@ -23,7 +24,11 @@ export function DiffLines({ lines }: { lines: Schemas['Line'][] }) {
               )}
             >
               <span aria-hidden>{l.kind === 'added' ? '+ ' : l.kind === 'removed' ? '− ' : '  '}</span>
-              {l.kind !== 'same' && <span className="sr-only">{l.kind === 'added' ? 'New: ' : 'Before: '}</span>}
+              {l.kind !== 'same' && (
+                <span className="sr-only">
+                  {l.kind === 'added' ? t('diffLines:new') + ' ' : t('diffLines:before') + ' '}
+                </span>
+              )}
               {l.text}
             </div>
           ),

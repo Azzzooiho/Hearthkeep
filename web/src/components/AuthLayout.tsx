@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { ReactNode } from 'react'
 import { Logo } from './ui'
+import { t } from '../lib/i18n'
 
 export function AuthLayout({
   title,
@@ -16,7 +17,7 @@ export function AuthLayout({
       <div className="w-full max-w-md">
         <div className="mb-6 flex items-center gap-3">
           <Logo className="size-10" />
-          <span className="text-xl font-semibold tracking-tight">Hearthkeep</span>
+          <span className="text-xl font-semibold tracking-tight">{t('authLayout:hearthkeep')}</span>
         </div>
         <div className="rounded-2xl border border-border bg-surface p-5 shadow-sm sm:p-7">
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

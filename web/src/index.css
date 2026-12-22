@@ -1,11 +1,14 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
 @import 'tailwindcss';
+@import '@fontsource/young-serif/latin-400.css';
+@import '@fontsource/young-serif/latin-ext-400.css';
 
 /* Warm "hearth" palette: neutral stone surfaces, ember accent.
    Semantic tokens switch between light and dark with the system setting,
    or as chosen in the menu (data-theme on <html>, see lib/theme.ts). */
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-display: 'Young Serif', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'JetBrains Mono', Menlo, Consolas, monospace;
 
   --color-ember-300: #f5b67a;
@@ -31,13 +34,13 @@
 
 :root {
   color-scheme: light;
-  --hk-bg: #faf7f4;
-  --hk-surface: #ffffff;
-  --hk-surface-2: #f3eee9;
-  --hk-border: #e4ddd5;
-  --hk-fg: #221c17;
-  --hk-muted: #6f655c;
-  --hk-accent: #c85f18;
+  --hk-bg: #f8eedd;
+  --hk-surface: #fffaf1;
+  --hk-surface-2: #f3e5cd;
+  --hk-border: #e3d0b3;
+  --hk-fg: #2e1c13;
+  --hk-muted: #70594a;
+  --hk-accent: #b84f17;
   --hk-accent-fg: #ffffff;
   --hk-ok: #15803d;
   --hk-warn: #b45309;
@@ -53,14 +56,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --hk-bg: #16120f;
-    --hk-surface: #1f1915;
-    --hk-surface-2: #2a231d;
-    --hk-border: #3a3029;
-    --hk-fg: #f3ede7;
-    --hk-muted: #a99d92;
-    --hk-accent: #ee9a52;
-    --hk-accent-fg: #1a120b;
+    --hk-bg: #1a0e0a;
+    --hk-surface: #28160f;
+    --hk-surface-2: #3a2117;
+    --hk-border: #4d2c1d;
+    --hk-fg: #fbe9d2;
+    --hk-muted: #c9a88c;
+    --hk-accent: #f58b3c;
+    --hk-accent-fg: #241008;
     --hk-ok: #4ade80;
     --hk-warn: #fbbf24;
     --hk-danger: #f87171;
@@ -75,14 +78,14 @@
 /* …and when dark was chosen. Keep both lists the same (a test checks). */
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --hk-bg: #16120f;
-  --hk-surface: #1f1915;
-  --hk-surface-2: #2a231d;
-  --hk-border: #3a3029;
-  --hk-fg: #f3ede7;
-  --hk-muted: #a99d92;
-  --hk-accent: #ee9a52;
-  --hk-accent-fg: #1a120b;
+  --hk-bg: #1a0e0a;
+  --hk-surface: #28160f;
+  --hk-surface-2: #3a2117;
+  --hk-border: #4d2c1d;
+  --hk-fg: #fbe9d2;
+  --hk-muted: #c9a88c;
+  --hk-accent: #f58b3c;
+  --hk-accent-fg: #241008;
   --hk-ok: #4ade80;
   --hk-warn: #fbbf24;
   --hk-danger: #f87171;
@@ -105,6 +108,15 @@ body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2 {
+  font-family: var(--font-display);
+  font-synthesis: none;
+}
+h1 {
+  font-weight: 400;
 }
 
 /* Visible focus for keyboard users only. */

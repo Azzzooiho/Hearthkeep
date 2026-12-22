@@ -1,0 +1,11 @@
+{
+  "updateAvailable": "Update available",
+  "thePanelIsRestartingThis": "The panel is restarting. This page reconnects by itself…",
+  "downloadingAndCheckingTheNew": "Downloading and checking the new version…",
+  "makingSureTheNewVersion": "Making sure the new version works…",
+  "theNewVersionDidNot": "The new version did not work. Putting the old one back…",
+  "installing": "Installing…",
+  "updatingHearthkeep": "Updating Hearthkeep",
+  "updatingTo": "Updating to {{to}}",
+  "thisUsuallyTakesAboutA": "This usually takes about a minute. Your game servers keep running. If anything goes wrong, the panel goes back to the version you have now."
+}

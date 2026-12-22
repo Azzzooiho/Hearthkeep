@@ -4,9 +4,9 @@ package scheduler
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 )
@@ -18,7 +18,7 @@ type soonRestart struct {
 }
 
 // ErrNoRestart is returned when there is no countdown to cancel.
-var ErrNoRestart = errors.New("no restart is waiting")
+var ErrNoRestart = say.New("no restart is waiting")
 
 // RestartSoon warns the players on a server and restarts it after the
 // given minutes. by names who asked for it.
@@ -30,11 +30,11 @@ func (s *Scheduler) RestartSoon(ctx context.Context, id string, minutes int, by 
 	}
 	switch {
 	case minutes < 1 || minutes > MaxWarnMinutes:
-		return time.Time{}, fmt.Errorf("%w: the countdown must be 1 to %d minutes", instances.ErrInvalid, MaxWarnMinutes)
+		return time.Time{}, say.Errorf("%w: the countdown must be 1 to %d minutes", instances.ErrInvalid, MaxWarnMinutes)
 	case !m.IsRunning(id):
-		return time.Time{}, fmt.Errorf("%w: the server is not running", instances.ErrState)
+		return time.Time{}, say.Errorf("%w: the server is not running", instances.ErrState)
 	case !m.CanBroadcast(in):
-		return time.Time{}, fmt.Errorf("%w: the panel cannot send messages to players of this game", instances.ErrInvalid)
+		return time.Time{}, say.Errorf("%w: the panel cannot send messages to players of this game", instances.ErrInvalid)
 	}
 	if err := m.CheckMaintenance(ctx, id); err != nil {
 		return time.Time{}, err
@@ -46,7 +46,7 @@ func (s *Scheduler) RestartSoon(ctx context.Context, id string, minutes int, by 
 		return time.Time{}, s.ctx.Err()
 	}
 	if s.soon[id] != nil {
-		return time.Time{}, fmt.Errorf("%w: a restart is already counting down", instances.ErrState)
+		return time.Time{}, say.Errorf("%w: a restart is already counting down", instances.ErrState)
 	}
 	run := m.StartedAt(id)
 	rctx, cancel := context.WithCancel(s.ctx)

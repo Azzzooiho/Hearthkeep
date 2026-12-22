@@ -118,7 +118,7 @@ func (s *Server) registerSteam(api huma.API) {
 			return s.d.Box.Seal([]byte(in.Body.Password), store.SteamAAD(id))
 		})
 		if errors.Is(err, store.ErrSteamAccountExists) {
-			return nil, huma.Error409Conflict(err.Error())
+			return nil, problem(409, err)
 		}
 		if err != nil {
 			return nil, err
@@ -187,7 +187,7 @@ func (s *Server) registerSteam(api huma.API) {
 		}
 		err := s.d.Instances.AnswerPrompt(ctx, in.ID, in.Body.Answer)
 		if errors.Is(err, instances.ErrNoPrompt) {
-			return nil, huma.Error409Conflict(err.Error())
+			return nil, problem(409, err)
 		}
 		if err != nil {
 			return nil, s.instErr(err)

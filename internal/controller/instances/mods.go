@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
@@ -26,9 +28,9 @@ import (
 
 // Mod errors.
 var (
-	ErrNoMods      = errors.New("this server type has no mods or plugins; choose Fabric, Forge, NeoForge, Paper or Purpur")
-	ErrModNotFound = errors.New("mod not found")
-	ErrNoSource    = errors.New("this server cannot use that site")
+	ErrNoMods      = say.New("this server type has no mods or plugins; choose Fabric, Forge, NeoForge, Paper or Purpur")
+	ErrModNotFound = say.New("mod not found")
+	ErrNoSource    = say.New("this server cannot use that site")
 )
 
 // modManifest is the file, kept next to the mods, that says which file
@@ -147,7 +149,7 @@ func (m *Manager) notInstalling(id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if l.busy == opInstalling {
-		return fmt.Errorf("%w: wait for the install to finish", ErrBusy)
+		return say.Errorf("%w: wait for the install to finish", ErrBusy)
 	}
 	return nil
 }
@@ -297,7 +299,7 @@ func (m *Manager) Mods(ctx context.Context, id string) (ModsInfo, []InstalledMod
 func safeModFile(name string) error {
 	if name == "" || name != path.Base(name) || strings.ContainsAny(name, `/\`) || strings.HasPrefix(name, ".") ||
 		!strings.HasSuffix(strings.ToLower(name), ".jar") || len(name) > 200 {
-		return fmt.Errorf("%w: unexpected file name %q", ErrInvalid, name)
+		return say.Errorf("%w: unexpected file name %q", ErrInvalid, name)
 	}
 	return nil
 }
@@ -305,7 +307,7 @@ func safeModFile(name string) error {
 func checkModURL(raw string) error {
 	u, err := url.Parse(raw)
 	if err != nil || u.Scheme != "https" || !slices.Contains(ModDownloadHosts, u.Hostname()) {
-		return fmt.Errorf("%w: refusing to download from %q", ErrInvalid, raw)
+		return say.Errorf("%w: refusing to download from %q", ErrInvalid, raw)
 	}
 	return nil
 }
@@ -360,12 +362,12 @@ func (m *Manager) InstallMod(ctx context.Context, id, source, projectID, version
 		if versionID == "" {
 			var ok bool
 			if v, ok = mods.Latest(vs); !ok {
-				return fmt.Errorf("%w: no version of %s fits Minecraft %s", ErrInvalid, projectID, mc.target.GameVersion)
+				return say.Errorf("%w: no version of %s fits Minecraft %s", ErrInvalid, projectID, mc.target.GameVersion)
 			}
 		} else {
 			i := slices.IndexFunc(vs, func(v mods.Version) bool { return v.ID == versionID })
 			if i < 0 {
-				return fmt.Errorf("%w: that version does not fit this server", ErrInvalid)
+				return say.Errorf("%w: that version does not fit this server", ErrInvalid)
 			}
 			v = vs[i]
 		}
@@ -605,7 +607,7 @@ func (m *Manager) UpdateMod(ctx context.Context, id, file, by string) ([]ModEntr
 		return nil, err
 	}
 	if i < 0 || mf.Mods[i].Source == "" {
-		return nil, fmt.Errorf("%w: the panel does not know where this file came from", ErrInvalid)
+		return nil, say.Errorf("%w: the panel does not know where this file came from", ErrInvalid)
 	}
 	e := mf.Mods[i]
 	on, err := m.exists(ctx, id, path.Join(mc.tm.Dir, file))

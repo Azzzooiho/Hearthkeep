@@ -1,0 +1,21 @@
+{
+  "n332CharactersLettersDigits": "3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.",
+  "atLeastCharacters": "At least {{MIN_PASSWORD}} characters.",
+  "thePasswordsDoNotMatch": "The passwords do not match.",
+  "invitation": "Invitation",
+  "checkingTheLink": "Checking your invitation",
+  "askWhoeverSentItFor": "Ask the person who sent it for a new link.",
+  "signInWithAnExisting": "Sign in with an existing account",
+  "allServers": "all servers",
+  "aServer": "a server",
+  "youGetTheRoleOn": "You get the {{roleName}} role on {{value}}.",
+  "anAdministratorGivesYouAccess": "An administrator gives you access to servers later.",
+  "youAreInvited": "You are invited",
+  "createYourAccount": "Make your account and join in. {{what}}",
+  "username": "Username",
+  "password": "Password",
+  "atLeastCharactersALong": "At least {{MIN_PASSWORD}} characters. A long passphrase is best.",
+  "confirmPassword": "Confirm password",
+  "createAccount": "Create account",
+  "theLinkExpiresAndWorks": "The link expires {{value}} and works once."
+}

@@ -1,0 +1,18 @@
+{
+  "dashboard": "Home",
+  "welcomeBack": "Welcome back, {{username}}.",
+  "gameServers": "Your servers",
+  "checkingTheHost": "Checking the machine",
+  "couldNotReadHostInformation": "The machine’s details could not be read",
+  "host": "Machine · {{hostname}}",
+  "details": "Details",
+  "memory": "Memory",
+  "dataDisk": "Disk",
+  "freeOf": "{{dataDiskFreeBytes}} free of {{dataDiskTotalBytes}}",
+  "system": "System",
+  "unknown": "Unknown",
+  "cpu": "CPU",
+  "cores": "{{cpuCount}} cores · {{arch}}",
+  "docker": "Docker",
+  "notReachable": "Not reachable"
+}

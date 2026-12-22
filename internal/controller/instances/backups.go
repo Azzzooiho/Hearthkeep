@@ -12,6 +12,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -40,7 +42,7 @@ const defaultFlushWait = 10 * time.Second
 const saveTimeout = 120 * time.Second
 
 // ErrBackupNotFound is returned for an unknown backup.
-var ErrBackupNotFound = errors.New("backup not found")
+var ErrBackupNotFound = say.New("backup not found")
 
 // BackupRequest asks for a backup.
 type BackupRequest struct {
@@ -64,10 +66,10 @@ func (m *Manager) Backup(ctx context.Context, id string, req BackupRequest) (sto
 		return store.Backup{}, nil, err
 	}
 	if len(req.Note) > 200 {
-		return store.Backup{}, nil, fmt.Errorf("%w: the note is longer than 200 characters", ErrInvalid)
+		return store.Backup{}, nil, say.Errorf("%w: the note is longer than 200 characters", ErrInvalid)
 	}
 	if in.InstallState != store.InstallInstalled {
-		return store.Backup{}, nil, fmt.Errorf("%w: install the server before backing it up", ErrState)
+		return store.Backup{}, nil, say.Errorf("%w: install the server before backing it up", ErrState)
 	}
 	l, err := m.claim(id, opBackingUp)
 	if err != nil {
@@ -78,7 +80,7 @@ func (m *Manager) Backup(ctx context.Context, id string, req BackupRequest) (sto
 	m.mu.Unlock()
 	if starting {
 		m.release(l, "")
-		return store.Backup{}, nil, fmt.Errorf("%w: the server is starting; back it up once it is running", ErrState)
+		return store.Backup{}, nil, say.Errorf("%w: the server is starting; back it up once it is running", ErrState)
 	}
 	b, err := m.d.Store.CreateBackup(ctx, store.Backup{ID: newID(), InstanceID: id, Kind: req.Kind, Note: strings.TrimSpace(req.Note), CreatedBy: req.By})
 	if err != nil {
@@ -144,7 +146,7 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 	if isRunning && save != nil {
 		if save.Disable != "" {
 			if err := m.gameCommand(ctx, in, t, save.Disable, 0); err != nil {
-				return nil, fmt.Errorf("turn off autosave: %w", err)
+				return nil, say.Errorf("turn off autosave: %w", err)
 			}
 		}
 		if save.Enable != "" {
@@ -161,7 +163,7 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 		if save.Query != nil {
 			files, err := m.queryHeldFiles(ctx, in, save.Query)
 			if err != nil {
-				return nil, fmt.Errorf("ask the game which files to copy: %w", err)
+				return nil, say.Errorf("ask the game which files to copy: %w", err)
 			}
 			exact := make(map[string]uint64, len(files))
 			for p, n := range files {
@@ -175,7 +177,7 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 				wait = time.Duration(save.FlushSeconds) * time.Second
 			}
 			if err := m.gameCommand(ctx, in, t, save.Flush, wait); err != nil {
-				return nil, fmt.Errorf("save the world: %w", err)
+				return nil, say.Errorf("save the world: %w", err)
 			}
 		}
 	}
@@ -236,7 +238,7 @@ func (m *Manager) queryHeldFiles(ctx context.Context, in store.Instance, q *temp
 	for {
 		select {
 		case <-ctx.Done():
-			return nil, fmt.Errorf("the game did not list its files within %s", timeout)
+			return nil, say.Errorf("the game did not list its files within %s", timeout)
 		case <-tick.C:
 			if !gotReady {
 				if err := send(); err != nil {
@@ -245,7 +247,7 @@ func (m *Manager) queryHeldFiles(ctx context.Context, in store.Instance, q *temp
 			}
 		case l, ok := <-lines:
 			if !ok {
-				return nil, errors.New("the console closed")
+				return nil, say.New("the console closed")
 			}
 			if !gotReady {
 				gotReady = ready.MatchString(l)
@@ -268,17 +270,17 @@ func parseHeldFiles(line string) (map[string]int64, error) {
 	for part := range strings.SplitSeq(strings.TrimSpace(line), ", ") {
 		i := strings.LastIndexByte(part, ':')
 		if i <= 0 {
-			return nil, fmt.Errorf("unexpected file list entry %q", part)
+			return nil, say.Errorf("unexpected file list entry %q", part)
 		}
 		n, err := strconv.ParseInt(part[i+1:], 10, 64)
 		p := path.Clean(part[:i])
 		if err != nil || n < 0 || path.IsAbs(p) || p == ".." || strings.HasPrefix(p, "../") {
-			return nil, fmt.Errorf("unexpected file list entry %q", part)
+			return nil, say.Errorf("unexpected file list entry %q", part)
 		}
 		files[p] = n
 	}
 	if len(files) == 0 {
-		return nil, errors.New("the game listed no files")
+		return nil, say.New("the game listed no files")
 	}
 	return files, nil
 }
@@ -362,7 +364,7 @@ func (m *Manager) DeleteBackup(ctx context.Context, id, backupID string) error {
 		return err
 	}
 	if b.Status == store.BackupRunning {
-		return fmt.Errorf("%w: the backup is still running", ErrBusy)
+		return say.Errorf("%w: the backup is still running", ErrBusy)
 	}
 	return m.removeBackup(ctx, b)
 }
@@ -383,7 +385,7 @@ func (m *Manager) PinBackup(ctx context.Context, id, backupID string, pinned boo
 // SetBackupRetention changes the retention policy and applies it.
 func (m *Manager) SetBackupRetention(ctx context.Context, id string, keepLast, keepDaily int) error {
 	if keepLast < 1 || keepLast > MaxKeepLast || keepDaily < 0 || keepDaily > MaxKeepDaily {
-		return fmt.Errorf("%w: keep 1 to %d recent backups and 0 to %d daily ones", ErrInvalid, MaxKeepLast, MaxKeepDaily)
+		return say.Errorf("%w: keep 1 to %d recent backups and 0 to %d daily ones", ErrInvalid, MaxKeepLast, MaxKeepDaily)
 	}
 	if err := m.d.Store.SetBackupRetention(ctx, id, keepLast, keepDaily); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
@@ -419,7 +421,7 @@ func (m *Manager) Restore(ctx context.Context, id string, req RestoreRequest) (<
 		return nil, err
 	}
 	if b.Status != store.BackupOK {
-		return nil, fmt.Errorf("%w: only a finished backup can be restored", ErrState)
+		return nil, say.Errorf("%w: only a finished backup can be restored", ErrState)
 	}
 	l, err := m.claim(id, opRestoring)
 	if err != nil {
@@ -430,7 +432,7 @@ func (m *Manager) Restore(ctx context.Context, id string, req RestoreRequest) (<
 	m.mu.Unlock()
 	if isRunning {
 		m.release(l, "")
-		return nil, fmt.Errorf("%w: stop the server before restoring a backup", ErrState)
+		return nil, say.Errorf("%w: stop the server before restoring a backup", ErrState)
 	}
 	m.cancelRestart(id)
 	var safety store.Backup
@@ -462,7 +464,7 @@ func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *template
 	if safety.ID != "" {
 		if err := m.runBackup(ctx, in, t, safety); err != nil {
 			m.panel(ctx, in.ID, "The restore was not started because the backup of the current files failed.")
-			return fmt.Errorf("back up the current files: %w", err)
+			return say.Errorf("back up the current files: %w", err)
 		}
 	}
 	m.panel(ctx, in.ID, "Restoring the backup of "+b.CreatedAt.Local().Format("2 Jan 2006 15:04")+"…")
@@ -530,7 +532,7 @@ func (m *Manager) preUpdateBackup(ctx context.Context, in store.Instance, t *tem
 		return err
 	}
 	if err := m.runBackup(ctx, in, t, b); err != nil {
-		return fmt.Errorf("the backup before the update failed, so the update was not started: %w", err)
+		return say.Errorf("the backup before the update failed, so the update was not started: %w", err)
 	}
 	return nil
 }

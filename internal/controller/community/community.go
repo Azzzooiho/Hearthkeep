@@ -26,6 +26,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/textdiff"
@@ -40,11 +42,11 @@ const (
 // Errors the API tells apart; their text is for the admin.
 var (
 	ErrInvalid     = errors.New("invalid")
-	ErrRepo        = errors.New("could not read the repository")
-	ErrChanged     = errors.New("this is not the text you reviewed; check the repository again")
-	ErrHostNetwork = errors.New("this template shares the machine's network, which needs your separate confirmation")
-	ErrInUse       = errors.New("servers still use this template")
-	ErrNotFound    = errors.New("this template is not installed")
+	ErrRepo        = say.New("could not read the repository")
+	ErrChanged     = say.New("this is not the text you reviewed; check the repository again")
+	ErrHostNetwork = say.New("this template shares the machine's network, which needs your separate confirmation")
+	ErrInUse       = say.New("servers still use this template")
+	ErrNotFound    = say.New("this template is not installed")
 )
 
 var (
@@ -129,7 +131,7 @@ func ParseRepo(s string) (string, error) {
 	}
 	s = strings.TrimSuffix(strings.TrimSuffix(s, "/"), ".git")
 	if !repoRe.MatchString(s) || strings.HasSuffix(s, "/.") || strings.HasSuffix(s, "/..") {
-		return "", fmt.Errorf("%w: enter a GitHub repository as owner/name", ErrInvalid)
+		return "", say.Errorf("%w: enter a GitHub repository as owner/name", ErrInvalid)
 	}
 	return s, nil
 }
@@ -142,24 +144,24 @@ func (s *Service) get(ctx context.Context, u string, limit int64) ([]byte, error
 	req.Header.Set("User-Agent", version.UserAgent())
 	res, err := s.Client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%w: GitHub did not answer", ErrRepo)
+		return nil, say.Errorf("%w: GitHub did not answer", ErrRepo)
 	}
 	defer func() { _ = res.Body.Close() }()
 	switch res.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound, http.StatusConflict, http.StatusUnprocessableEntity:
-		return nil, fmt.Errorf("%w: it does not exist, is private or is empty", ErrRepo)
+		return nil, say.Errorf("%w: it does not exist, is private or is empty", ErrRepo)
 	case http.StatusForbidden, http.StatusTooManyRequests:
-		return nil, fmt.Errorf("%w: GitHub allows only a number of questions per hour; try again later", ErrRepo)
+		return nil, say.Errorf("%w: GitHub allows only a number of questions per hour; try again later", ErrRepo)
 	default:
-		return nil, fmt.Errorf("%w: GitHub answered %s", ErrRepo, res.Status)
+		return nil, say.Errorf("%w: GitHub answered %s", ErrRepo, res.Status)
 	}
 	b, err := io.ReadAll(io.LimitReader(res.Body, limit+1))
 	if err != nil {
-		return nil, fmt.Errorf("%w: the answer was cut off", ErrRepo)
+		return nil, say.Errorf("%w: the answer was cut off", ErrRepo)
 	}
 	if int64(len(b)) > limit {
-		return nil, fmt.Errorf("%w: a file is too large", ErrRepo)
+		return nil, say.Errorf("%w: a file is too large", ErrRepo)
 	}
 	return b, nil
 }
@@ -194,7 +196,7 @@ func (s *Service) Check(ctx context.Context, repo string) (*Repository, error) {
 		} `json:"commit"`
 	}
 	if err := json.Unmarshal(b, &head); err != nil || !commitRe.MatchString(head.SHA) {
-		return nil, fmt.Errorf("%w: GitHub's answer made no sense", ErrRepo)
+		return nil, say.Errorf("%w: GitHub's answer made no sense", ErrRepo)
 	}
 	b, err = s.get(ctx, s.API+"/repos/"+repo+"/git/trees/"+head.SHA+"?recursive=1", 16<<20)
 	if err != nil {
@@ -208,7 +210,7 @@ func (s *Service) Check(ctx context.Context, repo string) (*Repository, error) {
 		} `json:"tree"`
 	}
 	if err := json.Unmarshal(b, &tree); err != nil {
-		return nil, fmt.Errorf("%w: GitHub's answer made no sense", ErrRepo)
+		return nil, say.Errorf("%w: GitHub's answer made no sense", ErrRepo)
 	}
 	out := &Repository{Repo: repo, Commit: head.SHA, Date: head.Commit.Committer.Date, Templates: []Found{}}
 	for _, e := range tree.Tree {
@@ -217,10 +219,10 @@ func (s *Service) Check(ctx context.Context, repo string) (*Repository, error) {
 		}
 	}
 	if len(out.Templates) == 0 {
-		return nil, fmt.Errorf("%w: it has no file named template.yaml", ErrRepo)
+		return nil, say.Errorf("%w: it has no file named template.yaml", ErrRepo)
 	}
 	if len(out.Templates) > maxTemplates {
-		return nil, fmt.Errorf("%w: it has more than %d templates", ErrRepo, maxTemplates)
+		return nil, say.Errorf("%w: it has more than %d templates", ErrRepo, maxTemplates)
 	}
 	installed, err := s.Store.CommunityTemplates(ctx)
 	if err != nil {
@@ -282,7 +284,7 @@ func (s *Service) Install(ctx context.Context, r InstallRequest) (*templates.Tem
 		return nil, err
 	}
 	if !commitRe.MatchString(r.Commit) || path.Base(r.Path) != "template.yaml" || path.IsAbs(r.Path) || path.Clean(r.Path) != r.Path || strings.HasPrefix(r.Path, "../") {
-		return nil, fmt.Errorf("%w: check the repository first", ErrInvalid)
+		return nil, say.Errorf("%w: check the repository first", ErrInvalid)
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()

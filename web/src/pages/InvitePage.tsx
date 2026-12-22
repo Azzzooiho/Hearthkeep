@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react'
 import { inviteInfoQuery, useAcceptInvite } from '../api/users'
 import { AuthLayout } from '../components/AuthLayout'
 import { Alert, Button, Field, Spinner } from '../components/ui'
+import { t } from '../lib/i18n'
 
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/
 const MIN_PASSWORD = 10
@@ -21,13 +22,10 @@ export function InvitePage() {
   const [confirm, setConfirm] = useState('')
   const [touched, setTouched] = useState(false)
 
-  const usernameError =
-    touched && !USERNAME_RE.test(username)
-      ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.'
-      : undefined
+  const usernameError = touched && !USERNAME_RE.test(username) ? t('invite:n332CharactersLettersDigits') : undefined
   const passwordError =
-    touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
-  const confirmError = touched && confirm !== password ? 'The passwords do not match.' : undefined
+    touched && [...password].length < MIN_PASSWORD ? t('invite:atLeastCharacters', { MIN_PASSWORD }) : undefined
+  const confirmError = touched && confirm !== password ? t('invite:thePasswordsDoNotMatch') : undefined
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -38,33 +36,36 @@ export function InvitePage() {
 
   if (info.isPending) {
     return (
-      <AuthLayout title="Invitation">
-        <Spinner label="Checking the link" />
+      <AuthLayout title={t('invite:invitation')}>
+        <Spinner label={t('invite:checkingTheLink')} />
       </AuthLayout>
     )
   }
   if (info.error) {
     return (
-      <AuthLayout title="Invitation">
+      <AuthLayout title={t('invite:invitation')}>
         <div className="flex flex-col gap-4">
           <Alert tone="critical">{info.error.message}</Alert>
-          <p className="text-sm text-muted">Ask whoever sent it for a new link.</p>
+          <p className="text-sm text-muted">{t('invite:askWhoeverSentItFor')}</p>
           <Link to="/login" search={{}} className="text-sm text-accent underline">
-            Sign in with an existing account
+            {t('invite:signInWithAnExisting')}
           </Link>
         </div>
       </AuthLayout>
     )
   }
   const what = info.data.roleName
-    ? `You get the ${info.data.roleName} role on ${info.data.allServers ? 'all servers' : info.data.instanceName || 'a server'}.`
-    : 'An administrator gives you access to servers later.'
+    ? t('invite:youGetTheRoleOn', {
+        roleName: info.data.roleName,
+        value: info.data.allServers ? t('invite:allServers') : info.data.instanceName || t('invite:aServer'),
+      })
+    : t('invite:anAdministratorGivesYouAccess')
   return (
-    <AuthLayout title="You are invited" subtitle={<>Create your account. {what}</>}>
+    <AuthLayout title={t('invite:youAreInvited')} subtitle={<>{t('invite:createYourAccount', { what })}</>}>
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         {accept.error && <Alert tone="critical">{accept.error.message}</Alert>}
         <Field
-          label="Username"
+          label={t('invite:username')}
           name="username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
@@ -76,18 +77,18 @@ export function InvitePage() {
           autoFocus
         />
         <Field
-          label="Password"
+          label={t('invite:password')}
           name="new-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete="new-password"
-          hint={`At least ${MIN_PASSWORD} characters. A long passphrase is best.`}
+          hint={t('invite:atLeastCharactersALong', { MIN_PASSWORD })}
           error={passwordError}
           required
         />
         <Field
-          label="Confirm password"
+          label={t('invite:confirmPassword')}
           name="confirm-password"
           type="password"
           value={confirm}
@@ -97,10 +98,10 @@ export function InvitePage() {
           required
         />
         <Button type="submit" loading={accept.isPending} icon={<Check className="size-4" />}>
-          Create account
+          {t('invite:createAccount')}
         </Button>
         <p className="text-xs text-muted">
-          The link expires {new Date(info.data.expiresAt).toLocaleString()} and works once.
+          {t('invite:theLinkExpiresAndWorks', { value: new Date(info.data.expiresAt).toLocaleString() })}
         </p>
       </form>
     </AuthLayout>

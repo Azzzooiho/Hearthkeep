@@ -22,6 +22,8 @@ import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components
 import { formatBytes } from '../../lib/format'
 import { modIcon } from '../../lib/mods'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 /** Mods and plugins from Modrinth, Hangar and CurseForge. */
 export function ModsTab() {
@@ -34,23 +36,23 @@ export function ModsTab() {
   const editable = can(inst, 'files.write')
   const running = inst?.state === 'running' || inst?.state === 'starting'
 
-  if (list.isPending) return <Spinner label="Loading mods" />
+  if (list.isPending) return <Spinner label={t('mods:loadingMods')} />
   if (list.error) return <Alert tone="critical">{list.error.message}</Alert>
   const info = list.data
   if (!info.available) {
     return (
-      <Alert tone="info" title="This server takes no mods">
+      <Alert tone="info" title={t('mods:thisServerTakesNoMods')}>
         {info.message}
       </Alert>
     )
   }
-  const label = info.label || 'Mods'
+  const label = info.label || t('mods:mods')
   const one = label.toLowerCase().replace(/s$/, '')
   const updateFor = new Map((updates.data?.updates ?? []).map((u) => [u.file, u]))
   const ready = readyUpdates(updates.data?.updates)
   const failed = Object.entries(ops.updateAll.data?.failed ?? {})
   const opError = ops.check.error ?? ops.updateAll.error ?? ops.setEnabled.error ?? ops.remove.error ?? ops.update.error
-  const changedNote = running ? ` Restart the server to use new or changed ${label.toLowerCase()}.` : ''
+  const changedNote = running ? ' ' + t('mods:restartTheServerToUse', { value: label.toLowerCase() }) : ''
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,7 +67,7 @@ export function ModsTab() {
                   loading={updates.isFetching || ops.check.isPending}
                   onClick={() => ops.check.mutate()}
                 >
-                  Check for updates
+                  {t('mods:checkForUpdates')}
                 </Button>
                 {editable && ready.length > 1 && (
                   <Button
@@ -73,25 +75,33 @@ export function ModsTab() {
                     loading={ops.updateAll.isPending}
                     onClick={() => ops.updateAll.mutate()}
                   >
-                    Update all ({ready.length})
+                    {t('mods:updateAll', { number: ready.length })}
                   </Button>
                 )}
               </div>
             )
           }
         >
-          Installed {label.toLowerCase()}
+          {t('mods:installed', { value: label.toLowerCase() })}
         </CardTitle>
         <p className="mb-3 text-sm text-muted">
-          {label} live in the <code>{info.dir}</code> folder
-          {info.gameVersion && ` and are matched to Minecraft ${info.gameVersion}`}. {label} run code on your server:
-          only add ones you trust.{changedNote}
+          <Trans
+            i18nKey="mods:liveInTheFolderRun"
+            values={{
+              label,
+              dir: info.dir,
+              gameVersion:
+                info.gameVersion && ' ' + t('mods:andAreMatchedToMinecraft', { gameVersion: info.gameVersion }),
+              changedNote,
+            }}
+            components={{ 1: <code /> }}
+          />
         </p>
         {ops.updateAll.data && (
           <div className="mb-3">
             <Alert
               tone={failed.length ? 'warning' : 'info'}
-              title={failed.length ? 'Some were not updated' : 'Updated'}
+              title={failed.length ? t('mods:someWereNotUpdated') : t('mods:updated')}
             >
               {failed.length
                 ? failed.map(([f, why]) => (
@@ -100,8 +110,8 @@ export function ModsTab() {
                     </span>
                   ))
                 : running
-                  ? 'Restart the server to use them.'
-                  : 'They are used from the next start.'}
+                  ? t('mods:restartTheServerToUse2')
+                  : t('mods:theyAreUsedFromThe')}
             </Alert>
           </div>
         )}
@@ -109,10 +119,10 @@ export function ModsTab() {
           <div className="mb-3">
             <Alert tone="info">
               {ready.length === 0
-                ? 'No updates to install.'
-                : `${ready.length === 1 ? '1 update' : `${ready.length} updates`} available that fit this server.`}
+                ? t('mods:noUpdatesToInstall')
+                : t('mods:updatesAvailableThatFitThis', { count: ready.length })}
               {Object.keys(updates.data.errors).length > 0 &&
-                ` Could not check: ${Object.keys(updates.data.errors).join(', ')}.`}
+                ' ' + t('mods:couldNotCheck', { value: Object.keys(updates.data.errors).join(', ') })}
             </Alert>
           </div>
         )}
@@ -127,7 +137,7 @@ export function ModsTab() {
           </div>
         )}
         {info.mods.length === 0 ? (
-          <p className="text-sm text-muted">No {label.toLowerCase()} yet. Search for some below.</p>
+          <p className="text-sm text-muted">{t('mods:noYetSearchForSome', { value: label.toLowerCase() })}</p>
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {info.mods.map((m) => {
@@ -139,15 +149,17 @@ export function ModsTab() {
                       {m.name} {m.version && <span className="text-sm font-normal text-muted">{m.version}</span>}
                     </p>
                     <p className="text-sm text-muted">
-                      {m.source ? sourceNames[m.source] : 'Added by hand'}
-                      {m.dependency && ' · needed by another ' + one}
-                      {m.missing && ' · file missing'}
-                      {u?.incompatible && ' · not made for this game version'}
+                      {m.source ? sourceNames[m.source] : t('mods:addedByHand')}
+                      {m.dependency && ' ' + t('mods:neededByAnother') + ' ' + one}
+                      {m.missing && ' ' + t('mods:fileMissing')}
+                      {u?.incompatible && ' ' + t('mods:notMadeForThisGame')}
                     </p>
                     {u?.latest && (
                       <p className="text-sm text-accent">
-                        Update: {u.latest.name}
-                        {u.latest.unavailable && ` (${u.latest.unavailable})`}
+                        {t('mods:update', {
+                          name: u.latest.name,
+                          unavailable: u.latest.unavailable && ` (${u.latest.unavailable})`,
+                        })}
                       </p>
                     )}
                   </div>
@@ -158,11 +170,11 @@ export function ModsTab() {
                       loading={ops.update.isPending && ops.update.variables === m.file}
                       onClick={() => ops.update.mutate(m.file)}
                     >
-                      Update
+                      {t('mods:update2')}
                     </Button>
                   )}
                   <Toggle
-                    label="On"
+                    label={t('mods:on')}
                     checked={m.enabled}
                     disabled={!editable || ops.setEnabled.isPending || m.missing}
                     onChange={(enabled) => ops.setEnabled.mutate({ file: m.file, enabled })}
@@ -170,7 +182,7 @@ export function ModsTab() {
                   {editable && (
                     <Button
                       variant="ghost"
-                      aria-label={`Remove ${m.name}`}
+                      aria-label={t('mods:remove', { name: m.name })}
                       icon={<Trash2 className="size-4" />}
                       onClick={() => setRemoving(m)}
                     />
@@ -184,8 +196,8 @@ export function ModsTab() {
       {editable && <AddMods id={id} sources={info.sources} hasKey={info.curseforgeKey} label={label} />}
       <ConfirmDialog
         open={!!removing}
-        title={`Remove ${removing?.name ?? one}?`}
-        confirmLabel="Remove"
+        title={t('mods:remove2', { name: removing?.name ?? one })}
+        confirmLabel={t('mods:remove3')}
         danger
         onClose={() => setRemoving(null)}
         onConfirm={() => {
@@ -193,8 +205,7 @@ export function ModsTab() {
           setRemoving(null)
         }}
       >
-        The file is deleted from the server. {label} that needed it may stop working. Take a backup first if you are
-        unsure.
+        {t('mods:theFileIsDeletedFrom', { label })}
       </ConfirmDialog>
     </div>
   )
@@ -231,17 +242,15 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
 
   return (
     <Card>
-      <CardTitle>Add {label.toLowerCase()}</CardTitle>
+      <CardTitle>{t('mods:add', { value: label.toLowerCase() })}</CardTitle>
       {sources.includes('curseforge') && !hasKey && (
-        <p className="mb-3 text-sm text-muted">
-          CurseForge needs an API key. An administrator can add one on the Mod sites page.
-        </p>
+        <p className="mb-3 text-sm text-muted">{t('mods:curseforgeNeedsAnApiKey')}</p>
       )}
       <form onSubmit={submit} className="mb-3 flex flex-col gap-3 sm:flex-row sm:items-end">
         {usable.length > 1 && (
           <div className="sm:w-44">
             <SelectField
-              label="Site"
+              label={t('mods:site')}
               value={source}
               onChange={(e) => {
                 setSource(e.target.value)
@@ -253,42 +262,44 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
         )}
         <div className="flex-1">
           <Field
-            label="Search"
+            label={t('mods:search')}
             type="search"
-            placeholder="Name, e.g. Lithium"
+            placeholder={t('mods:nameEGLithium')}
             value={typed}
             onChange={(e) => setTyped(e.target.value)}
           />
         </div>
         <Button type="submit" icon={<Search className="size-4" />}>
-          Search
+          {t('mods:search')}
         </Button>
       </form>
       {done && (
         <div className="mb-3">
-          <Alert tone="info" title="Installed">
+          <Alert tone="info" title={t('mods:installed2')}>
             {done}.
           </Alert>
         </div>
       )}
       {ops.install.error && !picking && (
         <div className="mb-3">
-          <Alert tone="critical" title="Not installed">
+          <Alert tone="critical" title={t('mods:notInstalled')}>
             {ops.install.error.message}
           </Alert>
         </div>
       )}
       {results.isPending ? (
-        <Spinner label="Searching" />
+        <Spinner label={t('mods:searching')} />
       ) : results.error ? (
         <Alert tone="critical">{results.error.message}</Alert>
       ) : results.data.projects.length === 0 ? (
-        <p className="text-sm text-muted">Nothing found for this server's version.</p>
+        <p className="text-sm text-muted">{t('mods:nothingFoundForThisServers')}</p>
       ) : (
         <>
           <p className="mb-2 text-sm text-muted" role="status">
-            {query ? `Results for "${query}"` : 'Most downloaded'} that fit this server ({total.toLocaleString()} in
-            all)
+            {t('mods:thatFitThisServerIn', {
+              value: query ? t('mods:resultsFor', { query }) : t('mods:mostDownloaded'),
+              value2: total.toLocaleString(),
+            })}
           </p>
           <ul className="divide-y divide-border rounded-lg border border-border">
             {results.data.projects.map((p) => (
@@ -313,7 +324,7 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
                         target="_blank"
                         rel="noreferrer noopener"
                         className="ml-1 inline-flex align-middle text-muted hover:text-fg"
-                        aria-label={`Open ${p.name}'s page`}
+                        aria-label={t('mods:openSPage', { name: p.name })}
                       >
                         <ExternalLink className="size-3.5" />
                       </a>
@@ -321,20 +332,22 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
                   </p>
                   <p className="line-clamp-2 text-sm text-muted">{p.summary}</p>
                   <p className="text-xs text-muted">
-                    {p.author && `by ${p.author} · `}
-                    {p.downloads.toLocaleString()} downloads
+                    {t('mods:downloads', {
+                      author: p.author && t('mods:by', { author: p.author }) + ' ',
+                      value: p.downloads.toLocaleString(),
+                    })}
                   </p>
                 </div>
                 <div className="flex gap-2">
                   <Button variant="ghost" onClick={() => setPicking(p)}>
-                    Versions
+                    {t('mods:versions')}
                   </Button>
                   <Button
                     loading={ops.install.isPending && ops.install.variables?.projectId === p.id}
                     disabled={ops.install.isPending}
                     onClick={() => install(p)}
                   >
-                    Install
+                    {t('mods:install')}
                   </Button>
                 </div>
               </li>
@@ -343,13 +356,13 @@ function AddMods({ id, sources, hasKey, label }: { id: string; sources: string[]
           {total > 20 && (
             <div className="mt-3 flex items-center justify-between">
               <Button variant="secondary" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - 20))}>
-                Previous
+                {t('mods:previous')}
               </Button>
               <span className="text-sm text-muted">
                 {offset + 1}–{Math.min(offset + 20, total)}
               </span>
               <Button variant="secondary" disabled={offset + 20 >= total} onClick={() => setOffset(offset + 20)}>
-                Next
+                {t('mods:next')}
               </Button>
             </div>
           )}
@@ -387,18 +400,18 @@ function VersionsDialog({
 }) {
   const versions = useQuery(modVersionsQuery(id, source, project?.id ?? ''))
   return (
-    <Dialog open={!!project} onClose={onClose} title={`${project?.name ?? ''}: versions`}>
+    <Dialog open={!!project} onClose={onClose} title={t('mods:versions2', { name: project?.name ?? '' })}>
       {error && (
         <div className="mb-3">
           <Alert tone="critical">{error}</Alert>
         </div>
       )}
       {versions.isPending ? (
-        <Spinner label="Loading versions" />
+        <Spinner label={t('mods:loadingVersions')} />
       ) : versions.error ? (
         <Alert tone="critical">{versions.error.message}</Alert>
       ) : versions.data.length === 0 ? (
-        <p className="text-sm text-muted">No version fits this server.</p>
+        <p className="text-sm text-muted">{t('mods:noVersionFitsThisServer')}</p>
       ) : (
         <ul className="divide-y divide-border">
           {versions.data.map((v) => (
@@ -413,7 +426,7 @@ function VersionsDialog({
                 </p>
               </div>
               <Button variant="secondary" disabled={installing || !!v.unavailable} onClick={() => onInstall(v.id)}>
-                Install
+                {t('mods:install')}
               </Button>
             </li>
           ))}

@@ -15,6 +15,8 @@ import { Alert, Button, Card, CardTitle, Field } from '../../components/ui'
 import { can, canPanel } from '../../lib/permissions'
 import { formatDuration } from '../../lib/instances'
 import { useNow } from '../../lib/useNow'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 export function OverviewTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -26,41 +28,42 @@ export function OverviewTab() {
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
-        <CardTitle>Status</CardTitle>
+        <CardTitle>{t('overview:status')}</CardTitle>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-muted">Players</dt>
+          <dt className="text-muted">{t('overview:players')}</dt>
           <dd className="tabular-nums">
-            {running && inst.players ? `${inst.players.online} of ${inst.players.max}` : '–'}
+            {running && inst.players ? t('overview:of', { online: inst.players.online, max: inst.players.max }) : '–'}
             {running && inst.players && inst.players.names.length > 0 && (
               <span className="block text-muted">{inst.players.names.join(', ')}</span>
             )}
           </dd>
-          <dt className="text-muted">Uptime</dt>
+          <dt className="text-muted">{t('overview:uptime')}</dt>
           <dd>{running && inst.startedAt ? formatDuration(now - Date.parse(inst.startedAt)) : '–'}</dd>
           {inst.state !== 'running' && inst.exitCode != null && (
             <>
-              <dt className="text-muted">Last exit</dt>
+              <dt className="text-muted">{t('overview:lastExit')}</dt>
               <dd>
-                code {inst.exitCode}
-                {inst.oomKilled && <span className="text-danger"> · out of memory</span>}
+                {t('overview:code', { exitCode: inst.exitCode })}
+                {inst.oomKilled && <span className="text-danger">{t('overview:outOfMemory')}</span>}
               </dd>
             </>
           )}
-          <dt className="text-muted">Installed</dt>
+          <dt className="text-muted">{t('overview:installed')}</dt>
           <dd>
             {inst.installedAt
-              ? `${Object.entries(inst.installed ?? {})
-                  .filter(([k]) => ['flavor', 'version', 'loader', 'java'].includes(k))
-                  .map(([k, v]) => (k === 'java' ? `Java ${v}` : v))
-                  .join(' · ')} on ${new Date(inst.installedAt).toLocaleDateString()}`
-              : 'Not yet'}
+              ? t('overview:on', {
+                  value: Object.entries(inst.installed ?? {})
+                    .filter(([k]) => ['flavor', 'version', 'loader', 'java'].includes(k))
+                    .map(([k, v]) => (k === 'java' ? t('overview:java', { v }) : v))
+                    .join(' · '),
+                  value2: new Date(inst.installedAt).toLocaleDateString(),
+                })
+              : t('overview:notYet')}
           </dd>
         </dl>
         {inst.oomKilled && !inst.problem && inst.state !== 'running' && (
           <div className="mt-3">
-            <Alert tone="warning">
-              The server ran out of memory and was stopped. Raise its memory in Settings or reduce what it loads.
-            </Alert>
+            <Alert tone="warning">{t('overview:theServerRanOutOf')}</Alert>
           </div>
         )}
       </Card>
@@ -74,18 +77,18 @@ export function OverviewTab() {
                 params={{ id }}
                 className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
               >
-                Steps for friends
+                {t('overview:stepsForFriends')}
               </Link>
             }
           >
-            How to join
+            {t('overview:howToJoin')}
           </CardTitle>
           <JoinAddresses net={net.data} />
         </Card>
       )}
 
       <Card>
-        <CardTitle>Resources</CardTitle>
+        <CardTitle>{t('overview:resources')}</CardTitle>
         <ResourcesBody inst={inst} />
       </Card>
 
@@ -107,16 +110,20 @@ function UploadCard() {
   if (!inst || !upload) return null
   return (
     <Card>
-      <CardTitle>Server files to upload</CardTitle>
+      <CardTitle>{t('overview:serverFilesToUpload')}</CardTitle>
       <p className="text-sm whitespace-pre-line">{upload.instructions}</p>
       {upload.requires && upload.requires.length > 0 && (
         <p className="mt-3 text-sm">
-          The server can't start until these are there: <span className="font-mono">{upload.requires.join(', ')}</span>
+          <Trans
+            i18nKey="overview:theServerCantStartUntil"
+            values={{ value: upload.requires.join(', ') }}
+            components={{ 1: <span className="font-mono" /> }}
+          />
         </p>
       )}
       {can(inst, 'files.write') && (
         <Link to="/instances/$id/files" params={{ id }} className="mt-3 inline-block text-sm text-accent underline">
-          Open the file manager
+          {t('overview:openTheFileManager')}
         </Link>
       )}
     </Card>
@@ -142,18 +149,18 @@ function ManageCard() {
   const mayClone = canPanel(session, 'instances.create')
   return (
     <Card className="lg:col-span-2">
-      <CardTitle>Manage</CardTitle>
+      <CardTitle>{t('overview:manage')}</CardTitle>
       <div className="flex flex-col gap-4">
         <Toggle
-          label="Start with the panel"
-          hint="Start this server when the panel or the machine starts."
+          label={t('overview:startWithThePanel')}
+          hint={t('overview:startThisServerWhenThe')}
           checked={inst.autostart}
           onChange={(v) => patch.mutate({ autostart: v })}
           disabled={patch.isPending}
         />
         <Toggle
-          label="Restart after a crash"
-          hint="Waits 10 seconds, then longer after each crash in a row. After 3 crashes in 10 minutes it stops trying."
+          label={t('overview:restartAfterACrash')}
+          hint={t('overview:waits10SecondsThenLonger')}
           checked={inst.restartOnCrash}
           onChange={(v) => patch.mutate({ restartOnCrash: v })}
           disabled={patch.isPending}
@@ -170,7 +177,7 @@ function ManageCard() {
               setRenaming(true)
             }}
           >
-            Rename
+            {t('overview:rename')}
           </Button>
           {mayClone && (
             <Button
@@ -178,12 +185,12 @@ function ManageCard() {
               icon={<Copy className="size-4" />}
               disabled={live}
               onClick={() => {
-                setCloneName(`${inst.name} (copy)`.slice(0, 64))
+                setCloneName(t('overview:copy', { name: inst.name }).slice(0, 64))
                 clone.reset()
                 setCloning(true)
               }}
             >
-              Clone
+              {t('overview:clone')}
             </Button>
           )}
           <Button
@@ -196,33 +203,33 @@ function ManageCard() {
               setDeleting(true)
             }}
           >
-            Delete
+            {t('overview:delete')}
           </Button>
         </div>
-        {live && <p className="text-sm text-muted">Stop the server to clone or delete it.</p>}
+        {live && <p className="text-sm text-muted">{t('overview:stopTheServerToClone')}</p>}
       </div>
 
       <Dialog
         open={renaming}
         onClose={() => setRenaming(false)}
-        title="Rename server"
+        title={t('overview:renameServer')}
         footer={
           <>
             <Button variant="secondary" onClick={() => setRenaming(false)}>
-              Cancel
+              {t('overview:cancel')}
             </Button>
             <Button
               loading={patch.isPending}
               disabled={!name.trim()}
               onClick={() => patch.mutate({ name: name.trim() }, { onSuccess: () => setRenaming(false) })}
             >
-              Save
+              {t('overview:save')}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-3">
-          <Field label="Name" value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
+          <Field label={t('overview:name')} value={name} maxLength={64} onChange={(e) => setName(e.target.value)} />
           {patch.error && <Alert tone="critical">{patch.error.message}</Alert>}
         </div>
       </Dialog>
@@ -230,11 +237,11 @@ function ManageCard() {
       <Dialog
         open={cloning}
         onClose={() => setCloning(false)}
-        title="Clone server"
+        title={t('overview:cloneServer')}
         footer={
           <>
             <Button variant="secondary" onClick={() => setCloning(false)}>
-              Cancel
+              {t('overview:cancel')}
             </Button>
             <Button
               loading={clone.isPending}
@@ -248,15 +255,15 @@ function ManageCard() {
                 })
               }
             >
-              Clone
+              {t('overview:clone')}
             </Button>
           </>
         }
       >
         <div className="flex flex-col gap-3 text-sm">
-          <p>The copy gets all files, worlds and settings, and its own ports. It is not started.</p>
+          <p>{t('overview:theCopyGetsAllFiles')}</p>
           <Field
-            label="Name of the copy"
+            label={t('overview:nameOfTheCopy')}
             value={cloneName}
             maxLength={64}
             onChange={(e) => setCloneName(e.target.value)}
@@ -272,18 +279,17 @@ function ManageCard() {
           if (confirmText !== inst.name) return
           del.mutate(undefined, { onSuccess: () => void navigate({ to: '/instances' }) })
         }}
-        title="Delete server?"
-        confirmLabel="Delete forever"
+        title={t('overview:deleteServer')}
+        confirmLabel={t('overview:deleteForever')}
         danger
         pending={del.isPending}
         error={del.error?.message}
       >
         <p>
-          This deletes <strong>{inst.name}</strong> with all its files, worlds and backups. It cannot be undone. To keep
-          a backup, download it first.
+          <Trans i18nKey="overview:thisDeletesWithAllIts" values={{ name: inst.name }} components={{ 1: <strong /> }} />
         </p>
         <Field
-          label={`Type the server's name to confirm`}
+          label={t('overview:typeTheServersNameTo')}
           value={confirmText}
           onChange={(e) => setConfirmText(e.target.value)}
           placeholder={inst.name}

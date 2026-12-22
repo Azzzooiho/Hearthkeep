@@ -1,0 +1,12 @@
+{
+  "main": "Main",
+  "administrator": "Administrator",
+  "user": "User",
+  "signOut": "Sign out",
+  "hearthkeep": "Hearthkeep",
+  "searchCtrlK": "Search<1>Ctrl K</1>",
+  "quickSearch": "Quick search",
+  "openMenu": "Open menu",
+  "menu": "Menu",
+  "closeMenu": "Close menu"
+}

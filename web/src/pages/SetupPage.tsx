@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { useSetup } from '../api/hooks'
 import { AuthLayout } from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
+import { t } from '../lib/i18n'
 
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/
 const MIN_PASSWORD = 10
@@ -21,13 +22,10 @@ export function SetupPage() {
   const setup = useSetup()
   const navigate = useNavigate()
 
-  const usernameError =
-    touched && !USERNAME_RE.test(username)
-      ? '3–32 characters: letters, digits, dot, dash or underscore. Start with a letter or digit.'
-      : undefined
+  const usernameError = touched && !USERNAME_RE.test(username) ? t('setup:n332CharactersLettersDigits') : undefined
   const passwordError =
-    touched && [...password].length < MIN_PASSWORD ? `At least ${MIN_PASSWORD} characters.` : undefined
-  const confirmError = touched && confirm !== password ? 'The passwords do not match.' : undefined
+    touched && [...password].length < MIN_PASSWORD ? t('setup:atLeastCharacters', { MIN_PASSWORD }) : undefined
+  const confirmError = touched && confirm !== password ? t('setup:thePasswordsDoNotMatch') : undefined
 
   const submitToken = (e: FormEvent) => {
     e.preventDefault()
@@ -53,32 +51,23 @@ export function SetupPage() {
 
   return (
     <AuthLayout
-      title="Welcome to Hearthkeep"
-      subtitle={
-        <>
-          Step {step} of 2 · {step === 1 ? 'Prove you control the server' : 'Create your admin account'}
-        </>
-      }
+      title={t('setup:welcomeToHearthkeep')}
+      subtitle={<>{t('setup:stepOf2CreateYour', { step, count: step })}</>}
     >
       {step === 1 ? (
         <form onSubmit={submitToken} className="flex flex-col gap-5">
-          {tokenRejected && (
-            <Alert tone="critical">That setup token is not correct. Copy it again from the server.</Alert>
-          )}
-          <p className="text-sm text-muted">
-            To make sure nobody else on your network can claim this panel, enter the one-time setup token. Run this on
-            the server:
-          </p>
+          {tokenRejected && <Alert tone="critical">{t('setup:thatSetupTokenIsNot')}</Alert>}
+          <p className="text-sm text-muted">{t('setup:toMakeSureNobodyElse')}</p>
           <div className="flex items-center gap-2 overflow-x-auto rounded-lg bg-surface-2 px-3 py-2.5 font-mono text-sm">
             <Terminal className="size-4 shrink-0 text-muted" aria-hidden />
-            <code>sudo hearthkeep setup-token</code>
+            <code>{t('setup:sudoHearthkeepSetupToken')}</code>
           </div>
           <Field
-            label="Setup token"
+            label={t('setup:setupToken')}
             name="token"
             value={token}
             onChange={(e) => setToken(e.target.value)}
-            placeholder="XXXXX-XXXXX-XXXXX-XXXXX"
+            placeholder={t('setup:tokenShape')}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}
@@ -87,14 +76,14 @@ export function SetupPage() {
             autoFocus
           />
           <Button type="submit" icon={<KeyRound className="size-4" />} disabled={!token.trim()}>
-            Continue <ArrowRight className="size-4" />
+            {t('setup:continue')} <ArrowRight className="size-4" />
           </Button>
         </form>
       ) : (
         <form onSubmit={submitAccount} className="flex flex-col gap-5" noValidate>
           {setup.error && !tokenRejected && <Alert tone="critical">{setup.error.message}</Alert>}
           <Field
-            label="Username"
+            label={t('setup:username')}
             name="username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
@@ -106,18 +95,18 @@ export function SetupPage() {
             autoFocus
           />
           <Field
-            label="Password"
+            label={t('setup:password')}
             name="new-password"
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"
-            hint={`At least ${MIN_PASSWORD} characters. A long passphrase is best.`}
+            hint={t('setup:atLeastCharactersALong', { MIN_PASSWORD })}
             error={passwordError}
             required
           />
           <Field
-            label="Confirm password"
+            label={t('setup:confirmPassword')}
             name="confirm-password"
             type="password"
             value={confirm}
@@ -128,10 +117,10 @@ export function SetupPage() {
           />
           <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-between">
             <Button variant="ghost" onClick={() => setStep(1)} icon={<ArrowLeft className="size-4" />}>
-              Back
+              {t('setup:back')}
             </Button>
             <Button type="submit" loading={setup.isPending} icon={<Check className="size-4" />}>
-              Create admin account
+              {t('setup:createAdminAccount')}
             </Button>
           </div>
         </form>

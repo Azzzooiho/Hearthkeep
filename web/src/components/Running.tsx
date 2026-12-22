@@ -11,35 +11,64 @@ import {
 } from '../api/instances'
 import { useInstanceTemplate } from '../api/games'
 import { formatBytes } from '../lib/format'
-import { formatDuration } from '../lib/instances'
+import { formatDuration, timeLeft } from '../lib/instances'
 import { can } from '../lib/permissions'
 import { useNow } from '../lib/useNow'
 import { useState } from 'react'
 import { Dialog } from './Dialog'
 import { SelectField, Toggle } from './forms'
 import { Alert, Button, Meter } from './ui'
+import { Trans } from './Trans'
+import { t } from '../lib/i18n'
 
-/** How far a start or download is. */
-export function StartProgress({ inst }: { inst: Pick<Instance, 'progress' | 'state'> }) {
+/** How far a start or download is. The time comes only from this server's earlier starts. */
+export function StartProgress({
+  inst,
+}: {
+  inst: Pick<Instance, 'progress' | 'state' | 'name' | 'startedAt' | 'typicalStart'>
+}) {
+  const starting = inst.state === 'starting'
+  const usual = starting && inst.startedAt ? inst.typicalStart : undefined
+  const now = useNow(usual ? 1000 : 30_000)
   const p = inst.progress
-  if (!p || (inst.state !== 'starting' && inst.state !== 'installing')) return null
-  const detail = p.total ? `${p.done ?? 0} of ${p.total}` : p.percent != null ? `${p.percent}%` : ''
-  const part = p.total ? (p.done ?? 0) / p.total : (p.percent ?? 0) / 100
+  if (!starting && !(p && inst.state === 'installing')) return null
+  const detail = p?.total
+    ? t('running:of', { done: p.done ?? 0, total: p.total })
+    : p?.percent != null
+      ? `${p.percent}%`
+      : ''
+  const part = p?.total ? (p.done ?? 0) / p.total : (p?.percent ?? 0) / 100
   // Without steps, as in a download, the bar is the percentage alone.
-  const value = p.steps && p.step ? ((p.step - 1 + Math.min(1, part)) / p.steps) * 100 : part * 100
+  let value = p?.steps && p.step ? ((p.step - 1 + Math.min(1, part)) / p.steps) * 100 : part * 100
+  let left = ''
+  if (usual && inst.startedAt) {
+    const gone = Math.max(0, (now - new Date(inst.startedAt).getTime()) / 1000)
+    left = timeLeft(usual - gone)
+    value = Math.max(value, Math.min(95, (gone / usual) * 100))
+  }
   return (
     <div className="rounded-lg border border-border bg-surface p-3 text-sm" role="status">
-      <div className="mb-2 flex flex-wrap justify-between gap-x-3">
-        <span className="font-medium">{p.label}…</span>
-        <span className="text-muted tabular-nums">
-          {detail}
-          {detail && p.steps ? ' · ' : ''}
-          {p.steps ? `Step ${p.step} of ${p.steps}` : ''}
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.max(3, value)}%` }} />
-      </div>
+      {starting && (
+        <p className="mb-1 text-base font-medium" title={left && t('running:basedOnEarlierStarts')}>
+          {t('running:wakingUp', { name: inst.name })}
+          {left && <span className="font-normal text-muted">, {left}</span>}
+        </p>
+      )}
+      {p && (
+        <div className="mb-2 flex flex-wrap justify-between gap-x-3">
+          <span className={starting ? 'text-muted' : 'font-medium'}>{p.label}…</span>
+          <span className="text-muted tabular-nums">
+            {detail}
+            {detail && p.steps ? ' · ' : ''}
+            {p.steps ? t('running:stepOf', { step: p.step, steps: p.steps }) : ''}
+          </span>
+        </div>
+      )}
+      {(p || left) && (
+        <div className="h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
+          <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${Math.max(3, value)}%` }} />
+        </div>
+      )}
     </div>
   )
 }
@@ -58,7 +87,7 @@ export function ProblemText({ problem }: { problem: { title: string; fix: string
 export function Notices({ inst }: { inst: Pick<Instance, 'notices' | 'state'> }) {
   if (!inst.notices?.length || inst.state === 'crashed') return null
   return (
-    <Alert tone="warning" title="Something needs your attention">
+    <Alert tone="warning" title={t('running:somethingNeedsYourAttention')}>
       <ul className="mt-1 flex flex-col gap-2">
         {inst.notices.map((n) => (
           <li key={n.title}>
@@ -79,13 +108,15 @@ export function WaitingNote({ inst }: { inst: Instance }) {
     return (
       <Alert
         tone="info"
-        title={`Restarting in ${left < 60 ? `${left} s` : `${Math.floor(left / 60)} min ${left % 60} s`}`}
+        title={t('running:restartingIn', {
+          value: left < 60 ? `${left} s` : t('running:minS', { left: Math.floor(left / 60), left2: left % 60 }),
+        })}
       >
-        Players see messages in the game.
+        {t('running:playersSeeMessagesInThe')}
         {can(inst, 'power') && (
           <div className="mt-2">
             <Button variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>
-              Cancel the restart
+              {t('running:cancelTheRestart')}
             </Button>
           </div>
         )}
@@ -95,9 +126,8 @@ export function WaitingNote({ inst }: { inst: Instance }) {
   }
   if (inst.state === 'sleeping') {
     return (
-      <Alert tone={inst.message ? 'warning' : 'info'} title="The server is asleep">
-        {inst.message ||
-          'It uses no memory now. It starts when a player it knows joins, or when you press Start. The first player has to join again about a minute later.'}
+      <Alert tone={inst.message ? 'warning' : 'info'} title={t('running:theServerIsAsleep')}>
+        {inst.message || t('running:itUsesNoMemoryNow')}
       </Alert>
     )
   }
@@ -105,8 +135,10 @@ export function WaitingNote({ inst }: { inst: Instance }) {
     const left = Date.parse(inst.emptyStopAt) - now
     return (
       <p className="text-sm text-muted">
-        Nobody is playing. The server {inst.wakeOnJoin ? 'goes to sleep' : 'stops'}{' '}
-        {left > 60_000 ? `in ${formatDuration(left)}` : 'in about a minute'}.
+        {t('running:nobodyIsPlayingTheServer', {
+          value: inst.wakeOnJoin ? t('running:goesToSleep') : t('running:stops'),
+          value2: left > 60_000 ? t('running:in', { left: formatDuration(left) }) : t('running:inAboutAMinute'),
+        })}
       </p>
     )
   }
@@ -136,15 +168,15 @@ export function MemoryDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Not enough memory"
+      title={t('running:notEnoughMemory')}
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>
-            Close
+            {t('running:close')}
           </Button>
           {isAdmin && (
             <Button variant="danger" loading={pending} onClick={onAnyway}>
-              {restart ? 'Restart anyway' : 'Start anyway'}
+              {restart ? t('running:restartAnyway') : t('running:startAnyway')}
             </Button>
           )}
         </>
@@ -152,13 +184,19 @@ export function MemoryDialog({
     >
       <div className="flex flex-col gap-3 text-sm">
         <p>
-          This server needs about <strong>{formatBytes(shortage.need)}</strong>, but only{' '}
-          <strong>{formatBytes(shortage.free)}</strong> is free.
-          {tooBig && ` The whole machine has ${formatBytes(shortage.total)}, so it needs more memory for this game.`}
+          <Trans
+            i18nKey="running:thisServerNeedsAboutBut"
+            values={{
+              need: formatBytes(shortage.need),
+              free: formatBytes(shortage.free),
+              tooBig: tooBig && ' ' + t('running:theWholeMachineHasSo', { total: formatBytes(shortage.total) }),
+            }}
+            components={{ 1: <strong />, 2: <strong /> }}
+          />
         </p>
         {!tooBig && shortage.stoppable.length > 0 && (
           <>
-            <p>Stop one of these first, then try again:</p>
+            <p>{t('running:stopOneOfTheseFirst')}</p>
             <ul className="flex flex-col gap-2">
               {shortage.stoppable.slice(0, 3).map((s) => (
                 <StoppableRow key={s.id} server={s} />
@@ -166,11 +204,7 @@ export function MemoryDialog({
             </ul>
           </>
         )}
-        {isAdmin && (
-          <p className="text-muted">
-            Starting anyway can slow everything down, and the system may stop a server to free memory.
-          </p>
-        )}
+        {isAdmin && <p className="text-muted">{t('running:startingAnywayCanSlowEverything')}</p>}
         {error && <Alert tone="critical">{error}</Alert>}
       </div>
     </Dialog>
@@ -184,10 +218,13 @@ function StoppableRow({ server: s }: { server: MemoryShortage['stoppable'][numbe
       <span>
         <span className="font-medium">{s.name}</span>
         <span className="block text-muted">
-          frees about {formatBytes(s.frees)}
-          {!s.enough && ', not enough alone'}
-          {s.players != null &&
-            ` · ${s.players === 1 ? '1 player' : s.players === 0 ? 'nobody playing' : `${s.players} players`}`}
+          {t('running:freesAbout', {
+            frees: formatBytes(s.frees),
+            value: !s.enough && t('running:notEnoughAlone'),
+            value2:
+              s.players != null &&
+              ` · ${s.players === 1 ? '1 player' : s.players === 0 ? t('running:nobodyPlaying') : t('running:players', { players: s.players })}`,
+          })}
         </span>
         {stop.error && <span className="block text-danger">{stop.error.message}</span>}
       </span>
@@ -198,7 +235,7 @@ function StoppableRow({ server: s }: { server: MemoryShortage['stoppable'][numbe
           disabled={stop.isSuccess}
           onClick={() => stop.mutate({ action: 'stop' })}
         >
-          {stop.isSuccess ? 'Stopping…' : `Stop ${s.name}`}
+          {stop.isSuccess ? t('running:stopping') : t('running:stop', { name: s.name })}
         </Button>
       )}
     </li>
@@ -226,33 +263,32 @@ export function RestartDialog({
     <Dialog
       open
       onClose={onClose}
-      title="Restart the server?"
+      title={t('running:restartTheServer')}
       footer={
         <>
           <Button variant="secondary" loading={pending} onClick={onNow}>
-            Restart now
+            {t('running:restartNow')}
           </Button>
           <Button
             loading={countdown.isPending}
             onClick={() => countdown.mutate(Number(minutes), { onSuccess: onClose })}
           >
-            Warn players first
+            {t('running:warnPlayersFirst')}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-3 text-sm">
         <p>
-          {n ? `${n === 1 ? '1 player is' : `${n} players are`} online. ` : ''}A warning gives players time to get to
-          safety. They see messages in the game until the restart.
+          {t('running:aWarningGivesPlayersTime', { value: n ? t('running:playersAreOnline', { count: n }) + ' ' : '' })}
         </p>
         <SelectField
-          label="Restart after"
+          label={t('running:restartAfter')}
           value={minutes}
           onChange={(e) => setMinutes(e.target.value)}
           options={[1, 2, 5, 10, 15, 30].map((m) => ({
             value: String(m),
-            label: m === 1 ? '1 minute' : `${m} minutes`,
+            label: m === 1 ? '1 minute' : t('running:minutes', { m }),
           }))}
         />
         {(error || countdown.error) && <Alert tone="critical">{error || countdown.error?.message}</Alert>}
@@ -273,8 +309,8 @@ export function SleepSettings({ inst }: { inst: Instance }) {
   return (
     <div className="flex flex-col gap-4">
       <SelectField
-        label="Stop when nobody plays"
-        hint="Saves the world and stops, so other servers can use the memory. It never stops while the panel can't tell who is online."
+        label={t('running:stopWhenNobodyPlays')}
+        hint={t('running:savesTheWorldAndStops')}
         value={String(minutes)}
         disabled={patch.isPending}
         onChange={(e) => {
@@ -282,22 +318,22 @@ export function SleepSettings({ inst }: { inst: Instance }) {
           patch.mutate(m === 0 ? { stopWhenEmpty: 0, wakeOnJoin: false } : { stopWhenEmpty: m })
         }}
         options={[
-          { value: '0', label: 'Never' },
+          { value: '0', label: t('running:never') },
           ...options.map((m) => ({
             value: String(m),
             label:
               m < 60
-                ? `After ${m} minutes`
+                ? t('running:afterMinutes', { m })
                 : m % 60
-                  ? `After ${m} minutes`
-                  : `After ${m / 60} ${m === 60 ? 'hour' : 'hours'}`,
+                  ? t('running:afterMinutes', { m })
+                  : t('running:after', { m: m / 60, value: m === 60 ? t('running:hour') : t('running:hours') }),
           })),
         ]}
       />
       {features.wakeOnJoin && minutes > 0 && (
         <Toggle
-          label="Start again when a friend joins"
-          hint="Works for players who joined before, are on the whitelist or are operators. They see “Starting up, join again in a moment”. Friends on Bedrock (phone, console) can't wake the server."
+          label={t('running:startAgainWhenAFriend')}
+          hint={t('running:worksForPlayersWhoJoined')}
           checked={inst.wakeOnJoin}
           onChange={(v) => patch.mutate({ wakeOnJoin: v })}
           disabled={patch.isPending}
@@ -319,29 +355,33 @@ export function ResourcesBody({ inst }: { inst: Instance }) {
       {running && inst.usage && (
         <>
           <Meter
-            label="Memory"
+            label={t('running:memory')}
             value={limit ? (inst.usage.memoryBytes / limit) * 100 : 0}
             detail={`${formatBytes(inst.usage.memoryBytes)}${limit ? ` / ${formatBytes(limit)}` : ''}`}
           />
           <Meter
-            label="CPU"
+            label={t('running:cpu')}
             value={Math.min(100, inst.usage.cpuPercent)}
-            detail={`${inst.usage.cpuPercent.toFixed(0)}% of one core`}
+            detail={t('running:ofOneCore', { value: inst.usage.cpuPercent.toFixed(0) })}
           />
         </>
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {!running && (
           <>
-            <dt className="text-muted">Memory it may use</dt>
-            <dd>{data ? (limit ? formatBytes(limit) : 'No limit') : '–'}</dd>
+            <dt className="text-muted">{t('running:memoryItMayUse')}</dt>
+            <dd>{data ? (limit ? formatBytes(limit) : t('running:noLimit')) : '–'}</dd>
           </>
         )}
-        <dt className="text-muted">{running ? 'Most memory this run' : 'Most memory last run'}</dt>
-        <dd>{run?.peakMemoryBytes ? formatBytes(run.peakMemoryBytes) : 'Not known yet'}</dd>
-        <dt className="text-muted">{running ? 'Most CPU this run' : 'Most CPU last run'}</dt>
-        <dd>{run?.peakMemoryBytes ? `${run.peakCpuPercent.toFixed(0)}% of one core` : 'Not known yet'}</dd>
-        <dt className="text-muted">Files on disk</dt>
+        <dt className="text-muted">{running ? t('running:mostMemoryThisRun') : t('running:mostMemoryLastRun')}</dt>
+        <dd>{run?.peakMemoryBytes ? formatBytes(run.peakMemoryBytes) : t('running:notKnownYet')}</dd>
+        <dt className="text-muted">{running ? t('running:mostCpuThisRun') : t('running:mostCpuLastRun')}</dt>
+        <dd>
+          {run?.peakMemoryBytes
+            ? t('running:ofOneCore', { value: run.peakCpuPercent.toFixed(0) })
+            : t('running:notKnownYet')}
+        </dd>
+        <dt className="text-muted">{t('running:filesOnDisk')}</dt>
         <dd>{data?.diskBytes != null ? formatBytes(data.diskBytes) : '–'}</dd>
       </dl>
     </div>

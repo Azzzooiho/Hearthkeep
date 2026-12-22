@@ -14,11 +14,13 @@ import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { copyText } from '../../lib/clipboard'
 import { guidesAsText } from '../../lib/join'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 const places: Record<JoinView['place'], string> = {
-  internet: 'Friends over the internet',
-  home: 'People in my home',
-  tailscale: 'People on my Tailscale network',
+  internet: t('join:friendsOverTheInternet'),
+  home: t('join:peopleInMyHome'),
+  tailscale: t('join:peopleOnMyTailscaleNetwork'),
 }
 
 /** How players connect, the link to share, and letting Bedrock players in. */
@@ -27,7 +29,7 @@ export function JoinTab() {
   const { data: inst } = useQuery(instanceQuery(id))
   const template = useInstanceTemplate(inst)
   const join = useQuery(joinQuery(id))
-  if (join.isPending) return <Spinner label="Loading the instructions" />
+  if (join.isPending) return <Spinner label={t('join:loadingTheInstructions')} />
   if (join.error) return <Alert tone="critical">{join.error.message}</Alert>
   const editable = can(inst, 'settings')
   return (
@@ -45,10 +47,10 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
   const save = useSetJoinPage(id)
   return (
     <Card>
-      <CardTitle>How to join</CardTitle>
+      <CardTitle>{t('join:howToJoin2')}</CardTitle>
       <div className="flex flex-col gap-5">
         <SelectField
-          label="Show the address for"
+          label={t('join:showTheAddressFor')}
           value={join.place}
           disabled={!editable || save.isPending}
           options={(Object.keys(places) as JoinView['place'][]).map((p) => ({ value: p, label: places[p] }))}
@@ -58,12 +60,12 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
         {join.available ? (
           <JoinGuides guides={join.guides ?? []} />
         ) : (
-          <Alert tone="warning" title="This address is not known">
+          <Alert tone="warning" title={t('join:thisAddressIsNotKnown')}>
             {join.place === 'tailscale'
-              ? 'Tailscale is not running on this machine.'
+              ? t('join:tailscaleIsNotRunningOn')
               : join.place === 'home'
-                ? 'This machine has no address in a home network.'
-                : 'The panel could not find out your internet address. An administrator can set it up on the Network page of the panel.'}
+                ? t('join:thisMachineHasNoAddress')
+                : t('join:thePanelCouldNotFind')}
           </Alert>
         )}
       </div>
@@ -76,10 +78,10 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
   const [copied, setCopied] = useState(false)
   return (
     <Card>
-      <CardTitle>Share with friends</CardTitle>
+      <CardTitle>{t('join:shareWithFriends')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
         <div className="flex flex-col items-start gap-2">
-          <p className="text-muted">Copy the instructions and paste them into a chat. This always works.</p>
+          <p className="text-muted">{t('join:copyTheInstructionsAndPaste')}</p>
           <Button
             variant="secondary"
             disabled={!join.available}
@@ -92,13 +94,13 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
               })
             }
           >
-            {copied ? 'Copied' : 'Copy as text'}
+            {copied ? t('join:copied') : t('join:copyAsText')}
           </Button>
         </div>
         <hr className="border-border" />
         <Toggle
-          label="Web page with a secret link"
-          hint="Anyone with the link sees the server's name, address and steps. Nothing else, and no account is needed. Turning it off stops the link for good."
+          label={t('join:webPageWithASecret')}
+          hint={t('join:anyoneWithTheLinkSees')}
           checked={!!join.token}
           disabled={!editable || save.isPending}
           onChange={(link) => save.mutate({ place: join.place, link })}
@@ -106,11 +108,8 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {join.token && (
           <>
-            <CopyLine text={`${window.location.origin}/join/${join.token}`} label="Copy the link" />
-            <p className="text-muted">
-              The link opens this panel, so it only works for people who can reach the panel. If you use the panel only
-              at home, send friends the text instead.
-            </p>
+            <CopyLine text={`${window.location.origin}/join/${join.token}`} label={t('join:copyTheLink')} />
+            <p className="text-muted">{t('join:theLinkOpensThisPanel')}</p>
           </>
         )}
       </div>
@@ -121,8 +120,9 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
 /** "port 19132 (TCP and UDP)", or both when the numbers differ. */
 function portsText(ports: { port: number; protocol: string }[]): string {
   const same = ports.every((p) => p.port === ports[0]?.port)
-  if (same && ports[0]) return `port ${ports[0].port} (${ports.map((p) => p.protocol.toUpperCase()).join(' and ')})`
-  return ports.map((p) => `port ${p.port} (${p.protocol.toUpperCase()})`).join(' and ')
+  if (same && ports[0])
+    return t('join:port2', { port: ports[0].port, value: ports.map((p) => p.protocol.toUpperCase()).join(' and ') })
+  return ports.map((p) => t('join:port2', { port: p.port, value: p.protocol.toUpperCase() })).join(' and ')
 }
 
 function BridgeCard({ id, running }: { id: string; running: boolean }) {
@@ -131,42 +131,33 @@ function BridgeCard({ id, running }: { id: string; running: boolean }) {
   const save = useSetBridge(id)
   const [confirmOff, setConfirmOff] = useState(false)
   if (!bridge.data) {
-    return bridge.error ? <Alert tone="critical">{bridge.error.message}</Alert> : <Spinner label="Loading" />
+    return bridge.error ? <Alert tone="critical">{bridge.error.message}</Alert> : <Spinner label={t('join:loading')} />
   }
   const b = bridge.data
   const allowed = can(inst, 'settings') && can(inst, 'files.write')
   const names = new Intl.ListFormat('en').format(b.addons ?? [])
   return (
     <Card>
-      <CardTitle>Phones and consoles</CardTitle>
+      <CardTitle>{t('join:phonesAndConsoles')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
         <Toggle
-          label="Let Bedrock players join"
-          hint={
-            b.supported
-              ? `For friends who play Minecraft on a phone, tablet, console or the Windows app. Installs ${names}.`
-              : 'For friends who play Minecraft on a phone, tablet, console or the Windows app.'
-          }
+          label={t('join:letBedrockPlayersJoin')}
+          hint={b.supported ? t('join:forFriendsWhoPlayMinecraft', { names }) : t('join:forFriendsWhoPlayMinecraft2')}
           checked={b.enabled}
           disabled={!allowed || save.isPending || running || (!b.supported && !b.enabled)}
           onChange={(on) => (on ? save.mutate(true) : setConfirmOff(true))}
         />
-        {!b.supported && (
-          <p className="text-muted">
-            This server type cannot do it. Paper, Purpur, Fabric and NeoForge can; you can change the type on the
-            Settings page.
-          </p>
-        )}
-        {b.supported && running && <p className="text-muted">Stop the server first to change this.</p>}
-        {save.isPending && <Spinner label={`Changing ${names}. This can take a minute`} />}
+        {!b.supported && <p className="text-muted">{t('join:thisServerTypeCannotDo')}</p>}
+        {b.supported && running && <p className="text-muted">{t('join:stopTheServerFirstTo')}</p>}
+        {save.isPending && <Spinner label={t('join:changingThisCanTakeA', { names })} />}
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {b.enabled && (b.missing ?? []).length > 0 && (
-          <Alert tone="warning" title={`${(b.missing ?? []).join(' and ')} is missing or turned off`}>
-            Bedrock players cannot join until it is back.
+          <Alert tone="warning" title={t('join:isMissingOrTurnedOff', { value: (b.missing ?? []).join(' and ') })}>
+            {t('join:bedrockPlayersCannotJoinUntil')}
             {allowed && !running && (
               <div className="mt-2">
                 <Button variant="secondary" loading={save.isPending} onClick={() => save.mutate(true)}>
-                  Install again
+                  {t('join:installAgain')}
                 </Button>
               </div>
             )}
@@ -174,12 +165,13 @@ function BridgeCard({ id, running }: { id: string; running: boolean }) {
         )}
         {b.enabled && (
           <p className="text-muted">
-            They use {portsText(b.ports ?? [])}. For friends outside your home, open both TCP and UDP on your router;
-            the{' '}
-            <Link to="/instances/$id/network" params={{ id }} className="font-medium text-accent underline">
-              Network page
-            </Link>{' '}
-            helps with that. If your internet address changes, restart the server so it tells players the new one.
+            <Trans
+              i18nKey="join:theyUseForFriendsOutside"
+              values={{ ports: portsText(b.ports ?? []) }}
+              components={{
+                1: <Link to="/instances/$id/network" params={{ id }} className="font-medium text-accent underline" />,
+              }}
+            />
           </p>
         )}
       </div>
@@ -190,11 +182,10 @@ function BridgeCard({ id, running }: { id: string; running: boolean }) {
           setConfirmOff(false)
           save.mutate(false)
         }}
-        title="Stop letting Bedrock players join?"
-        confirmLabel="Stop"
+        title={t('join:stopLettingBedrockPlayersJoin')}
+        confirmLabel={t('join:stop')}
       >
-        This removes {names || 'the add-ons'}. Friends on phones and consoles cannot join any more. What they built
-        stays.
+        {t('join:thisRemovesFriendsOnPhones', { names: names || t('join:theAddOns') })}
       </ConfirmDialog>
     </Card>
   )

@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/textenc"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -29,7 +31,7 @@ const (
 )
 
 // ErrVersionNotFound is returned for an unknown version of a file.
-var ErrVersionNotFound = errors.New("that version is no longer kept")
+var ErrVersionNotFound = say.New("that version is no longer kept")
 
 type editKey struct{}
 

@@ -20,6 +20,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // ---- views ----
@@ -167,6 +168,8 @@ type InstanceView struct {
 	// Prompt is a question the install is waiting on, such as a Steam
 	// Guard code; answer it with answerInstancePrompt.
 	Prompt *PromptView `json:"prompt,omitempty"`
+	// TypicalStart is how many seconds this server usually needs to start.
+	TypicalStart int `json:"typicalStart,omitempty" doc:"Seconds from startedAt until players can usually join, from earlier starts. Only while starting"`
 	// Progress is how far a start or install is.
 	Progress *ProgressView `json:"progress,omitempty"`
 	// Problem explains a crash or failed start, when the cause is known.
@@ -209,6 +212,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance,
 		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
 	}
+	v.TypicalStart = int(st.TypicalStart / time.Second)
 	if p := st.Progress; p != nil {
 		v.Progress = &ProgressView{Label: p.Label, Step: p.Step, Steps: p.Steps, Done: p.Done, Total: p.Total}
 		if p.Percent >= 0 {
@@ -298,19 +302,19 @@ func (s *Server) instErr(err error) error {
 	case errors.Is(err, instances.ErrFileMissing):
 		return huma.Error404NotFound("file not found")
 	case errors.Is(err, instances.ErrFileChanged):
-		return huma.Error409Conflict(err.Error())
+		return problem(409, err)
 	case errors.Is(err, instances.ErrNeedsConfirm), errors.Is(err, instances.ErrCheckOutdated), errors.Is(err, instances.ErrDowngrade):
-		return huma.Error409Conflict(err.Error())
+		return problem(409, err)
 	case errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict):
-		return huma.Error409Conflict(plain(err))
+		return problem(409, err)
 	case errors.Is(err, instances.ErrLookup), errors.Is(err, instances.ErrSite):
-		return huma.Error502BadGateway(plain(err))
+		return problem(502, err)
 	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrEULARequired),
 		errors.Is(err, instances.ErrUnknownTemplate), errors.Is(err, instances.ErrNotText):
-		return huma.Error422UnprocessableEntity(plain(err))
+		return problem(422, err)
 	case errors.Is(err, instances.ErrAgent):
 		s.d.Log.Error("agent error", "err", err)
-		return huma.Error502BadGateway(err.Error())
+		return problem(502, err)
 	case errors.Is(err, context.Canceled):
 		return huma.NewError(499, "request cancelled")
 	}
@@ -544,7 +548,7 @@ func (s *Server) registerInstances(api huma.API) {
 		vs, err := s.d.Instances.Versions(ctx, t, in.Flavor)
 		if err != nil {
 			s.d.Log.Warn("version lookup failed", "template", in.ID, "flavor", in.Flavor, "err", err)
-			return nil, huma.Error502BadGateway("could not get the version list: " + err.Error())
+			return nil, problem(502, say.Errorf("could not get the version list: %w", err))
 		}
 		return &versionsOutput{Body: vs}, nil
 	})
@@ -562,10 +566,10 @@ func (s *Server) registerInstances(api huma.API) {
 		}
 		d, err := s.d.Instances.VersionDetails(ctx, t, in.Flavor, in.Version)
 		if errors.Is(err, minecraft.ErrNotFound) {
-			return nil, huma.Error404NotFound(err.Error())
+			return nil, problem(404, err)
 		}
 		if err != nil {
-			return nil, huma.Error502BadGateway("could not look up the version: " + err.Error())
+			return nil, problem(502, say.Errorf("could not look up the version: %w", err))
 		}
 		return &versionDetailsOutput{Body: d}, nil
 	})
@@ -817,7 +821,7 @@ func (s *Server) registerInstances(api huma.API) {
 			return nil, err
 		}
 		if !set.Can("", rbac.CreateInstances) {
-			return nil, huma.Error403Forbidden("you do not have the " + string(rbac.CreateInstances) + " permission")
+			return nil, problem(403, say.Errorf("you do not have the %s permission", rbac.CreateInstances))
 		}
 		inst, err := s.d.Instances.Clone(ctx, in.ID, in.Body.Name, cur.User.Username)
 		if err != nil {

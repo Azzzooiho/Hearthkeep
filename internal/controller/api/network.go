@@ -17,6 +17,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // JoinAddress is an address to give to players.
@@ -97,8 +98,18 @@ type forwardingInput struct {
 
 type portPreviewOutput struct {
 	Body struct {
-		Ports []PortView `json:"ports"`
+		Ports  []PortView      `json:"ports"`
+		Memory *MemoryDefaults `json:"memory,omitempty" doc:"Absent when the game has no memory setting"`
 	}
+}
+
+// MemoryDefaults is the memory suggested for a new server, and why.
+type MemoryDefaults struct {
+	Setting     string `json:"setting" doc:"Key of the template's memory setting"`
+	MiB         int    `json:"mib"`
+	Reason      string `json:"reason" enum:"recommended,less,tight,unknown"`
+	Recommended int    `json:"recommendedMib" doc:"What the game runs well with"`
+	Free        int    `json:"freeMib" doc:"What the machine can give away now"`
 }
 
 func timeOrNil(t time.Time) *time.Time {
@@ -125,11 +136,11 @@ func (s *Server) netErr(err error) error {
 	var ce interface{ HelperMessage() string }
 	switch {
 	case errors.Is(err, network.ErrInvalid):
-		return huma.Error422UnprocessableEntity(err.Error())
+		return problem(422, err)
 	case errors.Is(err, helper.ErrUnavailable):
-		return huma.Error409Conflict("The helper service is not running on this machine, so the firewall cannot be changed from here.")
+		return huma.Error409Conflict("The firewall cannot be changed from here, because the helper service is not running on this machine.")
 	case errors.As(err, &ce):
-		return huma.Error409Conflict("The firewall was not changed: " + ce.HelperMessage() + ".")
+		return problem(409, say.Errorf("The firewall was not changed: %s.", ce.HelperMessage()))
 	}
 	return s.instErr(err)
 }
@@ -280,8 +291,8 @@ func (s *Server) registerNetwork(api huma.API) {
 	})
 
 	huma.Register(api, reg("Templates", huma.Operation{
-		OperationID: "previewTemplatePorts", Method: http.MethodGet, Path: "/templates/{id}/ports",
-		Summary: "The ports a new server would get now, and why when they are not the standard ones", Errors: []int{401, 403, 404},
+		OperationID: "previewTemplateDefaults", Method: http.MethodGet, Path: "/templates/{id}/defaults",
+		Summary: "The memory and ports a new server would get now, and why", Errors: []int{401, 403, 404},
 	}), func(ctx context.Context, in *idPath) (*portPreviewOutput, error) {
 		if _, _, err := s.authorizeGlobal(ctx, rbac.CreateInstances); err != nil {
 			return nil, err
@@ -300,6 +311,13 @@ func (s *Server) registerNetwork(api huma.API) {
 			pv := portView(t, p)
 			pv.Note = p.Note
 			out.Body.Ports = append(out.Body.Ports, pv)
+		}
+		mem, ok, err := s.d.Instances.SuggestMemory(ctx, in.ID, 0)
+		if err != nil {
+			return nil, s.instErr(err)
+		}
+		if ok {
+			out.Body.Memory = &MemoryDefaults{Setting: mem.Setting, MiB: mem.MiB, Reason: mem.Reason, Recommended: mem.RecommendedMiB, Free: mem.FreeMiB}
 		}
 		return out, nil
 	})

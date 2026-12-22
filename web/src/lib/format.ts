@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { t } from './i18n'
 
 /** Format a byte count with binary units, e.g. 1.5 GiB. */
 export function formatBytes(n: number, digits = 1): string {
@@ -11,6 +12,11 @@ export function formatBytes(n: number, digits = 1): string {
     i++
   }
   return `${i === 0 ? v : v.toFixed(digits)} ${units[i]}`
+}
+
+/** Memory the way people say it: 4096 is "4 GB". */
+export function formatMiB(mib: number): string {
+  return mib < 1024 ? `${mib} MB` : `${Math.round((mib / 1024) * 10) / 10} GB`
 }
 
 /** Percentage of used = total - free, 0..100. */
@@ -32,5 +38,5 @@ export function timeAgo(at: string, now = Date.now()): string {
   const s = Math.max(0, (now - new Date(at).getTime()) / 1000)
   const f = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
   for (const [unit, len] of units) if (s >= len) return f.format(-Math.floor(s / len), unit)
-  return 'just now'
+  return t('format:justNow')
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -158,7 +159,7 @@ func (s *Server) registerSystem(api huma.API) {
 			return nil, huma.Error409Conflict("Updates are not available here.")
 		}
 		if err := s.d.Updates.Install(ctx, in.Body.Version); err != nil {
-			return nil, huma.Error409Conflict("The update was not started: " + err.Error() + ".")
+			return nil, problem(409, say.Errorf("The update was not started: %w.", err))
 		}
 		s.audit(ctx, "system.update_started", "", map[string]any{"from": version.Version, "to": in.Body.Version})
 		return s.updateView(ctx), nil

@@ -35,7 +35,7 @@ export function isDark(): boolean {
 export function syncBar() {
   document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach((m) => {
     const dark = getTheme() === 'system' ? !!m.media.includes('dark') : isDark()
-    m.content = dark ? '#16120f' : '#faf7f4'
+    m.content = dark ? '#1a0e0a' : '#f8eedd'
   })
 }
 

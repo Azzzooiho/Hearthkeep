@@ -13,6 +13,8 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
@@ -62,13 +64,13 @@ func parseManifest(data []byte) (packManifest, string, error) {
 	var mf packManifest
 	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
 	if err := json.Unmarshal(data, &mf); err != nil {
-		return mf, "", fmt.Errorf("manifest.json is not valid JSON: %w", err)
+		return mf, "", say.Errorf("manifest.json is not valid JSON: %w", err)
 	}
 	if !uuidRe.MatchString(mf.Header.UUID) {
-		return mf, "", fmt.Errorf("manifest.json has no valid header.uuid")
+		return mf, "", say.Errorf("manifest.json has no valid header.uuid")
 	}
 	if len(mf.Header.Version) == 0 {
-		return mf, "", fmt.Errorf("manifest.json has no header.version")
+		return mf, "", say.Errorf("manifest.json has no header.version")
 	}
 	kind := ""
 	for _, md := range mf.Modules {
@@ -80,11 +82,11 @@ func parseManifest(data []byte) (packManifest, string, error) {
 		case "data", "script", "javascript", "client_data":
 			kind = PackBehavior
 		case "skin_pack", "world_template":
-			return mf, "", fmt.Errorf("%q is a %s, which a server does not use", mf.Header.Name, strings.ReplaceAll(md.Type, "_", " "))
+			return mf, "", say.Errorf("%q is a %s, which a server does not use", mf.Header.Name, strings.ReplaceAll(md.Type, "_", " "))
 		}
 	}
 	if kind == "" {
-		return mf, "", fmt.Errorf("%q has no behaviour or resource module", mf.Header.Name)
+		return mf, "", say.Errorf("%q has no behaviour or resource module", mf.Header.Name)
 	}
 	return mf, kind, nil
 }
@@ -99,11 +101,11 @@ func (m *Manager) packsTemplate(ctx context.Context, id string) (*templates.Temp
 		return nil, nil, "", err
 	}
 	if t.Packs == nil {
-		return nil, nil, "", fmt.Errorf("%w: this game has no add-on packs", ErrInvalid)
+		return nil, nil, "", say.Errorf("%w: this game has no add-on packs", ErrInvalid)
 	}
 	world := templates.Format(t.WithDefaults(in.Settings)[t.Packs.WorldSetting])
 	if world == "" || strings.ContainsAny(world, "/\\") || world == "." || world == ".." {
-		return nil, nil, "", fmt.Errorf("%w: the world folder name is not set", ErrInvalid)
+		return nil, nil, "", say.Errorf("%w: the world folder name is not set", ErrInvalid)
 	}
 	return t, t.Packs, path.Join(t.Packs.WorldsDir, world), nil
 }
@@ -208,7 +210,7 @@ func (m *Manager) InstallPacks(ctx context.Context, id, upload string, attach bo
 	}
 	lower := strings.ToLower(upload)
 	if !strings.HasSuffix(lower, ".mcpack") && !strings.HasSuffix(lower, ".mcaddon") && !strings.HasSuffix(lower, ".zip") {
-		return nil, fmt.Errorf("%w: upload a .mcpack, .mcaddon or .zip file", ErrInvalid)
+		return nil, say.Errorf("%w: upload a .mcpack, .mcaddon or .zip file", ErrInvalid)
 	}
 	staging := ".hearthkeep/packs-" + newID()
 	defer func() { _ = m.DeleteFiles(context.WithoutCancel(ctx), id, []string{staging, upload}) }()
@@ -221,7 +223,7 @@ func (m *Manager) InstallPacks(ctx context.Context, id, upload string, attach bo
 		return nil, err
 	}
 	if len(dirs) == 0 {
-		return nil, fmt.Errorf("%w: no pack found (no manifest.json inside)", ErrInvalid)
+		return nil, say.Errorf("%w: no pack found (no manifest.json inside)", ErrInvalid)
 	}
 	installed := []Pack{}
 	for _, dir := range dirs {
@@ -358,7 +360,7 @@ func (m *Manager) findPack(ctx context.Context, id, packID string) (Pack, error)
 			return p, nil
 		}
 	}
-	return Pack{}, fmt.Errorf("%w: no pack %s", ErrFileMissing, packID)
+	return Pack{}, say.Errorf("%w: no pack %s", ErrFileMissing, packID)
 }
 
 func (m *Manager) attach(ctx context.Context, id, world string, p Pack, on bool) error {

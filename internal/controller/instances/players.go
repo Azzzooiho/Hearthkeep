@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
@@ -227,9 +229,9 @@ func (m *Manager) PlayerAction(ctx context.Context, id string, r PlayerRequest) 
 		if a != nil && a.Format == templates.AccessFormatJava && r.Action != "kick" {
 			return "", m.javaListEdit(ctx, in, t, r)
 		}
-		return "", fmt.Errorf("%w: the server is not running", ErrState)
+		return "", say.Errorf("%w: the server is not running", ErrState)
 	}
-	return "", fmt.Errorf("%w: this game cannot do that", ErrInvalid)
+	return "", say.Errorf("%w: this game cannot do that", ErrInvalid)
 }
 
 // unsafeInCommand are characters that could end a quoted name or start
@@ -252,13 +254,13 @@ func playerCommandLine(t *templates.Template, r PlayerRequest) (string, error) {
 	info := templates.PlayerInfo{}
 	if strings.Contains(expr, ".Player.Name") {
 		if !checkInCommand(r.Name, t.Players.NamePattern) {
-			return "", fmt.Errorf("%w: %q is not a valid player name", ErrInvalid, r.Name)
+			return "", say.Errorf("%w: %q is not a valid player name", ErrInvalid, r.Name)
 		}
 		info.Name = r.Name
 	}
 	if strings.Contains(expr, ".Player.ID") {
 		if !checkInCommand(r.AccountID, t.Players.IDPattern) {
-			return "", fmt.Errorf("%w: the game did not give a usable account ID for this player", ErrInvalid)
+			return "", say.Errorf("%w: the game did not give a usable account ID for this player", ErrInvalid)
 		}
 		info.ID = r.AccountID
 	}
@@ -308,7 +310,7 @@ func (m *Manager) bedrockAllow(ctx context.Context, id string, r PlayerRequest) 
 
 func (m *Manager) bedrockOp(ctx context.Context, id string, a *templates.Access, r PlayerRequest) error {
 	if r.AccountID == "" {
-		return fmt.Errorf("%w: the player has to join once first, so the game learns their account number", ErrInvalid)
+		return say.Errorf("%w: the player has to join once first, so the game learns their account number", ErrInvalid)
 	}
 	l, err := m.Access(ctx, id)
 	if err != nil {
@@ -364,7 +366,7 @@ func (m *Manager) javaAllow(ctx context.Context, in store.Instance, t *templates
 	reload := t.Access.Allowlist.Reload
 	m.consoleLines(ctx, in.ID, agentv1.ConsoleStream_CONSOLE_STREAM_STDIN, reload)
 	if _, err := m.d.Agent.SendInput(ctx, connect.NewRequest(&agentv1.SendInputRequest{InstanceId: in.ID, Line: reload})); err != nil {
-		return fmt.Errorf("%w: saved, but the server was not told to read the list again: %w", ErrAgent, err)
+		return say.Errorf("%w: saved, but the server was not told to read the list again: %w", ErrAgent, err)
 	}
 	return nil
 }
@@ -377,7 +379,7 @@ func (m *Manager) javaListEdit(ctx context.Context, in store.Instance, t *templa
 		f = t.Access.Bans
 	}
 	if f == nil {
-		return fmt.Errorf("%w: the server is not running", ErrState)
+		return say.Errorf("%w: the server is not running", ErrState)
 	}
 	if r.Action == "deop" || r.Action == "unban" {
 		return m.writeJavaList(ctx, in.ID, f, func(l []javaPlayer) []javaPlayer { return without(l, r.Name, r.AccountID) })
@@ -419,7 +421,7 @@ func (m *Manager) javaAccount(ctx context.Context, in store.Instance, t *templat
 		tag := strings.ReplaceAll(strings.TrimPrefix(r.Name, "."), "_", " ")
 		acc, err := m.d.Accounts.XboxAccount(ctx, tag)
 		if errors.Is(err, players.ErrUnknown) {
-			return acc, fmt.Errorf("%w: no Xbox account called %q was found. Check the spelling. The lookup only knows people who have played on a server like this before; if the name is right, turn the whitelist off, let them join once, then add them here", ErrInvalid, tag)
+			return acc, say.Errorf("%w: no Xbox account called %q was found. Check the spelling. The lookup only knows people who have played on a server like this before; if the name is right, turn the whitelist off, let them join once, then add them here", ErrInvalid, tag)
 		}
 		if err != nil {
 			return acc, lookupErr(err, tag)
@@ -435,7 +437,7 @@ func (m *Manager) javaAccount(ctx context.Context, in store.Instance, t *templat
 	}
 	acc, err := m.d.Accounts.JavaAccount(ctx, name)
 	if errors.Is(err, players.ErrUnknown) {
-		return acc, fmt.Errorf("%w: there is no Minecraft Java account called %q. Check the spelling", ErrInvalid, name)
+		return acc, say.Errorf("%w: there is no Minecraft Java account called %q. Check the spelling", ErrInvalid, name)
 	}
 	if err != nil {
 		return acc, lookupErr(err, name)
@@ -445,13 +447,13 @@ func (m *Manager) javaAccount(ctx context.Context, in store.Instance, t *templat
 
 func lookupErr(err error, name string) error {
 	if errors.Is(err, players.ErrBadName) {
-		return fmt.Errorf("%w: %q is not a possible player name", ErrInvalid, name)
+		return say.Errorf("%w: %q is not a possible player name", ErrInvalid, name)
 	}
-	return fmt.Errorf("%w: the name could not be checked, because the lookup website did not answer. Try again in a minute", ErrLookup)
+	return say.Errorf("%w: the name could not be checked, because the lookup website did not answer. Try again in a minute", ErrLookup)
 }
 
 // ErrLookup means the site that knows player names did not answer.
-var ErrLookup = errors.New("player lookup failed")
+var ErrLookup = say.New("player lookup failed")
 
 // NameCheck is what is known about a name someone typed.
 type NameCheck struct {

@@ -1,0 +1,12 @@
+{
+  "runningInAProxmoxLxc": "Running in a Proxmox LXC container",
+  "runningInsideAContainer": "Running inside a container",
+  "dockerIsNotReachable": "Docker does not answer",
+  "dockerIsOutOfDate": "Docker is out of date",
+  "rootlessDocker": "Rootless Docker",
+  "cgroupV1Host": "cgroup v1 host",
+  "unsupportedCpuArchitecture": "Unsupported CPU architecture",
+  "untestedOperatingSystem": "Untested operating system",
+  "lowMemory": "Low memory",
+  "lowDiskSpace": "Low disk space"
+}

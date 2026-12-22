@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useSyncExternalStore } from 'react'
+import { t } from './i18n'
 
 /** Chrome's offer to install the page as an app; not in TypeScript's types. */
 interface InstallEvent extends Event {
@@ -22,7 +23,7 @@ export function setUpApp() {
   window.addEventListener('appinstalled', () => set(null))
   // Browsers offer service workers only over HTTPS (and on localhost).
   if (import.meta.env.PROD && 'serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch((e: unknown) => console.warn('service worker', e))
+    navigator.serviceWorker.register('/sw.js').catch((e: unknown) => console.warn(t('install:serviceWorker'), e))
   }
 }
 

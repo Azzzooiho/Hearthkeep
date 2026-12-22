@@ -17,6 +17,7 @@ import { CopyLine } from './CopyLine'
 import { Dialog } from './Dialog'
 import { SelectField } from './forms'
 import { Alert, Button, Field } from './ui'
+import { t } from '../lib/i18n'
 
 const ALL = ''
 
@@ -28,15 +29,15 @@ function createOnly(r: Role): boolean {
 /** A grant as a removable chip: "Operator · Survival". */
 export function GrantChip({ grant, showUser }: { grant: Grant; showUser?: boolean }) {
   const del = useDeleteGrant()
-  const where = grant.instanceId ? grant.instanceName || grant.instanceId : 'all servers'
-  const text = `${showUser ? `${grant.username}: ` : ''}${grant.roleName} on ${where}`
+  const where = grant.instanceId ? grant.instanceName || grant.instanceId : t('accessBits:allServers')
+  const text = t('accessBits:on', { value: showUser ? `${grant.username}: ` : '', roleName: grant.roleName, where })
   return (
     <span className="inline-flex max-w-full items-center gap-1 rounded-full bg-surface-2 py-0.5 pr-0.5 pl-3 text-sm">
       <span className="truncate">{text}</span>
       <button
         type="button"
-        aria-label={`Remove ${text}`}
-        title={del.error?.message ?? 'Remove'}
+        aria-label={t('accessBits:remove', { text })}
+        title={del.error?.message ?? t('accessBits:remove2')}
         onClick={() => del.mutate(grant.id)}
         disabled={del.isPending}
         className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted hover:bg-surface hover:text-danger"
@@ -84,11 +85,11 @@ export function GrantDialog({
     <Dialog
       open={open}
       onClose={close}
-      title="Give access"
+      title={t('accessBits:giveAccess')}
       footer={
         <>
           <Button variant="secondary" onClick={close}>
-            Cancel
+            {t('accessBits:cancel')}
           </Button>
           <Button
             disabled={!pickedUser || !pickedRole}
@@ -102,7 +103,7 @@ export function GrantDialog({
               )
             }
           >
-            Give access
+            {t('accessBits:giveAccess')}
           </Button>
         </>
       }
@@ -110,20 +111,20 @@ export function GrantDialog({
       <div className="flex flex-col gap-4">
         {userId === undefined &&
           (people.length === 0 && users.isSuccess ? (
-            <Alert>Everyone else is an administrator already. Invite someone to give them access.</Alert>
+            <Alert>{t('accessBits:everyoneElseIsAnAdministrator')}</Alert>
           ) : (
             <SelectField
-              label="Person"
+              label={t('accessBits:person')}
               value={String(pickedUser ?? '')}
               onChange={(e) => setUser(e.target.value)}
               options={people.map((u) => ({
                 value: String(u.id),
-                label: u.disabled ? `${u.username} (disabled)` : u.username,
+                label: u.disabled ? t('accessBits:disabled', { username: u.username }) : u.username,
               }))}
             />
           ))}
         <SelectField
-          label="Role"
+          label={t('accessBits:role')}
           value={String(pickedRole ?? '')}
           onChange={(e) => setRole(e.target.value)}
           options={roleList.map((r) => ({ value: String(r.id), label: r.name }))}
@@ -131,11 +132,11 @@ export function GrantDialog({
         />
         {instanceId === undefined && (
           <SelectField
-            label="Where"
+            label={t('accessBits:where')}
             value={server}
             onChange={(e) => setServer(e.target.value)}
             options={[
-              { value: ALL, label: 'All servers, including new ones' },
+              { value: ALL, label: t('accessBits:allServersIncludingNewOnes') },
               ...(servers.data ?? []).map((s) => ({ value: s.id, label: s.name })),
             ]}
           />
@@ -186,14 +187,14 @@ export function InviteDialog({
     <Dialog
       open={open}
       onClose={close}
-      title={token ? 'Invitation link' : 'Invite someone'}
+      title={token ? t('accessBits:invitationLink') : t('accessBits:inviteSomeone')}
       footer={
         token ? (
-          <Button onClick={close}>Done</Button>
+          <Button onClick={close}>{t('accessBits:done')}</Button>
         ) : (
           <>
             <Button variant="secondary" onClick={close}>
-              Cancel
+              {t('accessBits:cancel')}
             </Button>
             <Button
               icon={<Link2 className="size-4" />}
@@ -208,7 +209,7 @@ export function InviteDialog({
                 })
               }
             >
-              Create link
+              {t('accessBits:createLink')}
             </Button>
           </>
         )
@@ -216,45 +217,42 @@ export function InviteDialog({
     >
       {token ? (
         <div className="flex flex-col gap-3 text-sm">
-          <p>Send this link to the person you invite. It works once, and only until it expires.</p>
-          <CopyLine text={inviteLink(token)} label="Copy link" />
-          <Alert tone="warning">
-            Anyone with the link can create the account, so send it privately. It is not shown again; you can delete it
-            from the invite list.
-          </Alert>
+          <p>{t('accessBits:sendThisLinkToThe')}</p>
+          <CopyLine text={inviteLink(token)} label={t('accessBits:copyLink')} />
+          <Alert tone="warning">{t('accessBits:anyoneWithTheLinkCan')}</Alert>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
           <Field
-            label="Note"
-            hint="Who the link is for. Only administrators see it."
+            label={t('accessBits:note')}
+            hint={t('accessBits:whoTheLinkIsFor')}
             value={note}
             maxLength={200}
             onChange={(e) => setNote(e.target.value)}
           />
           <SelectField
-            label="Role"
+            label={t('accessBits:role')}
             value={pickedRole}
             onChange={(e) => setRole(e.target.value)}
             options={[
-              ...(where ? [] : [{ value: '', label: 'None: can sign in, sees nothing yet' }]),
+              ...(where ? [] : [{ value: '', label: t('accessBits:noneCanSignInSees') }]),
               ...roleList.map((r) => ({ value: String(r.id), label: r.name })),
             ]}
             hint={roleList.find((r) => String(r.id) === pickedRole)?.description}
           />
           {instanceId === undefined && (
             <SelectField
-              label="Where"
+              label={t('accessBits:where')}
               value={server}
               onChange={(e) => setServer(e.target.value)}
               options={[
-                { value: ALL, label: 'All servers, including new ones' },
+                { value: ALL, label: t('accessBits:allServersIncludingNewOnes') },
                 ...(servers.data ?? []).map((s) => ({ value: s.id, label: s.name })),
               ]}
             />
           )}
           <SelectField
-            label="Link expires after"
+            label={t('accessBits:linkExpiresAfter')}
             value={hours}
             onChange={(e) => setHours(e.target.value)}
             options={expiries}

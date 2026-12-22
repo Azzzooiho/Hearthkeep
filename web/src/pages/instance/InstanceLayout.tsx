@@ -12,6 +12,8 @@ import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { serverTabs } from '../../lib/nav'
 import { can } from '../../lib/permissions'
+import { Trans } from '../../components/Trans'
+import { t } from '../../lib/i18n'
 
 export function InstanceLayout() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -23,14 +25,18 @@ export function InstanceLayout() {
     enabled: !!template?.features.mods && !!inst?.installedAt && can(inst, 'files.read'),
   })
   const waiting = readyUpdates(updates.data?.updates).length
-  if (isPending) return <Spinner label="Loading the server" />
+  if (isPending) return <Spinner label={t('instanceLayout:loadingTheServer')} />
   if (error) {
     return (
       <div className="flex flex-col gap-3">
         <BackLink />
         <Alert
           tone="critical"
-          title={error instanceof ApiError && error.status === 404 ? 'Server not found' : 'Could not load the server'}
+          title={
+            error instanceof ApiError && error.status === 404
+              ? t('instanceLayout:serverNotFound')
+              : t('instanceLayout:couldNotLoadTheServer')
+          }
         >
           {error.message}
         </Alert>
@@ -48,7 +54,7 @@ export function InstanceLayout() {
               <StateBadge inst={inst} />
               {inst.maintenance && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-warn">
-                  <Wrench className="size-3" aria-hidden /> Maintenance
+                  <Wrench className="size-3" aria-hidden /> {t('instanceLayout:maintenance')}
                 </span>
               )}
             </div>
@@ -63,27 +69,32 @@ export function InstanceLayout() {
         {inst.state === 'installing' && (
           <Alert
             tone="info"
-            title={inst.installedAt ? 'Updating the server software' : 'Installing the server software'}
+            title={
+              inst.installedAt
+                ? t('instanceLayout:updatingTheServerSoftware')
+                : t('instanceLayout:installingTheServerSoftware')
+            }
           >
-            This takes from a minute to an hour or more for big games.{' '}
-            <Link to="/instances/$id/console" params={{ id }} className="font-medium text-accent underline">
-              Follow the progress in the console
-            </Link>
-            .
+            <Trans
+              i18nKey="instanceLayout:thisTakesFromAMinute"
+              components={{
+                1: <Link to="/instances/$id/console" params={{ id }} className="font-medium text-accent underline" />,
+              }}
+            />
           </Alert>
         )}
         <SteamGuardPrompt inst={inst} />
         <StartProgress inst={inst} />
         <WaitingNote inst={inst} />
         {inst.maintenance && !session.user.isAdmin && (
-          <Alert title="Maintenance mode is on">
-            An administrator is working on this server, so you can't start it right now.
+          <Alert title={t('instanceLayout:maintenanceModeIsOn')}>
+            {t('instanceLayout:anAdministratorIsWorkingOn')}
           </Alert>
         )}
         <Notices inst={inst} />
         {inst.state === 'crashed' && <CrashAlert inst={inst} />}
         {inst.state === 'stopped' && (inst.problem || inst.message) && (
-          <Alert tone="critical" title="The server did not start">
+          <Alert tone="critical" title={t('instanceLayout:theServerDidNotStart')}>
             {inst.problem ? <ProblemText problem={inst.problem} /> : inst.message}
           </Alert>
         )}
@@ -91,19 +102,22 @@ export function InstanceLayout() {
           <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>
         )}
       </header>
-      <nav aria-label="Server sections" className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0">
+      <nav
+        aria-label={t('instanceLayout:serverSections')}
+        className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0"
+      >
         <ul className="flex min-w-max gap-1">
-          {serverTabs(inst, template, session.user.isAdmin).map((t) => (
-            <li key={t.to}>
+          {serverTabs(inst, template, session.user.isAdmin).map((item) => (
+            <li key={item.to}>
               <Link
-                to={t.to}
+                to={item.to}
                 params={{ id }}
-                activeOptions={{ exact: !!t.exact }}
+                activeOptions={{ exact: !!item.exact }}
                 className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
                 activeProps={{ className: '!border-accent !text-fg' }}
               >
-                {t.label}
-                {t.feature === 'mods' && waiting > 0 && (
+                {item.label}
+                {item.feature === 'mods' && waiting > 0 && (
                   <span className="relative ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
                     {waiting}
                     <span className="sr-only">{waiting === 1 ? ' update' : ' updates'}</span>
@@ -122,7 +136,7 @@ export function InstanceLayout() {
 function BackLink() {
   return (
     <Link to="/instances" className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-muted hover:text-fg">
-      <ArrowLeft className="size-4" aria-hidden /> Game servers
+      <ArrowLeft className="size-4" aria-hidden /> {t('instanceLayout:gameServers')}
     </Link>
   )
 }

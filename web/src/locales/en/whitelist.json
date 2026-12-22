@@ -1,0 +1,15 @@
+{
+  "whitelist": "Whitelist",
+  "theWhitelistIsOnOnly": "The whitelist is on: only these players can join. Changes work right away.",
+  "theWhitelistIsOffAnyone": "The whitelist is off: anyone who knows the address can join. You can already add names here.",
+  "turnItOffInSettings": "Turn it off in Settings",
+  "turnItOnInSettings": "Turn it on in Settings",
+  "nobodyIsOnTheList": "Nobody is on the list yet.",
+  "removeFromTheWhitelist": "Remove {{name}} from the whitelist",
+  "playsOn": "Plays on",
+  "computerJava": "Computer (Java)",
+  "phoneConsoleWindowsApp": "Phone, console, Windows app",
+  "xboxGamertag": "Xbox gamertag",
+  "minecraftName": "Minecraft name",
+  "add": "Add"
+}

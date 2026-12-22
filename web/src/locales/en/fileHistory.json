@@ -1,0 +1,19 @@
+{
+  "someone": "Someone",
+  "changedTheSettings": "{{by}} changed the settings",
+  "editedTheFile": "{{by}} edited the file",
+  "wentBackToAnEarlier": "{{by}} went back to an earlier version",
+  "writtenByThePanel": "Written by the panel",
+  "changedByTheGameOr": "Changed by the game, or outside the panel",
+  "asItWasBeforeThe": "As it was before the first change",
+  "loadingTheHistory": "Loading the history",
+  "nothingHereYetChangesAppear": "Nothing here yet. Changes appear here from now on.",
+  "newestFirstTheLast50": "Newest first. The last 50 changes are kept, and going back can be undone too. Passwords are hidden.",
+  "theFileIsBackTo": "The file is back to that version. If the server is running, restart it to use it.",
+  "inUseNow": "· in use now",
+  "hideChanges": "Hide changes",
+  "seeChanges": "See changes",
+  "goBackToThis": "Go back to this",
+  "comparing": "Comparing",
+  "onlyTheOrderOrComments": "Only the order or comments changed."
+}

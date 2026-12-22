@@ -15,46 +15,47 @@ import {
 } from 'lucide-react'
 import type { Instance, Template } from '../api/instances'
 import { can, type Perm } from './permissions'
+import { t } from './i18n'
 
 /** The panel's pages, for the menu and the quick search. */
 export const pages = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
-  { to: '/instances', label: 'Game servers', icon: Boxes, adminOnly: false },
-  { to: '/users', label: 'Users', icon: Users, adminOnly: true },
-  { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
-  { to: '/network', label: 'Network', icon: Network, adminOnly: true },
-  { to: '/remote', label: 'Remote access', icon: Globe, adminOnly: true },
-  { to: '/games', label: 'More games', icon: Gamepad2, adminOnly: true },
-  { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
-  { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
-  { to: '/host', label: 'Host', icon: Server, adminOnly: true },
-  { to: '/about', label: 'About', icon: Info, adminOnly: true },
-  { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
+  { to: '/', label: t('nav:dashboard'), icon: LayoutDashboard, adminOnly: false },
+  { to: '/instances', label: t('nav:gameServers'), icon: Boxes, adminOnly: false },
+  { to: '/users', label: t('nav:users'), icon: Users, adminOnly: true },
+  { to: '/steam-accounts', label: t('nav:steamAccounts'), icon: KeyRound, adminOnly: true },
+  { to: '/network', label: t('nav:network'), icon: Network, adminOnly: true },
+  { to: '/remote', label: t('nav:remoteAccess'), icon: Globe, adminOnly: true },
+  { to: '/games', label: t('nav:moreGames'), icon: Gamepad2, adminOnly: true },
+  { to: '/mod-sites', label: t('nav:modSites'), icon: Puzzle, adminOnly: true },
+  { to: '/security', label: t('nav:security'), icon: ShieldCheck, adminOnly: true },
+  { to: '/host', label: t('nav:host'), icon: Server, adminOnly: true },
+  { to: '/about', label: t('nav:about'), icon: Info, adminOnly: true },
+  { to: '/account', label: t('nav:yourAccount'), icon: CircleUser, adminOnly: false },
 ] as const
 
 type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing'
 
 const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
-  { to: '/instances/$id', label: 'Overview', exact: true },
-  { to: '/instances/$id/join', label: 'How to join' },
-  { to: '/instances/$id/console', label: 'Console', perm: 'console.read' },
-  { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
-  { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
-  { to: '/instances/$id/players', label: 'Players', feature: 'players' },
-  { to: '/instances/$id/worlds', label: 'Worlds', perm: 'files.read', feature: 'worlds' },
-  { to: '/instances/$id/packs', label: 'Packs', perm: 'files.read', feature: 'packs' },
-  { to: '/instances/$id/mods', label: 'Mods', perm: 'files.read', feature: 'mods' },
-  { to: '/instances/$id/racing', label: 'Cars & grid', feature: 'racing' },
-  { to: '/instances/$id/backups', label: 'Backups', perm: 'backups' },
-  { to: '/instances/$id/schedule', label: 'Schedule', perm: 'schedule' },
-  { to: '/instances/$id/metrics', label: 'Metrics' },
-  { to: '/instances/$id/network', label: 'Network' },
-  { to: '/instances/$id/access', label: 'Access', admin: true },
+  { to: '/instances/$id', label: t('nav:overview'), exact: true },
+  { to: '/instances/$id/join', label: t('nav:howToJoin') },
+  { to: '/instances/$id/console', label: t('nav:console'), perm: 'console.read' },
+  { to: '/instances/$id/files', label: t('nav:files'), perm: 'files.read' },
+  { to: '/instances/$id/settings', label: t('nav:settings'), perm: 'settings' },
+  { to: '/instances/$id/players', label: t('nav:players'), feature: 'players' },
+  { to: '/instances/$id/worlds', label: t('nav:worlds'), perm: 'files.read', feature: 'worlds' },
+  { to: '/instances/$id/packs', label: t('nav:packs'), perm: 'files.read', feature: 'packs' },
+  { to: '/instances/$id/mods', label: t('nav:mods'), perm: 'files.read', feature: 'mods' },
+  { to: '/instances/$id/racing', label: t('nav:carsGrid'), feature: 'racing' },
+  { to: '/instances/$id/backups', label: t('nav:backups'), perm: 'backups' },
+  { to: '/instances/$id/schedule', label: t('nav:schedule'), perm: 'schedule' },
+  { to: '/instances/$id/metrics', label: t('nav:metrics') },
+  { to: '/instances/$id/network', label: t('nav:network') },
+  { to: '/instances/$id/access', label: t('nav:access'), admin: true },
 ]
 
 /** The pages of one server that its game has and the user may open. */
 export function serverTabs(inst: Pick<Instance, 'permissions'>, template: Template | undefined, isAdmin: boolean) {
   const f = template?.features
   const has = (x?: Feature) => !x || (x === 'racing' ? !!(f?.entryList || f?.content) : !!f?.[x])
-  return tabs.filter((t) => has(t.feature) && (t.admin ? isAdmin : !t.perm || can(inst, t.perm)))
+  return tabs.filter((item) => has(item.feature) && (item.admin ? isAdmin : !item.perm || can(inst, item.perm)))
 }

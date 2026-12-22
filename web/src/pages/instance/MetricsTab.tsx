@@ -7,6 +7,7 @@ import { metricsQuery, type MetricsRange } from '../../api/instances'
 import { Chart, type Series } from '../../components/Chart'
 import { Alert, Card, CardTitle, Spinner } from '../../components/ui'
 import { formatBytes } from '../../lib/format'
+import { t } from '../../lib/i18n'
 
 const ranges: { value: MetricsRange; label: string }[] = [
   { value: '1h', label: '1 h' },
@@ -37,12 +38,12 @@ export default function MetricsTab() {
     const pad = (n: number) => Array<null>(n).fill(null)
     const cpu: Series[] = [
       {
-        label: 'Average',
+        label: t('metrics:average'),
         color: 'var(--hk-accent)',
         values: [...older.map((p) => p.cpuAvg), ...live.map((p) => p.cpuPercent)],
       },
       {
-        label: 'Peak',
+        label: t('metrics:peak'),
         color: 'var(--hk-muted)',
         faint: true,
         values: [...older.map((p) => p.cpuMax), ...pad(live.length)],
@@ -50,12 +51,12 @@ export default function MetricsTab() {
     ]
     const mem: Series[] = [
       {
-        label: 'Average',
+        label: t('metrics:average'),
         color: 'var(--hk-info)',
         values: [...older.map((p) => p.memoryAvg), ...live.map((p) => p.memoryBytes)],
       },
       {
-        label: 'Peak',
+        label: t('metrics:peak'),
         color: 'var(--hk-muted)',
         faint: true,
         values: [...older.map((p) => p.memoryMax), ...pad(live.length)],
@@ -63,7 +64,7 @@ export default function MetricsTab() {
     ]
     const players: Series[] = [
       {
-        label: 'Players',
+        label: t('metrics:players'),
         color: 'var(--hk-ok)',
         values: [...older.map((p) => p.playersMax ?? null), ...live.map((p) => p.players ?? null)],
       },
@@ -76,7 +77,7 @@ export default function MetricsTab() {
       <div className="flex flex-wrap items-center gap-3">
         <div
           role="radiogroup"
-          aria-label="Time range"
+          aria-label={t('metrics:timeRange')}
           className="inline-flex rounded-lg border border-border bg-surface p-1"
         >
           {ranges.map((r) => (
@@ -97,35 +98,38 @@ export default function MetricsTab() {
         </div>
         <span className="text-xs text-muted" aria-live="polite">
           {isFetching
-            ? 'Updating…'
+            ? t('metrics:updating')
             : data
-              ? `Per ${data.resolution}${range === '1h' ? ', live for the last 10 minutes' : ''}`
+              ? t('metrics:per', {
+                  resolution: data.resolution,
+                  value: range === '1h' ? t('metrics:liveForTheLast10') : '',
+                })
               : ''}
         </span>
       </div>
       {isPending ? (
-        <Spinner label="Loading metrics" />
+        <Spinner label={t('metrics:loadingMetrics')} />
       ) : error ? (
         <Alert tone="critical">{error.message}</Alert>
       ) : charts?.empty ? (
         <Card>
-          <p className="text-sm text-muted">No data for this period. Metrics are recorded while the server runs.</p>
+          <p className="text-sm text-muted">{t('metrics:noDataForThisPeriod')}</p>
         </Card>
       ) : (
         charts && (
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
             <Card>
-              <CardTitle>CPU (100% = one core)</CardTitle>
-              <Chart label="CPU use over time" times={charts.times} series={charts.cpu} format={pct} />
+              <CardTitle>{t('metrics:cpu100OneCore')}</CardTitle>
+              <Chart label={t('metrics:cpuUseOverTime')} times={charts.times} series={charts.cpu} format={pct} />
             </Card>
             <Card>
-              <CardTitle>Memory</CardTitle>
-              <Chart label="Memory use over time" times={charts.times} series={charts.mem} format={bytes} />
+              <CardTitle>{t('metrics:memory')}</CardTitle>
+              <Chart label={t('metrics:memoryUseOverTime')} times={charts.times} series={charts.mem} format={bytes} />
             </Card>
             <Card className="xl:col-span-2">
-              <CardTitle>Players online</CardTitle>
+              <CardTitle>{t('metrics:playersOnline')}</CardTitle>
               <Chart
-                label="Players online over time"
+                label={t('metrics:playersOnlineOverTime')}
                 times={charts.times}
                 series={charts.players}
                 format={count}

@@ -7,6 +7,7 @@ import { type GameVersion, type Template, versionDetailsQuery, versionsQuery } f
 import { addonWord, filterVersions, groupVersions } from '../lib/versions'
 import { Toggle } from './forms'
 import { Alert, Field, Spinner } from './ui'
+import { t } from '../lib/i18n'
 
 function Badge({ tone = 'accent', children }: { tone?: 'accent' | 'muted' | 'warn'; children: ReactNode }) {
   return (
@@ -33,8 +34,8 @@ interface PickProps {
 }
 
 /** Server type cards, then the version. The settings are `flavor` and `version`. */
-export function VersionFields({ template: t, flavor, version, onFlavor, onVersion, error }: PickProps) {
-  const type = t.settings.find((s) => s.key === 'flavor')
+export function VersionFields({ template: tpl, flavor, version, onFlavor, onVersion, error }: PickProps) {
+  const type = tpl.settings.find((s) => s.key === 'flavor')
   return (
     <div className="flex flex-col gap-5">
       {type && (
@@ -57,7 +58,7 @@ export function VersionFields({ template: t, flavor, version, onFlavor, onVersio
               >
                 <span className="flex flex-wrap items-center gap-2 font-medium">
                   {o.label || o.value}
-                  {o.value === type.default && <Badge>Recommended</Badge>}
+                  {o.value === type.default && <Badge>{t('versionPicker:recommended')}</Badge>}
                 </span>
                 {o.description && <span className="block text-sm text-muted">{o.description}</span>}
               </button>
@@ -65,14 +66,14 @@ export function VersionFields({ template: t, flavor, version, onFlavor, onVersio
           </div>
         </div>
       )}
-      <VersionPicker key={flavor} template={t} flavor={flavor} value={version} onChange={onVersion} error={error} />
+      <VersionPicker key={flavor} template={tpl} flavor={flavor} value={version} onChange={onVersion} error={error} />
     </div>
   )
 }
 
 /** "Latest" first, then every version by major release, folded up. */
 export function VersionPicker({
-  template: t,
+  template: tpl,
   flavor,
   value,
   onChange,
@@ -85,8 +86,8 @@ export function VersionPicker({
   error?: string
 }) {
   const labelId = useId()
-  const list = useQuery(versionsQuery(t.id, flavor))
-  const details = useQuery({ ...versionDetailsQuery(t.id, flavor, value), enabled: !!value && !list.error })
+  const list = useQuery(versionsQuery(tpl.id, flavor))
+  const details = useQuery({ ...versionDetailsQuery(tpl.id, flavor, value), enabled: !!value && !list.error })
   const [search, setSearch] = useState('')
   const [opened, setOpened] = useState<Record<string, boolean>>({})
   const all = useMemo(() => list.data?.versions ?? [], [list.data])
@@ -98,8 +99,8 @@ export function VersionPicker({
   const shown = useMemo(() => filterVersions(all, search, showExperimental), [all, search, showExperimental])
   const groups = useMemo(() => groupVersions(shown), [shown])
 
-  const label = t.settings.find((s) => s.key === 'version')?.label ?? 'Version'
-  if (list.isPending) return <Spinner label="Loading the version list" />
+  const label = tpl.settings.find((s) => s.key === 'version')?.label ?? t('versionPicker:version')
+  if (list.isPending) return <Spinner label={t('versionPicker:loadingTheVersionList')} />
   if (list.error)
     return (
       <Field
@@ -107,7 +108,7 @@ export function VersionPicker({
         value={value}
         onChange={(e) => onChange(e.target.value.trim())}
         error={error}
-        hint="The version list could not be loaded. Type a version, or keep “latest”."
+        hint={t('versionPicker:theVersionListCouldNot')}
       />
     )
 
@@ -146,8 +147,10 @@ export function VersionPicker({
           value === 'latest' ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50',
         )}
       >
-        <span className="font-medium">Latest (recommended)</span>
-        {list.data.latest && <span className="text-sm text-muted">now {list.data.latest}</span>}
+        <span className="font-medium">{t('versionPicker:latestRecommended')}</span>
+        {list.data.latest && (
+          <span className="text-sm text-muted">{t('versionPicker:now', { latest: list.data.latest })}</span>
+        )}
       </button>
 
       {all.length > 8 && (
@@ -155,8 +158,8 @@ export function VersionPicker({
           <Search className="pointer-events-none absolute top-3.5 left-3 size-4 text-muted" aria-hidden />
           <input
             type="search"
-            aria-label="Search versions"
-            placeholder="Or search for a version, e.g. 1.21"
+            aria-label={t('versionPicker:searchVersions')}
+            placeholder={t('versionPicker:orSearchForAVersion')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="min-h-11 w-full rounded-lg border border-border bg-surface pr-3 pl-9 text-base focus:border-accent focus:outline-none"
@@ -179,9 +182,11 @@ export function VersionPicker({
                 <ChevronRight className={clsx('size-4 text-muted transition', open && 'rotate-90')} aria-hidden />
                 {group}
                 <span className="font-normal text-muted">
-                  {versions.length === 1 ? '1 version' : `${versions.length} versions`}
+                  {versions.length === 1 ? '1 version' : t('versionPicker:versions', { number: versions.length })}
                 </span>
-                {popular && !open && <Badge tone="muted">Most {addonWord(flavor)} support this</Badge>}
+                {popular && !open && (
+                  <Badge tone="muted">{t('versionPicker:mostSupportThis', { flavor: addonWord(flavor) })}</Badge>
+                )}
               </button>
               {open && <div className="pb-1 pl-4">{versions.map(row)}</div>}
             </div>
@@ -189,14 +194,16 @@ export function VersionPicker({
         })}
         {shown.length === 0 && (
           <p className="p-3 text-sm text-muted">
-            Nothing found{!showExperimental && hidden > 0 && ' (experimental versions are hidden)'}.
+            {t('versionPicker:nothingFound', {
+              value: !showExperimental && hidden > 0 && ' (experimental versions are hidden)',
+            })}
           </p>
         )}
       </div>
       {hidden > 0 && (
         <Toggle
-          label="Show experimental versions"
-          hint="Test versions. They can have bugs or damage worlds."
+          label={t('versionPicker:showExperimentalVersions')}
+          hint={t('versionPicker:testVersionsTheyCanHave')}
           checked={showExperimental}
           onChange={setExperimental}
         />
@@ -207,9 +214,12 @@ export function VersionPicker({
       ) : (
         details.data && (
           <p className="text-sm text-muted" data-testid="version-details">
-            Installs {details.data.version}
-            {details.data.build && ` (build ${details.data.build})`}
-            {details.data.java && ` with Java ${details.data.java}, picked automatically`}.
+            {t('versionPicker:installs', {
+              version: details.data.version,
+              build: details.data.build && ' ' + t('versionPicker:build', { build: details.data.build }),
+              java:
+                details.data.java && ' ' + t('versionPicker:withJavaPickedAutomatically', { java: details.data.java }),
+            })}
             {details.data.note && <span className="text-warn"> {details.data.note}</span>}
           </p>
         )
@@ -253,9 +263,9 @@ function VersionRow({
         className={clsx('size-4 shrink-0 rounded-full border', checked ? 'border-4 border-accent' : 'border-border')}
       />
       <span className={clsx(v.unsupported && 'text-muted line-through')}>{v.label || v.id}</span>
-      {latest && <Badge>Latest</Badge>}
-      {v.popular && <Badge tone="muted">Most {word} support this</Badge>}
-      {v.experimental && <Badge tone="warn">Experimental</Badge>}
+      {latest && <Badge>{t('versionPicker:latest')}</Badge>}
+      {v.popular && <Badge tone="muted">{t('versionPicker:mostSupportThis2', { word })}</Badge>}
+      {v.experimental && <Badge tone="warn">{t('versionPicker:experimental')}</Badge>}
       {v.unsupported && <span className={clsx('text-muted', !why && 'sr-only')}>{v.unsupported}</span>}
     </button>
   )

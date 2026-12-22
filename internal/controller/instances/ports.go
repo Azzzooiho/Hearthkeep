@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -74,7 +76,7 @@ func (m *Manager) hostBusy(ctx context.Context, ports []store.Port) (map[string]
 	}
 	res, err := m.d.Agent.CheckPorts(ctx, connect.NewRequest(&agentv1.CheckPortsRequest{Ports: req}))
 	if err != nil {
-		return nil, fmt.Errorf("%w: check ports: %w", ErrAgent, err)
+		return nil, say.Errorf("%w: check ports: %w", ErrAgent, err)
 	}
 	for _, b := range res.Msg.GetInUse() {
 		proto := "tcp"
@@ -92,7 +94,7 @@ func (m *Manager) hostBusy(ctx context.Context, ports []store.Port) (map[string]
 func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requested map[string]int) ([]store.Port, error) {
 	for name := range requested {
 		if p := t.PortByName(name); p == nil || p.Optional {
-			return nil, fmt.Errorf("%w: the template has no port %q", ErrInvalid, name)
+			return nil, say.Errorf("%w: the template has no port %q", ErrInvalid, name)
 		}
 	}
 	taken, err := m.d.Store.PublicPorts(ctx)
@@ -112,7 +114,7 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 			want = tp.Default
 		}
 		if want < minPort || want > maxPort {
-			return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
+			return nil, say.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 		}
 		note := ""
 		skip := func(owner string) {
@@ -122,7 +124,7 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 		}
 		for p := want; ; p++ {
 			if p > maxPort {
-				return nil, fmt.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
+				return nil, say.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
 			}
 			key := portKey(p, tp.Protocol)
 			owner, isTaken := taken[key]
@@ -246,7 +248,7 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if isRunning {
-		return nil, fmt.Errorf("%w: stop the server before changing its ports", ErrState)
+		return nil, say.Errorf("%w: stop the server before changing its ports", ErrState)
 	}
 	taken, err := m.d.Store.PublicPorts(ctx)
 	if err != nil {
@@ -263,7 +265,7 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 		p, ok := cur[tp.Name]
 		if !ok && tp.Optional {
 			if ports[tp.Name] != 0 {
-				return nil, fmt.Errorf("%w: this server does not use the port %q", ErrInvalid, tp.Name)
+				return nil, say.Errorf("%w: this server does not use the port %q", ErrInvalid, tp.Name)
 			}
 			continue
 		}
@@ -272,7 +274,7 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 		}
 		if v, ok := ports[tp.Name]; ok {
 			if v < minPort || v > maxPort {
-				return nil, fmt.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
+				return nil, say.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 			}
 			if p.Port != v {
 				p.Note = ""
@@ -289,7 +291,7 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 	}
 	for name := range ports {
 		if t.PortByName(name) == nil {
-			return nil, fmt.Errorf("%w: the template has no port %q", ErrInvalid, name)
+			return nil, say.Errorf("%w: the template has no port %q", ErrInvalid, name)
 		}
 	}
 	if len(conflicts) > 0 {
@@ -324,7 +326,7 @@ func (m *Manager) portsChanged() {
 func (m *Manager) Listeners(ctx context.Context, id string) (map[string]bool, error) {
 	res, err := m.d.Agent.ListListeners(ctx, connect.NewRequest(&agentv1.ListListenersRequest{InstanceId: id}))
 	if err != nil {
-		return nil, fmt.Errorf("%w: list open ports: %w", ErrAgent, err)
+		return nil, say.Errorf("%w: list open ports: %w", ErrAgent, err)
 	}
 	out := map[string]bool{}
 	for _, l := range res.Msg.GetListeners() {

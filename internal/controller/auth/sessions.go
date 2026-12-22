@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
@@ -22,7 +24,7 @@ const CookieName = "hk_session"
 const CSRFHeader = "X-CSRF-Token"
 
 // ErrNoSession means the request has no valid session.
-var ErrNoSession = errors.New("no valid session")
+var ErrNoSession = say.New("no valid session")
 
 // Sessions manages browser sessions.
 type Sessions struct {

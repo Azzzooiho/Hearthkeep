@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { t } from './i18n'
 
 /** A schedule as the form edits it; turned into a cron expression to save. */
 export type When =
@@ -7,7 +8,15 @@ export type When =
   | { kind: 'hours'; every: number }
   | { kind: 'custom'; cron: string }
 
-export const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+export const weekdays = [
+  t('schedule:sunday'),
+  t('schedule:monday'),
+  t('schedule:tuesday'),
+  t('schedule:wednesday'),
+  t('schedule:thursday'),
+  t('schedule:friday'),
+  t('schedule:saturday'),
+]
 export const hourSteps = [1, 2, 3, 4, 6, 8, 12]
 
 function hm(time: string): [number, number] | null {
@@ -24,12 +33,12 @@ const pad = (n: number) => String(n).padStart(2, '0')
 export function toCron(w: When): string {
   switch (w.kind) {
     case 'daily': {
-      const t = hm(w.time)
-      return t ? `${t[1]} ${t[0]} * * *` : ''
+      const item = hm(w.time)
+      return item ? `${item[1]} ${item[0]} * * *` : ''
     }
     case 'weekly': {
-      const t = hm(w.time)
-      return t ? `${t[1]} ${t[0]} * * ${w.day}` : ''
+      const item = hm(w.time)
+      return item ? `${item[1]} ${item[0]} * * ${w.day}` : ''
     }
     case 'hours':
       return w.every === 1 ? '0 * * * *' : `0 */${w.every} * * *`
@@ -62,22 +71,22 @@ export function describeCron(cron: string): string {
   const w = fromCron(cron)
   switch (w.kind) {
     case 'daily':
-      return `Every day at ${w.time}`
+      return t('schedule:everyDayAt', { time: w.time })
     case 'weekly':
-      return `Every ${weekdays[w.day]} at ${w.time}`
+      return t('schedule:everyAt', { value: weekdays[w.day], time: w.time })
     case 'hours':
-      return w.every === 1 ? 'Every hour' : `Every ${w.every} hours`
+      return w.every === 1 ? t('schedule:everyHour') : t('schedule:everyHours', { every: w.every })
     case 'custom': {
       const named: Record<string, string> = {
-        '@hourly': 'Every hour',
-        '@daily': 'Every day at midnight',
-        '@midnight': 'Every day at midnight',
-        '@weekly': 'Every Sunday at midnight',
-        '@monthly': 'On the 1st of every month at midnight',
-        '@yearly': 'Every 1 January at midnight',
-        '@annually': 'Every 1 January at midnight',
+        '@hourly': t('schedule:everyHour'),
+        '@daily': t('schedule:everyDayAtMidnight'),
+        '@midnight': t('schedule:everyDayAtMidnight'),
+        '@weekly': t('schedule:everySundayAtMidnight'),
+        '@monthly': t('schedule:onThe1stOfEvery'),
+        '@yearly': t('schedule:every1JanuaryAtMidnight'),
+        '@annually': t('schedule:every1JanuaryAtMidnight'),
       }
-      return named[w.cron.trim()] ?? `Custom: ${w.cron}`
+      return named[w.cron.trim()] ?? t('schedule:custom', { cron: w.cron })
     }
   }
 }
@@ -85,13 +94,13 @@ export function describeCron(cron: string): string {
 export type TaskAction = 'restart' | 'stop' | 'start' | 'backup' | 'command' | 'update' | 'update-check'
 
 export const actionLabels: Record<TaskAction, string> = {
-  restart: 'Restart the server',
-  stop: 'Stop the server',
-  start: 'Start the server',
-  backup: 'Back up the server',
-  command: 'Send a console command',
-  'update-check': 'Check for a newer version',
-  update: 'Update to the newest version',
+  restart: t('schedule:restartTheServer'),
+  stop: t('schedule:stopTheServer'),
+  start: t('schedule:startTheServer'),
+  backup: t('schedule:backUpTheServer'),
+  command: t('schedule:sendAConsoleCommand'),
+  'update-check': t('schedule:checkForANewerVersion'),
+  update: t('schedule:updateToTheNewestVersion'),
 }
 
 /** Which permission a task needs besides "schedule"; the API checks the same. */

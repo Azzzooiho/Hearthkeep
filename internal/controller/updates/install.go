@@ -14,6 +14,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/release"
 	"github.com/azzzooiho/hearthkeep/internal/version"
@@ -36,8 +38,8 @@ const PhaseDownloading = "downloading"
 
 // Problems the admin can do something about.
 var (
-	ErrRunning      = errors.New("an update is already running")
-	ErrNotAvailable = errors.New("that is not the newest available version: check for updates again")
+	ErrRunning      = say.New("an update is already running")
+	ErrNotAvailable = say.New("that is not the newest available version: check for updates again")
 )
 
 // BusyError lists servers in the middle of something a restart would break.
@@ -221,7 +223,7 @@ func (i *Installer) fetchAndHandOver(ctx context.Context, v string) error {
 		// that there is something to go back to.
 		req.Previous = i.Current
 		if err := i.download(ctx, base, i.Current); err != nil {
-			return fmt.Errorf("the installed version could not be downloaded as a way back: %w", err)
+			return say.Errorf("the installed version could not be downloaded as a way back: %w", err)
 		}
 	}
 	// Something may have started during the download.
@@ -248,7 +250,7 @@ func (i *Installer) download(ctx context.Context, base, v string) error {
 	}{{release.SumsFile, release.MaxSmallBytes}, {release.SignatureFile, release.MaxSmallBytes}, {release.PackageFile(v), release.MaxPackageBytes}} {
 		err := i.fetchFile(ctx, i.DownloadURL+"/v"+v+"/"+f.name, filepath.Join(dir, f.name), f.max)
 		if errors.Is(err, errMissing) && f.name == release.SignatureFile {
-			return fmt.Errorf("version %s is not signed", v)
+			return say.Errorf("version %s is not signed", v)
 		}
 		if err != nil {
 			return fmt.Errorf("download %s: %w", f.name, err)
@@ -274,7 +276,7 @@ func (i *Installer) download(ctx context.Context, base, v string) error {
 	return release.CheckSHA256(deb, want)
 }
 
-var errMissing = errors.New("the file is not there")
+var errMissing = say.New("the file is not there")
 
 func (i *Installer) fetchFile(ctx context.Context, url, dst string, limit int64) error {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -299,7 +301,7 @@ func (i *Installer) fetchFile(ctx context.Context, url, dst string, limit int64)
 	}
 	n, err := io.Copy(f, io.LimitReader(resp.Body, limit+1))
 	if err == nil && n > limit {
-		err = errors.New("the file is too large")
+		err = say.New("the file is too large")
 	}
 	if cerr := f.Close(); err == nil {
 		err = cerr

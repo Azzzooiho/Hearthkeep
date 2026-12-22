@@ -9,6 +9,7 @@ import { instancesQuery, templatesQuery } from '../api/instances'
 import { pages, serverTabs } from '../lib/nav'
 import { can } from '../lib/permissions'
 import { score } from '../lib/search'
+import { t } from '../lib/i18n'
 
 interface Hit {
   key: string
@@ -26,8 +27,8 @@ const MAX_HITS = 12
 function useDebounced(v: string, ms: number) {
   const [d, setD] = useState(v)
   useEffect(() => {
-    const t = setTimeout(() => setD(v), ms)
-    return () => clearTimeout(t)
+    const tpl = setTimeout(() => setD(v), ms)
+    return () => clearTimeout(tpl)
   }, [v, ms])
   return d
 }
@@ -48,11 +49,12 @@ function useTargets(): Hit[] {
       params: { id: s.id },
     }))
     for (const p of pages) {
-      if (!p.adminOnly || isAdmin) out.push({ key: p.to, label: p.label, context: 'Page', icon: p.icon, to: p.to })
+      if (!p.adminOnly || isAdmin)
+        out.push({ key: p.to, label: p.label, context: t('quickSearch:page'), icon: p.icon, to: p.to })
     }
     for (const s of servers ?? []) {
-      const t = templates?.find((x) => x.id === s.templateId)
-      for (const tab of serverTabs(s, t, isAdmin)) {
+      const tpl = templates?.find((x) => x.id === s.templateId)
+      for (const tab of serverTabs(s, tpl, isAdmin)) {
         out.push({
           key: `${s.id}${tab.to}`,
           label: tab.label,
@@ -62,12 +64,12 @@ function useTargets(): Hit[] {
           params: { id: s.id },
         })
       }
-      if (!t || !can(s, 'settings')) continue
-      for (const f of t.settings) {
+      if (!tpl || !can(s, 'settings')) continue
+      for (const f of tpl.settings) {
         out.push({
           key: `${s.id}:${f.key}`,
           label: f.label,
-          context: `Setting · ${s.name}`,
+          context: t('quickSearch:setting', { name: s.name }),
           icon: SlidersHorizontal,
           to: '/instances/$id/settings',
           params: { id: s.id },
@@ -142,7 +144,7 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
       <div
         role="dialog"
         aria-modal="true"
-        aria-label="Quick search"
+        aria-label={t('quickSearch:quickSearch')}
         onKeyDown={onKey}
         className="relative flex max-h-full w-full flex-col border border-border bg-surface shadow-xl sm:max-h-[70vh] sm:max-w-xl sm:rounded-2xl"
       >
@@ -151,13 +153,13 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
           <input
             ref={input}
             role="combobox"
-            aria-label="Search servers, pages, settings and files"
+            aria-label={t('quickSearch:searchServersPagesSettingsAnd')}
             aria-expanded="true"
             aria-controls={listId}
             aria-activedescendant={at >= 0 ? `${listId}-${at}` : undefined}
             autoComplete="off"
             spellCheck={false}
-            placeholder="Server, setting, file…"
+            placeholder={t('quickSearch:serverSettingFile')}
             value={text}
             onChange={(e) => {
               setText(e.target.value)
@@ -166,10 +168,10 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
             className="min-h-14 min-w-0 flex-1 bg-transparent text-base !outline-none placeholder:text-muted"
           />
           <button type="button" onClick={onClose} className="min-h-11 px-2 text-sm text-muted hover:text-fg">
-            Close
+            {t('quickSearch:close')}
           </button>
         </div>
-        <ul ref={list} id={listId} role="listbox" aria-label="Results" className="overflow-y-auto p-2">
+        <ul ref={list} id={listId} role="listbox" aria-label={t('quickSearch:results')} className="overflow-y-auto p-2">
           {all.map((h, i) => (
             <li
               key={h.key}
@@ -191,11 +193,11 @@ export function QuickSearch({ onClose }: { onClose: () => void }) {
         </ul>
         <p role="status" className="px-5 pb-3 text-xs text-muted empty:hidden">
           {searching
-            ? 'Searching files…'
+            ? t('quickSearch:searchingFiles')
             : files.error && query
-              ? `Files could not be searched: ${files.error.message}`
+              ? t('quickSearch:filesCouldNotBeSearched', { message: files.error.message })
               : query && !all.length
-                ? 'Nothing found.'
+                ? t('quickSearch:nothingFound')
                 : ''}
         </p>
       </div>

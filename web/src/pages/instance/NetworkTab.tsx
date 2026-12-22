@@ -10,20 +10,21 @@ import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { can } from '../../lib/permissions'
+import { t } from '../../lib/i18n'
 
 export function NetworkTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { session } = useRouteContext({ from: '/app' })
   const net = useQuery(networkQuery(id))
   const { data: inst } = useQuery(instanceQuery(id))
-  if (net.isPending || !inst) return <Spinner label="Loading network details" />
+  if (net.isPending || !inst) return <Spinner label={t('network:loadingNetworkDetails')} />
   if (net.error) return <Alert tone="critical">{net.error.message}</Alert>
   const isAdmin = session.user.isAdmin
   const pub = net.data.ports.some((p) => p.public)
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
-        <CardTitle>Addresses for players</CardTitle>
+        <CardTitle>{t('network:addressesForPlayers')}</CardTitle>
         <JoinAddresses net={net.data} />
       </Card>
       <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
@@ -42,58 +43,53 @@ function RouterCard({ net, id, isAdmin }: { net: NetworkView; id: string; isAdmi
   if (!pub.length)
     return (
       <Card>
-        <CardTitle>Your router</CardTitle>
-        <p className="text-sm text-muted">Nothing to open.</p>
+        <CardTitle>{t('network:yourRouter')}</CardTitle>
+        <p className="text-sm text-muted">{t('network:nothingToOpen')}</p>
       </Card>
     )
   return (
     <Card>
-      <CardTitle>Your router</CardTitle>
+      <CardTitle>{t('network:yourRouter')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
-        <p>Friends outside your home can only join when your router lets them through to this machine.</p>
+        <p>{t('network:friendsOutsideYourHomeCan')}</p>
         {isAdmin && (
           <Toggle
-            label="Open this port on my router automatically"
-            hint="The panel asks your router, keeps the port open, and closes it when you turn this off or delete the server. Only this server's ports, never the panel's own."
+            label={t('network:openThisPortOnMy')}
+            hint={t('network:thePanelAsksYourRouter')}
             checked={f.enabled}
             disabled={forward.isPending}
             onChange={(v) => forward.mutate(v)}
           />
         )}
-        {forward.isPending && <p className="text-muted">Asking your router…</p>}
+        {forward.isPending && <p className="text-muted">{t('network:askingYourRouter')}</p>}
         {forward.error && <Alert tone="critical">{forward.error.message}</Alert>}
         {done && !forward.isPending && (
           <p role="status" className="text-ok">
-            Your router opened the port.
+            {t('network:yourRouterOpenedThePort')}
           </p>
         )}
         {f.enabled && f.state === 'working' && !forward.isPending && (
-          <p className="text-muted">The panel is asking your router. Come back in a moment.</p>
+          <p className="text-muted">{t('network:thePanelIsAskingYour')}</p>
         )}
         {f.enabled && f.state === 'failed' && !forward.isPending && (
-          <Alert tone="warning" title="Your router did not open the port">
+          <Alert tone="warning" title={t('network:yourRouterDidNotOpen')}>
             {f.message}
           </Alert>
         )}
         <details key={String(done)} open={!done}>
-          <summary className="flex min-h-11 cursor-pointer items-center font-medium">Do it by hand</summary>
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium">{t('network:doItByHand')}</summary>
           <ol className="flex list-decimal flex-col gap-1 pl-5">
-            <li>
-              Open your router's page in a browser. The address and password are often on a sticker on the router.
-            </li>
-            <li>
-              Look for "Port forwarding". It can also be called "Virtual server", "NAT" or "Port sharing", often under
-              "Advanced".
-            </li>
-            <li>Add {pub.length === 1 ? 'this rule' : 'these rules'} and save:</li>
+            <li>{t('network:openYourRoutersPageIn')}</li>
+            <li>{t('network:lookForPortForwardingIt')}</li>
+            <li>{t('network:addTheseRulesAndSave', { count: pub.length })}</li>
           </ol>
           <div className="mt-3 overflow-x-auto">
             <table className="w-full text-left">
               <thead className="text-xs text-muted">
                 <tr>
-                  <th className="py-1 pr-3 font-medium">Port (outside and inside)</th>
-                  <th className="py-1 pr-3 font-medium">Protocol</th>
-                  <th className="py-1 font-medium">Send to</th>
+                  <th className="py-1 pr-3 font-medium">{t('network:portOutsideAndInside')}</th>
+                  <th className="py-1 pr-3 font-medium">{t('network:protocol')}</th>
+                  <th className="py-1 font-medium">{t('network:sendTo')}</th>
                 </tr>
               </thead>
               <tbody className="font-mono">
@@ -101,16 +97,13 @@ function RouterCard({ net, id, isAdmin }: { net: NetworkView; id: string; isAdmi
                   <tr key={p.name}>
                     <td className="py-1 pr-3">{p.port}</td>
                     <td className="py-1 pr-3">{p.protocol.toUpperCase()}</td>
-                    <td className="py-1 break-all">{net.forwardTo || 'this machine'}</td>
+                    <td className="py-1 break-all">{net.forwardTo || t('network:thisMachine')}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          <p className="mt-3 text-muted">
-            Also tell the router to always give this machine the same address (often called "static" or "reserved"
-            address), or the rule stops working one day.
-          </p>
+          <p className="mt-3 text-muted">{t('network:alsoTellTheRouterTo')}</p>
         </details>
       </div>
     </Card>
@@ -137,14 +130,14 @@ function PortsCard({ net }: { net: NetworkView }) {
   const moved = net.ports.filter((p) => p.public && values[p.name] !== String(p.standard))
   return (
     <Card className="lg:col-span-2">
-      <CardTitle>Ports</CardTitle>
+      <CardTitle>{t('network:ports')}</CardTitle>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {inst.ports.map((p) => (
             <Field
               key={p.name}
               label={`${p.label} (${p.protocol.toUpperCase()})`}
-              hint={p.public ? 'Published for players.' : 'Private: only the panel reaches it.'}
+              hint={p.public ? t('network:publishedForPlayers') : t('network:privateOnlyThePanelReaches')}
               inputMode="numeric"
               value={values[p.name] ?? ''}
               disabled={!stopped}
@@ -158,8 +151,7 @@ function PortsCard({ net }: { net: NetworkView }) {
         </div>
         {notes.map((p) => (
           <p key={p.name} className="text-sm text-muted">
-            {p.label} is not on the standard port {p.standard}, so players must type the port too.
-            {p.note && ` ${p.note}`}
+            {t('network:isNotOnTheStandard', { label: p.label, standard: p.standard, note: p.note && ` ${p.note}` })}
           </p>
         ))}
         {stopped && moved.length > 0 && (
@@ -171,16 +163,16 @@ function PortsCard({ net }: { net: NetworkView }) {
                 setValues((v) => ({ ...v, ...Object.fromEntries(moved.map((p) => [p.name, String(p.standard)])) }))
               }}
             >
-              Use the standard {moved.length === 1 ? 'port' : 'ports'}
+              {t('network:useTheStandardPorts', { count: moved.length })}
             </Button>
           </div>
         )}
-        {!stopped && <p className="text-sm text-muted">Stop the server to change its ports.</p>}
-        {invalid && <p className="text-sm text-danger">Ports must be between 1024 and 65535.</p>}
+        {!stopped && <p className="text-sm text-muted">{t('network:stopTheServerToChange')}</p>}
+        {invalid && <p className="text-sm text-danger">{t('network:portsMustBeBetween1024')}</p>}
         {setPorts.error && <Alert tone="critical">{setPorts.error.message}</Alert>}
         {saved && (
           <p role="status" className="text-sm text-ok">
-            Saved. Update your router if you changed a public port.
+            {t('network:savedUpdateYourRouterIf')}
           </p>
         )}
         <div className="flex justify-end">
@@ -193,7 +185,7 @@ function PortsCard({ net }: { net: NetworkView }) {
               })
             }
           >
-            Save ports
+            {t('network:savePorts')}
           </Button>
         </div>
       </div>

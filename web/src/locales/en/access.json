@@ -1,0 +1,8 @@
+{
+  "peopleWithAccess": "People with access",
+  "giveAccess": "Give access",
+  "invite": "Invite",
+  "loadingAccess": "Loading access",
+  "onlyAdministratorsAndPeopleWith": "Only administrators, and people with access to all servers, can use this server.",
+  "administratorsAndPeopleWithAccess": "Administrators and people with access to all servers are not listed here; see <1>Users</1>."
+}

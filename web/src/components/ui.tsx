@@ -2,6 +2,7 @@
 import clsx from 'clsx'
 import { AlertTriangle, CircleAlert, Info, Loader2 } from 'lucide-react'
 import { forwardRef, useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { t } from '../lib/i18n'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
@@ -119,7 +120,7 @@ export function Alert({ tone = 'info', title, children }: { tone?: Tone; title?:
   )
 }
 
-export function Spinner({ label = 'Loading' }: { label?: string }) {
+export function Spinner({ label = t('ui:loading') }: { label?: string }) {
   return (
     <div className="flex items-center justify-center gap-2 p-6 text-muted" role="status">
       <Loader2 className="size-5 animate-spin" aria-hidden />
@@ -155,7 +156,7 @@ export function Meter({ label, value, detail }: { label: string; value: number; 
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={className} aria-hidden>
-      <rect width="64" height="64" rx="14" fill="#1f1915" />
+      <rect width="64" height="64" rx="14" fill="#28160f" />
       <path
         d="M14 50h36M20 50V30l12-10 12 10v20"
         fill="none"

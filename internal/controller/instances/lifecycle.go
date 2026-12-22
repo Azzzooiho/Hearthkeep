@@ -13,6 +13,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
@@ -53,7 +55,7 @@ type CreateInput struct {
 func validName(name string) (string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || utf8.RuneCountInString(name) > 64 || strings.ContainsAny(name, "\r\n\t") {
-		return "", fmt.Errorf("%w: the name must be 1 to 64 characters on one line", ErrInvalid)
+		return "", say.Errorf("%w: the name must be 1 to 64 characters on one line", ErrInvalid)
 	}
 	return name, nil
 }
@@ -97,7 +99,7 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 		return store.Instance{}, err
 	}
 	if _, err := m.d.Agent.PrepareInstance(ctx, connect.NewRequest(&agentv1.PrepareInstanceRequest{InstanceId: in.ID})); err != nil {
-		return store.Instance{}, fmt.Errorf("%w: prepare data directory: %w", ErrAgent, err)
+		return store.Instance{}, say.Errorf("%w: prepare data directory: %w", ErrAgent, err)
 	}
 	if err := m.d.Store.CreateInstance(ctx, in); err != nil {
 		if errors.Is(err, store.ErrPortInUse) {
@@ -169,7 +171,7 @@ func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates
 	m.mu.Unlock()
 	if isRunning {
 		m.release(l, "")
-		return fmt.Errorf("%w: stop the server before updating it", ErrState)
+		return say.Errorf("%w: stop the server before updating it", ErrState)
 	}
 	if err := m.undoUnfinished(ctx, in); err != nil {
 		m.release(l, "")
@@ -247,7 +249,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		result = res
 	case "minecraft-bedrock":
 		if m.d.Bedrock == nil {
-			return errors.New("the Bedrock installer is not available")
+			return say.New("the Bedrock installer is not available")
 		}
 		res, err := bedrock.Install(ctx, m.d.Bedrock, ops, templates.Format(vals["version"]))
 		if err != nil {
@@ -256,7 +258,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		result = res
 	case "assettoserver":
 		if m.d.AssettoServer == nil {
-			return errors.New("the AssettoServer installer is not available")
+			return say.New("the AssettoServer installer is not available")
 		}
 		v, err := m.d.AssettoServer.Resolve(ctx, templates.Format(vals["version"]))
 		if err != nil {
@@ -266,7 +268,7 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 		result = map[string]string{"version": v}
 	case "download":
 		if m.d.Downloads == nil {
-			return errors.New("the download installer is not available")
+			return say.New("the download installer is not available")
 		}
 		f, err := m.d.Downloads.Resolve(ctx, t.Download, templates.Format(vals["version"]))
 		if err != nil {
@@ -372,7 +374,7 @@ func (m *Manager) startOp(ctx context.Context, id, op string, force bool) error 
 	m.mu.Unlock()
 	if isRunning {
 		m.release(l, "")
-		return fmt.Errorf("%w: the server is already running", ErrState)
+		return say.Errorf("%w: the server is already running", ErrState)
 	}
 	if err := m.checkStartPorts(ctx, in); err != nil {
 		m.release(l, "")
@@ -408,7 +410,7 @@ func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *te
 		return in, nil, err
 	}
 	if in.InstallState != store.InstallInstalled {
-		return in, nil, fmt.Errorf("%w: install the server first", ErrState)
+		return in, nil, say.Errorf("%w: install the server first", ErrState)
 	}
 	if t.EULA != nil && in.EULAAcceptedAt == nil {
 		return in, nil, ErrEULARequired
@@ -440,7 +442,7 @@ func (m *Manager) checkRequired(ctx context.Context, id string, t *templates.Tem
 		}
 	}
 	if len(missing) > 0 {
-		return fmt.Errorf("%w: upload the server files first (missing: %s)", ErrState, strings.Join(missing, ", "))
+		return say.Errorf("%w: upload the server files first (missing: %s)", ErrState, strings.Join(missing, ", "))
 	}
 	return nil
 }
@@ -490,7 +492,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return fmt.Errorf("start command: %w", err)
 	}
 	if len(cmd) == 0 {
-		return errors.New("the start command is empty")
+		return say.New("the start command is empty")
 	}
 	var env []string
 	for k, expr := range t.Runtime.Env {
@@ -783,7 +785,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	m.mu.Unlock()
 	if isRunning {
 		m.release(l, "")
-		return fmt.Errorf("%w: stop the server before deleting it", ErrState)
+		return say.Errorf("%w: stop the server before deleting it", ErrState)
 	}
 	if err := m.endSleep(ctx, in); err != nil {
 		m.release(l, "")
@@ -791,7 +793,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true, DeleteBackups: true})); err != nil && !isNotFound(err) {
 		m.release(l, "")
-		return fmt.Errorf("%w: remove container and files: %w", ErrAgent, err)
+		return say.Errorf("%w: remove container and files: %w", ErrAgent, err)
 	}
 	if err := m.d.Store.DeleteInstance(ctx, id); err != nil && !errors.Is(err, store.ErrNotFound) {
 		m.release(l, "")
@@ -827,7 +829,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 		return store.Instance{}, err
 	}
 	if src.InstallState == store.Installing {
-		return store.Instance{}, fmt.Errorf("%w: wait for the install to finish", ErrBusy)
+		return store.Instance{}, say.Errorf("%w: wait for the install to finish", ErrBusy)
 	}
 	l, err := m.claim(id, opCloning)
 	if err != nil {
@@ -838,7 +840,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	isRunning := running(l.rt)
 	m.mu.Unlock()
 	if isRunning {
-		return store.Instance{}, fmt.Errorf("%w: stop the server before cloning it, so its files are consistent", ErrState)
+		return store.Instance{}, say.Errorf("%w: stop the server before cloning it, so its files are consistent", ErrState)
 	}
 	// The copy has the same add-ons, so it needs the same optional ports.
 	ct := *t
@@ -878,7 +880,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 		SourceInstanceId: src.ID, TargetInstanceId: in.ID,
 	})); err != nil {
 		cleanup()
-		return store.Instance{}, fmt.Errorf("%w: copy files: %w", ErrAgent, err)
+		return store.Instance{}, say.Errorf("%w: copy files: %w", ErrAgent, err)
 	}
 	// Point the copy's config files at its own ports and secrets.
 	if in.InstallState == store.InstallInstalled {

@@ -11,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
@@ -77,13 +79,13 @@ func (m *Manager) runVersionChange(ctx context.Context, in store.Instance, t *te
 	ctx = context.WithoutCancel(ctx)
 	if err != nil {
 		if uerr := m.undoChange(ctx, in.ID); uerr != nil {
-			return fmt.Errorf("%w. Putting the old files back failed too (%w); restore the backup made before the change", err, uerr)
+			return say.Errorf("%w. Putting the old files back failed too (%w); restore the backup made before the change", err, uerr)
 		}
 		m.panel(ctx, in.ID, "Put the old version and its files back.")
 		return err
 	}
 	if err := m.d.Store.SetSettings(ctx, in.ID, c.vals); err != nil {
-		return fmt.Errorf("save the settings: %w", err)
+		return say.Errorf("save the settings: %w", err)
 	}
 	if err := m.dropChange(ctx, in.ID); err != nil {
 		m.d.Log.Warn("remove the version change's old files", "instance", in.ID, "err", err)
@@ -137,7 +139,7 @@ func (m *Manager) stageMods(ctx context.Context, id string, ch *versionChange) (
 		}
 		name := v.File.Name
 		if staged[strings.ToLower(name)] {
-			return nil, nil, fmt.Errorf("two %s want the same file name %s", strings.ToLower(c.ModsLabel), name)
+			return nil, nil, say.Errorf("two %s want the same file name %s", strings.ToLower(c.ModsLabel), name)
 		}
 		staged[strings.ToLower(name)] = true
 		m.panel(ctx, id, fmt.Sprintf("Downloading %s %s…", mod.Name, v.Name))
@@ -249,7 +251,7 @@ func (m *Manager) undoUnfinished(ctx context.Context, in store.Instance) error {
 		return m.dropChange(ctx, in.ID)
 	}
 	if err := m.undoChange(ctx, in.ID); err != nil {
-		return fmt.Errorf("undo an interrupted version change: %w", err)
+		return say.Errorf("undo an interrupted version change: %w", err)
 	}
 	m.panel(ctx, in.ID, "An interrupted version change was undone. The old version and its files are back.")
 	return nil

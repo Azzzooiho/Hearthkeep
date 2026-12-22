@@ -12,6 +12,8 @@ import (
 	"strconv"
 	"strings"
 	"text/template"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // Normalize converts a value from JSON or YAML into the setting's Go type
@@ -31,17 +33,17 @@ func (s *Setting) Normalize(v any) (any, error) {
 			return nil, fmt.Errorf("expected text, got %T", v)
 		}
 		if s.Type != "text" && strings.ContainsAny(str, "\r\n") {
-			return nil, errors.New("must be a single line")
+			return nil, say.New("must be a single line")
 		}
 		if len(str) > 32*1024 {
 			return nil, errors.New("too long")
 		}
 		if s.Type == "enum" && !slices.ContainsFunc(s.Options, func(o Option) bool { return o.Value == str }) {
-			return nil, fmt.Errorf("%q is not one of the choices", str)
+			return nil, say.Errorf("%q is not one of the choices", str)
 		}
 		if s.Pattern != "" {
 			if ok, _ := regexp.MatchString(s.Pattern, str); !ok {
-				return nil, fmt.Errorf("%q is not valid here", str)
+				return nil, say.Errorf("%q is not valid here", str)
 			}
 		}
 		return str, nil
@@ -54,29 +56,29 @@ func (s *Setting) Normalize(v any) (any, error) {
 			n = x
 		case float64:
 			if x != math.Trunc(x) || math.Abs(x) > 1<<53 {
-				return nil, errors.New("must be a whole number")
+				return nil, say.New("must be a whole number")
 			}
 			n = int64(x)
 		case json.Number:
 			i, err := x.Int64()
 			if err != nil {
-				return nil, errors.New("must be a whole number")
+				return nil, say.New("must be a whole number")
 			}
 			n = i
 		case string:
 			i, err := strconv.ParseInt(strings.TrimSpace(x), 10, 64)
 			if err != nil {
-				return nil, errors.New("must be a whole number")
+				return nil, say.New("must be a whole number")
 			}
 			n = i
 		default:
-			return nil, fmt.Errorf("expected a number, got %T", v)
+			return nil, say.Errorf("expected a number, got %T", v)
 		}
 		if s.Min != nil && n < *s.Min {
-			return nil, fmt.Errorf("must be at least %d", *s.Min)
+			return nil, say.Errorf("must be at least %d", *s.Min)
 		}
 		if s.Max != nil && n > *s.Max {
-			return nil, fmt.Errorf("must be at most %d", *s.Max)
+			return nil, say.Errorf("must be at most %d", *s.Max)
 		}
 		return n, nil
 	case "bool":
@@ -86,11 +88,11 @@ func (s *Setting) Normalize(v any) (any, error) {
 		case string:
 			b, err := strconv.ParseBool(strings.TrimSpace(x))
 			if err != nil {
-				return nil, errors.New("must be true or false")
+				return nil, say.New("must be true or false")
 			}
 			return b, nil
 		default:
-			return nil, fmt.Errorf("expected true or false, got %T", v)
+			return nil, say.Errorf("expected true or false, got %T", v)
 		}
 	case "float":
 		var f float64
@@ -104,26 +106,26 @@ func (s *Setting) Normalize(v any) (any, error) {
 		case json.Number:
 			n, err := x.Float64()
 			if err != nil {
-				return nil, errors.New("must be a number")
+				return nil, say.New("must be a number")
 			}
 			f = n
 		case string:
 			n, err := strconv.ParseFloat(strings.TrimSpace(x), 64)
 			if err != nil {
-				return nil, errors.New("must be a number")
+				return nil, say.New("must be a number")
 			}
 			f = n
 		default:
-			return nil, fmt.Errorf("expected a number, got %T", v)
+			return nil, say.Errorf("expected a number, got %T", v)
 		}
 		if math.IsNaN(f) || math.IsInf(f, 0) {
-			return nil, errors.New("must be a number")
+			return nil, say.New("must be a number")
 		}
 		if s.Min != nil && f < float64(*s.Min) {
-			return nil, fmt.Errorf("must be at least %d", *s.Min)
+			return nil, say.Errorf("must be at least %d", *s.Min)
 		}
 		if s.Max != nil && f > float64(*s.Max) {
-			return nil, fmt.Errorf("must be at most %d", *s.Max)
+			return nil, say.Errorf("must be at most %d", *s.Max)
 		}
 		return f, nil
 	case "multiselect":
@@ -136,7 +138,7 @@ func (s *Setting) Normalize(v any) (any, error) {
 			for _, e := range x {
 				str, ok := e.(string)
 				if !ok {
-					return nil, fmt.Errorf("expected a list of choices, got %T", e)
+					return nil, say.Errorf("expected a list of choices, got %T", e)
 				}
 				picked = append(picked, str)
 			}
@@ -147,11 +149,11 @@ func (s *Setting) Normalize(v any) (any, error) {
 				}
 			}
 		default:
-			return nil, fmt.Errorf("expected a list of choices, got %T", v)
+			return nil, say.Errorf("expected a list of choices, got %T", v)
 		}
 		for _, p := range picked {
 			if !slices.ContainsFunc(s.Options, func(o Option) bool { return o.Value == p }) {
-				return nil, fmt.Errorf("%q is not one of the choices", p)
+				return nil, say.Errorf("%q is not one of the choices", p)
 			}
 		}
 		// Keep the options' order and drop repeats.
@@ -162,7 +164,7 @@ func (s *Setting) Normalize(v any) (any, error) {
 			}
 		}
 		if s.Min != nil && int64(len(out)) < *s.Min {
-			return nil, fmt.Errorf("choose at least %d", *s.Min)
+			return nil, say.Errorf("choose at least %d", *s.Min)
 		}
 		return out, nil
 	case "steamAccount":
@@ -384,7 +386,7 @@ func SplitWords(s string) ([]string, error) {
 			inWord = true
 			j := strings.IndexByte(s[i+1:], '\'')
 			if j < 0 {
-				return nil, errors.New("unclosed single quote")
+				return nil, say.New("unclosed single quote")
 			}
 			cur.WriteString(s[i+1 : i+1+j])
 			i += j + 1
@@ -398,7 +400,7 @@ func SplitWords(s string) ([]string, error) {
 				cur.WriteByte(s[i])
 			}
 			if i >= len(s) {
-				return nil, errors.New("unclosed double quote")
+				return nil, say.New("unclosed double quote")
 			}
 		default:
 			inWord = true

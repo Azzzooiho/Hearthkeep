@@ -1,0 +1,21 @@
+{
+  "theServerKeepsCrashing": "The server keeps crashing",
+  "theServerCrashed": "The server crashed",
+  "minS": "{{left}} min {{left2}} s",
+  "in": "in {{value}}",
+  "now": "now",
+  "restarting": "Restarting {{value}}…",
+  "installing": "Installing",
+  "install": "Install",
+  "start": "Start",
+  "stayStopped": "Stay stopped",
+  "stop": "Stop",
+  "restart": "Restart",
+  "kill": "Force stop",
+  "update": "Update",
+  "killTheServer": "Force the server to stop?",
+  "theServerProcessIsStopped": "The server stops at once, without saving. Players lose everything since the last automatic save.",
+  "useStopForAClean": "Use Stop to save first. Force stop is only for a server that no longer reacts.",
+  "updateTheServer": "Update the server?",
+  "theServerSoftwareIsDownloaded": "The game is downloaded again in the version chosen in Settings. Worlds and settings are kept. If the download fails, everything stays as it is now."
+}

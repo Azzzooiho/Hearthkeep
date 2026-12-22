@@ -17,6 +17,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/say"
+
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
@@ -51,13 +53,13 @@ const (
 
 // Errors the API maps to HTTP statuses.
 var (
-	ErrNotFound        = errors.New("instance not found")
-	ErrBusy            = errors.New("the instance is busy")
+	ErrNotFound        = say.New("instance not found")
+	ErrBusy            = say.New("the instance is busy")
 	ErrInvalid         = errors.New("invalid request")
-	ErrState           = errors.New("not possible in the instance's current state")
+	ErrState           = say.New("not possible in the instance's current state")
 	ErrPortConflict    = errors.New("port conflict")
-	ErrAgent           = errors.New("node agent error")
-	ErrEULARequired    = errors.New("the game's licence must be accepted")
+	ErrAgent           = say.New("node agent error")
+	ErrEULARequired    = say.New("the game's licence must be accepted")
 	ErrUnknownTemplate = errors.New("unknown template")
 )
 
@@ -164,9 +166,10 @@ type live struct {
 	answer chan string
 	// The start or install in progress, and what is known to be wrong
 	// (see runs.go).
-	progress *Progress
-	problem  *store.Problem
-	notices  []store.Problem
+	typicalStart time.Duration
+	progress     *Progress
+	problem      *store.Problem
+	notices      []store.Problem
 	// diskMu guards disk, the last measured size of the files.
 	diskMu sync.Mutex
 	disk   *diskUse
@@ -227,6 +230,9 @@ type Status struct {
 	Prompt *Prompt
 	// Progress is how far a start or install is, when known.
 	Progress *Progress
+	// TypicalStart is how long this server's starts usually take; 0 when
+	// it has not started before. Set while it starts.
+	TypicalStart time.Duration
 	// Problem explains a crash or a failed start, when the cause is known.
 	Problem *store.Problem
 	// Notices are problems of this run that did not stop the server.
@@ -317,6 +323,9 @@ func (m *Manager) Status(in store.Instance) Status {
 		at := l.emptySince.Add(time.Duration(in.StopWhenEmpty) * time.Minute)
 		st.EmptyStopAt = &at
 	}
+	if st.State == StateStarting && st.StartedAt != nil {
+		st.TypicalStart = l.typicalStart
+	}
 	if p := l.progress; p != nil && (st.State == StateStarting || st.State == StateInstalling) {
 		c := *p
 		st.Progress = &c
@@ -355,7 +364,7 @@ func (m *Manager) List(ctx context.Context) ([]store.Instance, error) {
 func (m *Manager) Template(in store.Instance) (*templates.Template, error) {
 	t, ok := m.d.Templates.Get(in.TemplateID)
 	if !ok {
-		return nil, fmt.Errorf("%w %q (was it removed?)", ErrUnknownTemplate, in.TemplateID)
+		return nil, say.Errorf("%w %q (was it removed?)", ErrUnknownTemplate, in.TemplateID)
 	}
 	return t, nil
 }
@@ -449,7 +458,7 @@ func (m *Manager) openSecrets(in store.Instance) (map[string]string, error) {
 	}
 	b, err := m.d.Box.Open(in.SecretsEnc, secretsAAD(in.ID))
 	if err != nil {
-		return nil, fmt.Errorf("decrypt instance secrets: %w", err)
+		return nil, say.Errorf("decrypt instance secrets: %w", err)
 	}
 	return out, json.Unmarshal(b, &out)
 }

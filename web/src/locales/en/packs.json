@@ -1,0 +1,19 @@
+{
+  "addOnPacks": "Add-on packs",
+  "addAPack": "Add a pack",
+  "uploadAMcpackOrMcaddon": "Upload a .mcpack or .mcaddon file (from a site such as the Minecraft Marketplace or MCPEDL). The panel puts each pack in the right folder and turns it on for your world. Restart the server to use new or changed packs.",
+  "uploadingOf": "Uploading… {{sent}} of {{total}}",
+  "thePackWasNotInstalled": "The pack was not installed",
+  "installedPacks_one": "Installed one pack",
+  "installedPacks_other": "Installed {{count}} packs",
+  "restartTheServerToUse": "Restart the server to use them.",
+  "loadingPacks": "Loading packs",
+  "noAddOnPacksYet": "No add-on packs yet. The game's own packs are not listed.",
+  "behaviourPack": "Behaviour pack",
+  "resourcePack": "Resource pack",
+  "on": "On",
+  "remove": "Remove {{name}}",
+  "thePackIsTurnedOff": "The pack is turned off for the world and its folder is deleted. Things in the world that came from it may disappear.",
+  "remove2": "Remove {{name}}?",
+  "remove3": "Remove"
+}

@@ -7,14 +7,15 @@ import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
 import { canPanel } from '../lib/permissions'
+import { t } from '../lib/i18n'
 
 export function InstancesPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Game servers</h1>
-          <p className="text-sm text-muted">Each server runs in its own container.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t('instances:gameServers')}</h1>
+          <p className="text-sm text-muted">{t('instances:eachServerRunsInIts')}</p>
         </div>
         <NewServerLink />
       </header>
@@ -31,7 +32,7 @@ export function NewServerLink() {
       to="/instances/new"
       className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-accent-fg hover:brightness-110"
     >
-      <Plus className="size-4" aria-hidden /> New server
+      <Plus className="size-4" aria-hidden /> {t('instances:newServer')}
     </Link>
   )
 }
@@ -39,10 +40,10 @@ export function NewServerLink() {
 export function InstanceList() {
   const { session } = useRouteContext({ from: '/app' })
   const { data, isPending, error } = useQuery(instancesQuery)
-  if (isPending) return <Spinner label="Loading servers" />
+  if (isPending) return <Spinner label={t('instances:loadingServers')} />
   if (error)
     return (
-      <Alert tone="critical" title="Could not load servers">
+      <Alert tone="critical" title={t('instances:couldNotLoadServers')}>
         {error.message}
       </Alert>
     )
@@ -51,11 +52,11 @@ export function InstanceList() {
       <Card>
         <div className="flex flex-col items-center gap-3 px-4 py-10 text-center">
           <Boxes className="size-8 text-muted" aria-hidden />
-          <p className="font-medium">No game servers yet</p>
+          <p className="font-medium">{t('instances:noGameServersYet')}</p>
           <p className="max-w-sm text-sm text-muted">
             {canPanel(session, 'instances.create')
-              ? 'Create one from a template. It is downloaded and set up for you; you then start it here.'
-              : 'Servers that an administrator shares with you show up here.'}
+              ? t('instances:createOneFromATemplate')
+              : t('instances:serversThatAnAdministratorShares')}
           </p>
           <NewServerLink />
         </div>
@@ -85,13 +86,15 @@ function InstanceCard({ inst }: { inst: Instance }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="truncate font-medium">{inst.name}</span>
           <StateBadge inst={inst} />
-          {inst.maintenance && <Wrench className="size-4 text-warn" role="img" aria-label="Maintenance mode" />}
+          {inst.maintenance && (
+            <Wrench className="size-4 text-warn" role="img" aria-label={t('instances:maintenanceMode')} />
+          )}
         </div>
         <p className="mt-0.5 text-sm break-words text-muted">
           {inst.templateName}
           {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
           {inst.installed?.version && ` ${inst.installed.version}`}
-          {game && ` · port ${game.port}`}
+          {game && ' ' + t('instances:port', { port: game.port })}
         </p>
         {inst.state === 'running' && (
           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">

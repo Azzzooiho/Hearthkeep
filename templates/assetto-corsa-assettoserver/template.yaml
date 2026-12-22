@@ -205,6 +205,7 @@ settings:
     help: For tracks with several layouts, the layout folder (for example nordschleife). Empty for tracks with one layout.
     target: {file: cfg/server_cfg.ini, key: SERVER.CONFIG_TRACK}
   - key: register_to_lobby
+    advanced: true
     label: Show in the public server list
     group: Race
     type: bool
@@ -221,6 +222,7 @@ settings:
     help: "How much crashes hurt the cars. 0 is no damage, 100 is realistic. 0 suits relaxed driving."
     target: {file: cfg/server_cfg.ini, key: SERVER.DAMAGE_MULTIPLIER}
   - key: fuel_rate
+    advanced: true
     label: Fuel use (%)
     group: Race
     type: int
@@ -230,6 +232,7 @@ settings:
     help: "How fast fuel is used. 0 never runs out, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.FUEL_RATE}
   - key: tyre_wear
+    advanced: true
     label: Tyre wear (%)
     group: Race
     type: int
@@ -239,6 +242,7 @@ settings:
     help: "How fast tyres wear. 0 is never, 100 is realistic."
     target: {file: cfg/server_cfg.ini, key: SERVER.TYRE_WEAR_RATE}
   - key: abs
+    advanced: true
     label: ABS
     group: Race
     type: enum
@@ -250,6 +254,7 @@ settings:
     help: "Brakes that do not lock up. \"As the car has it\" is the realistic choice; \"On for every car\" helps beginners."
     target: {file: cfg/server_cfg.ini, key: SERVER.ABS_ALLOWED}
   - key: tc
+    advanced: true
     label: Traction control
     group: Race
     type: enum

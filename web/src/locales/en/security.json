@@ -1,0 +1,21 @@
+{
+  "optionalEachPersonDecides": "Optional: each person decides",
+  "requiredForAdministrators": "Required for administrators",
+  "requiredForEveryone": "Required for everyone",
+  "security": "Security",
+  "twoStepLogin": "Two-step login",
+  "loading": "Loading",
+  "whoMustUseIt": "Who must use it",
+  "peopleItIsRequiredFor": "People it is required for, who have not turned it on, can only open their account page until they do. SFTP refuses them meanwhile.",
+  "turnItOnForYour": "Turn it on for your own account first (Your account page), so a requirement cannot lock you out.",
+  "activityLog": "Activity log",
+  "whoDidWhatOnThe": "Who did what on the panel, newest first. Entries are kept for a year. Failed sign-ins and security changes are highlighted.",
+  "show": "Show",
+  "username": "Username",
+  "filter": "Filter",
+  "loadingTheLog": "Loading the log",
+  "nothingFound": "Nothing found.",
+  "panel": "Panel",
+  "from": "· from {{ip}}",
+  "showOlder": "Show older"
+}

@@ -9,6 +9,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/defaults"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
@@ -74,31 +75,25 @@ func memoryNeed(t *templates.Template, in store.Instance, lastPeak int64) int64 
 	return need
 }
 
-// checkMemory refuses to start a server that would overload the machine.
-// Running servers count with what they are still expected to grow to. When
-// the machine's memory cannot be read, the server may start.
-func (m *Manager) checkMemory(ctx context.Context, in store.Instance, t *templates.Template) error {
+// expectedFree is the memory another server could use: what is free, less
+// what running servers are still expected to grow to. The server except
+// counts as stopped. total is 0 when the machine cannot be read.
+func (m *Manager) expectedFree(ctx context.Context, except string, runs map[string]store.Run) (free, total int64, others []Stoppable, err error) {
 	res, err := m.d.Agent.GetHostInfo(ctx, connect.NewRequest(&agentv1.GetHostInfoRequest{}))
 	if err != nil {
-		m.d.Log.Warn("memory check skipped", "instance", in.ID, "err", err)
-		return nil
+		m.d.Log.Warn("memory check skipped", "instance", except, "err", err)
+		return 0, 0, nil, nil
 	}
-	total := int64(res.Msg.GetHost().GetMemoryTotalBytes())         //nolint:gosec // fits int64
+	total = int64(res.Msg.GetHost().GetMemoryTotalBytes())          //nolint:gosec // fits int64
 	available := int64(res.Msg.GetHost().GetMemoryAvailableBytes()) //nolint:gosec // fits int64
 	if total == 0 {
-		return nil
+		return 0, 0, nil, nil
 	}
 	all, err := m.d.Store.Instances(ctx)
 	if err != nil {
-		return err
+		return 0, 0, nil, err
 	}
-	runs, err := m.d.Store.Runs(ctx)
-	if err != nil {
-		return err
-	}
-	need := memoryNeed(t, in, runs[in.ID].PeakMemory)
-	free := available - memoryReserve
-	var others []Stoppable
+	free = available - memoryReserve
 	for _, o := range all {
 		l := m.get(o.ID)
 		m.mu.Lock()
@@ -111,7 +106,7 @@ func (m *Manager) checkMemory(ctx context.Context, in store.Instance, t *templat
 		if usage != nil {
 			used = int64(usage.MemoryBytes) //nolint:gosec // fits int64
 		}
-		if o.ID == in.ID {
+		if o.ID == except {
 			free += used // a restart gives it back first
 			continue
 		}
@@ -127,6 +122,46 @@ func (m *Manager) checkMemory(ctx context.Context, in store.Instance, t *templat
 		}
 		others = append(others, s)
 	}
+	return free, total, others, nil
+}
+
+// SuggestMemory picks the memory for a new server of a game. want is what
+// its content needs, or 0. The second result is false when the game has no
+// memory setting.
+func (m *Manager) SuggestMemory(ctx context.Context, templateID string, want int) (defaults.Memory, bool, error) {
+	t, ok := m.d.Templates.Get(templateID)
+	if !ok {
+		return defaults.Memory{}, false, ErrUnknownTemplate
+	}
+	runs, err := m.d.Store.Runs(ctx)
+	if err != nil {
+		return defaults.Memory{}, false, err
+	}
+	free, total, _, err := m.expectedFree(ctx, "", runs)
+	if err != nil {
+		return defaults.Memory{}, false, err
+	}
+	if total == 0 {
+		free = -1
+	} else {
+		free = max(free, 0)
+	}
+	mem, ok := defaults.PickMemory(t, free, want)
+	return mem, ok, nil
+}
+
+// checkMemory refuses to start a server that would overload the machine.
+// When the machine's memory cannot be read, the server may start.
+func (m *Manager) checkMemory(ctx context.Context, in store.Instance, t *templates.Template) error {
+	runs, err := m.d.Store.Runs(ctx)
+	if err != nil {
+		return err
+	}
+	free, total, others, err := m.expectedFree(ctx, in.ID, runs)
+	if err != nil || total == 0 {
+		return err
+	}
+	need := memoryNeed(t, in, runs[in.ID].PeakMemory)
 	if need <= free {
 		return nil
 	}

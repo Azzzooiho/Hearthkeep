@@ -6,21 +6,22 @@ import { historyQuery, useRestoreVersion, versionChangesQuery, type FileVersion 
 import { timeAgo } from '../lib/format'
 import { DiffLines } from './DiffLines'
 import { Alert, Button, Spinner } from './ui'
+import { t } from '../lib/i18n'
 
 function who(v: FileVersion): string {
   switch (v.source) {
     case 'form':
-      return `${v.by || 'Someone'} changed the settings`
+      return t('fileHistory:changedTheSettings', { by: v.by || t('fileHistory:someone') })
     case 'editor':
-      return `${v.by || 'Someone'} edited the file`
+      return t('fileHistory:editedTheFile', { by: v.by || t('fileHistory:someone') })
     case 'undo':
-      return `${v.by || 'Someone'} went back to an earlier version`
+      return t('fileHistory:wentBackToAnEarlier', { by: v.by || t('fileHistory:someone') })
     case 'panel':
-      return 'Written by the panel'
+      return t('fileHistory:writtenByThePanel')
     case 'outside':
-      return 'Changed by the game, or outside the panel'
+      return t('fileHistory:changedByTheGameOr')
     default:
-      return 'As it was before the first change'
+      return t('fileHistory:asItWasBeforeThe')
   }
 }
 
@@ -29,20 +30,16 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
   const list = useQuery(historyQuery(id, path))
   const restore = useRestoreVersion(id)
   const [open, setOpen] = useState<number | null>(null)
-  if (list.isPending) return <Spinner label="Loading the history" />
+  if (list.isPending) return <Spinner label={t('fileHistory:loadingTheHistory')} />
   if (list.error) return <Alert tone="critical">{list.error.message}</Alert>
   if (list.data.length === 0) {
-    return <p className="text-sm text-muted">Nothing here yet. Changes appear here from now on.</p>
+    return <p className="text-sm text-muted">{t('fileHistory:nothingHereYetChangesAppear')}</p>
   }
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-sm text-muted">
-        Newest first. The last 50 changes are kept, and going back can be undone too. Passwords are hidden.
-      </p>
+      <p className="text-sm text-muted">{t('fileHistory:newestFirstTheLast50')}</p>
       {restore.error && <Alert tone="critical">{restore.error.message}</Alert>}
-      {restore.isSuccess && (
-        <Alert tone="info">The file is back to that version. If the server is running, restart it to use it.</Alert>
-      )}
+      {restore.isSuccess && <Alert tone="info">{t('fileHistory:theFileIsBackTo')}</Alert>}
       <ol className="divide-y divide-border rounded-lg border border-border">
         {list.data.map((v) => (
           <li key={v.id} className="px-3 py-2">
@@ -53,7 +50,7 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
                   <time dateTime={v.at} title={new Date(v.at).toLocaleString()}>
                     {timeAgo(v.at)}
                   </time>
-                  {v.current && ' · in use now'}
+                  {v.current && ' ' + t('fileHistory:inUseNow')}
                 </p>
               </div>
               {v.source !== 'before' && (
@@ -62,7 +59,7 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
                   aria-expanded={open === v.id}
                   onClick={() => setOpen(open === v.id ? null : v.id)}
                 >
-                  {open === v.id ? 'Hide changes' : 'See changes'}
+                  {open === v.id ? t('fileHistory:hideChanges') : t('fileHistory:seeChanges')}
                 </Button>
               )}
               {editable && !v.current && (
@@ -73,7 +70,7 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
                   disabled={restore.isPending}
                   onClick={() => restore.mutate(v.id)}
                 >
-                  Go back to this
+                  {t('fileHistory:goBackToThis')}
                 </Button>
               )}
             </div>
@@ -87,8 +84,8 @@ export function FileHistory({ id, path, editable }: { id: string; path: string; 
 
 function Changes({ id, version }: { id: string; version: number }) {
   const q = useQuery(versionChangesQuery(id, version))
-  if (q.isPending) return <Spinner label="Comparing" />
+  if (q.isPending) return <Spinner label={t('fileHistory:comparing')} />
   if (q.error) return <Alert tone="critical">{q.error.message}</Alert>
-  if (q.data.length === 0) return <p className="py-2 text-sm text-muted">Only the order or comments changed.</p>
+  if (q.data.length === 0) return <p className="py-2 text-sm text-muted">{t('fileHistory:onlyTheOrderOrComments')}</p>
   return <DiffLines lines={q.data} />
 }

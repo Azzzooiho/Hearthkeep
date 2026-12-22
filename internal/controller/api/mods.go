@@ -16,6 +16,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // ModView is a mod or plugin file on a server.
@@ -170,9 +171,9 @@ type curseForgeModsOutput struct {
 func (s *Server) modErr(err error) error {
 	switch {
 	case errors.Is(err, instances.ErrModNotFound), errors.Is(err, mods.ErrNotFound):
-		return huma.Error404NotFound(err.Error())
+		return problem(404, err)
 	case errors.Is(err, instances.ErrNoMods), errors.Is(err, instances.ErrNoSource), errors.Is(err, mods.ErrNoKey):
-		return huma.Error422UnprocessableEntity(err.Error())
+		return problem(422, err)
 	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrNotFound), errors.Is(err, instances.ErrFileMissing),
 		errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict),
 		errors.Is(err, instances.ErrSite), errors.Is(err, instances.ErrAgent), errors.Is(err, context.Canceled):
@@ -180,7 +181,7 @@ func (s *Server) modErr(err error) error {
 	case err != nil:
 		// The site could not be reached or answered something odd.
 		s.d.Log.Warn("mod site error", "err", err)
-		return huma.Error502BadGateway(err.Error())
+		return problem(502, err)
 	}
 	return nil
 }
@@ -459,13 +460,13 @@ func (s *Server) registerMods(api huma.API) {
 		}
 		cf, ok := s.d.Mods[mods.CurseForge].(*mods.CurseForgeSource)
 		if !ok {
-			return nil, huma.Error422UnprocessableEntity(mods.ErrNoKey.Error())
+			return nil, problem(422, mods.ErrNoKey)
 		}
 		var ids []int64
 		for _, p := range strings.Split(in.IDs, ",") {
 			n, err := strconv.ParseInt(p, 10, 64)
 			if err != nil {
-				return nil, huma.Error422UnprocessableEntity("invalid ID " + p)
+				return nil, problem(422, say.Errorf("invalid ID %s", p))
 			}
 			ids = append(ids, n)
 		}

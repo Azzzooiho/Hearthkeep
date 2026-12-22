@@ -10,6 +10,7 @@ import { EditorView, keymap } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
 import { useEffect, useLayoutEffect, useRef } from 'react'
+import { t } from '../lib/i18n'
 
 function language(path: string): Extension {
   const ext = path.split('.').pop()?.toLowerCase() ?? ''
@@ -40,12 +41,12 @@ const theme = EditorView.theme({
   '&': { height: '100%', fontSize: '13px', backgroundColor: 'var(--hk-surface)', color: 'var(--hk-fg)' },
   '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.5' },
   '.cm-gutters': { backgroundColor: 'var(--hk-surface-2)', color: 'var(--hk-muted)', border: 'none' },
-  '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--hk-accent) 8%, transparent)' },
-  '.cm-activeLineGutter': { backgroundColor: 'color-mix(in srgb, var(--hk-accent) 14%, transparent)' },
+  '.cm-activeLine': { backgroundColor: t('codeEditor:colorMixInSrgbVar') },
+  '.cm-activeLineGutter': { backgroundColor: t('codeEditor:colorMixInSrgbVar2') },
   '&.cm-focused': { outline: 'none' },
   '.cm-cursor': { borderLeftColor: 'var(--hk-fg)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': {
-    backgroundColor: 'color-mix(in srgb, var(--hk-accent) 30%, transparent) !important',
+    backgroundColor: t('codeEditor:colorMixInSrgbVar3'),
   },
 })
 
@@ -110,7 +111,7 @@ export default function CodeEditor({
           EditorView.updateListener.of((u) => {
             if (u.docChanged) cb.current.onChange(u.state.doc.toString())
           }),
-          EditorView.contentAttributes.of({ 'aria-label': `Contents of ${path}` }),
+          EditorView.contentAttributes.of({ 'aria-label': t('codeEditor:contentsOf', { path }) }),
         ],
       }),
     })

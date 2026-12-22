@@ -8,12 +8,13 @@ package mods
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"sort"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -26,10 +27,10 @@ const (
 )
 
 // ErrNoKey means CurseForge was asked for without an API key.
-var ErrNoKey = errors.New("CurseForge needs an API key: an administrator can add one under Settings")
+var ErrNoKey = say.New("CurseForge needs an API key: an administrator can add one under Settings")
 
 // ErrNotFound means the site does not know the project or version.
-var ErrNotFound = errors.New("not found")
+var ErrNotFound = say.New("not found")
 
 // Project is a mod or plugin as a site lists it.
 type Project struct {
@@ -138,12 +139,12 @@ func (c client) do(req *http.Request, out any) error {
 	case resp.StatusCode == http.StatusNotFound:
 		return ErrNotFound
 	case resp.StatusCode == http.StatusForbidden || resp.StatusCode == http.StatusUnauthorized:
-		return fmt.Errorf("%s refused the request (HTTP %d); for CurseForge, check the API key", req.URL.Host, resp.StatusCode)
+		return say.Errorf("%s refused the request (HTTP %d); for CurseForge, check the API key", req.URL.Host, resp.StatusCode)
 	case resp.StatusCode != http.StatusOK:
 		return fmt.Errorf("%s answered HTTP %d", req.URL.Host, resp.StatusCode)
 	}
 	if err := json.Unmarshal(body, out); err != nil {
-		return fmt.Errorf("unexpected answer from %s: %w", req.URL.Host, err)
+		return say.Errorf("unexpected answer from %s: %w", req.URL.Host, err)
 	}
 	return nil
 }

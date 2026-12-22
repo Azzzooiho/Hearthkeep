@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { gameWords } from '../lib/games'
 import { api, ApiError, csrfHeader, type Problem, unwrap, type Schemas } from './client'
 
 export type Template = Schemas['TemplateView']
@@ -11,7 +12,7 @@ export type MetricsRange = '1h' | '6h' | '24h' | '7d' | '30d'
 
 export const templatesQuery = queryOptions({
   queryKey: ['templates'],
-  queryFn: async () => unwrap(await api.GET('/templates')).templates,
+  queryFn: async () => gameWords(unwrap(await api.GET('/templates')).templates),
   staleTime: 5 * 60_000,
 })
 
@@ -76,14 +77,14 @@ export function useChangeVersion(id: string) {
 /** Instances change state on their own (crashes, installs), so poll gently. */
 export const instancesQuery = queryOptions({
   queryKey: ['instances'],
-  queryFn: async () => unwrap(await api.GET('/instances')).instances,
+  queryFn: async () => gameWords(unwrap(await api.GET('/instances')).instances),
   refetchInterval: 5_000,
 })
 
 export const instanceQuery = (id: string) =>
   queryOptions({
     queryKey: ['instances', id],
-    queryFn: async () => unwrap(await api.GET('/instances/{id}', { params: { path: { id } } })),
+    queryFn: async () => gameWords(unwrap(await api.GET('/instances/{id}', { params: { path: { id } } }))),
     refetchInterval: 5_000,
   })
 

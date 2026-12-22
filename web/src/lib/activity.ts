@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Activity } from '../api/activity'
+import { t } from './i18n'
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
 
@@ -7,39 +8,43 @@ type Say = (d: Record<string, unknown>, server: string) => string
 
 /** What someone did, to follow their name. */
 const did: Record<string, Say> = {
-  'instance.create': (_, s) => `created ${s}`,
-  'instance.clone': (_, s) => `created ${s} as a copy`,
-  'instance.delete': (_, s) => `deleted ${s}`,
-  'instance.start': (_, s) => `started ${s}`,
-  'instance.stop': (_, s) => `stopped ${s}`,
-  'instance.restart': (_, s) => `restarted ${s}`,
+  'instance.create': (_, s) => t('activity:created', { s }),
+  'instance.clone': (_, s) => t('activity:createdAsACopy', { s }),
+  'instance.delete': (_, s) => t('activity:deleted', { s }),
+  'instance.start': (_, s) => t('activity:started', { s }),
+  'instance.stop': (_, s) => t('activity:stopped', { s }),
+  'instance.restart': (_, s) => t('activity:restarted', { s }),
   'instance.kill': (_, s) => `force-stopped ${s}`,
-  'instance.install': (_, s) => `installed or updated ${s}`,
-  'instance.version': (d, s) => `changed ${s} from ${text(d.from)} to ${text(d.to)}`,
-  'instance.countdown': (d, s) => `started a ${text(d.minutes)}-minute restart countdown on ${s}`,
-  'instance.countdown_cancel': (_, s) => `cancelled the restart of ${s}`,
-  'instance.maintenance': (d, s) => `turned maintenance mode ${d.on ? 'on' : 'off'} for ${s}`,
-  'instance.bridge': (d, s) => `${d.enabled ? 'let' : 'stopped letting'} Bedrock players join ${s}`,
-  'instance.settings': (_, s) => `changed settings of ${s}`,
-  'instance.ports': (_, s) => `changed the ports of ${s}`,
-  'player.kick': (d, s) => `kicked ${text(d.player)} from ${s}`,
-  'player.ban': (d, s) => `banned ${text(d.player)} from ${s}`,
-  'player.unban': (d, s) => `lifted the ban on ${text(d.player)} on ${s}`,
-  'player.op': (d, s) => `made ${text(d.player)} an operator on ${s}`,
-  'player.deop': (d, s) => `removed ${text(d.player)} as operator on ${s}`,
-  'player.allow': (d, s) => `added ${text(d.player)} to the whitelist of ${s}`,
-  'player.disallow': (d, s) => `removed ${text(d.player)} from the whitelist of ${s}`,
-  'backup.create': (_, s) => `backed up ${s}`,
-  'backup.restore': (_, s) => `put back a backup of ${s}`,
-  'backup.delete': (_, s) => `deleted a backup of ${s}`,
-  'file.write': (d, s) => `edited ${text(d.path)} on ${s}`,
-  'file.upload': (d, s) => `uploaded ${text(d.path)} to ${s}`,
-  'file.restore': (d, s) => `went back to an earlier ${text(d.path)} on ${s}`,
-  'file.delete': (_, s) => `deleted files on ${s}`,
-  'mod.install': (d, s) => `installed ${[d.name, d.version].map(text).filter(Boolean).join(' ')} on ${s}`,
-  'mod.remove': (d, s) => `removed ${text(d.file)} from ${s}`,
-  'mod.enable': (d, s) => `turned ${text(d.file)} ${d.enabled ? 'on' : 'off'} on ${s}`,
-  'world.import': (d, s) => `imported the world ${text(d.world)} on ${s}`,
+  'instance.install': (_, s) => t('activity:installedOrUpdated', { s }),
+  'instance.version': (d, s) => t('activity:changedFromTo', { s, from: text(d.from), to: text(d.to) }),
+  'instance.countdown': (d, s) => t('activity:startedAMinuteRestartCountdown', { minutes: text(d.minutes), s }),
+  'instance.countdown_cancel': (_, s) => t('activity:cancelledTheRestartOf', { s }),
+  'instance.maintenance': (d, s) =>
+    t('activity:turnedMaintenanceModeFor', { value: d.on ? t('activity:on') : t('activity:off'), s }),
+  'instance.bridge': (d, s) =>
+    t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
+  'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
+  'instance.ports': (_, s) => t('activity:changedThePortsOf', { s }),
+  'player.kick': (d, s) => t('activity:kickedFrom', { player: text(d.player), s }),
+  'player.ban': (d, s) => t('activity:bannedFrom', { player: text(d.player), s }),
+  'player.unban': (d, s) => t('activity:liftedTheBanOnOn', { player: text(d.player), s }),
+  'player.op': (d, s) => t('activity:madeAnOperatorOn', { player: text(d.player), s }),
+  'player.deop': (d, s) => t('activity:removedAsOperatorOn', { player: text(d.player), s }),
+  'player.allow': (d, s) => t('activity:addedToTheWhitelistOf', { player: text(d.player), s }),
+  'player.disallow': (d, s) => t('activity:removedFromTheWhitelistOf', { player: text(d.player), s }),
+  'backup.create': (_, s) => t('activity:backedUp', { s }),
+  'backup.restore': (_, s) => t('activity:putBackABackupOf', { s }),
+  'backup.delete': (_, s) => t('activity:deletedABackupOf', { s }),
+  'file.write': (d, s) => t('activity:editedOn', { path: text(d.path), s }),
+  'file.upload': (d, s) => t('activity:uploadedTo', { path: text(d.path), s }),
+  'file.restore': (d, s) => t('activity:wentBackToAnEarlier', { path: text(d.path), s }),
+  'file.delete': (_, s) => t('activity:deletedFilesOn', { s }),
+  'mod.install': (d, s) =>
+    t('activity:installedOn', { value: [d.name, d.version].map(text).filter(Boolean).join(' '), s }),
+  'mod.remove': (d, s) => t('activity:removedFrom', { file: text(d.file), s }),
+  'mod.enable': (d, s) =>
+    t('activity:turnedOn', { file: text(d.file), value: d.enabled ? t('activity:on') : t('activity:off'), s }),
+  'world.import': (d, s) => t('activity:importedTheWorldOn', { world: text(d.world), s }),
 }
 
 const tasks: Record<string, string> = {
@@ -49,22 +54,31 @@ const tasks: Record<string, string> = {
   backup: 'backup',
   command: 'command',
   update: 'update',
-  'update-check': 'update check',
+  'update-check': t('activity:updateCheck'),
 }
 const results: Record<string, string> = { ok: 'done', failed: 'failed', skipped: 'skipped' }
 
 /** What happened without anyone doing it: whole sentences. */
 const happened: Record<string, Say> = {
-  'instance.crashed': (d, s) => (d.oom_killed ? `${s} ran out of memory and stopped` : `${s} crashed`),
-  'instance.crash_loop': (_, s) => `${s} kept crashing and is no longer restarted`,
-  'instance.auto_restart': (_, s) => `${s} restarted after the crash`,
-  'instance.empty_stop': (d, s) => `${s} ${d.sleep ? 'went to sleep' : 'stopped'} because nobody was playing`,
-  'instance.wake': (d, s) => `${text(d.player)} woke up ${s}`,
+  'instance.crashed': (d, s) => (d.oom_killed ? t('activity:ranOutOfMemoryAnd', { s }) : t('activity:crashed', { s })),
+  'instance.crash_loop': (_, s) => t('activity:keptCrashingAndIsNo', { s }),
+  'instance.auto_restart': (_, s) => t('activity:restartedAfterTheCrash', { s }),
+  'instance.empty_stop': (d, s) =>
+    t('activity:becauseNobodyWasPlaying', { s, value: d.sleep ? t('activity:wentToSleep') : t('activity:stopped2') }),
+  'instance.wake': (d, s) => t('activity:wokeUp', { player: text(d.player), s }),
   'instance.countdown_restart': (d, s) =>
-    `The restart countdown${d.run_by ? ` that ${text(d.run_by)} started` : ''} on ${s} ended`,
-  'backup.failed': (_, s) => `A backup of ${s} failed`,
+    t('activity:theRestartCountdownOnEnded', {
+      value: d.run_by ? ' ' + t('activity:thatStarted', { run_by: text(d.run_by) }) : '',
+      s,
+    }),
+  'backup.failed': (_, s) => t('activity:aBackupOfFailed', { s }),
   'schedule.run': (d, s) =>
-    `Scheduled ${tasks[text(d.task)] ?? 'task'} "${text(d.name)}" on ${s}: ${results[text(d.result)] ?? text(d.result)}`,
+    t('activity:scheduledOn', {
+      value: tasks[text(d.task)] ?? 'task',
+      name: text(d.name),
+      s,
+      value2: results[text(d.result)] ?? text(d.result),
+    }),
 }
 
 /** "Tom restarted ARK", in parts so the name can stand out. */
@@ -73,8 +87,8 @@ export function describeActivity(a: Activity): { who: string; text: string } {
   const event = happened[a.action]
   if (event) return { who: '', text: event(details, a.instance) }
   return {
-    who: a.username || 'The panel',
-    text: did[a.action]?.(details, a.instance) ?? `did something on ${a.instance}`,
+    who: a.username || t('activity:thePanel'),
+    text: did[a.action]?.(details, a.instance) ?? t('activity:didSomethingOn', { instance: a.instance }),
   }
 }
 

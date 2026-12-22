@@ -10,6 +10,7 @@ import { curseForgeNamesQuery } from '../api/mods'
 import { parseModIds } from '../lib/mods'
 import { controlClass, FieldWrap, SelectField, SettingInput } from './forms'
 import { Button } from './ui'
+import { t } from '../lib/i18n'
 
 type SettingInputProps = ComponentProps<typeof SettingInput>
 
@@ -55,7 +56,7 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
     if (found.length === 0) return
     const bad = found.find((x) => !/^[0-9]{1,10}$/.test(x))
     if (bad) {
-      setAddError(`"${bad}" is not a project ID. It is a number, shown as "Project ID" on the mod's CurseForge page.`)
+      setAddError(t('settingEditors:isNotAProjectId', { bad }))
       return
     }
     setAddError('')
@@ -65,9 +66,12 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
   return (
     <FieldWrap id={id} label={s.label} hint={s.help} error={error || addError}>
       {ids.length === 0 ? (
-        <p className="text-sm text-muted">No mods.</p>
+        <p className="text-sm text-muted">{t('settingEditors:noMods')}</p>
       ) : (
-        <ol className="divide-y divide-border rounded-lg border border-border" aria-label={`${s.label}, in load order`}>
+        <ol
+          className="divide-y divide-border rounded-lg border border-border"
+          aria-label={t('settingEditors:inLoadOrder', { label: s.label })}
+        >
           {ids.map((mid, i) => {
             const p = byId.get(mid)
             return (
@@ -75,28 +79,30 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
                 <span className="w-6 shrink-0 text-right text-sm text-muted">{i + 1}.</span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-medium">
-                    {p ? p.name : `Mod ${mid}`}
+                    {p ? p.name : t('settingEditors:mod', { mid })}
                     {p?.pageUrl && (
                       <a
                         href={p.pageUrl}
                         target="_blank"
                         rel="noreferrer noopener"
                         className="ml-1 inline-flex align-middle text-muted hover:text-fg"
-                        aria-label={`Open ${p.name} on CurseForge`}
+                        aria-label={t('settingEditors:openOnCurseforge', { name: p.name })}
                       >
                         <ExternalLink className="size-3.5" />
                       </a>
                     )}
                   </p>
                   <p className="text-sm text-muted">
-                    ID {mid}
-                    {names.isSuccess && !p && ' · not found on CurseForge'}
+                    {t('settingEditors:id', {
+                      mid,
+                      value: names.isSuccess && !p && ' ' + t('settingEditors:notFoundOnCurseforge'),
+                    })}
                   </p>
                 </div>
                 <Button
                   variant="ghost"
                   className="px-2"
-                  aria-label={`Move ${p?.name ?? mid} up`}
+                  aria-label={t('settingEditors:moveUp', { name: p?.name ?? mid })}
                   icon={<ArrowUp className="size-4" />}
                   disabled={disabled || i === 0}
                   onClick={() => move(i, -1)}
@@ -104,7 +110,7 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
                 <Button
                   variant="ghost"
                   className="px-2"
-                  aria-label={`Move ${p?.name ?? mid} down`}
+                  aria-label={t('settingEditors:moveDown', { name: p?.name ?? mid })}
                   icon={<ArrowDown className="size-4" />}
                   disabled={disabled || i === ids.length - 1}
                   onClick={() => move(i, 1)}
@@ -112,7 +118,7 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
                 <Button
                   variant="ghost"
                   className="px-2"
-                  aria-label={`Remove ${p?.name ?? mid}`}
+                  aria-label={t('settingEditors:remove', { name: p?.name ?? mid })}
                   icon={<X className="size-4" />}
                   disabled={disabled}
                   onClick={() => set(ids.filter((x) => x !== mid))}
@@ -122,17 +128,13 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
           })}
         </ol>
       )}
-      {noKey && ids.length > 0 && (
-        <p className="text-sm text-muted">
-          Mod names show once an administrator adds a CurseForge key on the Mod sites page. The IDs work without it.
-        </p>
-      )}
+      {noKey && ids.length > 0 && <p className="text-sm text-muted">{t('settingEditors:modNamesShowOnceAn')}</p>}
       <div className="flex gap-2">
         <input
           id={id}
           className={clsx(controlClass, 'border-border')}
           inputMode="numeric"
-          placeholder="Project ID, e.g. 928708"
+          placeholder={t('settingEditors:projectIdEG928708')}
           value={adding}
           disabled={disabled}
           onChange={(e) => setAdding(e.target.value)}
@@ -150,7 +152,7 @@ function CurseForgeModsEditor({ setting: s, value, onChange, error, disabled }: 
           onClick={add}
           disabled={disabled || !adding.trim()}
         >
-          Add
+          {t('settingEditors:add')}
         </Button>
       </div>
     </FieldWrap>
@@ -167,21 +169,27 @@ function TrackSelect({
   const content = useQuery(contentQuery(instanceId))
   const tracks = content.data?.tracks ?? []
   if (!content.isSuccess || tracks.length === 0) {
-    const hint = content.isSuccess ? 'Upload tracks in the Cars & grid tab to pick them from a list.' : undefined
+    const hint = content.isSuccess ? t('settingEditors:uploadTracksInTheCars') : undefined
     return <SettingInput {...props} extraHint={props.extraHint ?? hint} />
   }
   const current = String(value ?? '')
   let options: { value: string; label: string }[]
   if (s.editor === 'track') {
-    options = tracks.map((t) => ({ value: t.id, label: t.name && t.name !== t.id ? `${t.name} (${t.id})` : t.id }))
+    options = tracks.map((item) => ({
+      value: item.id,
+      label: item.name && item.name !== item.id ? `${item.name} (${item.id})` : item.id,
+    }))
   } else {
     // The layout belongs to the track chosen in the setting named "track".
-    const track = tracks.find((t) => t.id === String(values.track ?? ''))
+    const track = tracks.find((item) => item.id === String(values.track ?? ''))
     const layouts = track?.layouts ?? ['']
-    options = layouts.map((l) => ({ value: l, label: l === '' ? 'Default layout' : l }))
+    options = layouts.map((l) => ({ value: l, label: l === '' ? t('settingEditors:defaultLayout') : l }))
   }
   if (!options.some((o) => o.value === current)) {
-    options = [{ value: current, label: current === '' ? '(none)' : `${current} (not uploaded)` }, ...options]
+    options = [
+      { value: current, label: current === '' ? '(none)' : t('settingEditors:notUploaded', { current }) },
+      ...options,
+    ]
   }
   return (
     <SelectField

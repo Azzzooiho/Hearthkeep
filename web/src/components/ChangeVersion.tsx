@@ -14,6 +14,8 @@ import { summarize, versionName } from '../lib/versions'
 import { Dialog } from './Dialog'
 import { Alert, Button, Spinner } from './ui'
 import { VersionFields } from './VersionPicker'
+import { Trans } from './Trans'
+import { t } from '../lib/i18n'
 
 type Target = { flavor?: string; version: string }
 
@@ -40,13 +42,13 @@ export function ChangeVersionDialog({
       <Dialog
         open
         onClose={onClose}
-        title="Change version"
+        title={t('changeVersion:changeVersion')}
         footer={
           <>
             <Button variant="secondary" onClick={onClose}>
-              Cancel
+              {t('changeVersion:cancel')}
             </Button>
-            <Button onClick={() => setStep('check')}>Next: check it</Button>
+            <Button onClick={() => setStep('check')}>{t('changeVersion:nextCheckIt')}</Button>
           </>
         }
       >
@@ -56,7 +58,7 @@ export function ChangeVersionDialog({
           version={target.version}
           // Another server type may not have the chosen version.
           onFlavor={(flavor) => setTarget({ flavor, version: 'latest' })}
-          onVersion={(version) => setTarget((t) => ({ ...t, version }))}
+          onVersion={(version) => setTarget((item) => ({ ...item, version }))}
         />
       </Dialog>
     )
@@ -94,29 +96,29 @@ function CheckStep({
       },
     )
   const label = !c
-    ? 'Change version'
+    ? t('changeVersion:changeVersion')
     : !c.changes
-      ? 'Update'
+      ? t('changeVersion:update')
       : stay || c.downgrade
-        ? 'Change anyway'
+        ? t('changeVersion:changeAnyway')
         : s && s.updates.length > 0
-          ? `Update Minecraft and all ${c.modsLabel?.toLowerCase()} together`
-          : `Change to ${versionName(c.to)}`
+          ? t('changeVersion:updateMinecraftAndAllTogether', { value: c.modsLabel?.toLowerCase() })
+          : t('changeVersion:changeTo', { to: versionName(c.to) })
 
   return (
     <Dialog
       open
       onClose={onClose}
-      title={!c || c.changes ? 'Change version' : 'Update the server'}
+      title={!c || c.changes ? t('changeVersion:changeVersion') : t('changeVersion:updateTheServer')}
       footer={
         <>
           {onBack && (
             <Button variant="ghost" onClick={onBack} className="mr-auto">
-              Back
+              {t('changeVersion:back')}
             </Button>
           )}
           <Button variant={stay ? 'primary' : 'secondary'} onClick={onClose}>
-            {stay && c ? `Stay on ${c.from.version}` : 'Cancel'}
+            {stay && c ? t('changeVersion:stayOn', { version: c.from.version }) : t('changeVersion:cancel')}
           </Button>
           <Button
             variant={c?.downgrade ? 'danger' : stay ? 'secondary' : 'primary'}
@@ -129,16 +131,16 @@ function CheckStep({
         </>
       }
     >
-      {check.isPending && <Spinner label="Checking your server" />}
+      {check.isPending && <Spinner label={t('changeVersion:checkingYourServer')} />}
       {check.error && <Alert tone="critical">{check.error.message}</Alert>}
       <div className="flex flex-col gap-3 text-sm">
         {c && s && <Summary c={c} />}
         {c?.downgrade && (
-          <Alert tone="critical" title={`${c.to.version} is older than ${c.from.version}`}>
-            <p>
-              Worlds usually cannot go back to an older version. They may not open, or lose blocks, items and chests. To
-              get an old world back, restore a backup from that time instead.
-            </p>
+          <Alert
+            tone="critical"
+            title={t('changeVersion:isOlderThan', { version: c.to.version, version2: c.from.version })}
+          >
+            <p>{t('changeVersion:worldsUsuallyCannotGoBack')}</p>
             <label className="mt-2 flex min-h-11 items-center gap-3 font-medium">
               <input
                 type="checkbox"
@@ -146,17 +148,13 @@ function CheckStep({
                 onChange={(e) => setAccepted(e.target.checked)}
                 className="size-5 accent-[var(--hk-accent)]"
               />
-              I understand that my world may break
+              {t('changeVersion:iUnderstandThatMyWorld')}
             </label>
           </Alert>
         )}
-        {c && live && <Alert tone="warning">Stop the server first, then come back here.</Alert>}
+        {c && live && <Alert tone="warning">{t('changeVersion:stopTheServerFirstThen')}</Alert>}
         {change.error && <Alert tone="critical">{change.error.message}</Alert>}
-        {c && !live && (
-          <p className="text-muted">
-            A backup is made first. If anything goes wrong while installing, the old version comes back by itself.
-          </p>
-        )}
+        {c && !live && <p className="text-muted">{t('changeVersion:aBackupIsMadeFirst')}</p>}
       </div>
     </Dialog>
   )
@@ -172,8 +170,11 @@ function Summary({ c }: { c: VersionCheck }) {
     return (
       <>
         <p>
-          The server stays on <b>{versionName(c.to)}</b> and gets its newest build
-          {c.to.build && c.to.build !== c.from.build && ` (${c.to.build})`}. Worlds and settings are kept.
+          <Trans
+            i18nKey="changeVersion:theServerStaysOnAnd"
+            values={{ to: versionName(c.to), value: c.to.build && c.to.build !== c.from.build && ` (${c.to.build})` }}
+            components={{ 1: <b /> }}
+          />
         </p>
         <Notes c={c} />
       </>
@@ -181,29 +182,32 @@ function Summary({ c }: { c: VersionCheck }) {
   return (
     <>
       <p>
-        From <b>{versionName(c.from)}</b> to <b>{versionName(c.to)}</b>
-        {c.java && <span className="text-muted"> · Java {c.java}, picked automatically</span>}
+        <Trans
+          i18nKey="changeVersion:fromTo"
+          values={{ from: versionName(c.from), to: versionName(c.to) }}
+          components={{ 1: <b />, 2: <b /> }}
+        />
+        {c.java && <span className="text-muted">{t('changeVersion:javaPickedAutomatically', { java: c.java })}</span>}
       </p>
       {s.unused.length > 0 && (
         <Alert tone="warning">
-          {c.to.flavorName} does not load your {count(s.unused.length)}. The files stay on the server, but they do
-          nothing.
+          {t('changeVersion:doesNotLoadYourThe', { flavorName: c.to.flavorName, number: count(s.unused.length) })}
         </Alert>
       )}
       {s.total > 0 && s.unused.length === 0 && (
         <p className="text-base font-medium">
-          {s.works} of {count(s.total)} work with {c.to.version} as they are.
+          {t('changeVersion:ofWorkWithAsThey', { works: s.works, total: count(s.total), version: c.to.version })}
         </p>
       )}
       <ModGroup
         icon={<Download className="size-4 text-ok" />}
-        title={`${s.updates.length} ${s.updates.length === 1 ? 'needs another version, which is' : 'need another version, which is'} ready and installed together`}
+        title={t('changeVersion:needAnotherVersionWhichIs', { number: s.updates.length, count: s.updates.length })}
         mods={s.updates}
         text={(m) => `${m.current} → ${m.latest}`}
       />
       <ModGroup
         icon={<Check className="size-4 text-ok" />}
-        title={`${s.added.length} added because an update needs ${s.added.length === 1 ? 'it' : 'them'}`}
+        title={t('changeVersion:addedBecauseAnUpdateNeeds', { number: s.added.length, count: s.added.length })}
         mods={s.added}
         text={(m) => m.reason}
       />
@@ -211,16 +215,27 @@ function Summary({ c }: { c: VersionCheck }) {
         icon={<PowerOff className="size-4 text-danger" />}
         title={
           s.missing.length === 1
-            ? `${s.missing[0]?.name} has no version for ${c.to.version}${yet}. Stay on ${c.from.version} for now?`
-            : `${s.missing.length} ${word} do not work with ${c.to.version}${yet}. Stay on ${c.from.version} for now?`
+            ? t('changeVersion:hasNoVersionForStay', {
+                name: s.missing[0]?.name,
+                version: c.to.version,
+                yet,
+                version2: c.from.version,
+              })
+            : t('changeVersion:doNotWorkWithStay', {
+                number: s.missing.length,
+                word,
+                version: c.to.version,
+                yet,
+                version2: c.from.version,
+              })
         }
         mods={s.missing}
         text={(m) => m.reason}
-        after="If you change anyway, they are turned off. You can turn them on again later in the list."
+        after={t('changeVersion:turnedOffIfYouChange')}
       />
       <ModGroup
         icon={<CircleHelp className="size-4 text-warn" />}
-        title={`${s.unknown.length} could not be checked and ${s.unknown.length === 1 ? 'stays' : 'stay'} on`}
+        title={t('changeVersion:couldNotBeCheckedAnd', { number: s.unknown.length, count: s.unknown.length })}
         mods={s.unknown}
         text={(m) => m.reason}
       />
@@ -263,7 +278,7 @@ function ModGroup({
         {mods.map((m) => (
           <li key={m.file ?? m.name} className="min-w-0 break-words">
             {m.name}
-            {!m.enabled && <span className="text-muted"> (turned off)</span>}
+            {!m.enabled && <span className="text-muted">{t('changeVersion:turnedOff')}</span>}
             {text(m) && <span className="block text-muted">{text(m)}</span>}
           </li>
         ))}
