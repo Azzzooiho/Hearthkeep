@@ -5,9 +5,11 @@ import { Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { instanceQuery, networkQuery, useCloneInstance, useDeleteInstance, usePatchInstance } from '../../api/instances'
 import { useInstanceTemplate } from '../../api/games'
+import { ActivityFeed } from '../../components/ActivityFeed'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
+import { MaintenanceToggle } from '../../components/Maintenance'
 import { ResourcesBody, SleepSettings } from '../../components/Running'
 import { Alert, Button, Card, CardTitle, Field } from '../../components/ui'
 import { can, canPanel } from '../../lib/permissions'
@@ -89,6 +91,7 @@ export function OverviewTab() {
 
       <UploadCard />
       <ManageCard />
+      <ActivityFeed instance={id} className="lg:col-span-2" />
     </div>
   )
 }
@@ -156,6 +159,7 @@ function ManageCard() {
           disabled={patch.isPending}
         />
         <SleepSettings inst={inst} />
+        {session.user.isAdmin && <MaintenanceToggle inst={inst} />}
         {patch.error && !renaming && <Alert tone="critical">{patch.error.message}</Alert>}
         <div className="flex flex-wrap gap-2">
           <Button

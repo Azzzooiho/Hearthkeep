@@ -3,6 +3,7 @@ import { useRouteContext } from '@tanstack/react-router'
 import { KeyRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useChangePassword } from '../api/users'
+import { InstallCard } from '../components/InstallCard'
 import { TwoFactorCard } from '../components/TwoFactorCard'
 import { Alert, Button, Card, CardTitle, Field } from '../components/ui'
 
@@ -87,6 +88,7 @@ export function AccountPage() {
           </div>
         </form>
       </Card>
+      <InstallCard />
     </div>
   )
 }

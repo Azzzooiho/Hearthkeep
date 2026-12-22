@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { json } from '@codemirror/lang-json'
 import { yaml } from '@codemirror/lang-yaml'
-import { StreamLanguage } from '@codemirror/language'
+import { HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { properties } from '@codemirror/legacy-modes/mode/properties'
 import { toml } from '@codemirror/legacy-modes/mode/toml'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { EditorState, type Extension } from '@codemirror/state'
 import { EditorView, keymap } from '@codemirror/view'
+import { tags } from '@lezer/highlight'
 import { basicSetup } from 'codemirror'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
@@ -48,6 +49,16 @@ const theme = EditorView.theme({
   },
 })
 
+/** Syntax colours from the page's tokens: the built-in ones suit light only. */
+const highlight = HighlightStyle.define([
+  { tag: [tags.propertyName, tags.definition(tags.propertyName), tags.attributeName], color: 'var(--hk-syntax-key)' },
+  { tag: [tags.keyword, tags.heading, tags.tagName, tags.typeName], color: 'var(--hk-syntax-key)' },
+  { tag: [tags.string, tags.special(tags.string), tags.quote], color: 'var(--hk-syntax-string)' },
+  { tag: [tags.number, tags.bool, tags.null, tags.atom, tags.literal], color: 'var(--hk-syntax-value)' },
+  { tag: [tags.comment, tags.meta], color: 'var(--hk-muted)', fontStyle: 'italic' },
+  { tag: tags.invalid, color: 'var(--hk-danger)' },
+])
+
 /**
  * CodeMirror 6 editor. Edits are reported with onChange; when `value`
  * changes to something else than the editor holds (a reload), the
@@ -82,6 +93,7 @@ export default function CodeEditor({
         extensions: [
           basicSetup,
           theme,
+          syntaxHighlighting(highlight),
           language(path),
           EditorView.lineWrapping,
           EditorState.readOnly.of(!!readOnly),

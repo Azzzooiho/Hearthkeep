@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 import { hostQuery } from '../api/hooks'
+import { ActivityFeed } from '../components/ActivityFeed'
 import { HostWarnings } from '../components/HostWarnings'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
 import { formatBytes, usedPercent } from '../lib/format'
@@ -24,6 +25,8 @@ export function DashboardPage() {
         </div>
         <InstanceList />
       </section>
+
+      <ActivityFeed />
 
       {session.user.isAdmin && <HostSummary />}
     </div>

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
+import { useParams, useSearch } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   instanceQuery,
   settingsQuery,
@@ -30,7 +30,13 @@ export function SettingsTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { data: inst } = useQuery(instanceQuery(id))
   const templates = useQuery(templatesQuery)
+  const { find } = useSearch({ from: '/app/instances/$id/settings' })
   const [mode, setMode] = useState<keyof typeof views>('form')
+  const [shown, setShown] = useState(find)
+  if (find !== shown) {
+    setShown(find)
+    if (find) setMode('form')
+  }
   const template = templates.data?.find((t) => t.id === inst?.templateId)
   if (templates.isPending || !inst) return <Spinner label="Loading settings" />
   if (!template) return <Alert tone="critical">The template {inst.templateId} is not available.</Alert>
@@ -94,6 +100,18 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
     return e
   }, [visible, edits])
 
+  // Shows the setting that the quick search was used for.
+  const { find } = useSearch({ from: '/app/instances/$id/settings' })
+  const loaded = settings.isSuccess
+  useEffect(() => {
+    if (!find || !loaded) return
+    const el = document.querySelector<HTMLElement>(`[data-setting="${CSS.escape(find)}"]`)
+    if (!el) return
+    el.closest('details')?.setAttribute('open', '')
+    el.scrollIntoView?.({ block: 'center' })
+    el.querySelector<HTMLElement>('input, select, textarea, [role="switch"]')?.focus({ preventScroll: true })
+  }, [find, loaded])
+
   if (settings.isPending) return <Spinner label="Reading config files" />
   if (settings.error) return <Alert tone="critical">{settings.error.message}</Alert>
 
@@ -150,16 +168,17 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
             <CardTitle>{group}</CardTitle>
             <div className="flex flex-col gap-4">
               {basic.map((s) => (
-                <SettingControl
-                  key={s.key}
-                  instanceId={id}
-                  values={values}
-                  setting={s}
-                  value={values[s.key]}
-                  onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
-                  error={fieldErr(s.key)}
-                  extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
-                />
+                <div key={s.key} data-setting={s.key} className="scroll-mt-24">
+                  <SettingControl
+                    instanceId={id}
+                    values={values}
+                    setting={s}
+                    value={values[s.key]}
+                    onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
+                    error={fieldErr(s.key)}
+                    extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                  />
+                </div>
               ))}
               {adv.length > 0 && (
                 <details>
@@ -168,16 +187,17 @@ function SettingsForm({ inst, template: t }: { inst: Instance; template: Templat
                   </summary>
                   <div className="flex flex-col gap-4 pt-2">
                     {adv.map((s) => (
-                      <SettingControl
-                        key={s.key}
-                        instanceId={id}
-                        values={values}
-                        setting={s}
-                        value={values[s.key]}
-                        onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
-                        error={fieldErr(s.key)}
-                        extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
-                      />
+                      <div key={s.key} data-setting={s.key} className="scroll-mt-24">
+                        <SettingControl
+                          instanceId={id}
+                          values={values}
+                          setting={s}
+                          value={values[s.key]}
+                          onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
+                          error={fieldErr(s.key)}
+                          extraHint={s.reinstall ? 'Takes effect when you update the server.' : undefined}
+                        />
+                      </div>
                     ))}
                   </div>
                 </details>

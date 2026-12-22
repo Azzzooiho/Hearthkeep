@@ -1,45 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import {
-  Boxes,
-  CircleUser,
-  Info,
-  KeyRound,
-  LayoutDashboard,
-  LogOut,
-  Menu,
-  Network,
-  Puzzle,
-  Server,
-  ShieldCheck,
-  Users,
-  X,
-} from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { LogOut, Menu, Search, X } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
+import { pages } from '../lib/nav'
+import { MaintenanceBanner } from './Maintenance'
+import { QuickSearch } from './QuickSearch'
+import { ThemeSwitch } from './ThemeSwitch'
 import { Button, Logo } from './ui'
 import { UpdateBadge, UpdateOverlay } from './UpdateBanner'
-
-const nav = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, adminOnly: false },
-  { to: '/instances', label: 'Game servers', icon: Boxes, adminOnly: false },
-  { to: '/users', label: 'Users', icon: Users, adminOnly: true },
-  { to: '/steam-accounts', label: 'Steam accounts', icon: KeyRound, adminOnly: true },
-  { to: '/network', label: 'Network', icon: Network, adminOnly: true },
-  { to: '/mod-sites', label: 'Mod sites', icon: Puzzle, adminOnly: true },
-  { to: '/security', label: 'Security', icon: ShieldCheck, adminOnly: true },
-  { to: '/host', label: 'Host', icon: Server, adminOnly: true },
-  { to: '/about', label: 'About', icon: Info, adminOnly: true },
-  { to: '/account', label: 'Your account', icon: CircleUser, adminOnly: false },
-] as const
 
 export function AppShell() {
   const { session } = useRouteContext({ from: '/app' })
   const [open, setOpen] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const closeSearch = useCallback(() => setSearching(false), [])
   const logout = useLogout()
   const navigate = useNavigate()
-  const items = nav.filter((n) => !n.adminOnly || session.user.isAdmin)
+  const items = pages.filter((n) => !n.adminOnly || session.user.isAdmin)
 
   useEffect(() => {
     if (!open) return
@@ -47,6 +26,16 @@ export function AppShell() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== 'k' || !(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return
+      e.preventDefault()
+      setSearching((on) => !on)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
 
   const onLogout = () => logout.mutate(undefined, { onSettled: () => void navigate({ to: '/login', search: {} }) })
 
@@ -81,6 +70,9 @@ export function AppShell() {
       >
         Sign out
       </Button>
+      <div className="mt-2">
+        <ThemeSwitch />
+      </div>
       <p className="mt-2 px-3 text-xs text-muted">
         {/^\d/.test(session.version) ? `v${session.version}` : session.version}
       </p>
@@ -101,7 +93,17 @@ export function AppShell() {
               <UpdateBadge />
             </div>
           )}
-          <div className="flex-1">{navList}</div>
+          <button
+            type="button"
+            aria-label="Quick search"
+            onClick={() => setSearching(true)}
+            className="-my-2 flex min-h-11 items-center gap-3 rounded-lg border border-border px-3 text-sm text-muted hover:text-fg"
+          >
+            <Search className="size-4" aria-hidden />
+            Search
+            <kbd className="ml-auto text-xs">Ctrl K</kbd>
+          </button>
+          <div className="min-h-0 flex-1 overflow-y-auto">{navList}</div>
           {userBox}
         </aside>
       </div>
@@ -114,6 +116,9 @@ export function AppShell() {
             <span className="font-semibold">Hearthkeep</span>
           </Link>
           <div className="ml-auto">{session.user.isAdmin && <UpdateBadge />}</div>
+          <Button variant="ghost" aria-label="Quick search" onClick={() => setSearching(true)} className="px-3">
+            <Search className="size-5" />
+          </Button>
           <Button
             variant="ghost"
             aria-label="Open menu"
@@ -148,15 +153,17 @@ export function AppShell() {
                 <X className="size-5" />
               </Button>
             </div>
-            <div className="flex-1">{navList}</div>
+            <div className="min-h-0 flex-1 overflow-y-auto">{navList}</div>
             {userBox}
           </div>
         </div>
 
+        <MaintenanceBanner />
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
           <Outlet />
         </main>
       </div>
+      {searching && <QuickSearch onClose={closeSearch} />}
       {session.user.isAdmin && <UpdateOverlay />}
     </div>
   )

@@ -4,6 +4,7 @@ import { RefreshCw } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { hostQuery } from '../api/hooks'
 import { HostWarnings } from '../components/HostWarnings'
+import { PanelMaintenanceCard } from '../components/Maintenance'
 import { Alert, Button, Card, CardTitle, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
 
@@ -35,6 +36,7 @@ export function HostPage() {
           Refresh
         </Button>
       </header>
+      <PanelMaintenanceCard />
       {isPending && <Spinner />}
       {error && (
         <Alert tone="critical" title="Could not read host information">

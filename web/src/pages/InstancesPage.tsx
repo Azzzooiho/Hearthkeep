@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { Boxes, ChevronRight, Cpu, MemoryStick, Plus, Users } from 'lucide-react'
+import { Boxes, ChevronRight, Cpu, MemoryStick, Plus, Users, Wrench } from 'lucide-react'
 import { instancesQuery, type Instance } from '../api/instances'
 import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
@@ -85,6 +85,7 @@ function InstanceCard({ inst }: { inst: Instance }) {
         <div className="flex flex-wrap items-center gap-2">
           <span className="truncate font-medium">{inst.name}</span>
           <StateBadge inst={inst} />
+          {inst.maintenance && <Wrench className="size-4 text-warn" role="img" aria-label="Maintenance mode" />}
         </div>
         <p className="mt-0.5 text-sm break-words text-muted">
           {inst.templateName}

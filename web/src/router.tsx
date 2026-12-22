@@ -215,6 +215,15 @@ const filesRoute = createRoute({
   component: FilesTab,
 })
 
+const settingsRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/settings',
+  // find: the setting to show, from the quick search.
+  validateSearch: (s: Record<string, unknown>): { find?: string } =>
+    typeof s.find === 'string' && s.find ? { find: s.find } : {},
+  component: SettingsTab,
+})
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -236,7 +245,7 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/', component: OverviewTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/console', component: ConsoleTab }),
       filesRoute,
-      createRoute({ getParentRoute: () => instanceRoute, path: '/settings', component: SettingsTab }),
+      settingsRoute,
       // uPlot is only loaded when someone opens the graphs.
       createRoute({
         getParentRoute: () => instanceRoute,
