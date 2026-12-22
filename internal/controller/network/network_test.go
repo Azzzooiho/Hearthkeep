@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -638,5 +639,24 @@ func TestWebsites(t *testing.T) {
 		if got := ask(9600, "tcp", ""); got != want {
 			t.Errorf("%s: %s", r, got)
 		}
+	}
+}
+
+func TestIPsForServers(t *testing.T) {
+	f := newFixture(t)
+	f.info.LAN, f.info.Tailscale = netip.MustParseAddr("192.168.1.20"), netip.MustParseAddr("100.101.1.2")
+	if got := f.IPs(t.Context()); !slices.Equal(got, []string{"192.168.1.20", "81.2.3.4", "100.101.1.2"}) {
+		t.Errorf("got %v", got)
+	}
+	// One address nobody can use would make Geyser refuse everyone.
+	f.info.LAN, f.info.Tailscale = netip.MustParseAddr("192.0.2.2"), netip.Addr{}
+	if got := f.IPs(t.Context()); !slices.Equal(got, []string{"81.2.3.4"}) {
+		t.Errorf("got %v", got)
+	}
+	if err := f.SetLookup(t.Context(), false); err != nil {
+		t.Fatal(err)
+	}
+	if got := f.IPs(t.Context()); len(got) != 0 {
+		t.Errorf("the public address was looked up although that is off: %v", got)
 	}
 }

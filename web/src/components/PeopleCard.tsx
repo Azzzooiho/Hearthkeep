@@ -1,0 +1,167 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+import { Settings2 } from 'lucide-react'
+import { useState } from 'react'
+import { usePlayerAction, type PeopleView, type Person, type PlayerAction } from '../api/people'
+import { timeAgo } from '../lib/format'
+import { formatDuration } from '../lib/instances'
+import { ConfirmDialog } from './Dialog'
+import { Alert, Button, Card, CardTitle } from './ui'
+
+const FIRST = 25
+
+const confirms: Partial<Record<PlayerAction, { title: string; text: string; label: string }>> = {
+  ban: {
+    title: 'Ban %s?',
+    text: 'They are thrown out and cannot join again until you lift the ban.',
+    label: 'Ban',
+  },
+  op: {
+    title: 'Make %s an operator?',
+    text: 'Operators can use commands in the game: give items, change the world, ban others. Only do this for people you trust.',
+    label: 'Make operator',
+  },
+}
+
+function Badge({ children, tone = 'text-muted' }: { children: string; tone?: string }) {
+  return <span className={`rounded-full border border-border px-2 py-0.5 text-xs font-medium ${tone}`}>{children}</span>
+}
+
+/** Everyone who played on the server, with what can be done about them. */
+export function PeopleCard({
+  id,
+  people,
+  running,
+  canAct,
+  canAllow,
+}: {
+  id: string
+  people: PeopleView
+  running: boolean
+  canAct: boolean
+  canAllow: boolean
+}) {
+  const act = usePlayerAction(id)
+  const [open, setOpen] = useState('')
+  const [all, setAll] = useState(false)
+  const [ask, setAsk] = useState<{ action: PlayerAction; who: Person }>()
+  const list = [...(people.players ?? [])].sort((a, b) => Number(b.online) - Number(a.online))
+  const has = (a: PlayerAction) => (people.actions ?? []).includes(a)
+  const run = (action: PlayerAction, who: Person) => {
+    setAsk(undefined)
+    act.mutate({ action, name: who.name, accountId: who.accountId })
+  }
+  const buttons = (p: Person): [PlayerAction, string][] => {
+    const out: [PlayerAction, string][] = []
+    if (canAct && has('kick') && p.online) out.push(['kick', 'Kick'])
+    if (canAct && has('ban') && !p.banned) out.push(['ban', 'Ban'])
+    if (canAct && has('unban') && (p.banned || !people.knowsBans)) out.push(['unban', 'Lift ban'])
+    if (canAct && has('op') && !p.operator) out.push(['op', 'Make operator'])
+    if (canAct && has('deop') && p.operator) out.push(['deop', 'Remove operator'])
+    if (canAllow && has('allow') && !p.allowed) out.push(['allow', 'Add to whitelist'])
+    if (canAllow && has('disallow') && p.allowed) out.push(['disallow', 'Remove from whitelist'])
+    return out
+  }
+  const text = ask && confirms[ask.action]
+  return (
+    <Card>
+      <CardTitle
+        action={
+          running ? (
+            <span className="text-sm text-muted">
+              {people.online}
+              {people.max ? ` of ${people.max}` : ''} online
+            </span>
+          ) : undefined
+        }
+      >
+        Players
+      </CardTitle>
+      {!people.knowsNames ? (
+        <p className="text-sm text-muted">This game only tells the panel how many people play, not who they are.</p>
+      ) : list.length === 0 ? (
+        <p className="text-sm text-muted">Nobody has played here yet. Players show up after they join.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border">
+          {(all ? list : list.slice(0, FIRST)).map((p) => {
+            const b = buttons(p)
+            return (
+              <li key={p.name} className="px-3 py-2">
+                <div className="flex items-center gap-3">
+                  <span
+                    aria-hidden
+                    className={`size-2.5 shrink-0 rounded-full ${p.online ? 'bg-ok' : 'border border-border'}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="min-w-0 font-medium break-words">{p.name}</span>
+                      {p.operator && <Badge>Operator</Badge>}
+                      {p.allowed && <Badge>Whitelist</Badge>}
+                      {p.banned && <Badge tone="text-danger">Banned</Badge>}
+                    </div>
+                    <p className="text-sm text-muted">
+                      {p.online ? 'Online now' : p.lastSeen ? `Last seen ${timeAgo(p.lastSeen)}` : 'Never joined'}
+                      {p.playSeconds >= 60 && ` · played ${formatDuration(p.playSeconds * 1000)}`}
+                    </p>
+                  </div>
+                  {b.length > 0 && (
+                    <Button
+                      variant="ghost"
+                      className="px-3"
+                      aria-expanded={open === p.name}
+                      aria-label={`Manage ${p.name}`}
+                      icon={<Settings2 className="size-4" />}
+                      onClick={() => setOpen(open === p.name ? '' : p.name)}
+                    />
+                  )}
+                </div>
+                {open === p.name && b.length > 0 && (
+                  <div className="flex flex-wrap gap-2 py-2">
+                    {b.map(([action, label]) => (
+                      <Button
+                        key={action}
+                        variant="secondary"
+                        disabled={act.isPending}
+                        onClick={() => (confirms[action] ? setAsk({ action, who: p }) : run(action, p))}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {!all && list.length > FIRST && (
+        <div className="mt-3">
+          <Button variant="secondary" onClick={() => setAll(true)}>
+            Show all {list.length}
+          </Button>
+        </div>
+      )}
+      <div aria-live="polite">
+        {act.error && (
+          <div className="mt-3">
+            <Alert tone="critical">{act.error.message}</Alert>
+          </div>
+        )}
+        {act.data?.reply && !act.error && (
+          <div className="mt-3">
+            <Alert title="The server answered">{act.data.reply}</Alert>
+          </div>
+        )}
+      </div>
+      <ConfirmDialog
+        open={!!text}
+        onClose={() => setAsk(undefined)}
+        onConfirm={() => ask && run(ask.action, ask.who)}
+        title={ask && text ? text.title.replace('%s', () => ask.who.name) : ''}
+        confirmLabel={text?.label ?? ''}
+        danger={ask?.action === 'ban'}
+      >
+        {text?.text}
+      </ConfirmDialog>
+    </Card>
+  )
+}

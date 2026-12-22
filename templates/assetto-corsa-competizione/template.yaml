@@ -416,3 +416,16 @@ players:
   log:
     count: '(?P<online>\d+) client\(s\) online'
     maxSetting: car_slots
+
+# UNVERIFIED: the names of the menus in the game.
+join:
+  passwordSetting: password
+  guides:
+    - title: Assetto Corsa Competizione (PC)
+      port: tcp
+      address: none
+      steps:
+        - Open the game and choose Multiplayer, then Server List.
+        - 'Search for: {{ .Settings.server_name }}'
+        - Select the server and join.
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'

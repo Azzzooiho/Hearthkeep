@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -47,7 +48,9 @@ type TemplateView struct {
 
 // FeaturesView says which game-specific pages apply.
 type FeaturesView struct {
-	PlayerAccess bool `json:"playerAccess" doc:"Allow list and permissions (/access)"`
+	Players      bool `json:"players" doc:"Players page (/people)"`
+	PlayerAccess bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
+	Bridge       bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
 	Packs        bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
 	Mods         bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
 	EntryList    bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
@@ -71,9 +74,9 @@ func templateView(t *templates.Template) TemplateView {
 	v := TemplateView{
 		ID: t.ID, Name: t.Name, Summary: t.Summary, Description: t.Description, Category: t.Category, Icon: t.Icon,
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
-		Ports: t.Ports, Settings: t.Settings, ConfigFiles: []ConfigFileView{},
+		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload,
-		Features: FeaturesView{PlayerAccess: t.Access != nil, Packs: t.Packs != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil},
+		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -200,6 +203,18 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 }
 
 // instErr maps manager errors to HTTP errors.
+// plain is an error for people: without the kind of error in front of what
+// it says.
+func plain(err error) string {
+	msg := err.Error()
+	for _, k := range []error{instances.ErrInvalid, instances.ErrState, instances.ErrLookup, instances.ErrSite} {
+		if rest, ok := strings.CutPrefix(msg, k.Error()+": "); ok && rest != "" {
+			return strings.ToUpper(rest[:1]) + rest[1:]
+		}
+	}
+	return msg
+}
+
 func (s *Server) instErr(err error) error {
 	if err == nil {
 		return nil
@@ -239,10 +254,12 @@ func (s *Server) instErr(err error) error {
 	case errors.Is(err, instances.ErrNeedsConfirm), errors.Is(err, instances.ErrCheckOutdated), errors.Is(err, instances.ErrDowngrade):
 		return huma.Error409Conflict(err.Error())
 	case errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict):
-		return huma.Error409Conflict(err.Error())
+		return huma.Error409Conflict(plain(err))
+	case errors.Is(err, instances.ErrLookup), errors.Is(err, instances.ErrSite):
+		return huma.Error502BadGateway(plain(err))
 	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrEULARequired),
 		errors.Is(err, instances.ErrUnknownTemplate), errors.Is(err, instances.ErrNotText):
-		return huma.Error422UnprocessableEntity(err.Error())
+		return huma.Error422UnprocessableEntity(plain(err))
 	case errors.Is(err, instances.ErrAgent):
 		s.d.Log.Error("agent error", "err", err)
 		return huma.Error502BadGateway(err.Error())

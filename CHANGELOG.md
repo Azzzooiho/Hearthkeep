@@ -26,6 +26,14 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 - One click opens a server's ports in the machine's firewall (ufw).
 - When a server does not get the game's standard port, the panel says why, and one click puts the
   standard port back.
+- **Players** tab for every game: who is online, how long people played and when they were last
+  seen, with buttons to kick, ban, make operator and add to the whitelist (as far as the game can).
+- Whitelist editor for Minecraft Java. Names are checked with Mojang, and Xbox names with GeyserMC,
+  so a typo no longer fails silently.
+- **How to join** tab: step-by-step instructions for each device, to copy as text or to share as a
+  web page with a secret link you can turn off.
+- **Let Bedrock players join** a Java server with one switch, for friends on phones, consoles and
+  the Windows app. Works for Paper, Purpur, Fabric and NeoForge.
 
 ### Changed
 - Scheduled updates no longer move a Minecraft: Java Edition server to a new Minecraft version.

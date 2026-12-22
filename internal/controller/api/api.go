@@ -109,6 +109,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerFiles(api)
 	s.registerBackups(api)
 	s.registerAccess(api)
+	s.registerPeople(api)
 	s.registerPacks(api)
 	s.registerMods(api)
 	s.registerRacing(api)

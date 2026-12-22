@@ -88,6 +88,13 @@ says why, and you do it by hand:
    now and then. **Network → DuckDNS** in the menu gives you a free name, such as
    `myhome.duckdns.org`, that keeps working.
 
+Don't want to explain it to every friend? The **How to join** tab has the steps for each device.
+Press **Copy as text** and paste them into your chat.
+
+**Friends on a phone, tablet or console?** They play Minecraft's *Bedrock* edition. Stop your
+server, open **How to join** and turn on **Let Bedrock players join**, then start it again. They
+use a second port (19132), which your router must also let through, for both **TCP and UDP**.
+
 **Friends can't connect?** Start the server, open its **Network** tab and press **Check
 connection**. It checks everything in order and tells you what to fix. Don't test the internet
 address from your own Wi-Fi, because many routers can't do that; use a phone on mobile data.

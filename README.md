@@ -138,6 +138,9 @@ Treat the panel like an SSH login:
   or check-host.net, only when you press the button with that box ticked. check-host.net keeps each
   test on a page anyone with the link can open, so for its games the box starts unticked. The DuckDNS token is stored
   encrypted and never shown again.
+- Checking a player's name sends that name to Mojang (Java) or GeyserMC (Xbox), nothing else.
+- The "How to join" link is public for anyone who has it, and off until you turn it on. It shows
+  the server's name, address and steps, never a password, and no player names.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
   ports such as RCON stay on the internal container network.
 - RCON passwords are random per server and stored encrypted, but the game itself needs them in

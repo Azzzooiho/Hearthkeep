@@ -5,12 +5,16 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import {
   accessQuery,
+  useInstanceTemplate,
   useSaveAllowlist,
   useSavePermissions,
   type AllowEntry,
   type PermissionEntry,
 } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
+import { peopleQuery, useCheckName } from '../../api/people'
+import { PeopleCard } from '../../components/PeopleCard'
+import { WhitelistCard } from '../../components/WhitelistCard'
 import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { can } from '../../lib/permissions'
@@ -21,9 +25,28 @@ const levelLabels: Record<string, string> = {
   operator: 'Operator (commands)',
 }
 
-/** Bedrock's allow list and player permissions. */
+/** Who plays, and what they may do. */
 export function PlayersTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
+  const { data: inst } = useQuery(instanceQuery(id))
+  const template = useInstanceTemplate(inst)
+  const people = useQuery(peopleQuery(id))
+  if (people.isPending) return <Spinner label="Loading players" />
+  if (people.error) return <Alert tone="critical">{people.error.message}</Alert>
+  const canAct = can(inst, 'console.write')
+  const canAllow = canAct || can(inst, 'settings')
+  const bedrock = !!template?.features.playerAccess
+  return (
+    <div className="flex flex-col gap-4">
+      <PeopleCard id={id} people={people.data} running={!!inst?.startedAt} canAct={canAct} canAllow={canAllow} />
+      {people.data.hasAllowlist && !bedrock && <WhitelistCard id={id} people={people.data} editable={canAllow} />}
+      {bedrock && <BedrockAccess id={id} />}
+    </div>
+  )
+}
+
+/** Bedrock's allow list and player permissions. */
+function BedrockAccess({ id }: { id: string }) {
   const { data: inst } = useQuery(instanceQuery(id))
   const access = useQuery(accessQuery(id))
   if (access.isPending) return <Spinner label="Loading players" />
@@ -66,6 +89,7 @@ function AllowlistCard({
   editable: boolean
 }) {
   const save = useSaveAllowlist(id)
+  const check = useCheckName(id)
   const [draft, setDraft] = useState(entries)
   const [name, setName] = useState('')
   const dirty = JSON.stringify(draft) !== JSON.stringify(entries)
@@ -113,6 +137,8 @@ function AllowlistCard({
           className="mt-3 flex flex-wrap items-end gap-2"
           onSubmit={(ev) => {
             ev.preventDefault()
+            // Only a hint: the lookup does not know everybody.
+            if (name.trim()) check.mutate({ edition: 'bedrock', name: name.trim() })
             add(name)
           }}
         >
@@ -123,6 +149,13 @@ function AllowlistCard({
             Add
           </Button>
         </form>
+      )}
+      {(check.data?.status === 'unknown' || check.data?.status === 'invalid') && (
+        <div className="mt-3">
+          <Alert tone="warning" title={`Is “${check.data.name}” spelled right?`}>
+            No Xbox account with this name was found. The lookup does not know everybody, so it can still be correct.
+          </Alert>
+        </div>
       )}
       {editable && suggestions.length > 0 && (
         <div className="mt-3">

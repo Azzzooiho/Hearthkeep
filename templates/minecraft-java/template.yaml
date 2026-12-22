@@ -25,6 +25,20 @@
 #   paper, purpur, spigot, bukkit for plugins); Hangar's PAPER platform
 #   (https://hangar.papermc.io/api-docs). Fabric, Forge and NeoForge load
 #   jars from mods/, Paper and Purpur from plugins/.
+# - Letting Bedrock players in, checked 2026-12-21: Geyser, ViaVersion and
+#   Floodgate are Modrinth projects wKkoqHrH, P1OZGk5p and bWrNNfkb;
+#   Floodgate for Paper is only on https://download.geysermc.org.
+#   Since Bedrock 26.60 (October 2026) players connect over NetherNet: TCP to
+#   find the server, UDP to play. The geyser* Java properties are described on
+#   https://geysermc.org/wiki/geyser/geyser-command-line-arguments-and-system-properties
+#   and were tried with Geyser 2.12.2-b1351 on Paper 26.3 in a container.
+#   Geyser hands out the container's own address unless
+#   geyserAdvertiseAddresses names the machine's. Geyser acts as a 26.3
+#   client, so older Paper versions need ViaVersion
+#   (https://geysermc.org/wiki/geyser/supported-versions), and
+#   enforce-secure-profile must be off for chat
+#   (https://geysermc.org/wiki/geyser/secure-chat).
+# - Joining from consoles: https://geysermc.org/wiki/geyser/using-geyser-with-consoles
 # - UNVERIFIED (no API key to check with): CurseForge class 6 (mods) and
 #   5 (Bukkit plugins), mod loader types 1 Forge, 4 Fabric, 6 NeoForge,
 #   from https://docs.curseforge.com/rest-api/.
@@ -77,6 +91,23 @@ ports:
     default: 25575
     public: false
     description: Remote console, used by the panel only. Never published.
+  - name: bedrock
+    label: Bedrock players (connection setup)
+    protocol: tcp
+    default: 19132
+    public: true
+    implied: true
+    optional: true
+    description: Games on phones, consoles and Windows contact this port first. Forward it on your router too.
+  - name: bedrock_udp
+    label: Bedrock players (gameplay)
+    protocol: udp
+    default: 19132
+    public: true
+    implied: true
+    optional: true
+    onDemand: true
+    description: The game itself for those players. Forward it on your router too.
 
 secrets:
   - name: rcon
@@ -206,7 +237,7 @@ settings:
     group: Game
     type: bool
     default: false
-    help: Only players on the whitelist can join. Add them with "whitelist add <name>" in the console.
+    help: Only players on the whitelist can join. Add them on the Players page.
     target: {file: server.properties, key: white-list}
   - key: enforce_whitelist
     label: Kick players not on the whitelist
@@ -270,7 +301,10 @@ start:
   # Split into words like a shell would; no shell runs it.
   command: >-
     java -Xms{{ .Settings.memory }}M -Xmx{{ .Settings.memory }}M
-    -Duser.home=/data {{ .Settings.jvm_args }}
+    -Duser.home=/data {{ if index .Ports "bedrock" }}-DgeyserTransport=nethernet
+    -DgeyserUdpPort={{ .Ports.bedrock }} -DgeyserWebrtcPort={{ .Ports.bedrock_udp }}
+    -DgeyserAdvertiseAddresses={{ join "," .Addresses }}{{ end }}
+    {{ .Settings.jvm_args }}
     {{ .Install.launch }} nogui
 
 lifecycle:
@@ -336,3 +370,69 @@ players:
   command: list
   # Group "online" and "max" are counts; "names" is a comma-separated list.
   pattern: 'There are (?P<online>\d+)(?: of a max of |/)(?P<max>\d+) players online:?\s*(?P<names>.*)'
+  namePattern: '^\.?[A-Za-z0-9_]{1,16}$'
+  actions:
+    kick: 'kick {{ .Player.Name }}'
+    ban: 'ban {{ .Player.Name }}'
+    unban: 'pardon {{ .Player.Name }}'
+    op: 'op {{ .Player.Name }}'
+    deop: 'deop {{ .Player.Name }}'
+
+access:
+  format: java
+  setting: white_list
+  onlineSetting: online_mode
+  allowlist:
+    path: whitelist.json
+    reload: whitelist reload
+  operators:
+    path: ops.json
+  bans:
+    path: banned-players.json
+
+# Lets players of the Bedrock edition in: Geyser translates, Floodgate signs
+# them in with their Xbox account instead of a Java one.
+bridge:
+  ports: [bedrock, bedrock_udp]
+  # Bedrock players cannot sign chat messages, so they could not chat.
+  config:
+    - {file: server.properties, key: enforce-secure-profile, "on": "false", "off": "true"}
+  addons:
+    - flavors: [paper, purpur]
+      mods:
+        - {source: modrinth, project: wKkoqHrH, name: Geyser}
+        - {source: modrinth, project: P1OZGk5p, name: ViaVersion}
+        - {source: geysermc, project: floodgate, name: Floodgate}
+    - flavors: [fabric, neoforge]
+      mods:
+        - {source: modrinth, project: wKkoqHrH, name: Geyser}
+        - {source: modrinth, project: bWrNNfkb, name: Floodgate}
+
+join:
+  guides:
+    - title: Minecraft Java (Windows, Mac, Linux)
+      port: game
+      steps:
+        - '{{ with index .Install "version" }}In the Minecraft launcher, choose version {{ . }}.{{ end }}'
+        - '{{ $f := index .Install "flavor" }}{{ if or (eq $f "fabric") (eq $f "forge") (eq $f "neoforge") }}This server uses mods. Ask the owner which ones you need, and install them first.{{ end }}'
+        - Open Minecraft and click Multiplayer, then Add Server.
+        - 'Type {{ .Join.Address }} as the server address and click Done.'
+        - Select the server in the list and click Join Server.
+    - title: Minecraft on a phone, tablet or Windows (Bedrock)
+      port: bedrock
+      address: split
+      steps:
+        - Open Minecraft and sign in with your Microsoft account.
+        - Tap Play, then Servers. Scroll to the bottom and tap Add Server.
+        - 'Type any name, {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, then tap Save.'
+        - Tap the server in the list, then Join Server.
+        - If Minecraft asks whether you trust this server, say yes. It asks once.
+    - title: Minecraft on Xbox, PlayStation or Switch
+      port: bedrock
+      address: split
+      steps:
+        - Consoles have no Add Server button, so a phone on the same Wi-Fi has to help.
+        - Install the free app MCCompanion on the phone (Android or iPhone).
+        - 'In the app, add a server with {{ .Join.Host }} as the address and {{ .Join.Port }} as the port, and start it.'
+        - On the console, open Minecraft and choose Play, then Worlds. The server shows up there as a LAN game.
+        - Keep the app open on the phone while you join.

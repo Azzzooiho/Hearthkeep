@@ -45,6 +45,7 @@ const disabledSuffix = ".disabled"
 var ModDownloadHosts = []string{
 	"cdn.modrinth.com",
 	"hangarcdn.papermc.io",
+	"download.geysermc.org",
 	"edge.forgecdn.net",       // UNVERIFIED: CurseForge's download host per its docs
 	"mediafilez.forgecdn.net", // UNVERIFIED: the same
 }
@@ -165,7 +166,7 @@ func (mc modContext) sources() []string {
 }
 
 func (m *Manager) modSource(mc modContext, name string) (mods.Source, error) {
-	if !slices.Contains(mc.sources(), name) {
+	if name != mods.GeyserMC && !slices.Contains(mc.sources(), name) {
 		return nil, ErrNoSource
 	}
 	src := m.d.Mods[name]

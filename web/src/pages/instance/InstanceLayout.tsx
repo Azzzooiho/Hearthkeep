@@ -10,14 +10,15 @@ import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { can, type Perm } from '../../lib/permissions'
 
-type Feature = 'playerAccess' | 'packs' | 'mods' | 'racing'
+type Feature = 'players' | 'packs' | 'mods' | 'racing'
 
 const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
   { to: '/instances/$id', label: 'Overview', exact: true },
+  { to: '/instances/$id/join', label: 'How to join' },
   { to: '/instances/$id/console', label: 'Console', perm: 'console.read' },
   { to: '/instances/$id/files', label: 'Files', perm: 'files.read' },
   { to: '/instances/$id/settings', label: 'Settings', perm: 'settings' },
-  { to: '/instances/$id/players', label: 'Players', feature: 'playerAccess' },
+  { to: '/instances/$id/players', label: 'Players', feature: 'players' },
   { to: '/instances/$id/packs', label: 'Packs', perm: 'files.read', feature: 'packs' },
   { to: '/instances/$id/mods', label: 'Mods', perm: 'files.read', feature: 'mods' },
   { to: '/instances/$id/racing', label: 'Cars & grid', feature: 'racing' },

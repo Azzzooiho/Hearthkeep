@@ -161,7 +161,8 @@ func (s *Server) modErr(err error) error {
 	case errors.Is(err, instances.ErrNoMods), errors.Is(err, instances.ErrNoSource), errors.Is(err, mods.ErrNoKey):
 		return huma.Error422UnprocessableEntity(err.Error())
 	case errors.Is(err, instances.ErrInvalid), errors.Is(err, instances.ErrNotFound), errors.Is(err, instances.ErrFileMissing),
-		errors.Is(err, instances.ErrAgent), errors.Is(err, context.Canceled):
+		errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict),
+		errors.Is(err, instances.ErrSite), errors.Is(err, instances.ErrAgent), errors.Is(err, context.Canceled):
 		return s.instErr(err)
 	case err != nil:
 		// The site could not be reached or answered something odd.

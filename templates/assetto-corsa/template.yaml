@@ -360,3 +360,16 @@ players:
     path: /INFO
     online: clients
     max: maxclients
+
+# The link is the one AssettoServer prints as its invite link (ACServer.cs).
+join:
+  passwordSetting: password
+  guides:
+    - title: Assetto Corsa with Content Manager (PC)
+      port: http
+      steps:
+        - Install Content Manager (acstuff.club) if you do not have it. It is a better launcher for Assetto Corsa.
+        - The car and the track of this server must be installed in your game.
+        - 'Open this link and let it start Content Manager: https://acstuff.club/s/q:race/online/join?ip={{ .Join.Host }}&httpPort={{ .Join.Port }}'
+        - Pick a car and click Join.
+        - '{{ if .Join.Password }}Content Manager asks for a password. The owner of the server can tell you.{{ end }}'

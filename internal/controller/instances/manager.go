@@ -22,6 +22,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
+	"github.com/azzzooiho/hearthkeep/internal/controller/players"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
@@ -68,6 +69,10 @@ type Deps struct {
 	AssettoServer *assettoserver.Resolver
 	// Mods are the mod sites by name (mods.Modrinth, …).
 	Mods map[string]mods.Source
+	// Accounts looks player names up.
+	Accounts *players.Lookup
+	// Addresses returns the IP addresses players can reach this machine at.
+	Addresses func(ctx context.Context) []string
 	// CurseForgeKey returns the panel's CurseForge API key, or "".
 	CurseForgeKey func(ctx context.Context) (string, error)
 	Log           *slog.Logger
@@ -106,7 +111,9 @@ type Players struct {
 	Online int
 	Max    int
 	Names  []string
-	At     time.Time
+	// IDs are the players' account IDs by name, when the game tells.
+	IDs map[string]string
+	At  time.Time
 }
 
 // Usage is the latest resource usage.

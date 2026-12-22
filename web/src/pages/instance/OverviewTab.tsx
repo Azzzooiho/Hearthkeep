@@ -66,7 +66,19 @@ export function OverviewTab() {
 
       {net.data && net.data.addresses.length > 0 && (
         <Card>
-          <CardTitle>How to join</CardTitle>
+          <CardTitle
+            action={
+              <Link
+                to="/instances/$id/join"
+                params={{ id }}
+                className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
+              >
+                Steps for friends
+              </Link>
+            }
+          >
+            How to join
+          </CardTitle>
           <JoinAddresses net={net.data} />
         </Card>
       )}

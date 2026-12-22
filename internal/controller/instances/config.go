@@ -171,6 +171,13 @@ func (m *Manager) writeConfig(ctx context.Context, in store.Instance, t *templat
 			}
 			e.file.Set(key, v)
 		}
+		if m.bridgeOn(in, t) {
+			for _, c := range t.Bridge.Config {
+				if c.File == cf.Path {
+					e.file.Set(c.Key, c.On)
+				}
+			}
+		}
 		if err := m.saveConfig(ctx, in.ID, cf.Path, e); err != nil {
 			return err
 		}

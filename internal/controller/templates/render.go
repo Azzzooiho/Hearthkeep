@@ -274,8 +274,27 @@ type Context struct {
 	Secrets  map[string]string
 	// Install holds what the installer found, e.g. java, launch, version.
 	Install map[string]string
+	// Addresses are this machine's IP addresses that players can reach: at
+	// home, on the internet, on Tailscale (start.command only).
+	Addresses []string
 	// Message is the text of a broadcast (lifecycle.broadcast only).
 	Message string
+	// Player is who an action is about (players.actions only).
+	Player PlayerInfo
+	// Join describes how to connect (join.guides only).
+	Join JoinInfo
+}
+
+// PlayerInfo identifies a player in a command.
+type PlayerInfo struct{ Name, ID string }
+
+// JoinInfo is what a join guide can use.
+type JoinInfo struct {
+	// Address is what players type; Host and Port are its parts.
+	Address, Host string
+	Port          int
+	// Password says that the server asks for one.
+	Password bool
 }
 
 // InstanceInfo identifies the instance.

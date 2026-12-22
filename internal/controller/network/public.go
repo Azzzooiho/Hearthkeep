@@ -13,6 +13,7 @@ import (
 	"net/netip"
 	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -265,6 +266,30 @@ func resolve(ctx context.Context, name string) ([]netip.Addr, error) {
 }
 
 // ---- addresses for players ----
+
+// IPs returns this machine's addresses that players can reach, for servers
+// that hand them out themselves. The public one is left out when unknown, and
+// so are addresses nobody can use: Geyser lets no one in if it is given one.
+func (s *Service) IPs(ctx context.Context) []string {
+	in := s.d.Net()
+	out := []string{}
+	add := func(ip netip.Addr) {
+		usable := ip.IsPrivate() || ip == in.Tailscale || netinfo.Public(ip)
+		if ip.IsValid() && usable && !slices.Contains(out, ip.String()) {
+			out = append(out, ip.String())
+		}
+	}
+	add(in.LAN)
+	if d := s.Duck(ctx); s.LookupEnabled(ctx) || d.Name != "" && d.HasToken {
+		ctx, cancel := context.WithTimeout(ctx, 4*time.Second)
+		defer cancel()
+		if ip, err := s.PublicIP(ctx, 10*time.Minute); err == nil {
+			add(ip)
+		}
+	}
+	add(in.Tailscale)
+	return out
+}
 
 // Addresses are the hosts players can use; empty ones are unknown.
 type Addresses struct {

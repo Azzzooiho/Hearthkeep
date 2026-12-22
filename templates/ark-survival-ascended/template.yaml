@@ -256,5 +256,25 @@ rcon:
 
 players:
   command: ListPlayers
-  each: '^\d+\.\s*(?P<name>.+?),\s*\S+$'
+  each: '^\d+\.\s*(?P<name>.+?),\s*(?P<id>\S+)$'
   maxSetting: max_players
+  # The IDs ListPlayers shows. UNVERIFIED against a real player:
+  # https://ark.wiki.gg/wiki/Console_commands describes KickPlayer,
+  # BanPlayer and UnbanPlayer with one ID, but calls it a Steam ID.
+  idPattern: '^[0-9A-Za-z]{8,64}$'
+  actions:
+    kick: 'KickPlayer {{ .Player.ID }}'
+    ban: 'BanPlayer {{ .Player.ID }}'
+    unban: 'UnbanPlayer {{ .Player.ID }}'
+
+join:
+  passwordSetting: password
+  guides:
+    - title: PC (Steam), Xbox or PlayStation
+      port: game
+      address: none
+      steps:
+        - Open ARK Survival Ascended and choose Join Game.
+        - 'Search the unofficial servers for: {{ .Settings.session_name }}'
+        - Select the server and join. A new server can take some minutes to show up in the list.
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'

@@ -45,7 +45,7 @@ var (
 )
 
 func accessOf(t *templates.Template) (*templates.Access, error) {
-	if t.Access == nil {
+	if t.Access == nil || t.Access.Format != "" {
 		return nil, fmt.Errorf("%w: this game has no allow list or permissions to edit", ErrInvalid)
 	}
 	return t.Access, nil

@@ -274,9 +274,20 @@ func (t *Template) Validate() error {
 		}
 	}
 	if a := t.Access; a != nil {
-		for _, f := range []*AccessFile{a.Allowlist, a.Permissions} {
+		for _, f := range []*AccessFile{a.Allowlist, a.Permissions, a.Operators, a.Bans} {
 			if f != nil && !safeRel(f.Path) {
 				bad("access file %q is invalid", f.Path)
+			}
+		}
+		if a.Format != "" && a.Format != AccessFormatJava {
+			bad("access.format %q is unknown", a.Format)
+		}
+		if (a.Operators != nil || a.Bans != nil) != (a.Format == AccessFormatJava) || (a.Permissions != nil && a.Format == AccessFormatJava) {
+			bad("access: operators and bans go with format java, permissions with the other")
+		}
+		for _, k := range []string{a.Setting, a.OnlineSetting} {
+			if s := t.SettingByKey(k); k != "" && (s == nil || s.Type != "bool") {
+				bad("access: %q is not a yes/no setting", k)
 			}
 		}
 		if a.Permissions != nil && len(a.Levels) == 0 {
@@ -359,8 +370,86 @@ func (t *Template) Validate() error {
 			bad("rcon.secret %q is not a template secret", t.RCON.Secret)
 		}
 	}
+	if b := t.Bridge; b != nil {
+		if len(b.Ports) == 0 {
+			bad("bridge.ports is required")
+		}
+		for _, name := range b.Ports {
+			if p := t.PortByName(name); p == nil || !p.Optional || !p.Public {
+				bad("bridge.ports: %q must be an optional, public template port", name)
+			}
+		}
+		for i, c := range b.Config {
+			if c.Key == "" || !slices.ContainsFunc(t.ConfigFiles, func(f ConfigFile) bool { return f.Path == c.File }) {
+				bad("bridge.config[%d] needs a key and one of the template's config files", i)
+			}
+		}
+		if len(b.Addons) == 0 {
+			bad("bridge.addons is required")
+		}
+		for i, a := range b.Addons {
+			if len(a.Flavors) == 0 || len(a.Mods) == 0 {
+				bad("bridge.addons[%d] needs flavors and mods", i)
+			}
+			for _, m := range a.Mods {
+				if m.Source == "" || m.Project == "" || m.Name == "" {
+					bad("bridge.addons[%d]: every mod needs source, project and name", i)
+				}
+			}
+		}
+	}
+	if j := t.Join; j != nil {
+		if k := j.PasswordSetting; k != "" && t.SettingByKey(k) == nil {
+			bad("join.passwordSetting %q is not a setting", k)
+		}
+		for i, g := range j.Guides {
+			if g.Title == "" || len(g.Steps) == 0 {
+				bad("join.guides[%d] needs a title and steps", i)
+			}
+			if p := t.PortByName(g.Port); p == nil || !p.Public {
+				bad("join.guides[%d].port %q is not a public template port", i, g.Port)
+			}
+			if !slices.Contains([]string{"", "split", "none"}, g.Address) {
+				bad("join.guides[%d].address %q is unknown", i, g.Address)
+			}
+			for _, st := range g.Steps {
+				if err := checkExpr(st); err != nil {
+					bad("join.guides[%d]: %v", i, err)
+				}
+			}
+		}
+	}
 	if p := t.Players; p != nil {
 		kinds := 0
+		for name, expr := range p.Actions {
+			if !slices.Contains(PlayerActions, name) {
+				bad("players.actions: unknown action %q", name)
+			}
+			if err := checkExpr(expr); err != nil {
+				bad("players.actions.%s: %v", name, err)
+			}
+			byName, byID := strings.Contains(expr, ".Player.Name"), strings.Contains(expr, ".Player.ID")
+			if !byName && !byID {
+				bad("players.actions.%s must use .Player.Name or .Player.ID", name)
+			}
+			if (byName && p.NamePattern == "") || (byID && p.IDPattern == "") {
+				bad("players.actions.%s needs players.namePattern or idPattern", name)
+			}
+			if t.Console.Input == "none" && t.RCON == nil {
+				bad("players.actions need a console")
+			}
+		}
+		for name, re := range map[string]string{"namePattern": p.NamePattern, "idPattern": p.IDPattern} {
+			if re == "" {
+				continue
+			}
+			if !strings.HasPrefix(re, "^") || !strings.HasSuffix(re, "$") {
+				bad("players.%s must start with ^ and end with $", name)
+			}
+			if _, err := regexp.Compile(re); err != nil {
+				bad("players.%s: %v", name, err)
+			}
+		}
 		if p.Command != "" {
 			kinds++
 			if t.RCON == nil {

@@ -5,6 +5,7 @@ export const auditGroups = [
   { value: '', label: 'Everything' },
   { value: 'auth.', label: 'Sign-ins and two-step login' },
   { value: 'instance.', label: 'Game servers' },
+  { value: 'player.', label: 'Players' },
   { value: 'file.', label: 'Files' },
   { value: 'mod.', label: 'Mods' },
   { value: 'backup.', label: 'Backups' },
@@ -54,6 +55,15 @@ const labels: Record<string, string> = {
   'network.settings': 'Changed the network settings',
   'network.duckdns': 'Changed DuckDNS',
   'instance.command': 'Ran a console command',
+  'instance.bridge': 'Changed whether Bedrock players can join',
+  'instance.join_page': 'Changed the How to join page',
+  'player.kick': 'Kicked a player',
+  'player.ban': 'Banned a player',
+  'player.unban': 'Lifted a ban',
+  'player.op': 'Made a player an operator',
+  'player.deop': 'Removed an operator',
+  'player.allow': 'Added a player to the whitelist',
+  'player.disallow': 'Removed a player from the whitelist',
 }
 
 /** A short description of an action, falling back to the action itself. */

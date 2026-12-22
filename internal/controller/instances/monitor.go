@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strconv"
@@ -167,6 +168,9 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	if err != nil {
 		return
 	}
+	if err := m.d.Store.ServerStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
+		m.d.Log.Debug("record players", "instance", id, "err", err)
+	}
 	var ready *regexp.Regexp
 	var pl *playerLog
 	if t.Players != nil && t.Players.Log != nil {
@@ -205,10 +209,8 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 					if pl != nil {
 						if j := pl.line(line.GetText()); j != nil {
 							m.setPlayers(id, pl.players())
-							if j.joined {
-								if err := m.d.Store.RecordPlayer(ctx, id, j.name, j.id, time.Now()); err != nil {
-									m.d.Log.Debug("record player", "instance", id, "err", err)
-								}
+							if err := m.recordEvent(ctx, id, j, time.UnixMilli(line.GetTimeUnixMs())); err != nil {
+								m.d.Log.Debug("record player", "instance", id, "err", err)
 							}
 						}
 					}
@@ -230,8 +232,21 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	}
 }
 
+// recordEvent notes a join or leave at the time the game logged it: after a
+// panel restart, old lines are read again.
+func (m *Manager) recordEvent(ctx context.Context, id string, j *playerEvent, at time.Time) error {
+	switch {
+	case j.name == "":
+		return nil
+	case j.joined:
+		return m.d.Store.PlayerJoined(ctx, id, j.name, j.id, at)
+	}
+	return m.d.Store.PlayerLeft(ctx, id, j.name, at)
+}
+
 // playerLog tracks who is online from join and leave lines.
 type playerLog struct {
+	ids                map[string]string
 	join, leave, count *regexp.Regexp
 	max                int
 	online             []string
@@ -246,7 +261,7 @@ type playerEvent struct {
 
 func newPlayerLog(t *templates.Template, settings templates.Values) *playerLog {
 	lg := t.Players.Log
-	pl := &playerLog{online: []string{}, counted: -1}
+	pl := &playerLog{online: []string{}, ids: map[string]string{}, counted: -1}
 	if lg.Join != "" {
 		pl.join = compiled(lg.Join)
 	}
@@ -292,11 +307,15 @@ func (p *playerLog) line(text string) *playerEvent {
 		if ev.name != "" && !slices.Contains(p.online, ev.name) {
 			p.online = append(p.online, ev.name)
 		}
+		if ev.id != "" {
+			p.ids[ev.name] = ev.id
+		}
 		return ev
 	}
 	if m := p.leave.FindStringSubmatch(text); m != nil {
 		ev := &playerEvent{name: group(p.leave, m, "name"), id: group(p.leave, m, "id")}
 		p.online = slices.DeleteFunc(p.online, func(n string) bool { return n == ev.name })
+		delete(p.ids, ev.name)
 		return ev
 	}
 	return nil
@@ -307,7 +326,7 @@ func (p *playerLog) players() Players {
 	if p.counted >= 0 && p.join == nil {
 		online = p.counted
 	}
-	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), At: time.Now()}
+	return Players{Online: online, Max: p.max, Names: slices.Clone(p.online), IDs: maps.Clone(p.ids), At: time.Now()}
 }
 
 func (m *Manager) setPlayers(id string, p Players) {
@@ -524,6 +543,7 @@ func (m *Manager) playersLoop(ctx context.Context) {
 		m.mu.Unlock()
 		for _, id := range ids {
 			m.refreshPlayers(ctx, id)
+			m.trackPlayers(ctx, id)
 		}
 	}
 }
@@ -679,12 +699,15 @@ func (m *Manager) rconTimeout(ctx context.Context, in store.Instance, t *templat
 
 // eachPlayer counts the reply's lines that match re, one per player.
 func eachPlayer(re *regexp.Regexp, out string) Players {
-	p := Players{Names: []string{}}
+	p := Players{Names: []string{}, IDs: map[string]string{}}
 	for _, l := range strings.Split(out, "\n") {
 		if m := re.FindStringSubmatch(strings.TrimSpace(l)); m != nil {
 			p.Online++
 			if n := group(re, m, "name"); n != "" {
 				p.Names = append(p.Names, n)
+				if id := group(re, m, "id"); id != "" {
+					p.IDs[n] = id
+				}
 			}
 		}
 	}

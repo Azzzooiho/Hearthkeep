@@ -425,6 +425,9 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return err
 	}
 	rc := renderContext(in, vals, sec)
+	if m.d.Addresses != nil {
+		rc.Addresses = m.d.Addresses(ctx)
+	}
 	image, err := renderImage(t, rc)
 	if err != nil {
 		return fmt.Errorf("image: %w", err)
@@ -740,7 +743,15 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	if isRunning {
 		return store.Instance{}, fmt.Errorf("%w: stop the server before cloning it, so its files are consistent", ErrState)
 	}
-	ports, err := m.allocatePorts(ctx, t, nil)
+	// The copy has the same add-ons, so it needs the same optional ports.
+	ct := *t
+	ct.Ports = slices.Clone(t.Ports)
+	for i := range ct.Ports {
+		if slices.ContainsFunc(src.Ports, func(p store.Port) bool { return p.Name == ct.Ports[i].Name }) {
+			ct.Ports[i].Optional = false
+		}
+	}
+	ports, err := m.allocatePorts(ctx, &ct, nil)
 	if err != nil {
 		return store.Instance{}, err
 	}
