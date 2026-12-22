@@ -103,7 +103,16 @@ address from your own Wi-Fi, because many routers can't do that; use a phone on 
 first if you want to use the panel from outside your home; a VPN such as Tailscale is the
 safest way.
 
-## 6. Let servers stop by themselves (optional)
+## 6. Bring your own world (optional)
+
+Have a world from playing alone? Stop your server, open its **Worlds** tab and drop your world on
+the page. **Where do I find my world?** there shows how to get it out of the game. Your server's
+current world stays, and you can switch back any time.
+
+Changed a setting and something broke? **Settings → History** shows every change, and **Go back to
+this** undoes it. Only import worlds from people you trust: a world can contain command blocks.
+
+## 7. Let servers stop by themselves (optional)
 
 A running server uses memory even when nobody plays. On its page, under **Manage**, choose
 **Stop when nobody plays**. For Minecraft Java you can also turn on **Start again when a friend
@@ -114,7 +123,7 @@ and consoles can't wake it up: start it from the panel for them.
 If friends can't wake the server, open its **Network** tab and press **Check connection** while it
 is asleep: this machine's firewall may block the port.
 
-## 7. Invite friends to the panel (optional)
+## 8. Invite friends to the panel (optional)
 
 **Users → Invite someone** makes a link. Choose what your friend may do (for example start and stop
 one server, but not delete it) and send them the link.

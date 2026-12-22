@@ -8,6 +8,14 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 ## [Unreleased]
 
 ### Added
+- **Settings history**: see who changed what in a server's settings and files, and go back with one
+  click. Changes made outside the panel show up too, and passwords stay hidden.
+- Every setting now explains itself in plain words and shows a recommended value.
+- **Presets**: save a server's settings under a name and start new servers with them.
+- **Worlds** tab for Minecraft: drop in a single-player world, download a world, or switch between
+  worlds. The panel warns when a world is newer than the server.
+- Drag and drop in the file manager.
+- The Mods tab shows how many updates are waiting, and **Update all** installs them together.
 - New version picker: server types as cards with a one-line description, "Latest (recommended)"
   first, older versions folded up by major release, a search box, and test versions hidden until
   you ask for them. It shows which version most plugins support, and why one cannot be chosen.

@@ -110,6 +110,30 @@ for p in part.*; do
 done
 ```
 
+### File history and worlds
+
+| Route | Permission | |
+|---|---|---|
+| `GET /instances/{id}/history?path=…` | `files.read` ¹ | Versions of a text file, newest first |
+| `GET /instances/{id}/history/{version}` | `files.read` ¹ | What a version changed; passwords are hidden |
+| `POST /instances/{id}/history/{version}/restore` | `files.write` ¹ | Put the file back to that version |
+| `GET /instances/{id}/worlds` | `files.read` | Worlds, for templates with `features.worlds` |
+| `GET /instances/{id}/worlds/download?folder=…` | `files.read` | A .zip (Java) or .mcworld (Bedrock) |
+| `PUT /instances/{id}/worlds/upload?name=…&offset=0&final=true` | `files.write` | Send a world in chunks, like file uploads |
+| `POST /instances/{id}/worlds/check` | `files.write` | `{"name": "…"}`; unpacks the upload and lists the worlds in it |
+| `POST /instances/{id}/worlds/import` | `files.write`, `settings` | `{"folder": "…", "acceptNewer": false}`; adds one and uses it. 409 if it is from a newer version |
+| `DELETE /instances/{id}/worlds/upload` | `files.write` | Drop the upload |
+
+¹ For the files of the settings form, `settings` is enough.
+
+### Presets
+
+| Route | Permission | |
+|---|---|---|
+| `GET /presets` | `instances.create` | Saved presets of all games |
+| `POST /instances/{id}/presets` | `settings` | `{"name": "…", "replace": false}`; 409 if the name is taken |
+| `DELETE /presets/{id}` | Its author, or an admin | |
+
 ### Console WebSocket
 
 `GET /api/v1/instances/{id}/console` upgrades to a WebSocket. It needs a session cookie with the
@@ -215,7 +239,8 @@ For templates with `features.mods`. `{file}` is the file name in the mods folder
 | `POST /instances/{id}/mods` | `files.write` | `{"source": "modrinth", "projectId": "…", "versionId": "…"}`; installs required dependencies too |
 | `PUT /instances/{id}/mods/{file}/enabled` | `files.write` | `{"enabled": false}` |
 | `DELETE /instances/{id}/mods/{file}` | `files.write` | Delete the file |
-| `GET /instances/{id}/mods/updates` | `files.read` | Newer versions for mods the panel installed |
+| `GET /instances/{id}/mods/updates` | `files.read` | Newer versions for mods the panel installed, remembered up to 6 hours; `refresh=true` asks again |
+| `POST /instances/{id}/mods/updates` | `files.write` | Install all of them; `failed` says which did not work |
 | `POST /instances/{id}/mods/{file}/update` | `files.write` | Replace the mod with its newest fitting version |
 
 ## Users and permissions
