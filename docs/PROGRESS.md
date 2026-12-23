@@ -34,7 +34,7 @@ summarised here. The code is the truth when the two disagree.
 | 4 | Join requests, stats, leaderboards | Merged (#22), decisions D69 and D70 |
 | 5 | Lag finder, pre-generation, live map | Merged (#23), decisions D71 to D74 |
 | 6 | Race weekend builder, results, championships | Done: branch `claude/v3-6-racing`, decisions D75 and D76 |
-| 7 | Season reset, memories, yearly recap | |
+| 7 | Season reset, memories, yearly recap | Done: branch `claude/v3-7-seasons`, decisions D77 and D78 |
 | 8 | Offline crop growth plugin | |
 | 9 | Hearth animations and sounds, first-run tour | |
 
@@ -52,5 +52,6 @@ summarised here. The code is the truth when the two disagree.
 - spark had no version for Fabric 26.4.1 in December 2026; the panel says so there.
 - Race weekends were tried on a real AssettoServer. Assetto Corsa's own server and the Competizione server need a Steam
   account that owns the game, so only their files are tested.
+- A season's inventories were handed back on real servers and the files checked, but no real player has joined afterwards.
 - Competizione results are UNVERIFIED: the sample in the tests is made by hand. A real result file from the owner would
   settle it.

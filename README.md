@@ -36,6 +36,7 @@ mod manager and per-server permissions for your friends.
 - A banner, icon, color and tagline for every server
 - One-click modpacks from Modrinth (or your own `.mrpack` file), with updates that keep what you edited
 - Race weekend builder, results and championships for Assetto Corsa and Assetto Corsa Competizione
+- Seasons: a fresh Minecraft world with the same setup, with the old one safely packed away; shared memories with photos, and a yearly recap
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS

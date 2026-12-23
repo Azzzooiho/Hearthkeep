@@ -116,7 +116,7 @@ func TestMinecraftSeason(t *testing.T) {
 			command("gamerule " + keep)
 			time.Sleep(3 * time.Second)
 			l := log()
-			if !strings.Contains(l, "Seed: [404]") || strings.Contains(l, "oldworld") || !strings.Contains(l, keep+" is currently set to: true") {
+			if !strings.Contains(l, "Seed: [404]") || strings.Contains(l, "oldworld") || !strings.Contains(strings.ReplaceAll(l, "set to: ", "set to "), keep+" is currently set to true") {
 				t.Errorf("the new world:\n%s", l)
 			}
 
