@@ -407,17 +407,17 @@ func (m *Manager) start(ctx context.Context, id string, force bool) error {
 	if err := m.resetCrashes(ctx, in); err != nil {
 		return err
 	}
-	return m.startOp(ctx, id, opStarting, force)
+	return m.startOp(ctx, id, force)
 }
 
 // startOp starts an instance in the background; force skips the memory
 // check.
-func (m *Manager) startOp(ctx context.Context, id, op string, force bool) error {
+func (m *Manager) startOp(ctx context.Context, id string, force bool) error {
 	in, t, err := m.startable(ctx, id)
 	if err != nil {
 		return err
 	}
-	l, err := m.claim(id, op)
+	l, err := m.claim(id, opStarting)
 	if err != nil {
 		return err
 	}

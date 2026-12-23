@@ -29,6 +29,8 @@ const (
 	Friends        Perm = "friends"
 	Performance    Perm = "performance"
 	Racing         Perm = "racing"
+	Seasons        Perm = "seasons"
+	Memories       Perm = "memories"
 	InstanceManage Perm = "instance.manage"
 )
 
@@ -60,6 +62,8 @@ var All = []Info{
 	{Friends, "Friends", "Answer people who ask to join, and hide players from the leaderboards.", false},
 	{Performance, "Performance", "Look for the cause of lag, make the world in advance, and turn the live map on or off.", false},
 	{Racing, "Racing", "Plan race weekends, correct results and run championships.", false},
+	{Seasons, "Seasons", "End a season and start a fresh world, and download or delete old worlds.", false},
+	{Memories, "Add memories", "Add photos and stories to the timeline, and change their own.", false},
 	{InstanceManage, "Manage the server", "Install, update, rename, clone and delete.", false},
 	{CreateInstances, "Create servers", "Create new servers; the creator can manage them.", true},
 }

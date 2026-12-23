@@ -76,7 +76,7 @@ func (s *Store) Memories(ctx context.Context, f MemoryFilter) ([]Memory, error) 
 	if len(f.Instances) == 0 {
 		return nil, nil
 	}
-	q := `SELECT ` + memoryCols + ` FROM memories WHERE hidden < 2 AND instance_id IN (?` + strings.Repeat(`, ?`, len(f.Instances)-1) + `)`
+	q := `SELECT ` + memoryCols + ` FROM memories WHERE hidden < 2 AND instance_id IN (?` + strings.Repeat(`, ?`, len(f.Instances)-1) + `)` //nolint:gosec // only constants and question marks
 	args := make([]any, 0, len(f.Instances)+8)
 	for _, id := range f.Instances {
 		args = append(args, id)
@@ -156,7 +156,7 @@ func (s *Store) MemoryKeys(ctx context.Context, instanceID, kind string) (map[st
 func (s *Store) AddMemory(ctx context.Context, m Memory) (int64, error) {
 	var id int64
 	err := s.DB.QueryRowContext(ctx, `INSERT INTO memories (instance_id, season, kind, title, body, at, user_id, author)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`, m.InstanceID, m.Season, m.Kind, m.Title, m.Body, m.At.Unix(), m.UserID, m.Author).Scan(&id)
+		VALUES (?, ?, ?, ?, ?, ?, NULLIF(?, 0), ?) RETURNING id`, m.InstanceID, m.Season, m.Kind, m.Title, m.Body, m.At.Unix(), m.UserID, m.Author).Scan(&id)
 	return id, err
 }
 
@@ -215,4 +215,34 @@ func (s *Store) MemoriesStarted(ctx context.Context, instanceID string) (bool, e
 func (s *Store) CountOwnMemories(ctx context.Context, instanceID string) (n int, err error) {
 	err = s.DB.QueryRowContext(ctx, `SELECT COUNT(*) FROM memories WHERE instance_id = ? AND key IS NULL`, instanceID).Scan(&n)
 	return n, err
+}
+
+// RecapYears returns the years that there is something to tell about, the
+// newest first.
+func (s *Store) RecapYears(ctx context.Context, instances []string) ([]int, error) {
+	if len(instances) == 0 {
+		return nil, nil
+	}
+	in := `(?` + strings.Repeat(`, ?`, len(instances)-1) + `)`
+	args := make([]any, 0, 2*len(instances))
+	for range 2 {
+		for _, id := range instances {
+			args = append(args, id)
+		}
+	}
+	q := `SELECT year FROM year_starts WHERE instance_id IN ` + in + ` UNION SELECT CAST(strftime('%Y', at, 'unixepoch', 'localtime') AS INTEGER) FROM memories WHERE hidden < 2 AND instance_id IN ` + in + ` ORDER BY 1 DESC` //nolint:gosec // only constants and question marks
+	rows, err := s.DB.QueryContext(ctx, q, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []int
+	for rows.Next() {
+		var y int
+		if err := rows.Scan(&y); err != nil {
+			return nil, err
+		}
+		out = append(out, y)
+	}
+	return out, rows.Err()
 }

@@ -66,6 +66,7 @@ type FeaturesView struct {
 	Stats         bool `json:"stats" doc:"Leaderboards (/stats)"`
 	Performance   bool `json:"performance" doc:"Lag finder, making the world in advance and live map (/lag, /pregen, /map), for some server types"`
 	Racing        bool `json:"racing" doc:"Race weekends, results and championships (/race-weekend, /races, /championships)"`
+	Seasons       bool `json:"seasons" doc:"A season can end and a fresh world begin (/seasons)"`
 	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
 }
 
@@ -89,7 +90,7 @@ func templateView(t *templates.Template) TemplateView {
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
-			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t), Performance: instances.HasStats(t), Racing: t.Racing != ""},
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t), Seasons: instances.HasSeasons(t), Performance: instances.HasStats(t), Racing: t.Racing != ""},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}

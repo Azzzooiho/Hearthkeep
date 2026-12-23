@@ -343,7 +343,7 @@ func (m *Manager) StartSeason(ctx context.Context, id string, r SeasonRequest) (
 		}
 		m.release(l, msg)
 		if plan.WasRunning {
-			if serr := m.startOp(ctx, id, opStarting, true); serr != nil {
+			if serr := m.startOp(ctx, id, true); serr != nil {
 				m.panel(ctx, id, "Could not start the server: "+serr.Error())
 			} else if msg != "" {
 				m.setLastError(id, msg)

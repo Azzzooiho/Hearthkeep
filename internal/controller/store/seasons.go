@@ -163,7 +163,7 @@ func (s *Store) DeathsBetween(ctx context.Context, instanceID string, from, to t
 }
 
 func (s *Store) deaths(ctx context.Context, where string, args ...any) (map[string]map[string]int64, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT name, cause, COUNT(*) FROM player_deaths WHERE instance_id = ? AND `+where+` GROUP BY name, cause`, args...)
+	rows, err := s.DB.QueryContext(ctx, `SELECT name, cause, COUNT(*) FROM player_deaths WHERE instance_id = ? AND `+where+` GROUP BY name, cause`, args...) //nolint:gosec // where is a constant
 	if err != nil {
 		return nil, err
 	}

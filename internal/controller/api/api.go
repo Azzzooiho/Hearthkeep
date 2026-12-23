@@ -141,6 +141,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerPeople(api)
 	s.registerJoinPage(api)
 	s.registerStats(api)
+	s.registerSeasons(api)
+	s.registerMemories(api)
 	s.registerJoinSite(api)
 	s.registerPacks(api)
 	s.registerMods(api)
@@ -230,7 +232,7 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 // takes raw bytes and larger bodies.
 func IsUploadPath(p string) bool {
 	p = strings.TrimPrefix(p, Prefix)
-	return p == "/modpacks/upload" || strings.HasPrefix(p, "/instances/") && (strings.HasSuffix(p, "/files/upload") || strings.HasSuffix(p, "/worlds/upload") || strings.HasSuffix(p, "/races/upload"))
+	return p == "/modpacks/upload" || strings.HasPrefix(p, "/instances/") && (strings.HasSuffix(p, "/files/upload") || strings.HasSuffix(p, "/worlds/upload") || strings.HasSuffix(p, "/races/upload") || strings.HasSuffix(p, "/photo"))
 }
 
 // MaxBodyBytes is the request body limit for a path.
@@ -238,6 +240,8 @@ func MaxBodyBytes(p string) int64 {
 	switch {
 	case strings.HasSuffix(p, "/races/upload"):
 		return racing.MaxResultSize
+	case strings.HasSuffix(p, "/photo"):
+		return instances.MaxPhotoUpload
 	case IsUploadPath(p):
 		return instances.MaxUploadChunk
 	case strings.HasSuffix(p, "/files/text"):
