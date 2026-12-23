@@ -9,6 +9,7 @@ import { templatesQuery, useCreateInstance, type Setting, type Template } from '
 import { Toggle } from '../components/forms'
 import { SettingControl } from '../components/SettingEditors'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
+import { NewModpackServer } from '../components/NewModpackServer'
 import { PresetPicker } from '../components/Presets'
 import { VersionFields } from '../components/VersionPicker'
 import { formatMiB } from '../lib/format'
@@ -19,6 +20,7 @@ import { t } from '../lib/i18n'
 export function NewInstancePage() {
   const { data, isPending, error } = useQuery(templatesQuery)
   const [picked, setPicked] = useState<string>('')
+  const [fromPack, setFromPack] = useState(false)
   if (isPending) return <Spinner label={t('newInstance:loadingTemplates')} />
   if (error)
     return (
@@ -58,7 +60,43 @@ export function NewInstancePage() {
           </div>
         </Card>
       )}
-      {template && <CreateForm key={template.id} template={template} />}
+      {template?.features.modpacks && (
+        <Card>
+          <CardTitle>{t('newInstance:startFrom')}</CardTitle>
+          <div
+            role="radiogroup"
+            aria-label={t('newInstance:startFrom')}
+            className="grid grid-cols-1 gap-2 sm:grid-cols-2"
+          >
+            {[false, true].map((pack) => (
+              <button
+                key={String(pack)}
+                type="button"
+                role="radio"
+                aria-checked={fromPack === pack}
+                onClick={() => setFromPack(pack)}
+                className={clsx(
+                  'rounded-lg border p-3 text-left transition',
+                  fromPack === pack ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50',
+                )}
+              >
+                <span className="block font-medium">
+                  {pack ? t('newInstance:aModpack') : t('newInstance:aNormalServer')}
+                </span>
+                <span className="block text-sm text-muted">
+                  {pack ? t('newInstance:aModpackHelp') : t('newInstance:aNormalServerHelp')}
+                </span>
+              </button>
+            ))}
+          </div>
+        </Card>
+      )}
+      {template &&
+        (fromPack && template.features.modpacks ? (
+          <NewModpackServer template={template} />
+        ) : (
+          <CreateForm key={template.id} template={template} />
+        ))}
     </div>
   )
 }

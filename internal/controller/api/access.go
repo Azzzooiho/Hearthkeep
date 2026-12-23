@@ -62,7 +62,7 @@ func (s *Server) authorize(ctx context.Context, instanceID string, p rbac.Perm) 
 }
 
 // authorizeGlobal checks a panel-wide permission such as instances.create.
-func (s *Server) authorizeGlobal(ctx context.Context, p rbac.Perm) (*auth.Current, *rbac.Set, error) {
+func (s *Server) authorizeGlobal(ctx context.Context, p rbac.Perm) (*auth.Current, *rbac.Set, error) { //nolint:unparam // more such permissions may come
 	cur, err := requireUser(ctx)
 	if err != nil {
 		return nil, nil, err

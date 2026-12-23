@@ -75,6 +75,7 @@ type JoinView struct {
 	Password  bool            `json:"password" doc:"The server asks for a password; it is never shown"`
 	Place     string          `json:"place" enum:"home,internet,tailscale" doc:"Which address the page shows"`
 	Places    []string        `json:"places" doc:"The addresses this machine has"`
+	Modpack   *JoinPackView   `json:"modpack,omitempty" doc:"The modpack players need"`
 	Available bool            `json:"available" doc:"False when the chosen address is not known"`
 	Token     string          `json:"token,omitempty" doc:"The link is <panel>/join/<token>; empty while it is off"`
 }
@@ -85,6 +86,7 @@ type PublicJoinView struct {
 	Game      string          `json:"game"`
 	Look      LookView        `json:"look"`
 	Guides    []JoinGuideView `json:"guides"`
+	Modpack   *JoinPackView   `json:"modpack,omitempty" doc:"The modpack players need"`
 	Available bool            `json:"available"`
 }
 
@@ -116,7 +118,7 @@ func (s *Server) peopleView(ctx context.Context, id string) (*peopleOutput, erro
 
 // joinView fills in the page for a server.
 func (s *Server) joinView(ctx context.Context, in store.Instance, page store.JoinPage) (JoinView, error) {
-	v := JoinView{Name: in.Name, Game: in.TemplateID, Guides: []JoinGuideView{}, Place: page.Place, Places: []string{}, Token: page.Token}
+	v := JoinView{Name: in.Name, Game: in.TemplateID, Guides: []JoinGuideView{}, Place: page.Place, Places: []string{}, Token: page.Token, Modpack: s.joinPack(ctx, in.ID)}
 	if t, ok := s.d.Instances.Templates().Get(in.TemplateID); ok {
 		v.Game = t.Name
 	}
@@ -368,6 +370,6 @@ func (s *Server) registerPeople(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body PublicJoinView }{PublicJoinView{Name: v.Name, Game: v.Game, Look: lookView(l), Guides: v.Guides, Available: v.Available}}, nil
+		return &struct{ Body PublicJoinView }{PublicJoinView{Name: v.Name, Game: v.Game, Look: lookView(l), Guides: v.Guides, Modpack: v.Modpack, Available: v.Available}}, nil
 	})
 }

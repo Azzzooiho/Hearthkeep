@@ -118,6 +118,19 @@ jobs:
       - name: Install the plugins and run them
         run: make test-e2e-plugins VERSION="${{ matrix.version }}"
 
+  modpack:
+    name: Modpack from Modrinth
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Install a modpack, run it, update it
+        run: make test-e2e-modpack
+
   package:
     name: Debian package
     needs: [web, go]

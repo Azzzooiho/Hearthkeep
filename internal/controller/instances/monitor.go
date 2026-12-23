@@ -44,6 +44,7 @@ func (m *Manager) Run(ctx context.Context) {
 		m.d.Log.Warn("installs were interrupted by a panel restart", "count", n)
 		m.undoAllUnfinished(ctx)
 	}
+	m.tidyPacks(0) // half-finished uploads and downloads
 	m.cleanInterruptedBackups(ctx)
 	m.loadProblems(ctx)
 	go m.watchLoop(ctx)

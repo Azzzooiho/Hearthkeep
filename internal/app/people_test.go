@@ -115,7 +115,7 @@ func TestJoinPage(t *testing.T) {
 		t.Fatalf("public page: %v", pub)
 	}
 	for k := range pub {
-		if k != "name" && k != "game" && k != "look" && k != "guides" && k != "available" && k != "$schema" {
+		if k != "name" && k != "game" && k != "look" && k != "guides" && k != "available" && k != "modpack" && k != "$schema" {
 			t.Errorf("the public page shows %q", k)
 		}
 	}

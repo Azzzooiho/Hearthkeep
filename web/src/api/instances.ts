@@ -134,14 +134,7 @@ function useInvalidateInstance(id?: string) {
   }
 }
 
-export interface CreateInstance {
-  name: string
-  templateId: string
-  settings: Record<string, unknown>
-  ports?: Record<string, number>
-  acceptEula: boolean
-  autostart: boolean
-}
+export type CreateInstance = Schemas['CreateInputBody']
 
 export function useCreateInstance() {
   const invalidate = useInvalidateInstance()
@@ -347,6 +340,19 @@ export const uploadFile = (
   signal?: AbortSignal,
 ): Promise<void> => sendChunks(`/instances/${encodeURIComponent(id)}/files/upload`, { path }, file, onProgress, signal)
 
+/** Sends one part of a file. */
+export async function putChunk(endpoint: string, query: Record<string, string>, body: Blob, signal?: AbortSignal) {
+  const res = await globalThis.fetch(`${window.location.origin}/api/v1${endpoint}?${new URLSearchParams(query)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/octet-stream', ...csrfHeader() },
+    body,
+    signal,
+  })
+  if (!res.ok) throw new ApiError(res.status, (await res.json().catch(() => ({}))) as Problem)
+  return res
+}
+
 /** Send a file to an endpoint that takes chunks with an offset. */
 export async function sendChunks(
   endpoint: string,
@@ -359,22 +365,7 @@ export async function sendChunks(
   do {
     const chunk = file.slice(offset, offset + UPLOAD_CHUNK)
     const final = offset + chunk.size >= file.size
-    const url = `${window.location.origin}/api/v1${endpoint}?${new URLSearchParams({
-      ...query,
-      offset: String(offset),
-      final: String(final),
-    })}`
-    const res = await globalThis.fetch(url, {
-      method: 'PUT',
-      credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/octet-stream', ...csrfHeader() },
-      body: chunk,
-      signal,
-    })
-    if (!res.ok) {
-      const problem = (await res.json().catch(() => ({}))) as Problem
-      throw new ApiError(res.status, problem)
-    }
+    await putChunk(endpoint, { ...query, offset: String(offset), final: String(final) }, chunk, signal)
     offset += chunk.size
     onProgress?.(offset)
   } while (offset < file.size)

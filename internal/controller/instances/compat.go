@@ -142,6 +142,13 @@ func (m *Manager) guardVersion(ctx context.Context, in store.Instance, t *templa
 	if !hasWorldVersions(t) || in.Install["version"] == "" {
 		return nil
 	}
+	if in.Install[installKeyModpack] != "" {
+		s := t.WithDefaults(in.Settings)
+		if templates.Format(s["flavor"]) != in.Install["flavor"] || templates.Format(s["version"]) != in.Install["version"] {
+			return ErrModpackVersion
+		}
+		return nil
+	}
 	req := minecraftRequest(t.WithDefaults(in.Settings))
 	var to, name string
 	if t.Installer == "minecraft-java" {
@@ -186,6 +193,9 @@ func (m *Manager) CheckVersion(ctx context.Context, id, flavor, version string) 
 	}
 	if in.InstallState != store.InstallInstalled || in.Install["version"] == "" {
 		return nil, say.Errorf("%w: install the server first", ErrState)
+	}
+	if in.Install[installKeyModpack] != "" {
+		return nil, ErrModpackVersion
 	}
 	old := t.WithDefaults(in.Settings)
 	if version == "" {

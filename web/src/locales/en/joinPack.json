@@ -1,0 +1,11 @@
+{
+  "youNeed": "You need the modpack {{name}} {{version}}",
+  "why": "This server runs a modpack for Minecraft {{minecraft}}. It only lets you in with exactly this version of the pack.",
+  "openPage": "Open the pack’s page",
+  "downloadPack": "Download the pack",
+  "ownerSends": "The pack was uploaded by hand. Turn on the web page with a secret link, and friends can download it there.",
+  "getTheApp": "Install the free Modrinth App (https://modrinth.com/app) and sign in with your Minecraft account.",
+  "openThePage": "Open the page of the pack and press Install. It is already set to the right version, so do not pick another one.",
+  "openTheFile": "Download the pack and open the file with the Modrinth App.",
+  "pressPlay": "Press Play on {{name}}, then add the server with the address below."
+}

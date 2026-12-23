@@ -1066,6 +1066,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/modpack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The modpack a server runs, and whether there is a newer version */
+        get: operations["getInstanceModpack"];
+        put?: never;
+        /**
+         * Move a stopped server to another version of its modpack
+         * @description Does what the check described, after a backup. Files edited by hand stay, except those in take. If a step fails, everything goes back to how it was. Continues in the background.
+         */
+        post: operations["updateInstanceModpack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/modpack/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What moving a server to another version of its modpack would do
+         * @description Changes nothing.
+         */
+        post: operations["checkInstanceModpack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/mods": {
         parameters: {
             query?: never;
@@ -1859,6 +1900,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/join/{token}/modpack": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The uploaded modpack file, for players with the link */
+        get: operations["downloadJoinModpack"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/join/{token}/{picture}": {
         parameters: {
             query?: never;
@@ -1868,6 +1926,80 @@ export interface paths {
         };
         /** The banner or icon on the page players see */
         get: operations["getJoinPagePicture"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modpacks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Search modpacks that run on a server */
+        get: operations["searchModpacks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modpacks/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read a modpack and say what a new server with it would need
+         * @description Downloads the pack file, which can take a minute, but installs nothing.
+         */
+        post: operations["previewModpack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modpacks/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Upload a modpack file (.mrpack) in chunks of up to 8 MiB
+         * @description The first chunk has no upload ID and gets one; send it with the others. The file is kept for a day.
+         */
+        put: operations["uploadModpack"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/modpacks/{source}/{project}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A modpack's versions, newest first */
+        get: operations["listModpackVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2790,7 +2922,11 @@ export interface components {
         CreateInputBody: {
             /** @description Required when the template has a licence */
             acceptEula?: boolean;
+            /** @description Install a modpack that needs more memory than there is room for */
+            acceptLowMemory?: boolean;
             autostart?: boolean;
+            /** @description Make a server with this modpack. It decides the server type and versions */
+            modpack?: components["schemas"]["ModpackChoice"];
             name: string;
             /** @description Host ports by template port name; missing ones are picked automatically */
             ports?: {
@@ -2920,6 +3056,8 @@ export interface components {
             entryList: boolean;
             /** @description Game rules can be read and changed (/gamerules) */
             gamerules: boolean;
+            /** @description A new server can be made from a modpack */
+            modpacks: boolean;
             /** @description Mods or plugins (/mods), for some server types */
             mods: boolean;
             /** @description Bedrock add-on packs (/packs) */
@@ -3280,11 +3418,22 @@ export interface components {
             steps: string[];
             title: string;
         };
+        JoinPackView: {
+            /** @description The page offers the pack file itself */
+            download: boolean;
+            minecraft: string;
+            name: string;
+            /** @description The page of exactly this version; empty when the pack was uploaded */
+            url?: string;
+            version: string;
+        };
         JoinView: {
             /** @description False when the chosen address is not known */
             available: boolean;
             game: string;
             guides: components["schemas"]["JoinGuideView"][];
+            /** @description The modpack players need */
+            modpack?: components["schemas"]["JoinPackView"];
             name: string;
             /** @description The server asks for a password; it is never shown */
             password: boolean;
@@ -3302,6 +3451,9 @@ export interface components {
             /** @enum {string} */
             kind: "same" | "added" | "removed" | "gap";
             text: string;
+        };
+        ListModpackVersionsResponse: {
+            versions: components["schemas"]["ModpackVersionView"][];
         };
         ListPermissionsResponse: {
             permissions: components["schemas"]["Info"][];
@@ -3474,6 +3626,8 @@ export interface components {
             installedBy?: string;
             missing: boolean;
             name: string;
+            /** @description Came with the server's modpack, which also updates it */
+            pack: boolean;
             pageUrl?: string;
             projectId?: string;
             /**
@@ -3483,6 +3637,136 @@ export interface components {
             source?: "modrinth" | "hangar" | "curseforge";
             version?: string;
             versionId?: string;
+        };
+        ModpackChange: {
+            from?: string;
+            name: string;
+            to?: string;
+        };
+        ModpackCheckView: {
+            added: components["schemas"]["ModpackChange"][];
+            /** @description Send this back to update exactly as described */
+            confirm: string;
+            /** @description Files that were edited here and changed in the pack too */
+            conflicts: string[];
+            /**
+             * Format: int64
+             * @description Settings and other files that change
+             */
+            files: number;
+            from: string;
+            fromMinecraft: string;
+            /** Format: int64 */
+            hasMib: number;
+            /** @description What was changed by hand and stays as it is */
+            kept: string[];
+            /** Format: int64 */
+            needsMib: number;
+            /** @description The Minecraft version or server type changes too */
+            newGame: boolean;
+            /** @description Mods that did not come with the pack; they stay */
+            own: string[];
+            removed: components["schemas"]["ModpackChange"][];
+            to: string;
+            toMinecraft: string;
+            updated: components["schemas"]["ModpackChange"][];
+        };
+        ModpackChoice: {
+            projectId?: string;
+            /** @enum {string} */
+            source: "modrinth" | "curseforge" | "upload";
+            /** @description The ID uploadModpack gave */
+            upload?: string;
+            versionId?: string;
+        };
+        ModpackHitView: {
+            author?: string;
+            /** Format: int64 */
+            downloads: number;
+            /** @description Minecraft versions, oldest first; empty when the site does not say */
+            gameVersions: string[];
+            iconUrl?: string;
+            id: string;
+            loaders: string[];
+            /**
+             * Format: int64
+             * @description About how much memory it needs
+             */
+            memoryMib?: number;
+            name: string;
+            pageUrl?: string;
+            slug: string;
+            source: string;
+            summary: string;
+        };
+        ModpackLeftView: {
+            /** @description Where to get a blocked file */
+            page?: string;
+            path: string;
+            /**
+             * @description client: the pack says it is for players only. looks: shaders and resource packs. site: its page says it does not run on servers. blocked: its author does not allow the panel to download it
+             * @enum {string}
+             */
+            why: "client" | "looks" | "site" | "blocked";
+        };
+        ModpackNext: {
+            version: string;
+            versionId: string;
+        };
+        ModpackPreviewView: {
+            /** Format: int64 */
+            diskFree?: number;
+            /** @description It does not fit on the disk */
+            diskShort: boolean;
+            flavor: string;
+            flavorName: string;
+            left: components["schemas"]["ModpackLeftView"][];
+            loader?: string;
+            memory: components["schemas"]["MemoryDefaults"];
+            minecraft: string;
+            /**
+             * Format: int64
+             * @description Mods for the server
+             */
+            mods: number;
+            name: string;
+            /** Format: int64 */
+            sizeBytes: number;
+            version: string;
+        };
+        ModpackVersionView: {
+            channel: string;
+            dependencies?: components["schemas"]["Dependency"][];
+            file: components["schemas"]["File"];
+            gameVersions: string[];
+            id: string;
+            loaders: string[];
+            name: string;
+            projectId: string;
+            /** Format: date-time */
+            published: string;
+            source: string;
+            unavailable?: string;
+        };
+        ModpackView: {
+            flavorName: string;
+            /** Format: date-time */
+            installedAt: string;
+            left: components["schemas"]["ModpackLeftView"][];
+            minecraft: string;
+            name: string;
+            pageUrl?: string;
+            /** @description Not installed yet */
+            pending: boolean;
+            projectId?: string;
+            /** @enum {string} */
+            source: "modrinth" | "curseforge" | "upload";
+            /** @description A newer version */
+            update?: components["schemas"]["ModpackNext"];
+            /** @description Why the site could not be asked */
+            updateError?: string;
+            version: string;
+            versionId: string;
         };
         ModsOutputBody: {
             /** @description False when the server type takes no mods; message says why. */
@@ -3805,6 +4089,8 @@ export interface components {
             game: string;
             guides: components["schemas"]["JoinGuideView"][];
             look: components["schemas"]["LookView"];
+            /** @description The modpack players need */
+            modpack?: components["schemas"]["JoinPackView"];
             name: string;
         };
         RecoveryCodesOutBody: {
@@ -3969,6 +4255,11 @@ export interface components {
             running: boolean;
             /** Format: int64 */
             warnMinutes: number;
+        };
+        SearchModpacksResponse: {
+            packs: components["schemas"]["ModpackHitView"][];
+            /** Format: int64 */
+            total: number;
         };
         SearchOutBody: {
             files: components["schemas"]["FoundFile"][];
@@ -4216,6 +4507,12 @@ export interface components {
             /** @description The version shown to the admin; it must still be the newest. */
             version: string;
         };
+        UpdateInstanceModpackRequest: {
+            confirm: string;
+            pack: components["schemas"]["ModpackChoice"];
+            /** @description Conflicting files to replace with the pack's version */
+            take?: string[];
+        };
         UpdatePrefsInputBody: {
             auto: boolean;
             beta: boolean;
@@ -4227,6 +4524,11 @@ export interface components {
         Upload: {
             instructions: string;
             requires: string[];
+        };
+        UploadModpackResponse: {
+            /** Format: int64 */
+            size: number;
+            upload: string;
         };
         UploadOutputBody: {
             /**
@@ -9451,6 +9753,263 @@ export interface operations {
             };
         };
     };
+    getInstanceModpack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModpackView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateInstanceModpack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstanceModpackRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstanceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkInstanceModpack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModpackChoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModpackCheckView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listMods: {
         parameters: {
             query?: never;
@@ -13119,6 +13678,64 @@ export interface operations {
             };
         };
     };
+    downloadJoinModpack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The .mrpack file */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getJoinPagePicture: {
         parameters: {
             query?: never;
@@ -13190,6 +13807,305 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchModpacks: {
+        parameters: {
+            query?: {
+                source?: "modrinth" | "curseforge";
+                query?: string;
+                gameVersion?: string;
+                loader?: "fabric" | "forge" | "neoforge" | "";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchModpacksResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    previewModpack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModpackChoice"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModpackPreviewView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadModpack: {
+        parameters: {
+            query?: {
+                upload?: string;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadModpackResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Request Entity Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listModpackVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source: "modrinth" | "curseforge";
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListModpackVersionsResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

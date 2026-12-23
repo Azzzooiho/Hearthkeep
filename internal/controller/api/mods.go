@@ -34,11 +34,12 @@ type ModView struct {
 	Dependency  bool       `json:"dependency" doc:"Installed because another mod needs it."`
 	InstalledAt *time.Time `json:"installedAt,omitempty"`
 	InstalledBy string     `json:"installedBy,omitempty"`
+	Pack        bool       `json:"pack" doc:"Came with the server's modpack, which also updates it"`
 }
 
 func modView(m instances.InstalledMod) ModView {
 	v := ModView{
-		File: m.File, Name: m.Name, Source: m.Source, ProjectID: m.ProjectID, PageURL: m.PageURL,
+		File: m.File, Name: m.Name, Source: m.Source, Pack: m.Pack, ProjectID: m.ProjectID, PageURL: m.PageURL,
 		VersionID: m.VersionID, Version: m.Version, Enabled: m.Enabled, Missing: m.Missing,
 		Dependency: m.Dependency, InstalledBy: m.InstalledBy,
 	}

@@ -34,6 +34,7 @@ mod manager and per-server permissions for your friends.
 - Backups (tar + zstd) with retention, scheduler with cron triggers, auto-restart with crash-loop detection
 - Minecraft game rules in plain words, and [plugin bundles](docs/bundles.md) tested together on Paper
 - A banner, icon, color and tagline for every server
+- One-click modpacks from Modrinth (or your own `.mrpack` file), with updates that keep what you edited
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS

@@ -54,6 +54,7 @@ type FeaturesView struct {
 	Players       bool `json:"players" doc:"Players page (/people)"`
 	PlayerAccess  bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
 	Bridge        bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
+	Modpacks      bool `json:"modpacks" doc:"A new server can be made from a modpack"`
 	Packs         bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
 	Mods          bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
 	EntryList     bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
@@ -84,7 +85,7 @@ func templateView(t *templates.Template) TemplateView {
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
-		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
+		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
 			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t)},
 	}
 	if v.Ports == nil {
@@ -310,6 +311,8 @@ func (s *Server) instErr(err error) error {
 		return problem(409, err)
 	case errors.Is(err, instances.ErrNeedsConfirm), errors.Is(err, instances.ErrCheckOutdated), errors.Is(err, instances.ErrDowngrade):
 		return problem(409, err)
+	case errors.Is(err, instances.ErrLowMemory), errors.Is(err, instances.ErrModpackVersion):
+		return problem(409, err)
 	case errors.Is(err, instances.ErrBusy), errors.Is(err, instances.ErrState), errors.Is(err, instances.ErrPortConflict):
 		return problem(409, err)
 	case errors.Is(err, instances.ErrLookup), errors.Is(err, instances.ErrSite):
@@ -407,6 +410,8 @@ type createInput struct {
 		Ports      map[string]int `json:"ports,omitempty" doc:"Host ports by template port name; missing ones are picked automatically"`
 		AcceptEULA bool           `json:"acceptEula,omitempty" doc:"Required when the template has a licence"`
 		Autostart  bool           `json:"autostart,omitempty"`
+		Modpack    *ModpackChoice `json:"modpack,omitempty" doc:"Make a server with this modpack. It decides the server type and versions"`
+		LowMemory  bool           `json:"acceptLowMemory,omitempty" doc:"Install a modpack that needs more memory than there is room for"`
 	}
 }
 
@@ -619,12 +624,18 @@ func (s *Server) registerInstances(api huma.API) {
 		if err := s.checkSteamChoice(cur, in.Body.TemplateID, nil, in.Body.Settings); err != nil {
 			return nil, err
 		}
+		var pack *instances.ModpackRef
+		if in.Body.Modpack != nil {
+			r := in.Body.Modpack.ref()
+			pack = &r
+		}
 		inst, err := s.d.Instances.Create(ctx, instances.CreateInput{
 			Name: in.Body.Name, TemplateID: in.Body.TemplateID, Settings: in.Body.Settings, Ports: in.Body.Ports,
 			AcceptEULA: in.Body.AcceptEULA, Autostart: in.Body.Autostart, By: cur.User.Username,
+			Modpack: pack, AcceptLowMemory: in.Body.LowMemory,
 		})
 		if err != nil {
-			return nil, s.instErr(err)
+			return nil, s.packErr(err)
 		}
 		s.audit(ctx, "instance.create", "instance:"+inst.ID, map[string]any{"name": inst.Name, "template": inst.TemplateID, "eula_accepted": in.Body.AcceptEULA})
 		s.grantCreator(ctx, cur, set, inst.ID)

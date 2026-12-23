@@ -10,6 +10,7 @@ import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
 import { JoinGuides } from '../../components/JoinGuides'
+import { JoinPack } from '../../components/JoinPack'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { copyText } from '../../lib/clipboard'
 import { guidesAsText } from '../../lib/join'
@@ -57,6 +58,12 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
           onChange={(e) => save.mutate({ place: e.target.value as JoinView['place'], link: !!join.token })}
         />
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
+        {join.modpack && (
+          <JoinPack
+            pack={join.modpack}
+            file={join.token ? `/api/v1/join/${encodeURIComponent(join.token)}/modpack` : undefined}
+          />
+        )}
         {join.available ? (
           <JoinGuides guides={join.guides ?? []} />
         ) : (
@@ -87,7 +94,7 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
             disabled={!join.available}
             icon={copied ? <Check className="size-4 text-ok" /> : <Copy className="size-4" />}
             onClick={() =>
-              void copyText(guidesAsText(join.name, join.guides ?? [])).then((ok) => {
+              void copyText(guidesAsText(join.name, join.guides ?? [], join.modpack)).then((ok) => {
                 if (!ok) return
                 setCopied(true)
                 setTimeout(() => setCopied(false), 1500)

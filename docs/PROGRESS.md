@@ -30,7 +30,7 @@ summarised here. The code is the truth when the two disagree.
 |---|---|---|
 | 1 | Wording and translation files, home screen, smart defaults | Merged (#19), decision D64 |
 | 2 | Gamerules, plugin bundles, server personality | Done: branch `claude/v3-2-minecraft`, decisions D65 to D67 |
-| 3 | Modpacks | |
+| 3 | Modpacks | Done: branch `claude/v3-3-modpacks`, decision D68 |
 | 4 | Join requests, stats, leaderboards | |
 | 5 | Lag finder, pre-generation, live map | |
 | 6 | Race weekend builder, results, championships | |
@@ -44,3 +44,4 @@ summarised here. The code is the truth when the two disagree.
   whitelist is what keeps strangers out.
 - HeadDB (Cosy extras) had no version for Minecraft 26.3 and newer in December 2026. The panel shows it as
   "not ready yet" and offers it by itself once there is one.
+- CurseForge modpacks are UNVERIFIED: nobody has tried them with a real API key.

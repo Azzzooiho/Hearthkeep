@@ -17,6 +17,7 @@ import {
   type ModSource,
 } from '../../api/mods'
 import { BundlesCard } from '../../components/BundlesCard'
+import { ModpackCard } from '../../components/ModpackCard'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
@@ -57,6 +58,7 @@ export function ModsTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      {inst?.installed.modpack && <ModpackCard inst={inst} />}
       <Card>
         <CardTitle
           action={
@@ -150,7 +152,7 @@ export function ModsTab() {
                       {m.name} {m.version && <span className="text-sm font-normal text-muted">{m.version}</span>}
                     </p>
                     <p className="text-sm text-muted">
-                      {m.source ? sourceNames[m.source] : t('mods:addedByHand')}
+                      {m.pack ? t('mods:fromTheModpack') : m.source ? sourceNames[m.source] : t('mods:addedByHand')}
                       {m.dependency && ' ' + t('mods:neededByAnother') + ' ' + one}
                       {m.missing && ' ' + t('mods:fileMissing')}
                       {u?.incompatible && ' ' + t('mods:notMadeForThisGame')}

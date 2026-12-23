@@ -8,6 +8,7 @@ export type PeopleView = Schemas['PeopleView']
 export type Person = Schemas['PersonView']
 export type BridgeView = Schemas['BridgeView']
 export type JoinView = Schemas['JoinView']
+export type JoinPack = Schemas['JoinPackView']
 export type JoinGuide = Schemas['JoinGuideView']
 export type Edition = 'java' | 'bedrock'
 export type PlayerAction = 'kick' | 'ban' | 'unban' | 'op' | 'deop' | 'allow' | 'disallow'

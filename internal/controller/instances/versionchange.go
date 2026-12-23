@@ -47,6 +47,18 @@ type journal struct {
 	Flavor  string     `json:"flavor"`
 	Version string     `json:"version"`
 	Moves   []fileMove `json:"moves"`
+	// Modpack is set when a modpack's files change instead, with the
+	// settings that go with it.
+	Modpack  string         `json:"modpack,omitempty"`
+	Settings map[string]any `json:"settings,omitempty"`
+}
+
+// done says whether the change was finished before the panel stopped.
+func (j journal) done(in store.Instance) bool {
+	if j.Modpack != "" {
+		return j.Modpack == in.Install[installKeyModpack]
+	}
+	return j.Flavor == in.Install["flavor"] && j.Version == in.Install["version"]
 }
 
 // runVersionChange downloads the new plugins, swaps them in, installs the
@@ -171,14 +183,18 @@ func (m *Manager) stageMods(ctx context.Context, id string, ch *versionChange) (
 
 // applyMoves writes the journal, then renames the files.
 func (m *Manager) applyMoves(ctx context.Context, id string, c *VersionCheck, moves []fileMove) error {
-	data, err := json.Marshal(journal{Flavor: c.To.Flavor, Version: c.To.Version, Moves: moves})
+	return m.applyJournal(ctx, id, journal{Flavor: c.To.Flavor, Version: c.To.Version, Moves: moves})
+}
+
+func (m *Manager) applyJournal(ctx context.Context, id string, j journal) error {
+	data, err := json.Marshal(j)
 	if err != nil {
 		return err
 	}
 	if err := m.writeFile(ctx, id, changeJournal, data); err != nil {
 		return fileErr(err)
 	}
-	for _, mv := range moves {
+	for _, mv := range j.Moves {
 		if err := m.Move(ctx, id, mv.From, mv.To); err != nil {
 			return fmt.Errorf("move %s: %w", mv.From, err)
 		}
@@ -247,7 +263,12 @@ func (m *Manager) undoUnfinished(ctx context.Context, in store.Instance) error {
 		return nil
 	}
 	var j journal
-	if err := json.Unmarshal(data, &j); err == nil && j.Flavor == in.Install["flavor"] && j.Version == in.Install["version"] {
+	if err := json.Unmarshal(data, &j); err == nil && j.done(in) {
+		if j.Modpack != "" {
+			if err := m.d.Store.SetSettings(ctx, in.ID, j.Settings); err != nil {
+				return err
+			}
+		}
 		return m.dropChange(ctx, in.ID)
 	}
 	if err := m.undoChange(ctx, in.ID); err != nil {
