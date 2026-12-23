@@ -4,8 +4,6 @@ package store
 
 import (
 	"context"
-	"database/sql"
-	"errors"
 	"time"
 )
 
@@ -93,42 +91,4 @@ func (s *Store) SeenPlayers(ctx context.Context, instanceID string, limit int) (
 		out = append(out, p)
 	}
 	return out, rows.Err()
-}
-
-// JoinPage is a server's "How to join" page.
-type JoinPage struct {
-	InstanceID string
-	Place      string // home, internet or tailscale
-	Token      string // empty while the link is off
-}
-
-// JoinPage returns a server's page settings.
-func (s *Store) JoinPage(ctx context.Context, instanceID string) (JoinPage, error) {
-	p := JoinPage{InstanceID: instanceID, Place: "internet"}
-	var tok sql.NullString
-	err := s.DB.QueryRowContext(ctx, `SELECT place, token FROM join_pages WHERE instance_id = ?`, instanceID).Scan(&p.Place, &tok)
-	if errors.Is(err, sql.ErrNoRows) {
-		return p, nil
-	}
-	p.Token = tok.String
-	return p, err
-}
-
-// SetJoinPage saves a server's page settings.
-func (s *Store) SetJoinPage(ctx context.Context, p JoinPage) error {
-	_, err := s.DB.ExecContext(ctx,
-		`INSERT INTO join_pages (instance_id, place, token) VALUES (?, ?, NULLIF(?, ''))
-		 ON CONFLICT (instance_id) DO UPDATE SET place = excluded.place, token = excluded.token`,
-		p.InstanceID, p.Place, p.Token)
-	return err
-}
-
-// JoinPageByToken finds the page a link belongs to.
-func (s *Store) JoinPageByToken(ctx context.Context, token string) (JoinPage, error) {
-	p := JoinPage{Token: token}
-	err := s.DB.QueryRowContext(ctx, `SELECT instance_id, place FROM join_pages WHERE token = ?`, token).Scan(&p.InstanceID, &p.Place)
-	if errors.Is(err, sql.ErrNoRows) {
-		return p, ErrNotFound
-	}
-	return p, err
 }

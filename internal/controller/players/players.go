@@ -60,20 +60,25 @@ type cached struct {
 	at  time.Time
 }
 
-// Lookup asks the two sites. Answers are remembered for a few minutes.
+// Lookup asks the sites. Answers are remembered for a few minutes.
 type Lookup struct {
 	Java string // https://api.minecraftservices.com
 	Xbox string // https://api.geysermc.org
-	HTTP *http.Client
+	// Session knows an account's skin, Textures has the pictures.
+	Session  string // https://sessionserver.mojang.com
+	Textures string // https://textures.minecraft.net
+	HTTP     *http.Client
 
 	mu    sync.Mutex
 	cache map[string]cached
+	faces map[string]cachedFace
 }
 
 // New returns a Lookup using the public sites.
 func New() *Lookup {
 	return &Lookup{
 		Java: "https://api.minecraftservices.com", Xbox: "https://api.geysermc.org",
+		Session: "https://sessionserver.mojang.com", Textures: "https://textures.minecraft.net",
 		HTTP: &http.Client{Timeout: 10 * time.Second},
 	}
 }

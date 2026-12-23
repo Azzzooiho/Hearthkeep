@@ -63,6 +63,7 @@ type FeaturesView struct {
 	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
 	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
 	Gamerules     bool `json:"gamerules" doc:"Game rules can be read and changed (/gamerules)"`
+	Stats         bool `json:"stats" doc:"Leaderboards (/stats)"`
 	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
 }
 
@@ -86,7 +87,7 @@ func templateView(t *templates.Template) TemplateView {
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
-			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t)},
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t)},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -184,6 +185,7 @@ type InstanceView struct {
 	EmptyStopAt   *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
 	Maintenance   bool          `json:"maintenance" doc:"Only administrators can start this server"`
 	CountdownAt   *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
+	JoinRequests  int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
 }
 
 // ProgressView is how far a start or install is.
@@ -234,6 +236,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 	if cur := current(ctx); cur != nil {
 		if set, err := s.perms(ctx, cur); err == nil {
 			v.Permissions = permStrings(set.On(in.ID))
+			if set.Can(in.ID, rbac.Friends) {
+				v.JoinRequests, _ = s.d.Store.CountWaiting(ctx, in.ID)
+			}
 		}
 	}
 	if l, err := m.Look(ctx, in); err == nil {

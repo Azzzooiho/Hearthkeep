@@ -66,9 +66,11 @@ func TestModpackAPI(t *testing.T) {
 	other := admin.newInstance("Plain")
 	admin.mustDo(404, "GET", "/api/v1/instances/"+other+"/modpack", nil)
 
-	// Friends with the link get the file, and only then.
+	// Friends who may connect get the file, and only then.
 	tok := admin.mustDo(200, "PUT", base+"/join", map[string]any{"place": "home", "link": true})["token"].(string)
 	friend := &testPanel{t: t, app: admin.app, srv: admin.srv, c: &http.Client{}}
+	friend.mustDo(404, "GET", "/api/v1/join/"+tok+"/modpack", nil)
+	admin.mustDo(200, "PUT", base+"/join", map[string]any{"place": "home", "link": true, "showAddress": true})
 	if p := friend.mustDo(200, "GET", "/api/v1/join/"+tok, nil)["modpack"].(map[string]any); p["download"] != true || p["url"] != nil {
 		t.Fatalf("join page: %v", p)
 	}

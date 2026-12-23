@@ -9,7 +9,6 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -133,40 +132,4 @@ func (s *Server) registerLook(api huma.API) {
 		}
 		return s.lookPicture(ctx, in.ID, in.Picture)
 	})
-	huma.Register(api, huma.Operation{
-		OperationID: "getJoinPagePicture", Method: http.MethodGet, Path: "/join/{token}/{picture}",
-		Summary: "The banner or icon on the page players see", Tags: []string{"Players"}, Errors: []int{404, 429}, Responses: picture,
-	}, func(ctx context.Context, in *struct {
-		Token   string `path:"token" pattern:"^[A-Za-z0-9_-]{20,100}$"`
-		Picture string `path:"picture" enum:"banner,icon"`
-	}) (*pictureOutput, error) {
-		inst, _, err := s.joinPage(ctx, in.Token)
-		if err != nil {
-			return nil, err
-		}
-		return s.lookPicture(ctx, inst.ID, in.Picture)
-	})
-}
-
-// joinPage finds the server a player's link belongs to. Wrong links count
-// towards a limit of their own: opening the page must not use up sign-in
-// tries.
-func (s *Server) joinPage(ctx context.Context, token string) (store.Instance, store.JoinPage, error) {
-	key := "join:" + httpx.Info(ctx).IP
-	if ok, wait := s.d.Limiter.Allow(key, key); !ok {
-		return store.Instance{}, store.JoinPage{}, tooMany(wait)
-	}
-	page, err := s.d.Store.JoinPageByToken(ctx, token)
-	if errors.Is(err, store.ErrNotFound) {
-		s.d.Limiter.Failure(key)
-		return store.Instance{}, page, errBadJoinLink
-	}
-	if err != nil {
-		return store.Instance{}, page, err
-	}
-	inst, err := s.d.Instances.Get(ctx, page.InstanceID)
-	if err != nil {
-		return store.Instance{}, page, errBadJoinLink
-	}
-	return inst, page, nil
 }

@@ -67,6 +67,9 @@ type Deps struct {
 	Firewall  Firewall
 	// OwnPorts are the panel's TCP ports. They are never opened.
 	OwnPorts []int
+	// Site is the port of the public join page, 0 while it is off, and
+	// whether the router should forward it. It may be nil.
+	Site func(ctx context.Context) (port int, forward bool)
 	// Audit records what the service does by itself.
 	Audit func(ctx context.Context, action, target string, details map[string]any)
 	Log   *slog.Logger
@@ -129,6 +132,9 @@ func New(d Deps) *Service {
 	}
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.Site == nil {
+		d.Site = func(context.Context) (int, bool) { return 0, false }
 	}
 	if d.Audit == nil {
 		d.Audit = func(context.Context, string, string, map[string]any) {}

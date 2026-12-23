@@ -74,7 +74,8 @@ func (s *Service) Reconcile(ctx context.Context) {
 		s.d.Log.Error("port forwarding", "err", err)
 		return
 	}
-	s.closeFirewall(ctx, all)
+	site, forwardSite := s.d.Site(ctx)
+	s.closeFirewall(ctx, all, site)
 	opened, err := s.d.Store.OpenedPorts(ctx, store.PlaceRouter)
 	if err != nil {
 		s.d.Log.Error("port forwarding", "err", err)
@@ -92,6 +93,10 @@ func (s *Service) Reconcile(ctx context.Context) {
 				want[portmap.Port{Protocol: p.Protocol, Port: p.Port}] = in.ID
 			}
 		}
+	}
+	if site != 0 && forwardSite && !s.own("tcp", site) {
+		ids = append(ids, SiteOwner)
+		want[portmap.Port{Protocol: "tcp", Port: site}] = SiteOwner
 	}
 	if len(ids) == 0 && len(opened) == 0 {
 		return // do not even look for a router
@@ -115,7 +120,7 @@ func (s *Service) Reconcile(ctx context.Context) {
 			continue
 		}
 		s.forget(ctx, o)
-		s.d.Audit(ctx, "network.router_closed", "instance:"+o.InstanceID, map[string]any{"port": o.Port, "protocol": o.Protocol})
+		s.d.Audit(ctx, "network.router_closed", owner(o.InstanceID), map[string]any{"port": o.Port, "protocol": o.Protocol})
 	}
 	problems := map[string]string{}
 	for p, id := range want {
@@ -134,7 +139,7 @@ func (s *Service) Reconcile(ctx context.Context) {
 			s.d.Log.Error("port forwarding", "err", err)
 		}
 		if !slices.ContainsFunc(opened, func(x store.OpenedPort) bool { return x.Port == p.Port && x.Protocol == p.Protocol }) {
-			s.d.Audit(ctx, "network.router_opened", "instance:"+id, map[string]any{"port": p.Port, "protocol": p.Protocol})
+			s.d.Audit(ctx, "network.router_opened", owner(id), map[string]any{"port": p.Port, "protocol": p.Protocol})
 		}
 	}
 	for _, id := range ids {
@@ -188,8 +193,11 @@ func (s *Service) OpenFirewall(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
-	direct := s.direct(in)
-	for _, p := range publicPorts(in) {
+	return s.openPorts(ctx, id, publicPorts(in), s.direct(in))
+}
+
+func (s *Service) openPorts(ctx context.Context, id string, ports []store.Port, direct bool) error {
+	for _, p := range ports {
 		r := helper.FirewallRequest{Action: helper.FirewallCheck, Protocol: p.Protocol, Port: p.Port, Direct: direct}
 		res, err := s.d.Firewall.Firewall(ctx, r)
 		if err != nil {
@@ -211,13 +219,16 @@ func (s *Service) OpenFirewall(ctx context.Context, id string) error {
 
 // closeFirewall closes the ports the panel opened that their server no
 // longer uses.
-func (s *Service) closeFirewall(ctx context.Context, all []store.Instance) {
+func (s *Service) closeFirewall(ctx context.Context, all []store.Instance, site int) {
 	opened, err := s.d.Store.OpenedPorts(ctx, store.PlaceFirewall)
 	if err != nil {
 		s.d.Log.Error("firewall", "err", err)
 		return
 	}
 	for _, o := range opened {
+		if o.InstanceID == SiteOwner && o.Protocol == "tcp" && o.Port == site {
+			continue
+		}
 		if slices.ContainsFunc(all, func(in store.Instance) bool {
 			return slices.ContainsFunc(publicPorts(in), func(p store.Port) bool { return p.Port == o.Port && p.Protocol == o.Protocol })
 		}) {
@@ -229,6 +240,6 @@ func (s *Service) closeFirewall(ctx context.Context, all []store.Instance) {
 			continue
 		}
 		s.forget(ctx, o)
-		s.d.Audit(ctx, "network.firewall_closed", "instance:"+o.InstanceID, map[string]any{"port": o.Port, "protocol": o.Protocol})
+		s.d.Audit(ctx, "network.firewall_closed", owner(o.InstanceID), map[string]any{"port": o.Port, "protocol": o.Protocol})
 	}
 }

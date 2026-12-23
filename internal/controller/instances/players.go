@@ -201,6 +201,9 @@ type PlayerRequest struct {
 	AccountID string
 	// Edition says whose name it is when allowing a player.
 	Edition string
+	// Checked means the name and AccountID (a Java UUID, or an Xbox number
+	// for Bedrock) were looked up before, so nobody has to be asked again.
+	Checked bool
 }
 
 // PlayerAction does something to a player. The answer is what the server
@@ -417,6 +420,10 @@ func (m *Manager) javaAccount(ctx context.Context, in store.Instance, t *templat
 			}
 		}
 	}
+	if r.Checked && r.AccountID != "" && bedrock {
+		id, err := players.FloodgateID(r.AccountID)
+		return players.Account{Name: name, ID: id}, err
+	}
 	if bedrock {
 		tag := strings.ReplaceAll(strings.TrimPrefix(r.Name, "."), "_", " ")
 		acc, err := m.d.Accounts.XboxAccount(ctx, tag)
@@ -434,6 +441,9 @@ func (m *Manager) javaAccount(ctx context.Context, in store.Instance, t *templat
 			return players.Account{}, lookupErr(players.ErrBadName, name)
 		}
 		return players.Account{Name: name, ID: players.OfflineID(name)}, nil
+	}
+	if r.Checked && r.AccountID != "" {
+		return players.Account{Name: name, ID: r.AccountID}, nil
 	}
 	acc, err := m.d.Accounts.JavaAccount(ctx, name)
 	if errors.Is(err, players.ErrUnknown) {

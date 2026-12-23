@@ -52,6 +52,7 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.playersLoop(ctx)
 	go m.rollupLoop(ctx)
 	go m.doorLoop(ctx)
+	go m.countLoop(ctx)
 	go m.autostart(ctx)
 	<-ctx.Done()
 }
@@ -171,6 +172,7 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 		if err := m.d.Store.RunEnded(ctx, id, time.Now()); err != nil {
 			m.d.Log.Warn("record end of run", "instance", id, "err", err)
 		}
+		go m.countPlayers(m.bg(), id) // the game saved everything
 	}
 	if wasRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED && busy != opStopping && busy != opRestarting {
 		m.onUnexpectedExit(id, rt)
@@ -216,7 +218,8 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	} else {
 		ready = compiled(t.Lifecycle.Ready)
 	}
-	if ready == nil && pl == nil {
+	deaths := HasStats(t)
+	if ready == nil && pl == nil && !deaths {
 		return
 	}
 	since := startedAt * 1000
@@ -250,6 +253,9 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 							m.setPlayers(id, pl.players())
 						}
 					}
+					if deaths {
+						m.noteDeath(ctx, id, line.GetText(), time.UnixMilli(line.GetTimeUnixMs()))
+					}
 					if pl != nil {
 						if j := pl.line(line.GetText()); j != nil {
 							m.setPlayers(id, pl.players())
@@ -259,7 +265,7 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 						}
 					}
 				}
-				if ready == nil && pl == nil {
+				if ready == nil && pl == nil && !deaths {
 					_ = stream.Close()
 					return
 				}

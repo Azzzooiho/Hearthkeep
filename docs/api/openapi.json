@@ -215,6 +215,18 @@
         ],
         "type": "object"
       },
+      "AnswerJoinRequestRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "approve": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "approve"
+        ],
+        "type": "object"
+      },
       "ArchiveOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -232,6 +244,73 @@
         "required": [
           "files",
           "bytes"
+        ],
+        "type": "object"
+      },
+      "AskToJoinRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "edition": {
+            "enum": [
+              "java",
+              "bedrock",
+              ""
+            ],
+            "type": "string"
+          },
+          "message": {
+            "maxLength": 300,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "edition",
+          "name"
+        ],
+        "type": "object"
+      },
+      "AskToJoinResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "type": "object"
+      },
+      "AskerCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "face": {
+            "description": "The face of the account's skin, as a data: address",
+            "type": "string"
+          },
+          "name": {
+            "description": "Spelled as the account has it, when found",
+            "type": "string"
+          },
+          "status": {
+            "description": "unchecked: the site did not answer",
+            "enum": [
+              "found",
+              "unknown",
+              "invalid",
+              "unchecked"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "name"
         ],
         "type": "object"
       },
@@ -401,6 +480,84 @@
           "pinned",
           "createdBy",
           "createdAt"
+        ],
+        "type": "object"
+      },
+      "BoardEntry": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "value": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "accountId",
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "BoardView": {
+        "additionalProperties": false,
+        "properties": {
+          "entries": {
+            "description": "The best ten",
+            "items": {
+              "$ref": "#/components/schemas/BoardEntry"
+            },
+            "type": "array"
+          },
+          "fun": {
+            "description": "One of the silly ones",
+            "type": "boolean"
+          },
+          "id": {
+            "enum": [
+              "playtime",
+              "advancements",
+              "mined",
+              "mobs",
+              "distance",
+              "deaths",
+              "falls",
+              "swimmer",
+              "flyer",
+              "jumps",
+              "fish",
+              "cake",
+              "sleeper",
+              "trader",
+              "farmer",
+              "punchbag",
+              "lava",
+              "drowned",
+              "creepers",
+              "void"
+            ],
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "count",
+              "seconds",
+              "meters",
+              "hearts"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "fun",
+          "entries"
         ],
         "type": "object"
       },
@@ -663,6 +820,29 @@
         ],
         "type": "object"
       },
+      "CheckAskerNameRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "edition": {
+            "enum": [
+              "java",
+              "bedrock",
+              ""
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "edition",
+          "name"
+        ],
+        "type": "object"
+      },
       "CheckCommunityTemplatesRequest": {
         "additionalProperties": false,
         "properties": {
@@ -674,6 +854,19 @@
         },
         "required": [
           "repo"
+        ],
+        "type": "object"
+      },
+      "CheckJoinSiteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "outside": {
+            "description": "Allow sending the public address and port to check-host.net, which tries to connect",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "outside"
         ],
         "type": "object"
       },
@@ -1384,6 +1577,10 @@
             "description": "Players page (/people)",
             "type": "boolean"
           },
+          "stats": {
+            "description": "Leaderboards (/stats)",
+            "type": "boolean"
+          },
           "stopWhenEmpty": {
             "description": "The server can stop when nobody plays",
             "type": "boolean"
@@ -1410,6 +1607,7 @@
           "stopWhenEmpty",
           "wakeOnJoin",
           "gamerules",
+          "stats",
           "countdown"
         ],
         "type": "object"
@@ -1879,6 +2077,30 @@
         ],
         "type": "object"
       },
+      "HideMyselfRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "type": "object"
+      },
+      "HidePlayerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "hidden": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "hidden"
+        ],
+        "type": "object"
+      },
       "HistoryOutputBody": {
         "additionalProperties": false,
         "properties": {
@@ -2234,6 +2456,11 @@
             "format": "date-time",
             "type": "string"
           },
+          "joinRequests": {
+            "description": "People waiting for an answer, for those who can give it",
+            "format": "int64",
+            "type": "integer"
+          },
           "look": {
             "$ref": "#/components/schemas/LookView"
           },
@@ -2563,12 +2790,127 @@
         ],
         "type": "object"
       },
+      "JoinRequestView": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "checked": {
+            "description": "False when the name could not be confirmed",
+            "type": "boolean"
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "decidedBy": {
+            "type": "string"
+          },
+          "edition": {
+            "enum": [
+              "java",
+              "bedrock",
+              ""
+            ],
+            "type": "string"
+          },
+          "id": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "message": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "waiting",
+              "approved",
+              "declined"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "edition",
+          "name",
+          "checked",
+          "state",
+          "createdAt"
+        ],
+        "type": "object"
+      },
+      "JoinSiteView": {
+        "additionalProperties": false,
+        "properties": {
+          "certificateUntil": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "forwarding": {
+            "$ref": "#/components/schemas/ForwardingView"
+          },
+          "hasName": {
+            "description": "Whether DuckDNS is set up, which the page needs",
+            "type": "boolean"
+          },
+          "port": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "problem": {
+            "description": "What is wrong, in plain words",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "off",
+              "working",
+              "on",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "url": {
+            "description": "What stands in front of /join/ in a link",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "port",
+          "state",
+          "forwarding",
+          "hasName"
+        ],
+        "type": "object"
+      },
       "JoinView": {
         "additionalProperties": false,
         "properties": {
+          "allowlistOn": {
+            "description": "Whether only players on the whitelist can join",
+            "type": "boolean"
+          },
           "available": {
             "description": "False when the chosen address is not known",
             "type": "boolean"
+          },
+          "expiresAt": {
+            "description": "When the link stops working; missing for never",
+            "format": "date-time",
+            "type": "string"
           },
           "game": {
             "type": "string"
@@ -2578,6 +2920,9 @@
               "$ref": "#/components/schemas/JoinGuideView"
             },
             "type": "array"
+          },
+          "hasAllowlist": {
+            "type": "boolean"
           },
           "modpack": {
             "$ref": "#/components/schemas/JoinPackView",
@@ -2606,6 +2951,14 @@
             },
             "type": "array"
           },
+          "publicUrl": {
+            "description": "The address of the public join page, in front of /join/; empty while it is off",
+            "type": "string"
+          },
+          "showAddress": {
+            "description": "Everyone with the link sees how to connect, not only those who were let in",
+            "type": "boolean"
+          },
           "token": {
             "description": "The link is \u003cpanel\u003e/join/\u003ctoken\u003e; empty while it is off",
             "type": "string"
@@ -2618,7 +2971,10 @@
           "password",
           "place",
           "places",
-          "available"
+          "available",
+          "showAddress",
+          "hasAllowlist",
+          "allowlistOn"
         ],
         "type": "object"
       },
@@ -3732,6 +4088,24 @@
         ],
         "type": "object"
       },
+      "NamedCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "id": {
+            "description": "The game's own name, such as minecraft:stone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "count"
+        ],
+        "type": "object"
+      },
       "NetworkCheckInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -4125,6 +4499,107 @@
         },
         "required": [
           "pinned"
+        ],
+        "type": "object"
+      },
+      "PlayerStat": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "rank": {
+            "description": "1 is the best; missing for hidden players",
+            "format": "int64",
+            "type": "integer"
+          },
+          "unit": {
+            "enum": [
+              "count",
+              "seconds",
+              "meters",
+              "hearts"
+            ],
+            "type": "string"
+          },
+          "value": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "unit",
+          "value"
+        ],
+        "type": "object"
+      },
+      "PlayerStatsView": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "blocks": {
+            "description": "Mined most",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            },
+            "type": "array"
+          },
+          "firsts": {
+            "additionalProperties": {
+              "format": "date-time",
+              "type": "string"
+            },
+            "description": "When something was first done: diamond, nether, end, dragon, wither, elytra",
+            "type": "object"
+          },
+          "hidden": {
+            "type": "boolean"
+          },
+          "mobs": {
+            "description": "Killed most",
+            "items": {
+              "$ref": "#/components/schemas/NamedCount"
+            },
+            "type": "array"
+          },
+          "name": {
+            "type": "string"
+          },
+          "season": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonView"
+            },
+            "type": "array"
+          },
+          "stats": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerStat"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "name",
+          "hidden",
+          "season",
+          "seasons",
+          "stats",
+          "blocks",
+          "mobs",
+          "firsts",
+          "updatedAt"
         ],
         "type": "object"
       },
@@ -4642,6 +5117,17 @@
           "available": {
             "type": "boolean"
           },
+          "canAsk": {
+            "description": "Whether visitors can ask to join",
+            "type": "boolean"
+          },
+          "editions": {
+            "description": "Whose names the server takes: java, bedrock. Empty when any name will do",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
           "game": {
             "type": "string"
           },
@@ -4650,6 +5136,10 @@
               "$ref": "#/components/schemas/JoinGuideView"
             },
             "type": "array"
+          },
+          "hidden": {
+            "description": "Whether the visitor is kept off the leaderboards; missing when that cannot be changed here",
+            "type": "boolean"
           },
           "look": {
             "$ref": "#/components/schemas/LookView"
@@ -4660,12 +5150,34 @@
           },
           "name": {
             "type": "string"
+          },
+          "open": {
+            "description": "Whether the visitor may see how to connect",
+            "type": "boolean"
+          },
+          "player": {
+            "description": "The name the visitor asked with",
+            "type": "string"
+          },
+          "state": {
+            "description": "The visitor's own request; empty when there is none",
+            "enum": [
+              "",
+              "waiting",
+              "approved",
+              "declined"
+            ],
+            "type": "string"
           }
         },
         "required": [
           "name",
           "game",
           "look",
+          "canAsk",
+          "editions",
+          "state",
+          "open",
           "guides",
           "available"
         ],
@@ -4753,6 +5265,30 @@
           "online",
           "problems",
           "canChange"
+        ],
+        "type": "object"
+      },
+      "RequestsOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "allowlistOn": {
+            "description": "While false, people who were not let in can join too",
+            "type": "boolean"
+          },
+          "hasAllowlist": {
+            "type": "boolean"
+          },
+          "requests": {
+            "items": {
+              "$ref": "#/components/schemas/JoinRequestView"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "requests",
+          "hasAllowlist",
+          "allowlistOn"
         ],
         "type": "object"
       },
@@ -5209,6 +5745,32 @@
         ],
         "type": "object"
       },
+      "SeasonView": {
+        "additionalProperties": false,
+        "properties": {
+          "endedAt": {
+            "description": "Missing for the current season",
+            "format": "date-time",
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "number": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "startedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "startedAt"
+        ],
+        "type": "object"
+      },
       "SecurityBody": {
         "additionalProperties": false,
         "properties": {
@@ -5348,6 +5910,13 @@
       "SetJoinPageRequest": {
         "additionalProperties": false,
         "properties": {
+          "expiresDays": {
+            "description": "Days from now after which the link stops working; 0 for never",
+            "format": "int64",
+            "maximum": 365,
+            "minimum": 0,
+            "type": "integer"
+          },
           "link": {
             "type": "boolean"
           },
@@ -5358,11 +5927,39 @@
               "tailscale"
             ],
             "type": "string"
+          },
+          "showAddress": {
+            "description": "Show everyone with the link how to connect",
+            "type": "boolean"
           }
         },
         "required": [
           "place",
           "link"
+        ],
+        "type": "object"
+      },
+      "SetJoinSiteRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "forward": {
+            "description": "Ask the router to let visitors in on this port",
+            "type": "boolean"
+          },
+          "port": {
+            "format": "int64",
+            "maximum": 65535,
+            "minimum": 1024,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "port",
+          "forward"
         ],
         "type": "object"
       },
@@ -5604,6 +6201,66 @@
           "username",
           "port",
           "fingerprint"
+        ],
+        "type": "object"
+      },
+      "StatPlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "accountId": {
+            "type": "string"
+          },
+          "hidden": {
+            "description": "Kept off the boards; only shown to those who can change that",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "accountId",
+          "name",
+          "hidden"
+        ],
+        "type": "object"
+      },
+      "StatsView": {
+        "additionalProperties": false,
+        "properties": {
+          "boards": {
+            "description": "Without the ones nobody is on",
+            "items": {
+              "$ref": "#/components/schemas/BoardView"
+            },
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/StatPlayer"
+            },
+            "type": "array"
+          },
+          "season": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "seasons": {
+            "items": {
+              "$ref": "#/components/schemas/SeasonView"
+            },
+            "type": "array"
+          },
+          "updatedAt": {
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season",
+          "seasons",
+          "boards",
+          "players"
         ],
         "type": "object"
       },
@@ -10954,6 +11611,109 @@
         ]
       }
     },
+    "/instances/{id}/faces/{account}": {
+      "get": {
+        "operationId": "getPlayerFace",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/png": {}
+            },
+            "description": "The picture, 8 by 8 pixels",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Content-Type": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The face of a Java player's skin",
+        "tags": [
+          "Leaderboards"
+        ]
+      }
+    },
     "/instances/{id}/files": {
       "get": {
         "operationId": "listFiles",
@@ -12716,7 +13476,7 @@
         ]
       },
       "put": {
-        "description": "Turning the link off makes it stop working for good; turning it on again makes a new one.",
+        "description": "Turning the link off makes it stop working for good; turning it on again makes a new one. What is left out stays as it is.",
         "operationId": "setJoinPage",
         "parameters": [
           {
@@ -12806,6 +13566,221 @@
           }
         ],
         "summary": "Choose the address to show and turn the link on or off",
+        "tags": [
+          "Players"
+        ]
+      }
+    },
+    "/instances/{id}/join/requests": {
+      "get": {
+        "operationId": "listJoinRequests",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "People who asked to join",
+        "tags": [
+          "Players"
+        ]
+      }
+    },
+    "/instances/{id}/join/requests/{request}": {
+      "post": {
+        "description": "Letting someone in puts them on the whitelist, also while the server sleeps.",
+        "operationId": "answerJoinRequest",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "request",
+            "required": true,
+            "schema": {
+              "format": "int64",
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerJoinRequestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestsOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Let someone in, or not",
         "tags": [
           "Players"
         ]
@@ -13096,16 +14071,6 @@
               }
             },
             "description": "Unprocessable Entity"
-          },
-          "429": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Too Many Requests"
           },
           "500": {
             "content": {
@@ -17084,6 +18049,309 @@
         ]
       }
     },
+    "/instances/{id}/stats": {
+      "get": {
+        "operationId": "getLeaderboards",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "0 or missing for the current one",
+            "explode": false,
+            "in": "query",
+            "name": "season",
+            "schema": {
+              "description": "0 or missing for the current one",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The leaderboards of a season",
+        "tags": [
+          "Leaderboards"
+        ]
+      }
+    },
+    "/instances/{id}/stats/players/{account}": {
+      "get": {
+        "operationId": "getPlayerStats",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "0 or missing for the current one",
+            "explode": false,
+            "in": "query",
+            "name": "season",
+            "schema": {
+              "description": "0 or missing for the current one",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerStatsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "One player's numbers",
+        "tags": [
+          "Leaderboards"
+        ]
+      }
+    },
+    "/instances/{id}/stats/players/{account}/hidden": {
+      "put": {
+        "operationId": "hidePlayer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "account",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HidePlayerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Keep a player off the leaderboards, or show them again",
+        "tags": [
+          "Leaderboards"
+        ]
+      }
+    },
     "/instances/{id}/version": {
       "post": {
         "description": "Does what the version check described: installs the version, updates plugins that need it and turns off those without a version yet. If a step fails, everything goes back to how it was. Continues in the background.",
@@ -18548,7 +19816,7 @@
     },
     "/join/{token}": {
       "get": {
-        "description": "Shows only the server's name, address and steps.",
+        "description": "Shows the server's name and look. How to connect is only shown to those who were let in, unless the owner shows it to everyone.",
         "operationId": "openJoinPage",
         "parameters": [
           {
@@ -18557,6 +19825,16 @@
             "required": true,
             "schema": {
               "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret the browser got when asking",
+            "in": "header",
+            "name": "X-Join-Code",
+            "schema": {
+              "description": "The secret the browser got when asking",
+              "maxLength": 100,
               "type": "string"
             }
           }
@@ -18615,7 +19893,99 @@
         },
         "summary": "The page players see",
         "tags": [
-          "Players"
+          "Join page"
+        ]
+      }
+    },
+    "/join/{token}/hidden": {
+      "put": {
+        "operationId": "hideMyself",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret the browser got when asking",
+            "in": "header",
+            "name": "X-Join-Code",
+            "schema": {
+              "description": "The secret the browser got when asking",
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideMyselfRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicJoinView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Stay off the leaderboards, for someone who was let in",
+        "tags": [
+          "Join page"
         ]
       }
     },
@@ -18629,6 +19999,17 @@
             "required": true,
             "schema": {
               "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret from asking, because a download link cannot send a header",
+            "explode": false,
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "description": "The secret from asking, because a download link cannot send a header",
+              "maxLength": 100,
               "type": "string"
             }
           }
@@ -18681,9 +20062,214 @@
             "description": "Internal Server Error"
           }
         },
-        "summary": "The uploaded modpack file, for players with the link",
+        "summary": "The uploaded modpack file, for those who may connect",
         "tags": [
-          "Players"
+          "Join page"
+        ]
+      }
+    },
+    "/join/{token}/name": {
+      "post": {
+        "operationId": "checkAskerName",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret the browser got when asking",
+            "in": "header",
+            "name": "X-Join-Code",
+            "schema": {
+              "description": "The secret the browser got when asking",
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckAskerNameRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskerCheck"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "summary": "Look up the name someone wants to join with",
+        "tags": [
+          "Join page"
+        ]
+      }
+    },
+    "/join/{token}/requests": {
+      "post": {
+        "description": "Answers with a secret code. Send it as X-Join-Code to see the answer later.",
+        "operationId": "askToJoin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "pattern": "^[A-Za-z0-9_-]{20,100}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "The secret the browser got when asking",
+            "in": "header",
+            "name": "X-Join-Code",
+            "schema": {
+              "description": "The secret the browser got when asking",
+              "maxLength": 100,
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskToJoinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AskToJoinResponse"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "summary": "Ask to join",
+        "tags": [
+          "Join page"
         ]
       }
     },
@@ -18733,26 +20319,6 @@
               }
             }
           },
-          "401": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
           "404": {
             "content": {
               "application/problem+json": {
@@ -18796,7 +20362,7 @@
         },
         "summary": "The banner or icon on the page players see",
         "tags": [
-          "Players"
+          "Join page"
         ]
       }
     },
@@ -19521,6 +21087,292 @@
           }
         ],
         "summary": "Update DuckDNS now (admins)",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/network/join-site": {
+      "get": {
+        "operationId": "getJoinSite",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinSiteView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The public join page (admins)",
+        "tags": [
+          "System"
+        ]
+      },
+      "put": {
+        "description": "A website of its own that only shows join pages. It gets a certificate through DuckDNS. The panel itself stays private.",
+        "operationId": "setJoinSite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetJoinSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinSiteView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Turn the public join page on or off (admins)",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/network/join-site/check": {
+      "post": {
+        "operationId": "checkJoinSite",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckJoinSiteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkCheckOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Find out why nobody can open the public join page (admins)",
+        "tags": [
+          "System"
+        ]
+      }
+    },
+    "/network/join-site/firewall": {
+      "post": {
+        "operationId": "openJoinSiteFirewall",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Open the public join page's port in this machine's firewall (admins)",
         "tags": [
           "System"
         ]

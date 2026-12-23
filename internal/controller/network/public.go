@@ -169,6 +169,14 @@ func (s *Service) Duck(ctx context.Context) Duck {
 	return d
 }
 
+// DuckName is the DuckDNS name in use, without .duckdns.org, or "".
+func (s *Service) DuckName(ctx context.Context) string {
+	if d := s.Duck(ctx); d.HasToken {
+		return d.Name
+	}
+	return ""
+}
+
 // SetDuck saves the name and, unless it is empty, the token, and tries
 // them. An empty name turns DuckDNS off and forgets the token.
 func (s *Service) SetDuck(ctx context.Context, name, token string) error {
@@ -261,6 +269,31 @@ func (s *Service) UpdateDuck(ctx context.Context, force bool) {
 	if err := s.saveDuckState(ctx, st); err != nil {
 		s.d.Log.Error("save DuckDNS state", "err", err)
 	}
+}
+
+// SetDuckText puts a text on the DuckDNS name, or removes it when it is
+// empty. Let's Encrypt reads it to see that the name is ours.
+func (s *Service) SetDuckText(ctx context.Context, text string) error {
+	name := s.Duck(ctx).Name
+	tok, err := s.d.Store.SecretSetting(ctx, s.d.Box, settingDuckToken)
+	if err != nil || tok == "" || name == "" {
+		return say.New("the DuckDNS name or token is missing")
+	}
+	q := url.Values{"domains": {name}, "token": {tok}}
+	if text == "" {
+		q.Set("txt", "removed") // DuckDNS wants one, also to remove it
+		q.Set("clear", "true")
+	} else {
+		q.Set("txt", text)
+	}
+	body, err := s.get(ctx, s.d.DuckDNS+"?"+q.Encode())
+	if err != nil {
+		return err
+	}
+	if !strings.HasPrefix(body, "OK") {
+		return say.New("DuckDNS refused the name or the token: check both on duckdns.org")
+	}
+	return nil
 }
 
 func resolve(ctx context.Context, name string) ([]netip.Addr, error) {

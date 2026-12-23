@@ -99,7 +99,7 @@ func TestJoinPages(t *testing.T) {
 	if err := s.SetJoinPage(ctx, p); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.JoinPageByToken(ctx, "tok"); err != nil || got != p {
+	if got, err := s.JoinPageByToken(ctx, "tok", time.Now()); err != nil || got != p {
 		t.Fatalf("%+v %v", got, err)
 	}
 	p.Token = ""
@@ -107,7 +107,7 @@ func TestJoinPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, tok := range []string{"tok", ""} {
-		if _, err := s.JoinPageByToken(ctx, tok); !errors.Is(err, ErrNotFound) {
+		if _, err := s.JoinPageByToken(ctx, tok, time.Now()); !errors.Is(err, ErrNotFound) {
 			t.Errorf("token %q: %v", tok, err)
 		}
 	}
