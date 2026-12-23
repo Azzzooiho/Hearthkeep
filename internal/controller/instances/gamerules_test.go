@@ -116,6 +116,8 @@ func TestGamerules(t *testing.T) {
 			t.Fatal(err)
 		}
 		eventually(t, "running", func() bool { return h.m.isRunning(id) && h.state(t, id).Busy == "" })
+		h.agent.mu.Lock()
+		defer h.agent.mu.Unlock()
 		h.agent.addLines(id, &agentv1.ConsoleLine{Text: `[12:00:00] [Server thread/INFO]: Done (3.2s)! For help, type "help"`, Stream: agentv1.ConsoleStream_CONSOLE_STREAM_STDOUT})
 	}
 	const cmd = "execute in minecraft:the_nether run gamerule keep_inventory true"
