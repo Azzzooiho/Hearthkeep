@@ -38,7 +38,7 @@ func rpcErr(err error) error {
 		return err
 	case errors.Is(err, ErrNotFound), errors.Is(err, fs.ErrNotExist):
 		return connect.NewError(connect.CodeNotFound, err)
-	case errors.Is(err, ErrRunning), errors.Is(err, ErrRunAsRoot), errors.Is(err, files.ErrOffset), errors.Is(err, fs.ErrExist):
+	case errors.Is(err, ErrRunning), errors.Is(err, ErrRunAsRoot), errors.Is(err, files.ErrOffset), errors.Is(err, fs.ErrExist), errors.Is(err, files.ErrArchiveDiffers):
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, files.ErrInvalidPath), errors.Is(err, files.ErrIsRoot):
 		return connect.NewError(connect.CodeInvalidArgument, err)
@@ -717,9 +717,23 @@ func (a *Agent) CreateArchive(_ context.Context, req *connect.Request[agentv1.Cr
 		return nil, err
 	}
 	defer func() { _ = d.Close() }()
-	st, err := d.CreateZip(req.Msg.GetPaths(), req.Msg.GetDestination())
+	st, err := d.CreateZip(req.Msg.GetPaths(), req.Msg.GetDestination(), req.Msg.GetKeepPaths())
 	if err != nil {
 		return nil, rpcErr(err)
 	}
 	return connect.NewResponse(&agentv1.CreateArchiveResponse{Files: uint64(st.Files), Bytes: uint64(st.Bytes)}), nil //nolint:gosec // non-negative
+}
+
+// VerifyArchive implements AgentService.VerifyArchive.
+func (a *Agent) VerifyArchive(_ context.Context, req *connect.Request[agentv1.VerifyArchiveRequest]) (*connect.Response[agentv1.VerifyArchiveResponse], error) {
+	d, err := a.dir(req.Msg.GetInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = d.Close() }()
+	st, err := d.VerifyZip(req.Msg.GetPath(), req.Msg.GetPaths())
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	return connect.NewResponse(&agentv1.VerifyArchiveResponse{Files: uint64(st.Files), Bytes: uint64(st.Bytes)}), nil //nolint:gosec // non-negative
 }

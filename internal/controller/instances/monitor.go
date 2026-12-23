@@ -46,6 +46,7 @@ func (m *Manager) Run(ctx context.Context) {
 	}
 	m.tidyPacks(0) // half-finished uploads and downloads
 	m.cleanInterruptedBackups(ctx)
+	m.resumeSeasons(ctx)
 	m.loadProblems(ctx)
 	go m.watchLoop(ctx)
 	go m.statsLoop(ctx)
@@ -54,6 +55,7 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.doorLoop(ctx)
 	go m.countLoop(ctx)
 	go m.raceLoop(ctx)
+	go m.memoryLoop(ctx)
 	go m.pregenLoop(ctx)
 	go m.mapLoop(ctx)
 	go m.autostart(ctx)
@@ -407,6 +409,7 @@ func (m *Manager) markReady(id string, startedAt int64) {
 	m.d.Log.Info("instance ready", "instance", id)
 	go m.refreshPlayers(m.bg(), id)
 	go m.applyWaitingRules(m.bg(), id)
+	go m.handBack(m.bg(), id)
 }
 
 // autostart starts instances marked for it one after another, once the

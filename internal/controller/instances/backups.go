@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -186,7 +187,7 @@ func (m *Manager) archive(ctx context.Context, in store.Instance, t *templates.T
 
 func (m *Manager) createBackup(ctx context.Context, in store.Instance, t *templates.Template, backupID string, exact map[string]uint64, exactDirs []string) (*agentv1.CreateBackupResponse, error) {
 	res, err := m.d.Agent.CreateBackup(ctx, connect.NewRequest(&agentv1.CreateBackupRequest{
-		InstanceId: in.ID, BackupId: backupID, Exclude: t.Backup.Skipped(), Exact: exact, ExactDirs: exactDirs,
+		InstanceId: in.ID, BackupId: backupID, Exclude: append(t.Backup.Skipped(), seasonsDir+"/"), Exact: exact, ExactDirs: exactDirs,
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAgent, err)
@@ -468,7 +469,7 @@ func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *template
 		}
 	}
 	m.panel(ctx, in.ID, "Restoring the backup of "+b.CreatedAt.Local().Format("2 Jan 2006 15:04")+"…")
-	res, err := m.d.Agent.RestoreBackup(ctx, connect.NewRequest(&agentv1.RestoreBackupRequest{InstanceId: in.ID, BackupId: b.ID, Keep: t.Backup.Program}))
+	res, err := m.d.Agent.RestoreBackup(ctx, connect.NewRequest(&agentv1.RestoreBackupRequest{InstanceId: in.ID, BackupId: b.ID, Keep: append(slices.Clone(t.Backup.Program), seasonsDir+"/")}))
 	if err != nil {
 		m.panel(ctx, in.ID, "The restore failed and the server's files were left as they were: "+err.Error())
 		return fmt.Errorf("%w: %w", ErrAgent, err)

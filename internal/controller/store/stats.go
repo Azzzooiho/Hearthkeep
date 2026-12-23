@@ -18,6 +18,9 @@ type Season struct {
 	EndedAt   *time.Time
 	// World is the world it is played in, as last seen.
 	World string
+	// Archive is the file with its world, or empty.
+	Archive     string
+	ArchiveSize int64
 }
 
 // Seasons lists a server's seasons, the current one first. There is always
@@ -28,7 +31,7 @@ func (s *Store) Seasons(ctx context.Context, instanceID string) ([]Season, error
 		 SELECT id, 1, created_at FROM instances WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM seasons WHERE instance_id = ?1)`, instanceID); err != nil {
 		return nil, err
 	}
-	rows, err := s.DB.QueryContext(ctx, `SELECT number, name, started_at, ended_at, world FROM seasons WHERE instance_id = ? ORDER BY number DESC`, instanceID)
+	rows, err := s.DB.QueryContext(ctx, `SELECT number, name, started_at, ended_at, world, archive, archive_size FROM seasons WHERE instance_id = ? ORDER BY number DESC`, instanceID)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +41,7 @@ func (s *Store) Seasons(ctx context.Context, instanceID string) ([]Season, error
 		var x Season
 		var started int64
 		var ended sql.NullInt64
-		if err := rows.Scan(&x.Number, &x.Name, &started, &ended, &x.World); err != nil {
+		if err := rows.Scan(&x.Number, &x.Name, &started, &ended, &x.World, &x.Archive, &x.ArchiveSize); err != nil {
 			return nil, err
 		}
 		x.StartedAt = time.Unix(started, 0)
@@ -105,13 +108,28 @@ func (s *Store) SavePlayerStats(ctx context.Context, instanceID string, season i
 	if err != nil {
 		return err
 	}
-	_, err = s.DB.ExecContext(ctx,
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+	// The first numbers of a year are counted from the last ones before.
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO year_starts (instance_id, season, world, account_id, year, counts)
+		 VALUES (?1, ?2, ?3, ?4, ?5, COALESCE((SELECT counts FROM player_stats WHERE instance_id = ?1 AND season = ?2 AND world = ?3 AND account_id = ?4), '{}'))
+		 ON CONFLICT DO NOTHING`, instanceID, season, world, p.AccountID, p.UpdatedAt.Year()); err != nil {
+		return err
+	}
+	_, err = tx.ExecContext(ctx,
 		`INSERT INTO player_stats (instance_id, season, world, account_id, name, counts, firsts, stats_time, firsts_time, updated_at)
 		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		 ON CONFLICT (instance_id, season, world, account_id) DO UPDATE SET name = excluded.name, counts = excluded.counts,
 		   firsts = excluded.firsts, stats_time = excluded.stats_time, firsts_time = excluded.firsts_time, updated_at = excluded.updated_at`,
 		instanceID, season, world, p.AccountID, p.Name, string(counts), string(firsts), p.StatsTime, p.FirstsTime, p.UpdatedAt.Unix())
-	return err
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // PlayerDied notes a death in the current season. Noting the same one
@@ -126,25 +144,7 @@ func (s *Store) PlayerDied(ctx context.Context, instanceID, name, cause string, 
 
 // DeathCauses counts a season's deaths by player name and cause.
 func (s *Store) DeathCauses(ctx context.Context, instanceID string, season int) (map[string]map[string]int64, error) {
-	rows, err := s.DB.QueryContext(ctx,
-		`SELECT name, cause, COUNT(*) FROM player_deaths WHERE instance_id = ? AND season = ? GROUP BY name, cause`, instanceID, season)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	out := map[string]map[string]int64{}
-	for rows.Next() {
-		var name, cause string
-		var n int64
-		if err := rows.Scan(&name, &cause, &n); err != nil {
-			return nil, err
-		}
-		if out[name] == nil {
-			out[name] = map[string]int64{}
-		}
-		out[name][cause] = n
-	}
-	return out, rows.Err()
+	return s.deaths(ctx, `season = ?`, instanceID, season)
 }
 
 // HiddenPlayers returns the accounts that are kept off the leaderboards.

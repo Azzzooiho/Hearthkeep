@@ -5,6 +5,7 @@ package files
 import (
 	"archive/tar"
 	"archive/zip"
+	"bytes"
 	"compress/gzip"
 	"errors"
 	"fmt"
@@ -248,8 +249,9 @@ func (d *Dir) extractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
 
 // CreateZip packs files and directories into a new .zip file. Symbolic
 // links are skipped. The archive is written to a temporary name and
-// renamed when complete.
-func (d *Dir) CreateZip(paths []string, dest string) (Stats, error) {
+// renamed when complete. With keepPaths, entries have their whole path
+// instead of the one below the packed file or directory.
+func (d *Dir) CreateZip(paths []string, dest string, keepPaths bool) (Stats, error) {
 	dst, err := Clean(dest)
 	if err != nil {
 		return Stats{}, err
@@ -278,6 +280,9 @@ func (d *Dir) CreateZip(paths []string, dest string) (Stats, error) {
 	fsys := d.root.FS()
 	for _, src := range srcs {
 		base := path.Dir(src)
+		if keepPaths {
+			base = "."
+		}
 		err := fs.WalkDir(fsys, src, func(p string, e fs.DirEntry, err error) error {
 			if err != nil {
 				return err
@@ -340,6 +345,96 @@ func (d *Dir) CreateZip(paths []string, dest string) (Stats, error) {
 		return st, err
 	}
 	return st, d.root.Rename(part, dst)
+}
+
+// ErrArchiveDiffers means an archive is not a complete copy.
+var ErrArchiveDiffers = errors.New("the archive is not a complete copy")
+
+// VerifyZip reads a .zip file made by CreateZip with keepPaths and compares
+// every file with the one on the disk.
+func (d *Dir) VerifyZip(archive string, paths []string) (Stats, error) {
+	f, fi, err := d.OpenRead(archive, 0)
+	if err != nil {
+		return Stats{}, err
+	}
+	defer func() { _ = f.Close() }()
+	if err := f.Sync(); err != nil {
+		return Stats{}, err
+	}
+	zr, err := zip.NewReader(f, fi.Size)
+	if err != nil {
+		return Stats{}, fmt.Errorf("%w: %w", ErrArchiveDiffers, err)
+	}
+	packed := map[string]*zip.File{}
+	for _, e := range zr.File {
+		if !e.FileInfo().IsDir() {
+			packed[e.Name] = e
+		}
+	}
+	var st Stats
+	fsys := d.root.FS()
+	for _, p := range paths {
+		src, err := Clean(p)
+		if err != nil {
+			return st, err
+		}
+		err = fs.WalkDir(fsys, src, func(p string, e fs.DirEntry, err error) error {
+			if err != nil || e.IsDir() {
+				return err
+			}
+			if !e.Type().IsRegular() {
+				return fmt.Errorf("%w: %s is a link, which it cannot hold", ErrArchiveDiffers, p)
+			}
+			z := packed[p]
+			if z == nil {
+				return fmt.Errorf("%w: %s is missing", ErrArchiveDiffers, p)
+			}
+			delete(packed, p)
+			n, err := sameContent(fsys, p, z)
+			st.Files++
+			st.Bytes += n
+			return err
+		})
+		if err != nil {
+			return st, err
+		}
+	}
+	for name := range packed {
+		return st, fmt.Errorf("%w: %s is not on the disk", ErrArchiveDiffers, name)
+	}
+	return st, nil
+}
+
+func sameContent(fsys fs.FS, p string, z *zip.File) (int64, error) {
+	a, err := fsys.Open(p)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = a.Close() }()
+	b, err := z.Open()
+	if err != nil {
+		return 0, fmt.Errorf("%w: %s: %w", ErrArchiveDiffers, p, err)
+	}
+	defer func() { _ = b.Close() }()
+	x, y := make([]byte, 64<<10), make([]byte, 64<<10)
+	var n int64
+	for {
+		i, errA := io.ReadFull(a, x)
+		j, errB := io.ReadFull(b, y)
+		if errA != nil && !errors.Is(errA, io.EOF) && !errors.Is(errA, io.ErrUnexpectedEOF) {
+			return n, errA
+		}
+		if errB != nil && !errors.Is(errB, io.EOF) && !errors.Is(errB, io.ErrUnexpectedEOF) {
+			return n, fmt.Errorf("%w: %s: %w", ErrArchiveDiffers, p, errB)
+		}
+		if !bytes.Equal(x[:i], y[:j]) {
+			return n, fmt.Errorf("%w: %s is different", ErrArchiveDiffers, p)
+		}
+		n += int64(i)
+		if errA != nil { // the end; reading it also checked the checksum
+			return n, nil
+		}
+	}
 }
 
 // CopyTo copies the whole directory into another (empty) directory.
