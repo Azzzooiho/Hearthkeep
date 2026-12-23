@@ -27,9 +27,13 @@ const baseURL = "http://agent.local"
 type Link struct {
 	Agent agentv1connect.AgentServiceClient
 
-	srv *http.Server
-	lis *memListener
+	srv       *http.Server
+	lis       *memListener
+	transport *http.Transport
 }
+
+// closeGrace is how long running calls may take to finish on Close.
+const closeGrace = 5 * time.Second
 
 // InProcess serves handler in-memory and returns a client for it.
 func InProcess(handler agentv1connect.AgentServiceHandler, opts ...connect.HandlerOption) *Link {
@@ -56,12 +60,34 @@ func InProcess(handler agentv1connect.AgentServiceHandler, opts ...connect.Handl
 		Agent: agentv1connect.NewAgentServiceClient(httpClient, baseURL, connect.WithGRPC()),
 		srv:   srv,
 		lis:   lis,
+
+		transport: transport,
 	}
 }
 
-// Close stops the in-memory server.
+// Close stops the in-memory server. Running calls get a moment to finish.
 func (l *Link) Close(ctx context.Context) error {
-	err := l.srv.Shutdown(ctx)
+	ctx, cancel := context.WithTimeout(ctx, closeGrace)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- l.srv.Shutdown(ctx) }()
+	// Shutdown never tells a connection to stop that was still being made
+	// when it began, and would wait for it. The client can hang up on it as
+	// soon as no call uses it.
+	tick := time.NewTicker(5 * time.Millisecond)
+	defer tick.Stop()
+	var err error
+	for waiting := true; waiting; {
+		select {
+		case err = <-done:
+			waiting = false
+		case <-tick.C:
+			l.transport.CloseIdleConnections()
+		}
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		err = l.srv.Close()
+	}
 	if errors.Is(err, http.ErrServerClosed) {
 		err = nil
 	}
