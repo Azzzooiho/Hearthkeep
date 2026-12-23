@@ -131,62 +131,70 @@ func (s *ModrinthSource) Versions(ctx context.Context, projectID string, t Targe
 	if t.GameVersion != "" {
 		q.Set("game_versions", jsonList([]string{t.GameVersion}))
 	}
-	var raw []struct {
-		ID            string    `json:"id"`
-		ProjectID     string    `json:"project_id"`
-		Name          string    `json:"name"`
-		VersionNumber string    `json:"version_number"`
-		VersionType   string    `json:"version_type"`
-		DatePublished time.Time `json:"date_published"`
-		Files         []struct {
-			URL      string `json:"url"`
-			Filename string `json:"filename"`
-			Size     int64  `json:"size"`
-			Primary  bool   `json:"primary"`
-			Hashes   struct {
-				SHA1   string `json:"sha1"`
-				SHA512 string `json:"sha512"`
-			} `json:"hashes"`
-		} `json:"files"`
-		Dependencies []struct {
-			ProjectID      string `json:"project_id"`
-			DependencyType string `json:"dependency_type"`
-		} `json:"dependencies"`
-	}
+	var raw []modrinthVersion
 	if err := s.c.get(ctx, s.Base+"/v2/project/"+url.PathEscape(projectID)+"/version?"+q.Encode(), &raw); err != nil {
 		return nil, err
 	}
 	vs := make([]Version, 0, len(raw))
 	for _, r := range raw {
-		if len(r.Files) == 0 {
-			continue
+		if len(r.Files) > 0 {
+			vs = append(vs, r.version())
 		}
-		f := r.Files[0]
-		for _, c := range r.Files {
-			if c.Primary {
-				f = c
-				break
-			}
-		}
-		v := Version{
-			Source: Modrinth, ProjectID: r.ProjectID, ID: r.ID, Name: r.VersionNumber,
-			Channel: r.VersionType, Published: r.DatePublished,
-			File: File{URL: f.URL, Name: f.Filename, Size: f.Size, SHA1: f.Hashes.SHA1, SHA512: f.Hashes.SHA512},
-		}
-		if v.Name == "" {
-			v.Name = r.Name
-		}
-		for _, d := range r.Dependencies {
-			if d.ProjectID == "" || (d.DependencyType != "required" && d.DependencyType != "optional") {
-				continue // embedded, incompatible, or a version-only reference
-			}
-			v.Deps = append(v.Deps, Dependency{ProjectID: d.ProjectID, Required: d.DependencyType == "required"})
-		}
-		if v.File.SHA512 == "" && v.File.SHA1 == "" {
-			v.Unavailable = "Modrinth gives no checksum for this file"
-		}
-		vs = append(vs, v)
 	}
 	newestFirst(vs)
 	return vs, nil
+}
+
+type modrinthVersion struct {
+	ID            string    `json:"id"`
+	ProjectID     string    `json:"project_id"`
+	Name          string    `json:"name"`
+	VersionNumber string    `json:"version_number"`
+	VersionType   string    `json:"version_type"`
+	DatePublished time.Time `json:"date_published"`
+	GameVersions  []string  `json:"game_versions"`
+	Loaders       []string  `json:"loaders"`
+	Files         []struct {
+		URL      string `json:"url"`
+		Filename string `json:"filename"`
+		Size     int64  `json:"size"`
+		Primary  bool   `json:"primary"`
+		Hashes   struct {
+			SHA1   string `json:"sha1"`
+			SHA512 string `json:"sha512"`
+		} `json:"hashes"`
+	} `json:"files"`
+	Dependencies []struct {
+		ProjectID      string `json:"project_id"`
+		DependencyType string `json:"dependency_type"`
+	} `json:"dependencies"`
+}
+
+// version is a version as every site gives it. r has at least one file.
+func (r modrinthVersion) version() Version {
+	f := r.Files[0]
+	for _, c := range r.Files {
+		if c.Primary {
+			f = c
+			break
+		}
+	}
+	v := Version{
+		Source: Modrinth, ProjectID: r.ProjectID, ID: r.ID, Name: r.VersionNumber,
+		Channel: r.VersionType, Published: r.DatePublished,
+		File: File{URL: f.URL, Name: f.Filename, Size: f.Size, SHA1: f.Hashes.SHA1, SHA512: f.Hashes.SHA512},
+	}
+	if v.Name == "" {
+		v.Name = r.Name
+	}
+	for _, d := range r.Dependencies {
+		if d.ProjectID == "" || (d.DependencyType != "required" && d.DependencyType != "optional") {
+			continue // embedded, incompatible, or a version-only reference
+		}
+		v.Deps = append(v.Deps, Dependency{ProjectID: d.ProjectID, Required: d.DependencyType == "required"})
+	}
+	if v.File.SHA512 == "" && v.File.SHA1 == "" {
+		v.Unavailable = "Modrinth gives no checksum for this file"
+	}
+	return v
 }
