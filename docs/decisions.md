@@ -795,12 +795,13 @@ version and leave plugins behind that do not work with it.
   the panel. It is not part of the public join page, which stays as small as it is.
 - **The panel pauses the drawing by freezing the maps,** while the world is made in advance and, if chosen, while somebody
   plays. BlueMap's own `stop` command and `player-render-limit` interrupt it in the middle of a piece. If it was
-  reading the world just then, the piece counts as broken and stays empty until somebody changes something there. Our
-  test on GitHub found such a hole in the middle of the map. The panel compares what should be with BlueMap's
-  own `pluginState.json` every few seconds, so a missed command is repeated, and it remembers which maps it froze, so
-  that a map somebody froze on purpose stays frozen.
+  reading the world just then, the piece counts as broken and stays empty until somebody changes something there. The
+  panel compares what should be with BlueMap's own `pluginState.json` every few seconds, so a missed command is
+  repeated, and it remembers which maps it froze, so that a map somebody froze on purpose stays frozen.
 - **Every stop pauses the map first** and waits three seconds. BlueMap interrupts the piece it is drawing when the server
-  stops, takes that piece for broken and leaves a hole. Seen on a real server in the end-to-end tests.
+  stops and takes that piece for broken.
+- **The map shows what is saved,** so new places appear a few minutes after the game saved them. A newly started world
+  has nothing on disk for its middle until then; our own test took that for a hole in the map.
 - The lag check also works while the world is made in advance or the map is drawn, because either can be the reason, and
   says so.
 
