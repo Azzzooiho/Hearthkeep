@@ -52,6 +52,20 @@ func joinSiteHandler(ui fs.FS, joinAPI http.Handler) http.Handler {
 	})
 	built := time.Now()
 	page, err := fs.ReadFile(ui, joinEntry)
+	// An address without the code at the end is only half a link. It gets the
+	// same page, which says so; it asks nothing and knows no server.
+	for _, p := range []string{"/", "/join", "/join/"} {
+		r.Get(p, func(w http.ResponseWriter, _ *http.Request) {
+			w.Header().Set("Content-Type", "text/html; charset=utf-8")
+			w.Header().Set("Cache-Control", "no-cache")
+			w.WriteHeader(http.StatusNotFound)
+			if err != nil {
+				_, _ = w.Write([]byte(notBuiltPage))
+				return
+			}
+			_, _ = w.Write(page)
+		})
+	}
 	r.Get("/join/{token}", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		if err != nil {

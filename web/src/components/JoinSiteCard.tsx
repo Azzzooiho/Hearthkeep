@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
+import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
 import { joinSiteQuery, useJoinSite, type JoinSite } from '../api/friends'
 import type { CheckStep } from '../api/network'
@@ -32,6 +33,8 @@ function Site({ site: s }: { site: JoinSite }) {
   const [outside, setOutside] = useState(false)
   const number = Number(port)
   const bad = !/^\d+$/.test(port) || number < 1024 || number > 65535
+  // A port that was refused says so next to the port, until another one is typed.
+  const portRefused = save.error && save.variables.port !== s.port ? save.error.message : undefined
   const set = (over: Partial<{ enabled: boolean; port: number; forward: boolean }>) =>
     save.mutate({ enabled: s.enabled, port: s.port, forward: s.forwarding.enabled, ...over })
   return (
@@ -46,7 +49,7 @@ function Site({ site: s }: { site: JoinSite }) {
         disabled={save.isPending || (!s.hasName && !s.enabled)}
         onChange={(enabled) => set({ enabled })}
       />
-      {save.error && <Alert tone="critical">{save.error.message}</Alert>}
+      {save.error && !portRefused && <Alert tone="critical">{save.error.message}</Alert>}
       {s.enabled && (
         <>
           {s.state === 'working' && <Spinner label={t('joinSite:gettingASecureAddress')} />}
@@ -56,13 +59,25 @@ function Site({ site: s }: { site: JoinSite }) {
             </Alert>
           )}
           {s.state === 'on' && (
-            <p role="status">
-              <Trans
-                i18nKey="joinSite:thePageIsAt"
-                values={{ url: s.url }}
-                components={{ 1: <code className="font-mono break-all" /> }}
-              />
-            </p>
+            <div role="status" className="flex flex-col gap-1">
+              <p>
+                <Trans
+                  i18nKey="joinSite:thePageIsAt"
+                  values={{ url: s.url }}
+                  components={{ 1: <code className="font-mono break-all" /> }}
+                />
+              </p>
+              <p className="text-muted">
+                <Trans
+                  i18nKey="joinSite:thisIsOnlyTheStart"
+                  components={{
+                    1: <Link to="/instances" className="text-accent underline" />,
+                    2: <strong />,
+                    3: <strong />,
+                  }}
+                />
+              </p>
+            </div>
           )}
           <Alert tone="info" title={t('joinSite:goodToKnow')}>
             {t('joinSite:theLinkShowsYourAddress')}
@@ -133,8 +148,11 @@ function Site({ site: s }: { site: JoinSite }) {
             label={t('joinSite:port')}
             inputMode="numeric"
             value={port}
-            error={bad ? t('network:portsMustBeBetween1024') : undefined}
-            onChange={(e) => setPort(e.target.value.replace(/\D/g, ''))}
+            error={bad ? t('network:portsMustBeBetween1024') : portRefused}
+            onChange={(e) => {
+              setPort(e.target.value.replace(/\D/g, ''))
+              if (portRefused) save.reset()
+            }}
           />
           <Button
             variant="secondary"

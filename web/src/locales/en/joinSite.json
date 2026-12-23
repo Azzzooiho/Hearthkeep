@@ -7,7 +7,7 @@
   "itNeedsOnePort": "It uses port {{port}} (TCP) and gets a free certificate from Let's Encrypt, so the address starts with https.",
   "gettingASecureAddress": "Getting a secure address. This can take a few minutes",
   "thePageIsNotWorking": "The page is not working yet",
-  "thePageIsAt": "The page is on. Your links start with <1>{{url}}</1>.",
+  "thePageIsAt": "The page is on. Your links start with <1>{{url}}</1>",
   "goodToKnow": "Good to know",
   "theLinkShowsYourAddress": "The link has your DuckDNS name in it, so whoever gets it can find your home's internet address. That alone lets nobody in, but only share links with people you trust, and keep the whitelist on.",
   "openThePortOnMyRouter": "Open the port on my router automatically",
@@ -20,5 +20,6 @@
   "advanced": "Advanced",
   "port": "Port",
   "savePort": "Save port",
-  "oldLinksStop": "Links you already shared stop working when you change the port."
+  "oldLinksStop": "Links you already shared stop working when you change the port.",
+  "thisIsOnlyTheStart": "That is only the start of a link: on its own it opens no server. To copy a full link, open one of your <1>servers</1> and go to <2>How to join</2>, then <3>A link for friends</3>."
 }

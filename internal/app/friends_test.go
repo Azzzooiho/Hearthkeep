@@ -214,6 +214,12 @@ func TestJoinSiteAttacks(t *testing.T) {
 			t.Errorf("%s: %d", f, w.Code)
 		}
 	}
+	// Half a link gets the page that says so, without a word about any server.
+	for _, path := range []string{"/", "/join", "/join/"} {
+		if w := v.send("GET", path, nil, nil); w.Code != 404 || w.Body.String() != "the join page" || w.Header().Get("Content-Security-Policy") == "" {
+			t.Errorf("%s: %d %s", path, w.Code, w.Body)
+		}
+	}
 	// Nothing of the panel is here, with an admin's session or without.
 	var session string
 	for _, c := range p.c.Jar.Cookies(mustURL(t, p.srv.URL)) {

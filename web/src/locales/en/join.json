@@ -79,5 +79,7 @@
   "tellTheOwnerWhoYouAre": "For example: Hi, it's Sam from school.",
   "askToJoin": "Ask to join",
   "keepMeOffTheLeaderboards": "Keep me off the leaderboards",
-  "theServerCountsThings": "The server counts things like playtime and deaths, for fun. Nobody sees yours when this is on."
+  "theServerCountsThings": "The server counts things like playtime and deaths, for fun. Nobody sees yours when this is on.",
+  "thisLinkIsNotComplete": "This link is not complete",
+  "theEndIsMissing": "The last part is missing, so this page cannot tell which server you want to join. Ask the person who sent it for the full link. It has /join/ and a long code at the end."
 }
