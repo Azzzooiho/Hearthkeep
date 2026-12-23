@@ -82,6 +82,8 @@ type Deps struct {
 	PackDir string
 	// PhotoDir is where the photos of memories are kept.
 	PhotoDir string
+	// CropsJar replaces the built-in crop growth plugin in tests.
+	CropsJar []byte
 	// PackHTTP downloads them; nil is a normal client.
 	PackHTTP *http.Client
 	// Accounts looks player names up.

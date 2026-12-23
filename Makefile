@@ -14,9 +14,9 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web plugin build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
 
-all: web build
+all: web plugin build
 
 deps:
 	go mod download
@@ -40,6 +40,11 @@ check-generated: generate
 
 web:
 	npm --prefix web run build
+
+## plugin: build and test the crop growth plugin (needs Java 21 and Maven)
+plugin:
+	mvn -B -q -f plugins/crop-growth/pom.xml $(MVNFLAGS) clean package
+	cp plugins/crop-growth/target/hearthkeep-crops.jar plugins/crop-growth/dist/
 
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep ./cmd/hearthkeep
@@ -83,6 +88,11 @@ test-e2e-plugins:
 test-e2e-performance:
 	HEARTHKEEP_E2E_PERFORMANCE=1 go test -tags integration -count=1 -timeout 40m -run TestMinecraftPerformance -v ./internal/app/
 
+## test-e2e-crops: let fields sleep on real Paper servers and compare what
+## grew with docs/crop-growth.md (needs Docker; run `make plugin` first).
+test-e2e-crops:
+	HEARTHKEEP_E2E_CROPS=1 go test -tags integration -count=1 -timeout 30m -run TestCropGrowth -v ./internal/app/
+
 ## test-e2e-modpack: install, run and update a real modpack from Modrinth
 ## (needs Docker, and internet inside containers).
 test-e2e-modpack:
@@ -120,8 +130,9 @@ lint-web:
 	npm --prefix web run typecheck
 	npm --prefix web run lint
 
-## deb: build dist/hearthkeep_<version>_amd64.deb (run `make web build` first)
+## deb: build dist/hearthkeep_<version>_amd64.deb (run `make web plugin build` first)
 deb:
+	@test -s plugins/crop-growth/dist/hearthkeep-crops.jar || { echo "run make plugin first"; exit 1; }
 	mkdir -p dist
 	HEARTHKEEP_VERSION=$(DEB_VERSION) PATH="$(GOBIN):$$PATH" nfpm package --packager deb --target dist/
 

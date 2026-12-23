@@ -294,7 +294,11 @@ func (m *Manager) Mods(ctx context.Context, id string) (ModsInfo, []InstalledMod
 	sort.Strings(manual)
 	for _, name := range manual {
 		base := strings.TrimSuffix(name, disabledSuffix)
-		out = append(out, InstalledMod{ModEntry: ModEntry{Name: base, File: base}, Enabled: base == name})
+		title := base
+		if isCropsJar(base) {
+			title = cropsName
+		}
+		out = append(out, InstalledMod{ModEntry: ModEntry{Name: title, File: base}, Enabled: base == name})
 	}
 	return info, out, nil
 }

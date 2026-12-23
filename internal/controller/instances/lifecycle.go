@@ -583,6 +583,10 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 	if err := m.writeConfig(ctx, in, t, vals, sec, false); err != nil {
 		return err
 	}
+	if err := m.updateCrops(ctx, in); err != nil {
+		// The version that is there still works.
+		m.d.Log.Warn("update the crop plugin", "instance", in.ID, "err", err)
+	}
 	if t.Worlds != nil {
 		// A world that was uploaded but never imported.
 		if err := m.removeIfThere(ctx, in.ID, worldsWork); err != nil {
