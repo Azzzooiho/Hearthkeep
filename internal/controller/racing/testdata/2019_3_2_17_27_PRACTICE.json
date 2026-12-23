@@ -1,0 +1,1450 @@
+{
+ "TrackName": "suzuka",
+ "TrackConfig": "suzukagp",
+ "Type": "PRACTICE",
+ "DurationSecs": 0,
+ "RaceLaps": 0,
+ "Cars": [
+  {
+   "CarId": 0,
+   "Driver": {
+    "Name": "Ada Lovelace",
+    "Team": "Blue Team",
+    "Nation": "",
+    "Guid": "76561198000000000",
+    "GuidsList": [
+     "76561198000000000"
+    ]
+   },
+   "Model": "ks_mclaren_650_gt3",
+   "Skin": "kraken_22",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 1,
+   "Driver": {
+    "Name": "Blaise Pascal",
+    "Team": "Blue Team",
+    "Nation": "",
+    "Guid": "76561198000000001",
+    "GuidsList": [
+     "76561198000000001"
+    ]
+   },
+   "Model": "ks_lamborghini_huracan_gt3",
+   "Skin": "Racing_Brad",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 2,
+   "Driver": {
+    "Name": "Carl Gauss",
+    "Team": "",
+    "Nation": "PLA",
+    "Guid": "76561198000000002",
+    "GuidsList": [
+     "76561198000000002"
+    ]
+   },
+   "Model": "ks_nissan_gtr_gt3",
+   "Skin": "CatchMyDriftLee",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 3,
+   "Driver": {
+    "Name": "Dorothy Vaughan",
+    "Team": "",
+    "Nation": "ITA",
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ]
+   },
+   "Model": "ks_mclaren_650_gt3",
+   "Skin": "00_racing_59",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 4,
+   "Driver": {
+    "Name": "Emmy Noether",
+    "Team": "",
+    "Nation": "GBR",
+    "Guid": "76561198000000004",
+    "GuidsList": [
+     "76561198000000004"
+    ]
+   },
+   "Model": "ks_nissan_gtr_gt3",
+   "Skin": "CatchMyDriftWanny",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 5,
+   "Driver": {
+    "Name": "Fermat Pierre",
+    "Team": "Blue Team",
+    "Nation": "",
+    "Guid": "76561198000000005",
+    "GuidsList": [
+     "76561198000000005"
+    ]
+   },
+   "Model": "ks_mclaren_650_gt3",
+   "Skin": "kraken_31",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 6,
+   "Driver": {
+    "Name": "Grace Hopper",
+    "Team": "",
+    "Nation": "GBR",
+    "Guid": "76561198000000006",
+    "GuidsList": [
+     "76561198000000006"
+    ]
+   },
+   "Model": "ks_mercedes_amg_gt3",
+   "Skin": "dude_wheres_my_wang_33",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 7,
+   "Driver": {
+    "Name": "Henri Poincare",
+    "Team": "Blue Team",
+    "Nation": "",
+    "Guid": "76561198000000007",
+    "GuidsList": [
+     "76561198000000007"
+    ]
+   },
+   "Model": "ks_mercedes_amg_gt3",
+   "Skin": "dude_wheres_my_wang_11",
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "CarId": 8,
+   "Driver": {
+    "Name": "Ida Rhodes",
+    "Team": "Blue Team",
+    "Nation": "",
+    "Guid": "76561198000000008",
+    "GuidsList": [
+     "76561198000000008"
+    ]
+   },
+   "Model": "ks_lamborghini_huracan_gt3",
+   "Skin": "Racing_Jayan",
+   "BallastKG": 0,
+   "Restrictor": 0
+  }
+ ],
+ "Result": [
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "BestLap": 122151,
+   "TotalTime": 6712320,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "BestLap": 124698,
+   "TotalTime": 5599442,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "BestLap": 126325,
+   "TotalTime": 6562856,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "BestLap": 130991,
+   "TotalTime": 5083424,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Ada Lovelace",
+   "DriverGuid": "76561198000000000",
+   "CarId": 0,
+   "CarModel": "ks_mclaren_650_gt3",
+   "BestLap": 999999999,
+   "TotalTime": 0,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Blaise Pascal",
+   "DriverGuid": "76561198000000001",
+   "CarId": 1,
+   "CarModel": "ks_lamborghini_huracan_gt3",
+   "BestLap": 999999999,
+   "TotalTime": 0,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Fermat Pierre",
+   "DriverGuid": "76561198000000005",
+   "CarId": 5,
+   "CarModel": "ks_mclaren_650_gt3",
+   "BestLap": 999999999,
+   "TotalTime": 0,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Henri Poincare",
+   "DriverGuid": "76561198000000007",
+   "CarId": 7,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "BestLap": 999999999,
+   "TotalTime": 0,
+   "BallastKG": 0,
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Ida Rhodes",
+   "DriverGuid": "76561198000000008",
+   "CarId": 8,
+   "CarModel": "ks_lamborghini_huracan_gt3",
+   "BestLap": 999999999,
+   "TotalTime": 0,
+   "BallastKG": 0,
+   "Restrictor": 0
+  }
+ ],
+ "Laps": [
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 208494,
+   "LapTime": 137202,
+   "Sectors": [
+    64815,
+    58572,
+    13815
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 225798,
+   "LapTime": 171617,
+   "Sectors": [
+    90352,
+    66911,
+    14354
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 354094,
+   "LapTime": 145606,
+   "Sectors": [
+    72341,
+    59135,
+    14130
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 377013,
+   "LapTime": 151220,
+   "Sectors": [
+    70297,
+    64179,
+    16744
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 489048,
+   "LapTime": 134956,
+   "Sectors": [
+    57826,
+    62928,
+    14202
+   ],
+   "Cuts": 4,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 515752,
+   "LapTime": 138742,
+   "Sectors": [
+    61198,
+    63490,
+    14054
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 616156,
+   "LapTime": 127112,
+   "Sectors": [
+    54915,
+    58679,
+    13518
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 655038,
+   "LapTime": 139289,
+   "Sectors": [
+    61318,
+    63464,
+    14507
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 743346,
+   "LapTime": 127191,
+   "Sectors": [
+    56059,
+    57920,
+    13212
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 793897,
+   "LapTime": 138859,
+   "Sectors": [
+    62138,
+    62969,
+    13752
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 884876,
+   "LapTime": 141533,
+   "Sectors": [
+    61254,
+    63638,
+    16641
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1092708,
+   "LapTime": 298815,
+   "Sectors": [
+    220659,
+    64926,
+    13230
+   ],
+   "Cuts": 6,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1229119,
+   "LapTime": 136413,
+   "Sectors": [
+    61861,
+    61218,
+    13334
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1367807,
+   "LapTime": 138690,
+   "Sectors": [
+    62347,
+    61349,
+    14994
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1504045,
+   "LapTime": 136237,
+   "Sectors": [
+    60543,
+    61091,
+    14603
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1740399,
+   "LapTime": 236355,
+   "Sectors": [
+    156083,
+    65538,
+    14734
+   ],
+   "Cuts": 4,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 1876660,
+   "LapTime": 136268,
+   "Sectors": [
+    61434,
+    60376,
+    14458
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2012568,
+   "LapTime": 135911,
+   "Sectors": [
+    60456,
+    61479,
+    13976
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2146489,
+   "LapTime": 133923,
+   "Sectors": [
+    60226,
+    59728,
+    13969
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2296487,
+   "LapTime": 149994,
+   "Sectors": [
+    75388,
+    59882,
+    14724
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2512210,
+   "LapTime": 147029,
+   "Sectors": [
+    69958,
+    62572,
+    14499
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2675692,
+   "LapTime": 163487,
+   "Sectors": [
+    88756,
+    60638,
+    14093
+   ],
+   "Cuts": 3,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 2726668,
+   "LapTime": 1841812,
+   "Sectors": [
+    1770473,
+    57600,
+    13739
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2807601,
+   "LapTime": 131911,
+   "Sectors": [
+    58539,
+    59701,
+    13671
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 2943203,
+   "LapTime": 135608,
+   "Sectors": [
+    61750,
+    59891,
+    13967
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3265272,
+   "LapTime": 322072,
+   "Sectors": [
+    246729,
+    60948,
+    14395
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3400352,
+   "LapTime": 135082,
+   "Sectors": [
+    59869,
+    60849,
+    14364
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3535311,
+   "LapTime": 134961,
+   "Sectors": [
+    60126,
+    60731,
+    14104
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3669166,
+   "LapTime": 133856,
+   "Sectors": [
+    60182,
+    59918,
+    13756
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3800868,
+   "LapTime": 131704,
+   "Sectors": [
+    59096,
+    59022,
+    13586
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 3945655,
+   "LapTime": 144775,
+   "Sectors": [
+    72145,
+    58919,
+    13711
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4092766,
+   "LapTime": 147128,
+   "Sectors": [
+    73715,
+    58888,
+    14525
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4247041,
+   "LapTime": 154280,
+   "Sectors": [
+    80409,
+    60309,
+    13562
+   ],
+   "Cuts": 3,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4384122,
+   "LapTime": 137082,
+   "Sectors": [
+    60843,
+    62244,
+    13995
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4537249,
+   "LapTime": 153130,
+   "Sectors": [
+    73480,
+    65718,
+    13932
+   ],
+   "Cuts": 4,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 4626500,
+   "LapTime": 155787,
+   "Sectors": [
+    82013,
+    59742,
+    14032
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4685384,
+   "LapTime": 148137,
+   "Sectors": [
+    73617,
+    60538,
+    13982
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 4794987,
+   "LapTime": 141733,
+   "Sectors": [
+    67861,
+    59454,
+    14418
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4820264,
+   "LapTime": 134882,
+   "Sectors": [
+    61123,
+    59157,
+    14602
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 4843215,
+   "LapTime": 216715,
+   "Sectors": [
+    141965,
+    59491,
+    15259
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 4922534,
+   "LapTime": 127549,
+   "Sectors": [
+    56157,
+    57838,
+    13554
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 4953657,
+   "LapTime": 133396,
+   "Sectors": [
+    60015,
+    59778,
+    13603
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 4971433,
+   "LapTime": 128219,
+   "Sectors": [
+    54442,
+    60206,
+    13571
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5048856,
+   "LapTime": 126325,
+   "Sectors": [
+    54896,
+    58095,
+    13334
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Dorothy Vaughan",
+   "DriverGuid": "76561198000000003",
+   "CarId": 3,
+   "CarModel": "ks_mclaren_650_gt3",
+   "Timestamp": 5084645,
+   "LapTime": 130991,
+   "Sectors": [
+    58951,
+    58504,
+    13536
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5096891,
+   "LapTime": 125458,
+   "Sectors": [
+    54462,
+    57766,
+    13230
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5216384,
+   "LapTime": 167531,
+   "Sectors": [
+    92274,
+    60057,
+    15200
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5223465,
+   "LapTime": 126573,
+   "Sectors": [
+    54690,
+    58509,
+    13374
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5350426,
+   "LapTime": 126962,
+   "Sectors": [
+    54656,
+    58393,
+    13913
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5475124,
+   "LapTime": 124698,
+   "Sectors": [
+    54138,
+    57411,
+    13149
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Emmy Noether",
+   "DriverGuid": "76561198000000004",
+   "CarId": 4,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5600661,
+   "LapTime": 125536,
+   "Sectors": [
+    54710,
+    57353,
+    13473
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 5689649,
+   "LapTime": 181963,
+   "Sectors": [
+    112074,
+    56817,
+    13072
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5784865,
+   "LapTime": 568488,
+   "Sectors": [
+    475072,
+    80109,
+    13307
+   ],
+   "Cuts": 2,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 5813229,
+   "LapTime": 123584,
+   "Sectors": [
+    54046,
+    56601,
+    12937
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 5916204,
+   "LapTime": 131341,
+   "Sectors": [
+    57446,
+    59054,
+    14841
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 5936896,
+   "LapTime": 123667,
+   "Sectors": [
+    53669,
+    57007,
+    12991
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 6043702,
+   "LapTime": 127500,
+   "Sectors": [
+    55760,
+    58181,
+    13559
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 6060124,
+   "LapTime": 123233,
+   "Sectors": [
+    53830,
+    56556,
+    12847
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 6180912,
+   "LapTime": 137213,
+   "Sectors": [
+    55498,
+    57911,
+    23804
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 6183380,
+   "LapTime": 123258,
+   "Sectors": [
+    53674,
+    56750,
+    12834
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 6306330,
+   "LapTime": 122953,
+   "Sectors": [
+    53442,
+    56362,
+    13149
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 6436191,
+   "LapTime": 255283,
+   "Sectors": [
+    175179,
+    59723,
+    20381
+   ],
+   "Cuts": 5,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Carl Gauss",
+   "DriverGuid": "76561198000000002",
+   "CarId": 2,
+   "CarModel": "ks_nissan_gtr_gt3",
+   "Timestamp": 6564076,
+   "LapTime": 127887,
+   "Sectors": [
+    55968,
+    58216,
+    13703
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 6591397,
+   "LapTime": 285071,
+   "Sectors": [
+    215853,
+    56493,
+    12725
+   ],
+   "Cuts": 1,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  },
+  {
+   "DriverName": "Grace Hopper",
+   "DriverGuid": "76561198000000006",
+   "CarId": 6,
+   "CarModel": "ks_mercedes_amg_gt3",
+   "Timestamp": 6713547,
+   "LapTime": 122151,
+   "Sectors": [
+    53507,
+    55904,
+    12740
+   ],
+   "Cuts": 0,
+   "BallastKG": 0,
+   "Tyre": "S",
+   "Restrictor": 0
+  }
+ ],
+ "Events": [
+  {
+   "Type": "COLLISION_WITH_ENV",
+   "CarId": 3,
+   "Driver": {
+    "Name": "Dorothy Vaughan",
+    "Team": "",
+    "Nation": "ITA",
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ]
+   },
+   "OtherCarId": -1,
+   "OtherDriver": {
+    "Name": "",
+    "Team": "",
+    "Nation": "",
+    "Guid": "",
+    "GuidsList": []
+   },
+   "ImpactSpeed": 21.86871,
+   "WorldPosition": {
+    "X": 396.49063,
+    "Y": -11.181237,
+    "Z": -10.749383
+   },
+   "RelPosition": {
+    "X": 0.58352405,
+    "Y": -0.28793952,
+    "Z": 2.501509
+   }
+  },
+  {
+   "Type": "COLLISION_WITH_ENV",
+   "CarId": 3,
+   "Driver": {
+    "Name": "Dorothy Vaughan",
+    "Team": "",
+    "Nation": "ITA",
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ]
+   },
+   "OtherCarId": -1,
+   "OtherDriver": {
+    "Name": "",
+    "Team": "",
+    "Nation": "",
+    "Guid": "",
+    "GuidsList": []
+   },
+   "ImpactSpeed": 43.29927,
+   "WorldPosition": {
+    "X": 476.57767,
+    "Y": -16.846413,
+    "Z": 240.94739
+   },
+   "RelPosition": {
+    "X": 0.5434457,
+    "Y": -0.28568467,
+    "Z": 2.5242102
+   }
+  },
+  {
+   "Type": "COLLISION_WITH_ENV",
+   "CarId": 3,
+   "Driver": {
+    "Name": "Dorothy Vaughan",
+    "Team": "",
+    "Nation": "ITA",
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ]
+   },
+   "OtherCarId": -1,
+   "OtherDriver": {
+    "Name": "",
+    "Team": "",
+    "Nation": "",
+    "Guid": "",
+    "GuidsList": []
+   },
+   "ImpactSpeed": 3.277728,
+   "WorldPosition": {
+    "X": 469.93176,
+    "Y": -16.659958,
+    "Z": 240.81664
+   },
+   "RelPosition": {
+    "X": 0.81069154,
+    "Y": -0.30072471,
+    "Z": 2.3729131
+   }
+  }
+ ]
+}

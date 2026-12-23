@@ -1,0 +1,1371 @@
+{
+ "Cars": [
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "Driver": {
+    "Guid": "76561198000000004",
+    "GuidsList": [
+     "76561198000000004"
+    ],
+    "Name": "Emmy Noether",
+    "Nation": "GBR",
+    "Team": ""
+   },
+   "Model": "a3dr_ferrari_512tr",
+   "Restrictor": 0,
+   "Skin": "Rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 1,
+   "Driver": {
+    "Guid": "76561198000000010",
+    "GuidsList": [
+     "76561198000000010"
+    ],
+    "Name": "Karen Sparck",
+    "Nation": "USA",
+    "Team": ""
+   },
+   "Model": "a3dr_lambo_diablo_vt",
+   "Restrictor": 0,
+   "Skin": "Blu_Oscuro"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 2,
+   "Driver": {
+    "Guid": "76561198000000011",
+    "GuidsList": [
+     "76561198000000011"
+    ],
+    "Name": "Leonhard Euler",
+    "Nation": "USA",
+    "Team": ""
+   },
+   "Model": "a3dr_ferrari_512tr",
+   "Restrictor": 0,
+   "Skin": "Giallo_Modena"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 3,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "a3dr_ferrari_512tr",
+   "Restrictor": 0,
+   "Skin": "Argento_Nurburgring"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "Driver": {
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ],
+    "Name": "Dorothy Vaughan",
+    "Nation": "ITA",
+    "Team": ""
+   },
+   "Model": "a3dr_lambo_diablo_vt",
+   "Restrictor": 0,
+   "Skin": "Viola_Ophelia"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "Driver": {
+    "Guid": "76561198000000005",
+    "GuidsList": [
+     "76561198000000005"
+    ],
+    "Name": "Fermat Pierre",
+    "Nation": "PLA",
+    "Team": ""
+   },
+   "Model": "a3dr_lambo_diablo_vt",
+   "Restrictor": 0,
+   "Skin": "Silver"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 6,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "01_racing_red"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 7,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "10_carrera_grey"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 8,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "11_carrera_lime"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 9,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "10_carrera_grey"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 10,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "21_kunosracing_75"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 11,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "03_kunosracing_17"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "Driver": {
+    "Guid": "76561198000000006",
+    "GuidsList": [
+     "76561198000000006"
+    ],
+    "Name": "Grace Hopper",
+    "Nation": "GBR",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "03_kunosracing_17"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "Driver": {
+    "Guid": "76561198000000002",
+    "GuidsList": [
+     "76561198000000002"
+    ],
+    "Name": "Carl Gauss",
+    "Nation": "PLA",
+    "Team": ""
+   },
+   "Model": "ks_porsche_911_carrera_rsr",
+   "Restrictor": 0,
+   "Skin": "10_carrera_grey"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "Driver": {
+    "Guid": "76561198000000000",
+    "GuidsList": [
+     "76561198000000000"
+    ],
+    "Name": "Ada Lovelace",
+    "Nation": "ABW",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 15,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 16,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 17,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 18,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 19,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 20,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 21,
+   "Driver": {
+    "Guid": "",
+    "GuidsList": [],
+    "Name": "",
+    "Nation": "",
+    "Team": ""
+   },
+   "Model": "ks_alfa_33_stradale",
+   "Restrictor": 0,
+   "Skin": "00_rosso"
+  }
+ ],
+ "Events": [
+  {
+   "CarId": 13,
+   "Driver": {
+    "Guid": "76561198000000002",
+    "GuidsList": [
+     "76561198000000002"
+    ],
+    "Name": "Carl Gauss",
+    "Nation": "PLA",
+    "Team": ""
+   },
+   "ImpactSpeed": 39.094646,
+   "OtherCarId": 12,
+   "OtherDriver": {
+    "Guid": "76561198000000006",
+    "GuidsList": [
+     "76561198000000006"
+    ],
+    "Name": "Grace Hopper",
+    "Nation": "GBR",
+    "Team": ""
+   },
+   "RelPosition": {
+    "X": 0.22046942,
+    "Y": 0.028909057,
+    "Z": 2.290286
+   },
+   "Type": "COLLISION_WITH_CAR",
+   "WorldPosition": {
+    "X": -19.93755,
+    "Y": 53.62102,
+    "Z": -145.9279
+   }
+  },
+  {
+   "CarId": 12,
+   "Driver": {
+    "Guid": "76561198000000006",
+    "GuidsList": [
+     "76561198000000006"
+    ],
+    "Name": "Grace Hopper",
+    "Nation": "GBR",
+    "Team": ""
+   },
+   "ImpactSpeed": 39.90537,
+   "OtherCarId": 13,
+   "OtherDriver": {
+    "Guid": "76561198000000002",
+    "GuidsList": [
+     "76561198000000002"
+    ],
+    "Name": "Carl Gauss",
+    "Nation": "PLA",
+    "Team": ""
+   },
+   "RelPosition": {
+    "X": 0.41375586,
+    "Y": -0.09921125,
+    "Z": -1.911791
+   },
+   "Type": "COLLISION_WITH_CAR",
+   "WorldPosition": {
+    "X": -19.930222,
+    "Y": 53.621746,
+    "Z": -146.01479
+   }
+  },
+  {
+   "CarId": 4,
+   "Driver": {
+    "Guid": "76561198000000003",
+    "GuidsList": [
+     "76561198000000003"
+    ],
+    "Name": "Dorothy Vaughan",
+    "Nation": "ITA",
+    "Team": ""
+   },
+   "ImpactSpeed": 11.875026,
+   "OtherCarId": 14,
+   "OtherDriver": {
+    "Guid": "76561198000000000",
+    "GuidsList": [
+     "76561198000000000"
+    ],
+    "Name": "Ada Lovelace",
+    "Nation": "ABW",
+    "Team": ""
+   },
+   "RelPosition": {
+    "X": -0.92850596,
+    "Y": 0.10343917,
+    "Z": 1.7762165
+   },
+   "Type": "COLLISION_WITH_CAR",
+   "WorldPosition": {
+    "X": -42.159172,
+    "Y": 52.01675,
+    "Z": -121.81439
+   }
+  }
+ ],
+ "Laps": [
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 110073,
+   "Restrictor": 0,
+   "Sectors": [
+    57067,
+    53006
+   ],
+   "Timestamp": 933134,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 115799,
+   "Restrictor": 0,
+   "Sectors": [
+    60238,
+    55561
+   ],
+   "Timestamp": 938857,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 118114,
+   "Restrictor": 0,
+   "Sectors": [
+    61045,
+    57069
+   ],
+   "Timestamp": 941190,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 120158,
+   "Restrictor": 0,
+   "Sectors": [
+    65690,
+    54468
+   ],
+   "Timestamp": 943216,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 120161,
+   "Restrictor": 0,
+   "Sectors": [
+    67385,
+    52776
+   ],
+   "Timestamp": 943223,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 134493,
+   "Restrictor": 0,
+   "Sectors": [
+    63294,
+    71199
+   ],
+   "Timestamp": 957553,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 106289,
+   "Restrictor": 0,
+   "Sectors": [
+    53374,
+    52915
+   ],
+   "Timestamp": 1039420,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 102688,
+   "Restrictor": 0,
+   "Sectors": [
+    50043,
+    52645
+   ],
+   "Timestamp": 1045909,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 107089,
+   "Restrictor": 0,
+   "Sectors": [
+    51465,
+    55624
+   ],
+   "Timestamp": 1045946,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 106557,
+   "Restrictor": 0,
+   "Sectors": [
+    50783,
+    55774
+   ],
+   "Timestamp": 1047748,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 109870,
+   "Restrictor": 0,
+   "Sectors": [
+    51892,
+    57978
+   ],
+   "Timestamp": 1053083,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 112135,
+   "Restrictor": 0,
+   "Sectors": [
+    55133,
+    57002
+   ],
+   "Timestamp": 1069686,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 102764,
+   "Restrictor": 0,
+   "Sectors": [
+    49862,
+    52902
+   ],
+   "Timestamp": 1142181,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 100882,
+   "Restrictor": 0,
+   "Sectors": [
+    48984,
+    51898
+   ],
+   "Timestamp": 1146789,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 106363,
+   "Restrictor": 0,
+   "Sectors": [
+    51189,
+    55174
+   ],
+   "Timestamp": 1152310,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 109084,
+   "Restrictor": 0,
+   "Sectors": [
+    52960,
+    56124
+   ],
+   "Timestamp": 1156831,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 105544,
+   "Restrictor": 0,
+   "Sectors": [
+    50630,
+    54914
+   ],
+   "Timestamp": 1158625,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 112861,
+   "Restrictor": 0,
+   "Sectors": [
+    53835,
+    59026
+   ],
+   "Timestamp": 1182545,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 103458,
+   "Restrictor": 0,
+   "Sectors": [
+    50079,
+    53379
+   ],
+   "Timestamp": 1245638,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 100301,
+   "Restrictor": 0,
+   "Sectors": [
+    48210,
+    52091
+   ],
+   "Timestamp": 1247087,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 109931,
+   "Restrictor": 0,
+   "Sectors": [
+    50684,
+    59247
+   ],
+   "Timestamp": 1262239,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 106705,
+   "Restrictor": 0,
+   "Sectors": [
+    51670,
+    55035
+   ],
+   "Timestamp": 1263536,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 105675,
+   "Restrictor": 0,
+   "Sectors": [
+    51224,
+    54451
+   ],
+   "Timestamp": 1264299,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 112947,
+   "Restrictor": 0,
+   "Sectors": [
+    53673,
+    59274
+   ],
+   "Timestamp": 1295491,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 1,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000010",
+   "DriverName": "Karen Sparck",
+   "LapTime": 183587,
+   "Restrictor": 0,
+   "Sectors": [
+    130254,
+    53333
+   ],
+   "Timestamp": 1322009,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 101999,
+   "Restrictor": 0,
+   "Sectors": [
+    49016,
+    52983
+   ],
+   "Timestamp": 1349084,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 105407,
+   "Restrictor": 0,
+   "Sectors": [
+    50139,
+    55268
+   ],
+   "Timestamp": 1351042,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 105635,
+   "Restrictor": 0,
+   "Sectors": [
+    50699,
+    54936
+   ],
+   "Timestamp": 1367873,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 106721,
+   "Restrictor": 0,
+   "Sectors": [
+    52488,
+    54233
+   ],
+   "Timestamp": 1371017,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 113950,
+   "Restrictor": 0,
+   "Sectors": [
+    58893,
+    55057
+   ],
+   "Timestamp": 1377486,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 126220,
+   "Restrictor": 0,
+   "Sectors": [
+    56632,
+    69588
+   ],
+   "Timestamp": 1421709,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 1,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000010",
+   "DriverName": "Karen Sparck",
+   "LapTime": 103268,
+   "Restrictor": 0,
+   "Sectors": [
+    50358,
+    52910
+   ],
+   "Timestamp": 1425293,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "LapTime": 101684,
+   "Restrictor": 0,
+   "Sectors": [
+    49710,
+    51974
+   ],
+   "Timestamp": 1450764,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "LapTime": 103799,
+   "Restrictor": 0,
+   "Sectors": [
+    49601,
+    54198
+   ],
+   "Timestamp": 1454837,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "LapTime": 104290,
+   "Restrictor": 0,
+   "Sectors": [
+    49876,
+    54414
+   ],
+   "Timestamp": 1472163,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "LapTime": 105328,
+   "Restrictor": 0,
+   "Sectors": [
+    49618,
+    55710
+   ],
+   "Timestamp": 1482813,
+   "Tyre": "V"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "LapTime": 119343,
+   "Restrictor": 0,
+   "Sectors": [
+    57395,
+    61948
+   ],
+   "Timestamp": 1490358,
+   "Tyre": "V70"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 1,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000010",
+   "DriverName": "Karen Sparck",
+   "LapTime": 102841,
+   "Restrictor": 0,
+   "Sectors": [
+    50132,
+    52709
+   ],
+   "Timestamp": 1528115,
+   "Tyre": "SM"
+  },
+  {
+   "BallastKG": 0,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "Cuts": 0,
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "LapTime": 137827,
+   "Restrictor": 0,
+   "Sectors": [
+    57354,
+    80473
+   ],
+   "Timestamp": 1559533,
+   "Tyre": "SM"
+  }
+ ],
+ "Result": [
+  {
+   "BallastKG": 0,
+   "BestLap": 100301,
+   "CarId": 12,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "76561198000000006",
+   "DriverName": "Grace Hopper",
+   "Restrictor": 0,
+   "TotalTime": 627696,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 102764,
+   "CarId": 5,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "DriverGuid": "76561198000000005",
+   "DriverName": "Fermat Pierre",
+   "Restrictor": 0,
+   "TotalTime": 631771,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 104290,
+   "CarId": 0,
+   "CarModel": "a3dr_ferrari_512tr",
+   "DriverGuid": "76561198000000004",
+   "DriverName": "Emmy Noether",
+   "Restrictor": 0,
+   "TotalTime": 649102,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 105328,
+   "CarId": 14,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "76561198000000000",
+   "DriverName": "Ada Lovelace",
+   "Restrictor": 0,
+   "TotalTime": 659741,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 105544,
+   "CarId": 13,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "76561198000000002",
+   "DriverName": "Carl Gauss",
+   "Restrictor": 0,
+   "TotalTime": 667296,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 112135,
+   "CarId": 4,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "DriverGuid": "76561198000000003",
+   "DriverName": "Dorothy Vaughan",
+   "Restrictor": 0,
+   "TotalTime": 736471,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 102841,
+   "CarId": 1,
+   "CarModel": "a3dr_lambo_diablo_vt",
+   "DriverGuid": "76561198000000010",
+   "DriverName": "Karen Sparck",
+   "Restrictor": 0,
+   "TotalTime": 704985,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 7,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 8,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 9,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 10,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 6,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 3,
+   "CarModel": "a3dr_ferrari_512tr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 2,
+   "CarModel": "a3dr_ferrari_512tr",
+   "DriverGuid": "76561198000000011",
+   "DriverName": "Leonhard Euler",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 11,
+   "CarModel": "ks_porsche_911_carrera_rsr",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 15,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 16,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 17,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 18,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 19,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 20,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  },
+  {
+   "BallastKG": 0,
+   "BestLap": 999999999,
+   "CarId": 21,
+   "CarModel": "ks_alfa_33_stradale",
+   "DriverGuid": "",
+   "DriverName": "",
+   "Restrictor": 0,
+   "TotalTime": 0,
+   "HasPenalty": false,
+   "PenaltyTime": 0,
+   "LapPenalty": 0,
+   "Disqualified": false
+  }
+ ],
+ "TrackConfig": "layout_sprint_b",
+ "TrackName": "ks_nurburgring",
+ "Type": "RACE"
+}
