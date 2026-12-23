@@ -43,6 +43,7 @@ description: |
   page first), or you upload the "server" folder from your PC.
 category: Racing
 icon: car
+look: {accent: "#b4232f", banner: circuit, icon: flag}
 requirements:
   minMemoryMiB: 512
   recommendedMemoryMiB: 1024

@@ -469,6 +469,12 @@ func (t *Template) Validate() error {
 			}
 		}
 	}
+	if err := t.Look.check(); err != nil {
+		bad("%v", err)
+	}
+	if l := t.ServerList; l != nil && l.Message != "" && !slices.ContainsFunc(t.Settings, func(s Setting) bool { return s.Key == l.Message }) {
+		bad("serverList: there is no setting %q", l.Message)
+	}
 	if j := t.Join; j != nil {
 		if k := j.PasswordSetting; k != "" && t.SettingByKey(k) == nil {
 			bad("join.passwordSetting %q is not a setting", k)

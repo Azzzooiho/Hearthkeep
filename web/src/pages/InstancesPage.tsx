@@ -7,6 +7,8 @@ import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
 import { formatBytes } from '../lib/format'
 import { canPanel } from '../lib/permissions'
+import { pictureBase, taglineOf, useAccent } from '../look/look'
+import { Banner, ServerIcon } from '../look/Pictures'
 import { t } from '../lib/i18n'
 
 export function InstancesPage() {
@@ -76,47 +78,55 @@ export function InstanceList() {
 
 function InstanceCard({ inst }: { inst: Instance }) {
   const game = inst.ports.find((p) => p.public)
+  const accent = useAccent(inst.look)
+  const base = pictureBase(inst.id)
   return (
     <Link
       to="/instances/$id"
       params={{ id: inst.id }}
-      className="flex items-center gap-3 rounded-xl border border-border bg-surface p-4 transition hover:border-accent/60"
+      style={accent}
+      className="block overflow-hidden rounded-xl border border-border bg-surface transition hover:border-accent"
     >
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="truncate font-medium">{inst.name}</span>
-          <StateBadge inst={inst} />
-          {inst.maintenance && (
-            <Wrench className="size-4 text-warn" role="img" aria-label={t('instances:maintenanceMode')} />
-          )}
-        </div>
-        <p className="mt-0.5 text-sm break-words text-muted">
-          {inst.templateName}
-          {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
-          {inst.installed?.version && ` ${inst.installed.version}`}
-          {game && ' ' + t('instances:port', { port: game.port })}
-        </p>
-        {inst.state === 'running' && (
-          <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
-            {inst.players && (
-              <span className="inline-flex items-center gap-1">
-                <Users className="size-3.5" aria-hidden /> {inst.players.online}/{inst.players.max}
-              </span>
-            )}
-            {inst.usage && (
-              <>
-                <span className="inline-flex items-center gap-1">
-                  <Cpu className="size-3.5" aria-hidden /> {inst.usage.cpuPercent.toFixed(0)}%
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <MemoryStick className="size-3.5" aria-hidden /> {formatBytes(inst.usage.memoryBytes)}
-                </span>
-              </>
+      <Banner look={inst.look} base={base} className="h-20" />
+      <div className="flex items-center gap-3 p-4">
+        <ServerIcon look={inst.look} base={base} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="truncate font-medium">{inst.name}</span>
+            <StateBadge inst={inst} />
+            {inst.maintenance && (
+              <Wrench className="size-4 text-warn" role="img" aria-label={t('instances:maintenanceMode')} />
             )}
           </div>
-        )}
+          <p className="mt-0.5 text-sm break-words">{taglineOf(inst.look)}</p>
+          <p className="text-sm break-words text-muted">
+            {inst.templateName}
+            {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
+            {inst.installed?.version && ` ${inst.installed.version}`}
+            {game && ' ' + t('instances:port', { port: game.port })}
+          </p>
+          {inst.state === 'running' && (
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+              {inst.players && (
+                <span className="inline-flex items-center gap-1">
+                  <Users className="size-3.5" aria-hidden /> {inst.players.online}/{inst.players.max}
+                </span>
+              )}
+              {inst.usage && (
+                <>
+                  <span className="inline-flex items-center gap-1">
+                    <Cpu className="size-3.5" aria-hidden /> {inst.usage.cpuPercent.toFixed(0)}%
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <MemoryStick className="size-3.5" aria-hidden /> {formatBytes(inst.usage.memoryBytes)}
+                  </span>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </div>
-      <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
     </Link>
   )
 }

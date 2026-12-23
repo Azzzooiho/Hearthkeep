@@ -653,3 +653,40 @@ version and leave plugins behind that do not work with it.
   picture at 30 frames a second at most; it stops in hidden tabs and off screen and stands still under
   "reduce motion". Without WebGL the room is shown without flames. The artwork is original, and
   the heading font (Young Serif, OFL) is part of the panel, so no other site is contacted.
+
+## D65. Game rules
+- **The world's own files are the truth.** The page reads the rules a world really has: from `level.dat` up to
+  1.21.11 and from `data/minecraft/game_rules.dat` in 26.x; older Paper keeps a set per dimension. Rules the
+  panel does not know are still shown, by the game's own name.
+- **Changes go through the console while the server runs,** and otherwise wait in the database for the next start.
+  The files are never written, so a crash or a running save cannot damage a world. A change is dropped from the
+  waiting list once the files show it.
+- **A permission of its own** (`gamerules`). Roles that could change settings got it.
+- Checked on real servers: vanilla 1.21.4, 1.21.11 and 26.4.1, Paper 1.21.4 and 26.3.
+
+## D66. Plugin bundles
+- **Data files in `bundles/`,** format in `docs/bundles.md`. Nothing is redistributed: every plugin comes from
+  Modrinth when it is installed, in the newest version for the server's Minecraft version.
+- **Tested together** on real Paper 1.21.11, 26.2 and 26.3, and again for every change by a check on GitHub.
+  HeadDB had no version for 26.3 then and is shown as "not ready yet".
+- **Starting settings are only what differs.** GriefPrevention's defaults are for big public servers: they ban
+  people who chat a lot, limit players per home, and delete the claims of someone who was away. CoreProtect may
+  use 512 MB of memory by default; here 128 MB. AxGraves keeps things for an hour instead of 3 minutes.
+  A settings file that exists is never touched.
+- **The manifest remembers which bundle brought a plugin.** Removing a bundle removes only those. Their data stays
+  unless asked, and can only be deleted while the server is stopped.
+- **Overlap is found by name** (EssentialsX next to HuskHomes, for example). It warns and leaves the plugin
+  unticked, but does not forbid it.
+- **Worth knowing:** HuskHomes, CoreProtect and AxGraves download parts of themselves on their first start, AxGraves
+  from its maker's own site. Like all plugins, they run inside the game's container and nowhere else.
+
+## D67. How a server looks
+- **The defaults belong to the game's template** (`look:`), and the banners are drawn in code
+  (`web/src/look/scenes.ts`). They are original and copy no game's art. A server only stores what someone changed.
+- **Any color stays readable.** Buttons and links use the nearest shade with a contrast of 4.5:1 (WCAG AA) on the
+  panel's backgrounds, worked out separately for light and dark. A test tries 125 colors in both.
+- **Pictures are cut to size in the browser and redrawn on the server** as plain PNG or JPEG, so hidden data such as
+  the place a photo was taken is gone, and nothing but a picture can be stored. They live in the database, which
+  keeps them with the server when it is copied or deleted.
+- **Minecraft's own server list is changed only when ticked,** and the dialog says what it replaces.
+- The join page shows the look too. It is the only new thing strangers with the link can see.

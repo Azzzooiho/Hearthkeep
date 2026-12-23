@@ -33,6 +33,7 @@
   "wentBackToAnEarlier": "went back to an earlier {{path}} on {{s}}",
   "deletedFilesOn": "deleted files on {{s}}",
   "installedOn": "installed {{value}} on {{s}}",
+  "changedTheLookOf": "changed the look of {{s}}",
   "installedAPluginBundleOn": "installed a plugin bundle on {{s}}",
   "removedAPluginBundleFrom": "removed a plugin bundle from {{s}}",
   "removedFrom": "removed {{file}} from {{s}}",

@@ -12,6 +12,7 @@ import { Toggle } from '../../components/forms'
 import { MaintenanceToggle } from '../../components/Maintenance'
 import { ResourcesBody, SleepSettings } from '../../components/Running'
 import { Alert, Button, Card, CardTitle, Field } from '../../components/ui'
+import { LookCard } from '../../look/LookCard'
 import { can, canPanel } from '../../lib/permissions'
 import { formatDuration } from '../../lib/instances'
 import { useNow } from '../../lib/useNow'
@@ -93,6 +94,7 @@ export function OverviewTab() {
       </Card>
 
       <UploadCard />
+      <LookCard inst={inst} />
       <ManageCard />
       <ActivityFeed instance={id} className="lg:col-span-2" />
     </div>

@@ -66,6 +66,7 @@ var feedActions = map[string]feedAction{
 	"file.restore":               {rbac.FilesRead, []string{"path"}},
 	"file.delete":                {rbac.FilesRead, nil},
 	"mod.install":                {rbac.FilesRead, []string{"name", "version"}},
+	"instance.look":              {rbac.View, nil},
 	"bundle.install":             {rbac.FilesRead, []string{"bundle"}},
 	"bundle.remove":              {rbac.FilesRead, []string{"bundle"}},
 	"mod.remove":                 {rbac.FilesRead, []string{"file"}},

@@ -57,6 +57,8 @@ description: |
   Forge and NeoForge run mods. Players need a Java Edition account.
 category: Minecraft
 icon: pickaxe
+look: {accent: "#3f7d2c", banner: hills, icon: pickaxe}
+serverList: {icon: server-icon.png, message: motd}
 requirements:
   minMemoryMiB: 1024
   recommendedMemoryMiB: 4096

@@ -166,6 +166,7 @@ type InstanceView struct {
 	CreatedAt   time.Time         `json:"createdAt"`
 	// Permissions lists what the signed-in user may do on this server.
 	Permissions []string `json:"permissions"`
+	Look        LookView `json:"look"`
 	// Prompt is a question the install is waiting on, such as a Steam
 	// Guard code; answer it with answerInstancePrompt.
 	Prompt *PromptView `json:"prompt,omitempty"`
@@ -233,6 +234,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		if set, err := s.perms(ctx, cur); err == nil {
 			v.Permissions = permStrings(set.On(in.ID))
 		}
+	}
+	if l, err := m.Look(ctx, in); err == nil {
+		v.Look = lookView(l)
 	}
 	t, _ := m.Templates().Get(in.TemplateID)
 	if t != nil {

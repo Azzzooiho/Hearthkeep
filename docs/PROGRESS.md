@@ -28,8 +28,8 @@ summarised here. The code is the truth when the two disagree.
 
 | # | Content | Status |
 |---|---|---|
-| 1 | Wording and translation files, home screen, smart defaults | Done: branch `claude/v3-1-foundations`, decision D64 |
-| 2 | Gamerules, plugin bundles, server personality | |
+| 1 | Wording and translation files, home screen, smart defaults | Merged (#19), decision D64 |
+| 2 | Gamerules, plugin bundles, server personality | Done: branch `claude/v3-2-minecraft`, decisions D65 to D67 |
 | 3 | Modpacks | |
 | 4 | Join requests, stats, leaderboards | |
 | 5 | Lag finder, pre-generation, live map | |
@@ -42,3 +42,5 @@ summarised here. The code is the truth when the two disagree.
 
 - The DuckDNS name in a join link reveals the home's internet address. The owner knows; the
   whitelist is what keeps strangers out.
+- HeadDB (Cosy extras) had no version for Minecraft 26.3 and newer in December 2026. The panel shows it as
+  "not ready yet" and offers it by itself once there is one.

@@ -38,6 +38,7 @@ description: |
   PC. For freeroam and traffic, use the AssettoServer template instead.
 category: Racing
 icon: car
+look: {accent: "#a3420f", banner: mountains, icon: car}
 requirements:
   minMemoryMiB: 256
   recommendedMemoryMiB: 512

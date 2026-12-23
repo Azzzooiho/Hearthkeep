@@ -6,13 +6,11 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
-	"errors"
 	"net/http"
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
-	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -85,6 +83,7 @@ type JoinView struct {
 type PublicJoinView struct {
 	Name      string          `json:"name"`
 	Game      string          `json:"game"`
+	Look      LookView        `json:"look"`
 	Guides    []JoinGuideView `json:"guides"`
 	Available bool            `json:"available"`
 }
@@ -357,27 +356,18 @@ func (s *Server) registerPeople(api huma.API) {
 	}, func(ctx context.Context, in *struct {
 		Token string `path:"token" pattern:"^[A-Za-z0-9_-]{20,100}$"`
 	}) (*struct{ Body PublicJoinView }, error) {
-		// Its own allowance: opening the page must not use up sign-in tries.
-		key := "join:" + httpx.Info(ctx).IP
-		if ok, wait := s.d.Limiter.Allow(key, key); !ok {
-			return nil, tooMany(wait)
-		}
-		page, err := s.d.Store.JoinPageByToken(ctx, in.Token)
-		if errors.Is(err, store.ErrNotFound) {
-			s.d.Limiter.Failure(key)
-			return nil, errBadJoinLink
-		}
+		inst, page, err := s.joinPage(ctx, in.Token)
 		if err != nil {
 			return nil, err
-		}
-		inst, err := m.Get(ctx, page.InstanceID)
-		if err != nil {
-			return nil, errBadJoinLink
 		}
 		v, err := s.joinView(ctx, inst, page)
 		if err != nil {
 			return nil, err
 		}
-		return &struct{ Body PublicJoinView }{PublicJoinView{Name: v.Name, Game: v.Game, Guides: v.Guides, Available: v.Available}}, nil
+		l, err := m.Look(ctx, inst)
+		if err != nil {
+			return nil, err
+		}
+		return &struct{ Body PublicJoinView }{PublicJoinView{Name: v.Name, Game: v.Game, Look: lookView(l), Guides: v.Guides, Available: v.Available}}, nil
 	})
 }
