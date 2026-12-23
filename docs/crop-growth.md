@@ -6,7 +6,9 @@ explains how, with one worked example per crop. The examples are also the tests:
 `make test-e2e-crops` grows real fields on real Paper servers and compares them.
 
 Everything here was read from the server program of Minecraft 1.21.4, 1.21.11 and 26.4.1 (Paper builds, December 2026):
-`ServerLevel.optimiseRandomTick` and the `randomTick` method of each plant.
+`ServerLevel.optimiseRandomTick` and the `randomTick` method of each plant. The plugin needs 1.21.5 or newer: up to
+1.21.4 the game only gives random ticks near a player, even in areas that are awake for another reason, and the plugin
+could not tell which time a field really missed.
 
 ## How the game grows plants
 

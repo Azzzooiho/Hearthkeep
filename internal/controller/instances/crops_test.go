@@ -33,7 +33,7 @@ func TestCrops(t *testing.T) {
 		}
 	}
 	on := CropSettings{Enabled: true, MaxHours: 12, Percent: 50, Off: []string{"cactus"}}
-	version("1.21.3", "paper")
+	version("1.21.4", "paper")
 	if st, err := h.m.Crops(ctx, id); err != nil || st.Supported || !st.TooOld {
 		t.Fatalf("an old version: %+v, %v", st, err)
 	}

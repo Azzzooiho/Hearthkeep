@@ -239,6 +239,12 @@ These exist only for templates that have the feature (see `features` in `GET /te
 
 Upload the file with the file manager first (`PUT /instances/{id}/files/upload`).
 
+### Crop growth
+| Endpoint | Permission | What it does |
+|---|---|---|
+| `GET /instances/{id}/crops` | `gamerules` | Whether fields catch up on missed growth, its settings, or why the server cannot do it |
+| `PUT /instances/{id}/crops` | `gamerules` | Turn it on or off (counts after a restart) and change its settings (count at once) |
+
 ### Seasons, memories and the year together
 
 | Endpoint | Permission | Does |

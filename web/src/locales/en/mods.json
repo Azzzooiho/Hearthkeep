@@ -20,6 +20,7 @@
   "couldNotCheck": "These could not be checked: {{value}}.",
   "noYetSearchForSome": "No {{value}} yet. Look for some below.",
   "addedByHand": "Added by hand",
+  "partOfHearthkeep": "Part of Hearthkeep, set up under Game rules",
   "neededByAnother": "· needed by another",
   "fileMissing": "· file missing",
   "notMadeForThisGame": "· not made for this game version",

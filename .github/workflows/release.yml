@@ -43,6 +43,10 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
       - name: Check the version
         id: version
         env:
@@ -74,7 +78,7 @@ jobs:
           npm --prefix web test
       - name: Build
         run: |
-          make web
+          make web plugin
           make build deb VERSION="$VERSION" DEB_VERSION="$DEB_VERSION"
           cp bin/hearthkeep "dist/hearthkeep_${VERSION}_linux_amd64"
           # GitHub changes "~" in file names, so test releases get "-" here.

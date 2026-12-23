@@ -25,6 +25,7 @@ const did: Record<string, Say> = {
     t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
   'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
   'gamerules.change': (_, s) => t('activity:changedTheGameRulesOf', { s }),
+  'crops.change': (d, s) => t('activity:cropCatchUp', { value: d.enabled ? t('activity:on') : t('activity:off'), s }),
   'performance.tool': (d, s) => t('activity:addedToolTo', { name: text(d.name), s }),
   'performance.check': (_, s) => t('activity:checkedWhyLags', { s }),
   'pregen.start': (_, s) => t('activity:startedPregen', { s }),

@@ -10,6 +10,7 @@ import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { changesFor, rows, type Row, type Value } from '../../lib/gamerules'
 import { t } from '../../lib/i18n'
+import { CropsCard } from './CropsCard'
 
 const groups = ['players', 'mobs', 'world', 'drops', 'chat', 'other'] as const
 const dimensionNames: Record<string, string> = {
@@ -35,9 +36,12 @@ export function GamerulesTab() {
   const { sets, world } = rules.data
   if (sets.length === 0)
     return (
-      <Alert tone="info" title={t('gamerules:noWorld')}>
-        {t('gamerules:noWorldBody')}
-      </Alert>
+      <div className="flex flex-col gap-4">
+        <Alert tone="info" title={t('gamerules:noWorld')}>
+          {t('gamerules:noWorldBody')}
+        </Alert>
+        <CropsCard id={id} />
+      </div>
     )
 
   const all = rows(sets, dimension)
@@ -103,6 +107,7 @@ export function GamerulesTab() {
           </Card>
         )
       })}
+      <CropsCard id={id} />
       {resetting && (
         <Dialog open title={t('gamerules:resetTitle')} onClose={() => setResetting(false)}>
           <p className="text-sm">{t('gamerules:resetBody')}</p>

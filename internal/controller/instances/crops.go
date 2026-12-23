@@ -27,7 +27,7 @@ import (
 
 const (
 	// CropsSince is the oldest Minecraft version the plugin works on.
-	CropsSince  = "1.21.4"
+	CropsSince  = "1.21.5"
 	cropsJar    = "plugins/" + cropgrowth.File
 	cropsConfig = "plugins/HearthkeepCrops/config.yml"
 	cropsName   = "Hearthkeep crops"
