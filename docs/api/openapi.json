@@ -1364,6 +1364,10 @@
             "description": "Game rules can be read and changed (/gamerules)",
             "type": "boolean"
           },
+          "modpacks": {
+            "description": "A new server can be made from a modpack",
+            "type": "boolean"
+          },
           "mods": {
             "description": "Mods or plugins (/mods), for some server types",
             "type": "boolean"
@@ -1397,6 +1401,7 @@
           "players",
           "playerAccess",
           "bridge",
+          "modpacks",
           "packs",
           "mods",
           "entryList",

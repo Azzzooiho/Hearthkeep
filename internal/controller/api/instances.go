@@ -54,6 +54,7 @@ type FeaturesView struct {
 	Players       bool `json:"players" doc:"Players page (/people)"`
 	PlayerAccess  bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
 	Bridge        bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
+	Modpacks      bool `json:"modpacks" doc:"A new server can be made from a modpack"`
 	Packs         bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
 	Mods          bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
 	EntryList     bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
@@ -84,7 +85,7 @@ func templateView(t *templates.Template) TemplateView {
 		Source: t.Source, Requirements: t.Requirements, Console: t.Console,
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
-		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
+		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
 			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t)},
 	}
 	if v.Ports == nil {

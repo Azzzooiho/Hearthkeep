@@ -3056,6 +3056,8 @@ export interface components {
             entryList: boolean;
             /** @description Game rules can be read and changed (/gamerules) */
             gamerules: boolean;
+            /** @description A new server can be made from a modpack */
+            modpacks: boolean;
             /** @description Mods or plugins (/mods), for some server types */
             mods: boolean;
             /** @description Bedrock add-on packs (/packs) */
