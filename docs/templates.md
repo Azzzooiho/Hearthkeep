@@ -583,3 +583,16 @@ admin opens **More games**, enters `owner/name`, reviews a template and adds it.
 - `network: host` needs a second confirmation, because the game then shares the machine's network. Avoid it.
 - Reviewers are warned about images that are not pinned. Write `image: name@sha256:…` to avoid that.
 - Only `template.yaml` is used; templates cannot bring files of their own.
+
+## Look and server list
+
+```yaml
+look: {accent: "#3f7d2c", banner: hills, icon: pickaxe}
+serverList: {icon: server-icon.png, message: motd}
+```
+
+- `look` is how the game's servers look until someone changes it. Banners: `hills`, `islands`, `jungle`,
+  `mountains`, `circuit`, `city`, `hearth`, `snow`. Icons: `pickaxe`, `swords`, `castle`, `house`, `trees`,
+  `paw`, `car`, `flag`, `flame`, `anchor`, `gem`, `star`. The banner also picks the default tagline.
+- `serverList`, for games with their own server list: the file of its 64x64 PNG picture, and the key of the
+  setting with its text.

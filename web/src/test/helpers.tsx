@@ -6,8 +6,19 @@ import { makeRouter } from '../router'
 
 export type Handler = (req: Request) => Response | Promise<Response>
 
+/** The look the server sends for every game server. */
+export const look = { tagline: '', accent: '#3f7d2c', banner: 'hills', icon: 'pickaxe', game: 'hills', version: 0 }
+
+// Servers and join pages always have a look; tests only name it when it matters.
+function withLook(v: unknown): unknown {
+  if (Array.isArray(v)) return v.map(withLook)
+  if (!v || typeof v !== 'object' || 'look' in v) return v
+  if ('templateId' in v || 'guides' in v) return { ...v, look }
+  return 'instances' in v ? { ...v, instances: withLook(v.instances) } : v
+}
+
 export function json(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
+  return new Response(JSON.stringify(withLook(body)), { status, headers: { 'Content-Type': 'application/json' } })
 }
 
 /** Vitest cannot read a jsdom Blob, so uploads arrive without a body. */
@@ -46,6 +57,7 @@ export const allPerms = [
   'console.write',
   'files.read',
   'files.write',
+  'gamerules',
   'instance.manage',
   'instance.view',
   'power',

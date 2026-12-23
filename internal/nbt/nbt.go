@@ -136,7 +136,7 @@ func (r *reader) value(kind byte, depth int) any {
 	}
 	switch kind {
 	case 1:
-		return int64(int8(r.bytes(1)[0])) //nolint:gosec // signed on disk
+		return int8(r.bytes(1)[0]) //nolint:gosec // signed on disk; also how games store yes and no
 	case 2:
 		return int64(int16(r.order.Uint16(r.bytes(2)))) //nolint:gosec // signed on disk
 	case 3:

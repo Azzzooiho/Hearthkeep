@@ -46,6 +46,7 @@ description: |
   and about 15 GB of disk. The download needs no Steam account.
 category: Survival
 icon: dinosaur
+look: {accent: "#0f766e", banner: jungle, icon: paw}
 requirements:
   minMemoryMiB: 12288
   recommendedMemoryMiB: 16384

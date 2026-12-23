@@ -58,6 +58,9 @@ type Template struct {
 	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
 	// Bridge, for Minecraft Java: the add-ons that let Bedrock players in.
 	Bridge *Bridge `yaml:"bridge" json:"-"`
+	Look   *Look   `yaml:"look" json:"-"`
+	// ServerList, for games whose own server list shows a picture or text.
+	ServerList *ServerList `yaml:"serverList" json:"-"`
 	// Join explains to players how to connect.
 	Join      *Join      `yaml:"join" json:"-"`
 	Settings  []Setting  `yaml:"settings" json:"settings"`
@@ -282,6 +285,9 @@ type Worlds struct {
 	Dir string `yaml:"dir" json:"dir,omitempty"`
 	// Setting is the setting that names the world in use.
 	Setting string `yaml:"setting" json:"setting"`
+	// DimensionRules are the server types whose dimensions each have their
+	// own game rules (Java Edition).
+	DimensionRules []string `yaml:"dimensionRules" json:"-"`
 }
 
 // Target is a key in one of the template's config files.

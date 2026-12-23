@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,6 +17,7 @@ import (
 
 // fakeSource is a mod site with fixed projects.
 type fakeSource struct {
+	mu       sync.Mutex
 	name     string
 	versions map[string][]mods.Version
 	lastT    mods.Target
@@ -33,6 +35,8 @@ func (f *fakeSource) Project(_ context.Context, id string) (mods.Project, error)
 	return mods.Project{Source: f.name, ID: id, Name: strings.ToUpper(id[:1]) + id[1:], PageURL: "https://modrinth.com/mod/" + id}, nil
 }
 func (f *fakeSource) Versions(_ context.Context, id string, t mods.Target) ([]mods.Version, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.lastT = t
 	return f.versions[id], nil
 }

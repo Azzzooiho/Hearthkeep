@@ -882,6 +882,10 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 		cleanup()
 		return store.Instance{}, say.Errorf("%w: copy files: %w", ErrAgent, err)
 	}
+	if err := m.d.Store.CopyLook(ctx, src.ID, in.ID); err != nil {
+		cleanup()
+		return store.Instance{}, err
+	}
 	// Point the copy's config files at its own ports and secrets.
 	if in.InstallState == store.InstallInstalled {
 		if err := m.writeConfig(ctx, in, t, t.WithDefaults(in.Settings), sec, false); err != nil {

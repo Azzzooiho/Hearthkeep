@@ -12,6 +12,7 @@ export type Perm =
   | 'backups'
   | 'schedule'
   | 'settings'
+  | 'gamerules'
   | 'instance.manage'
   | 'instances.create'
 

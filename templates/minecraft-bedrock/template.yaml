@@ -36,6 +36,7 @@ description: |
   resource packs work. Players need a Microsoft account.
 category: Minecraft
 icon: pickaxe
+look: {accent: "#1d6fb8", banner: islands, icon: pickaxe}
 requirements:
   minMemoryMiB: 1024
   recommendedMemoryMiB: 2048

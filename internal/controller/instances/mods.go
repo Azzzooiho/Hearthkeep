@@ -68,6 +68,8 @@ type ModEntry struct {
 	Dependency  bool      `json:"dependency,omitempty"`
 	InstalledAt time.Time `json:"installedAt"`
 	InstalledBy string    `json:"installedBy,omitempty"`
+	// Bundle is the plugin bundle that brought it.
+	Bundle string `json:"bundle,omitempty"`
 }
 
 type modList struct {
@@ -396,6 +398,7 @@ func (m *Manager) InstallMod(ctx context.Context, id, source, projectID, version
 		if i := slices.IndexFunc(mf.Mods, func(e ModEntry) bool { return e.Source == source && e.ProjectID == projectID }); i >= 0 {
 			old := mf.Mods[i]
 			entry.Dependency = old.Dependency && dependency
+			entry.Bundle = old.Bundle
 			if old.File != v.File.Name {
 				_ = m.DeleteFiles(ctx, id, []string{path.Join(mc.tm.Dir, old.File), path.Join(mc.tm.Dir, old.File+disabledSuffix)})
 			}

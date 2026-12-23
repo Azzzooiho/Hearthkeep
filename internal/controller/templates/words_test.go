@@ -9,6 +9,8 @@ import (
 	"slices"
 	"testing"
 
+	builtinbundles "github.com/azzzooiho/hearthkeep/bundles"
+	"github.com/azzzooiho/hearthkeep/internal/controller/bundles"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	builtin "github.com/azzzooiho/hearthkeep/templates"
 )
@@ -54,6 +56,16 @@ func TestWordList(t *testing.T) {
 		}
 		for _, p := range tpl.Problems {
 			add(p.Title, p.Fix)
+		}
+	}
+	sets, err := bundles.Load(builtinbundles.FS())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, b := range sets {
+		add(b.Name, b.Summary)
+		for _, p := range b.Plugins {
+			add(p.Help)
 		}
 	}
 	list := make([]string, 0, len(set))

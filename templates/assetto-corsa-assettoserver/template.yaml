@@ -34,6 +34,7 @@ description: |
   car's data.acd file against cheating); players need the same content.
 category: Racing
 icon: car
+look: {accent: "#6d4bd1", banner: city, icon: car}
 requirements:
   minMemoryMiB: 256
   recommendedMemoryMiB: 1024

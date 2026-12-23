@@ -61,6 +61,7 @@ type FeaturesView struct {
 	Content       bool `json:"content" doc:"Car and track upload (/content)"`
 	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
 	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
+	Gamerules     bool `json:"gamerules" doc:"Game rules can be read and changed (/gamerules)"`
 	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
 }
 
@@ -84,7 +85,7 @@ func templateView(t *templates.Template) TemplateView {
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
-			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != ""},
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t)},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -165,6 +166,7 @@ type InstanceView struct {
 	CreatedAt   time.Time         `json:"createdAt"`
 	// Permissions lists what the signed-in user may do on this server.
 	Permissions []string `json:"permissions"`
+	Look        LookView `json:"look"`
 	// Prompt is a question the install is waiting on, such as a Steam
 	// Guard code; answer it with answerInstancePrompt.
 	Prompt *PromptView `json:"prompt,omitempty"`
@@ -232,6 +234,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		if set, err := s.perms(ctx, cur); err == nil {
 			v.Permissions = permStrings(set.On(in.ID))
 		}
+	}
+	if l, err := m.Look(ctx, in); err == nil {
+		v.Look = lookView(l)
 	}
 	t, _ := m.Templates().Get(in.TemplateID)
 	if t != nil {

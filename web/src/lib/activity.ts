@@ -24,6 +24,7 @@ const did: Record<string, Say> = {
   'instance.bridge': (d, s) =>
     t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
   'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
+  'gamerules.change': (_, s) => t('activity:changedTheGameRulesOf', { s }),
   'instance.ports': (_, s) => t('activity:changedThePortsOf', { s }),
   'player.kick': (d, s) => t('activity:kickedFrom', { player: text(d.player), s }),
   'player.ban': (d, s) => t('activity:bannedFrom', { player: text(d.player), s }),
@@ -41,6 +42,9 @@ const did: Record<string, Say> = {
   'file.delete': (_, s) => t('activity:deletedFilesOn', { s }),
   'mod.install': (d, s) =>
     t('activity:installedOn', { value: [d.name, d.version].map(text).filter(Boolean).join(' '), s }),
+  'instance.look': (_, s) => t('activity:changedTheLookOf', { s }),
+  'bundle.install': (_, s) => t('activity:installedAPluginBundleOn', { s }),
+  'bundle.remove': (_, s) => t('activity:removedAPluginBundleFrom', { s }),
   'mod.remove': (d, s) => t('activity:removedFrom', { file: text(d.file), s }),
   'mod.enable': (d, s) =>
     t('activity:turnedOn', { file: text(d.file), value: d.enabled ? t('activity:on') : t('activity:off'), s }),

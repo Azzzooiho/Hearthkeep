@@ -10,6 +10,8 @@ import { CrashAlert, PowerControls, StateBadge } from '../../components/Instance
 import { Notices, ProblemText, StartProgress, WaitingNote } from '../../components/Running'
 import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
+import { pictureBase, taglineOf, useAccent } from '../../look/look'
+import { Banner, ServerIcon } from '../../look/Pictures'
 import { serverTabs } from '../../lib/nav'
 import { can } from '../../lib/permissions'
 import { Trans } from '../../components/Trans'
@@ -25,6 +27,7 @@ export function InstanceLayout() {
     enabled: !!template?.features.mods && !!inst?.installedAt && can(inst, 'files.read'),
   })
   const waiting = readyUpdates(updates.data?.updates).length
+  const accent = useAccent(inst?.look)
   if (isPending) return <Spinner label={t('instanceLayout:loadingTheServer')} />
   if (error) {
     return (
@@ -44,11 +47,13 @@ export function InstanceLayout() {
     )
   }
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" style={accent}>
       <header className="flex flex-col gap-3">
         <BackLink />
+        <Banner look={inst.look} base={pictureBase(id)} className="h-24 rounded-2xl sm:h-36" />
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="min-w-0">
+          <ServerIcon look={inst.look} base={pictureBase(id)} className="size-14 rounded-2xl" />
+          <div className="min-w-0 flex-1 basis-52">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="truncate text-2xl font-semibold tracking-tight">{inst.name}</h1>
               <StateBadge inst={inst} />
@@ -58,6 +63,7 @@ export function InstanceLayout() {
                 </span>
               )}
             </div>
+            <p className="text-sm">{taglineOf(inst.look)}</p>
             <p className="text-sm text-muted">
               {inst.templateName}
               {inst.installed?.flavor && ` · ${inst.installed.flavor}`}

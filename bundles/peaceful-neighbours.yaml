@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tested together with the other bundles on Paper 1.21.11, 26.2 and 26.3,
+# 2026-12-23.
+id: peaceful-neighbours
+name: Peaceful neighbours
+order: 2
+summary: Keep builds safe, and see who changed what.
+flavors: [paper, purpur]
+plugins:
+  - source: modrinth
+    project: O4o4mKaq # https://modrinth.com/plugin/griefprevention, GPL-3.0
+    name: GriefPrevention
+    help: "Players mark land with a golden shovel, and nobody else can build or open chests there. In the game: /claim, /trust."
+    similar: [lands, towny, residence, factions, huskclaims, griefdefender, claimchunk]
+    data: [GriefPreventionData]
+    config:
+      file: GriefPreventionData/config.yml
+      # Its own settings are for big public servers: they ban people who chat
+      # a lot, let only three players in from one home, and delete the land
+      # of anyone who was away for 60 days.
+      text: |
+        GriefPrevention:
+          Claims:
+            Expiration:
+              ChestClaimDays: 0
+              UnusedClaimDays: 0
+              AllClaims:
+                DaysInactive: 0
+          Spam:
+            Enabled: false
+          PvP:
+            PunishLogout: false
+          SmartBan: false
+          MaxPlayersPerIpAddress: 0
+  - source: modrinth
+    project: Lu3KuzdV # https://modrinth.com/plugin/coreprotect, Artistic-2.0
+    name: CoreProtect
+    help: "Remembers who placed, broke or took what, and can undo it. For operators, in the game: /co inspect."
+    similar: [prism, logblock, hawkeye]
+    data: [CoreProtect]
+    config:
+      file: CoreProtect/config.yml
+      # By itself it may use 512 MB of memory and 10 GB for temporary files.
+      text: |
+        check-updates: false
+        error-reporting: false
+        duckdb-memory-limit: 128MB
+        duckdb-threads: 1
+        duckdb-max-temp-directory-size: 1GB

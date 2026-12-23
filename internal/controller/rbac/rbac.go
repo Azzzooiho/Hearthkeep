@@ -25,6 +25,7 @@ const (
 	Backups        Perm = "backups"
 	Schedule       Perm = "schedule"
 	Settings       Perm = "settings"
+	Gamerules      Perm = "gamerules"
 	InstanceManage Perm = "instance.manage"
 )
 
@@ -52,6 +53,7 @@ var All = []Info{
 	{Backups, "Backups", "Create, download and restore backups.", false},
 	{Schedule, "Schedule", "Create and change scheduled tasks.", false},
 	{Settings, "Settings", "Change settings and ports.", false},
+	{Gamerules, "Game rules", "Change Minecraft's game rules, such as keeping items after a death.", false},
 	{InstanceManage, "Manage the server", "Install, update, rename, clone and delete.", false},
 	{CreateInstances, "Create servers", "Create new servers; the creator can manage them.", true},
 }

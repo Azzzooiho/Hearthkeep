@@ -112,7 +112,17 @@ current world stays, and you can switch back any time.
 Changed a setting and something broke? **Settings → History** shows every change, and **Go back to
 this** undoes it. Only import worlds from people you trust: a world can contain command blocks.
 
-## 7. Let servers stop by themselves (optional)
+## 7. Make it yours (optional)
+
+- **Look:** on the server's **Overview**, press **Change look** for a banner, icon, color and tagline.
+  Friends see it on the join page too, and in Minecraft's own server list if you tick that.
+- **Game rules:** keep your items when you die, skip the night with fewer sleepers, and more. The
+  **Game rules** tab explains each one.
+- **Plugin bundles:** on a Paper server, the **Mods** tab has sets that go well together, such as homes
+  and teleports, land claims, or sitting on stairs. Untick what you don't want. Restart the server
+  afterwards.
+
+## 8. Let servers stop by themselves (optional)
 
 A running server uses memory even when nobody plays. On its page, under **Manage**, choose
 **Stop when nobody plays**. For Minecraft Java you can also turn on **Start again when a friend
@@ -123,12 +133,12 @@ and consoles can't wake it up: start it from the panel for them.
 If friends can't wake the server, open its **Network** tab and press **Check connection** while it
 is asleep: this machine's firewall may block the port.
 
-## 8. Invite friends to the panel (optional)
+## 9. Invite friends to the panel (optional)
 
 **Users → Invite someone** makes a link. Choose what your friend may do (for example start and stop
 one server, but not delete it) and send them the link.
 
-## 9. Put the panel on your phone (optional)
+## 10. Put the panel on your phone (optional)
 
 Open the panel on your phone and go to **Your account → Use it like an app**. It tells you the
 steps for your phone. On Android, a real app needs an address that starts with `https://` (see

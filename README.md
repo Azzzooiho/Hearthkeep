@@ -32,6 +32,8 @@ mod manager and per-server permissions for your friends.
 - Settings history with undo, saved presets, and world import and download for Minecraft
 - Built-in SFTP using your panel login
 - Backups (tar + zstd) with retention, scheduler with cron triggers, auto-restart with crash-loop detection
+- Minecraft game rules in plain words, and [plugin bundles](docs/bundles.md) tested together on Paper
+- A banner, icon, color and tagline for every server
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
