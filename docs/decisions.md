@@ -690,3 +690,25 @@ version and leave plugins behind that do not work with it.
   keeps them with the server when it is copied or deleted.
 - **Minecraft's own server list is changed only when ticked,** and the dialog says what it replaces.
 - The join page shows the look too. It is the only new thing strangers with the link can see.
+
+## D68. Modpacks
+- **Only Modrinth's own format decides.** `.mrpack` files are read by `internal/controller/modpacks`: every file needs a
+  checksum, may only come from the hosts the format allows (Modrinth, GitHub, GitLab), and must stay inside the server's
+  folder. Links, odd paths, files listed twice and oversized archives refuse the whole pack instead of skipping a file.
+- **A pack always gets a new server.** The pack decides the server type and the Minecraft version, so those cannot be
+  changed by hand afterwards. Changing them happens by updating the pack.
+- **Client mods are left out.** Many packs mark every file as needed on both sides. Only then does the panel ask
+  Modrinth what each mod's page says, and it keeps a "client only" mod when a mod that stays needs it.
+- **Files the panel owns are never taken from a pack:** operators, whitelist, bans, the licence file and the server
+  programs. `server.properties` is taken, and the panel's own keys (port, remote control) are then written over it.
+- **Updates compare three versions:** what the old pack brought (checksums in `.hearthkeep/modpack.json`), what is there
+  now, and the new pack. What was edited, removed or turned off stays so. A file changed on both sides is shown, and
+  keeps the owner's version unless they choose the pack's.
+- **An update is the version change of D57:** a backup first, new files prepared next to the old ones, a journal, and
+  everything back when a step fails or the power goes out.
+- **The memory advice is a guess from the number of mods** (3 GB up to 20 mods, 10 GB above 250). Packs do not state it.
+  Too little memory needs a tick; too little disk space refuses.
+- **CurseForge is UNVERIFIED.** It follows their public documentation, but was never run with a real key. Files whose
+  authors forbid other programs to download them are listed with a link.
+- **Quilt packs are refused,** because the panel cannot install Quilt servers.
+- The join page links to the exact version. An uploaded pack can be downloaded there by whoever has the link.

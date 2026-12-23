@@ -118,6 +118,9 @@ this** undoes it. Only import worlds from people you trust: a world can contain 
   Friends see it on the join page too, and in Minecraft's own server list if you tick that.
 - **Game rules:** keep your items when you die, skip the night with fewer sleepers, and more. The
   **Game rules** tab explains each one.
+- **Modpacks:** under **New server → Minecraft: Java Edition → A modpack** you search Modrinth or choose a pack
+  file. You see the memory and disk space it needs first. Everyone who plays needs the same pack; the server's
+  **How to join** page gives them the right version. Updates are on the **Mods** tab.
 - **Plugin bundles:** on a Paper server, the **Mods** tab has sets that go well together, such as homes
   and teleports, land claims, or sitting on stairs. Untick what you don't want. Restart the server
   afterwards.
