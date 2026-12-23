@@ -101,6 +101,23 @@ jobs:
       - name: Build the Wine and Proton images and run Windows programs
         run: make test-images
 
+  plugins:
+    name: Plugins on Paper ${{ matrix.version || 'newest' }}
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        version: ["1.21.11", ""]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Install the plugins and run them
+        run: make test-e2e-plugins VERSION="${{ matrix.version }}"
+
   package:
     name: Debian package
     needs: [web, go]

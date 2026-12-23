@@ -42,6 +42,8 @@ const did: Record<string, Say> = {
   'file.delete': (_, s) => t('activity:deletedFilesOn', { s }),
   'mod.install': (d, s) =>
     t('activity:installedOn', { value: [d.name, d.version].map(text).filter(Boolean).join(' '), s }),
+  'bundle.install': (_, s) => t('activity:installedAPluginBundleOn', { s }),
+  'bundle.remove': (_, s) => t('activity:removedAPluginBundleFrom', { s }),
   'mod.remove': (d, s) => t('activity:removedFrom', { file: text(d.file), s }),
   'mod.enable': (d, s) =>
     t('activity:turnedOn', { file: text(d.file), value: d.enabled ? t('activity:on') : t('activity:off'), s }),

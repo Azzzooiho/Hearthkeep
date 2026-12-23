@@ -16,6 +16,7 @@ import {
   type ModProject,
   type ModSource,
 } from '../../api/mods'
+import { BundlesCard } from '../../components/BundlesCard'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
@@ -193,6 +194,7 @@ export function ModsTab() {
           </ul>
         )}
       </Card>
+      <BundlesCard id={id} editable={editable} running={running} />
       {editable && <AddMods id={id} sources={info.sources} hasKey={info.curseforgeKey} label={label} />}
       <ConfirmDialog
         open={!!removing}

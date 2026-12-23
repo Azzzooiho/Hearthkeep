@@ -14,7 +14,7 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
 
 all: web build
 
@@ -70,6 +70,13 @@ test-e2e:
 	HEARTHKEEP_E2E_MINECRAFT=1 HEARTHKEEP_E2E_FLAVORS="$(FLAVORS)" \
 		go test -tags integration -count=1 -timeout 60m -run Minecraft -v ./internal/app/
 	HEARTHKEEP_LIVE=1 go test -tags integration -count=1 -run Live -v ./internal/controller/installers/minecraft/
+
+## test-e2e-plugins: run plugins the panel installs on a real Paper server
+## (needs Docker, and internet inside containers). VERSION picks Minecraft.
+VERSION ?=
+test-e2e-plugins:
+	HEARTHKEEP_E2E_PLUGINS=1 HEARTHKEEP_E2E_VERSION="$(VERSION)" \
+		go test -tags integration -count=1 -timeout 30m -run TestMinecraftBundles -v ./internal/app/
 
 ## test-e2e-bedrock: install and run a real Bedrock server on the host's
 ## network. OFFLINE=1 skips Xbox account checks (for networks that block

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tested together with the other bundles on Paper 1.21.11, 26.2 and 26.3,
+# 2026-12-23. Project IDs, licences and settings from the plugins themselves.
+id: survival-essentials
+name: Survival essentials
+order: 1
+summary: Get around without long walks.
+flavors: [paper, purpur]
+plugins:
+  - source: modrinth
+    project: J6U9o3JG # https://modrinth.com/plugin/huskhomes, Apache-2.0
+    name: HuskHomes
+    help: "Save homes and go back to them, ask a friend to teleport to you, and return to spawn. In the game: /sethome, /home, /tpa, /spawn."
+    similar: [essentials, cmi, betterhomes, sunlight]
+    data: [HuskHomes]
+    config:
+      file: HuskHomes/config.yml
+      # The panel looks for updates itself.
+      text: |
+        check_for_updates: false

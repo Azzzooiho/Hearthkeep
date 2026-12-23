@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Tested together with the other bundles on Paper 1.21.11 and 26.2 (all
+# three) and 26.3 (without HeadDB, which was not ready), 2026-12-23.
+id: cosy-extras
+name: Cosy extras
+order: 3
+summary: Small things that make a world feel like home.
+flavors: [paper, purpur]
+plugins:
+  - source: modrinth
+    project: GOHbQGyX # https://modrinth.com/plugin/gsit, GPL-3.0
+    name: GSit
+    help: "Sit on stairs and slabs by clicking them, or lie down and crawl. In the game: /gsit, /glay, /gcrawl."
+    similar: [chairs, simplesit, bettersit]
+    data: [GSit]
+    config:
+      file: GSit/config.yml
+      text: |
+        Options:
+          check-for-update: false
+  - source: modrinth
+    project: Cz6msz34 # https://modrinth.com/plugin/axgraves, MIT
+    name: AxGraves
+    help: "When you die, a grave keeps your things for an hour. It does nothing while the game rule \"Keep your items when you die\" is on."
+    similar: [graves, angelchest, deadchest, deathchest]
+    data: [AxGraves]
+    config:
+      file: AxGraves/config.yml
+      # By itself a grave disappears after 3 minutes.
+      text: |
+        despawn-time-seconds: 3600
+        update-notifier:
+          enabled: false
+          on-join: false
+  - source: modrinth
+    project: cRS8VY4i # https://modrinth.com/plugin/headdb, GPL-3.0
+    name: HeadDB
+    help: "Thousands of decorative heads, such as food, plants and furniture. For operators, in the game: /headdb."
+    similar: [headdatabase]
+    data: [HeadDB]
+    # No settings: it does not fill in the ones that are left out.
