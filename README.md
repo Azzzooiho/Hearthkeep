@@ -37,6 +37,7 @@ mod manager and per-server permissions for your friends.
 - One-click modpacks from Modrinth (or your own `.mrpack` file), with updates that keep what you edited
 - Race weekend builder, results and championships for Assetto Corsa and Assetto Corsa Competizione
 - Seasons: a fresh Minecraft world with the same setup, with the old one safely packed away; shared memories with photos, and a yearly recap
+- A hearth on the home page that burns brighter as friends come online, with optional sounds, and a first-run tour that checks every step for real
 - Fields that catch up: an optional small plugin of our own lets crops grow what they missed while nobody was there, by the game's own rules ([how it works](docs/crop-growth.md))
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log

@@ -7,6 +7,44 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-23
+
+Hearthkeep turns from a tool for servers into a home for you and your friends. Your servers, worlds, users and settings
+stay as they are.
+
+### Added
+- **A hearth on the home page.** Embers while everything rests, a small flame when a server is awake, and a bigger fire
+  with every friend who comes online. Each server has a lantern, each friend a mug.
+- **Optional sounds**, off by default: a soft crackle, a chime when a server is ready, a low tone when something fails.
+- **A first-run tour** from a fresh install to a friend joining. It checks every step for real. You can start it from
+  **Your account**; friends get a short tour of their own.
+- **Friends ask to join** through a link. You approve with one click and the whitelist is updated, even while the server
+  sleeps. The link can work outside your home on your DuckDNS name (a port has to be opened, and it is off by default).
+- **Leaderboards** for Minecraft Java: playtime, distance, deaths and sillier things. Anyone can be hidden.
+- **Modpacks** from Modrinth: search, see what one needs, install it as a new server, and update it while keeping the
+  files you changed.
+- **Game rules** page: every rule explained, changed while the server runs where the game allows it.
+- **Plugin bundles** for Paper: homes and teleports, land claims, sitting on stairs, tested together.
+- **Each server gets a face:** banner, icon, colour and tagline.
+- **Lag check:** finds what slows a Minecraft server down and says it in plain words. Nothing is uploaded.
+- **World preparation and a live map** for Minecraft. Both are off by default and show what they cost first.
+- **Race weekends** for Assetto Corsa and Competizione: plan one step by step, read the results, and run championships.
+- **Seasons:** start a fresh Minecraft world with the same setup. The old one is packed and checked before it is removed.
+- **Memories:** first dragon, 100 hours together, race wins, and your own photos and notes, with a yearly recap.
+- **Fields that catch up:** an optional plugin of our own lets crops grow what they missed while nobody was there.
+
+### Changed
+- Creating a server only asks for a game and a name. The rest is chosen for your machine, and you can see why.
+- Every text was rewritten in plain words. Servers are "awake" or "resting" now.
+- Dark mode looks like firelight instead of grey.
+- A start shows how long it usually takes, from that server's own earlier starts.
+
+### Good to know
+- The public join page uses port 8443. A link to it contains your DuckDNS name, so whoever has the link can find your
+  home's internet address. The whitelist is what keeps strangers out.
+- Not tried with a real one yet: CurseForge modpacks (they need your own key), result files from Competizione, and
+  Assetto Corsa's own server. Tell us how they go.
+
 ## [1.0.0] - 2026-12-22
 
 ### Added

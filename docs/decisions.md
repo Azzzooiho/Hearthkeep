@@ -901,3 +901,27 @@ version and leave plugins behind that do not work with it.
 - **Permission: `gamerules`.** The switch can only add or remove this one file, which the panel brings itself, so it does
   not need the right to change files.
 - When a server goes back below 1.21.5, the version check turns the plugin off and says so.
+
+## D81. A hearth that moves without keeping the phone busy
+- **Every part that moves is a layer of its own:** snow, steam, dust, the cat's tail, the flicker on the walls. Inside one
+  drawing the browser painted the whole room again for each of them. On a phone profile slowed down four times the page was
+  busy 97 % of the time; without the fire itself it is now 28 %, at 60 pictures a second. The test machine has no graphics
+  chip, so the fire's own cost on a real phone is not measured; it draws 260 by 220 points, 30 times a second at most.
+- **Everything stops in a hidden tab,** and stands still when the device asks for less motion.
+- **A server's card warms up and settles by a CSS transition on its state.** Nothing waits for it, and the state is always
+  written next to it.
+- **Sounds are made by the browser from numbers** (`web/src/lib/sounds.ts`): nothing is recorded or taken from elsewhere, so
+  the project's own licence covers them. They are off until turned on, kept per device, and have a volume. The crackle
+  plays only on the home page. After more than 30 seconds without news a change makes no sound, because it is old by then.
+
+## D82. The first-run tour looks things up
+- **No step can be ticked off by hand,** also not through the API. The panel looks: does Docker answer and is there disk
+  space, is a server installed, has anyone played on it, did the last connection check go well, can the link be opened by
+  the friends it is for. A step can only be skipped.
+- **Connecting counts when a website reached the server from the internet,** or when friends use Tailscale and this machine
+  is on it. For games no website can test, everything before that has to be right, and the tour says that the last proof is
+  a friend joining.
+- **It is kept per account, in the database,** so it goes on from another device. Accounts from before the update have no
+  tour; **Your account** starts it for anyone.
+- **Friends get a short look around instead,** made from what they are really allowed to do. They learn nothing about the
+  machine.

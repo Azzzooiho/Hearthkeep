@@ -37,6 +37,8 @@ code or a recovery code. Personal API tokens for scripts are planned for a later
 | `POST /auth/two-factor/disable` `{password}` | Turn it off (`409` when the policy requires it) |
 | `DELETE /users/{userId}/two-factor` | Admin: turn it off for someone who lost their phone (signs them out) |
 | `GET`, `PUT /security` `{requireTwoFactor: off\|admins\|everyone}` | Admin: who must use it |
+| `GET /tour` | How far you are in the first-run tour. Admins get the six steps, looked up on the spot |
+| `PUT /tour` | `{"open": false}` leaves it, `{"replay": true}` starts over, `{"skipped": ["play"]}` skips steps. Steps cannot be marked as done |
 | `GET /audit?username=&action=&before=&limit=` | Admin: activity log, newest first; `action` ending in `.` matches a prefix; page with `next` |
 | `GET /system/update` | Admin: running version, newest release and its notes, settings, and progress of the last update |
 | `POST /system/update/check` | Admin: look for a newer release now |
