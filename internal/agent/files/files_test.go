@@ -148,7 +148,7 @@ func TestZipRoundTripAndSlip(t *testing.T) {
 	d, data := newDir(t)
 	must(t, d.WriteFile("world/level.dat", []byte("level")))
 	must(t, d.WriteFile("world/region/r.0.0.mca", bytes.Repeat([]byte("r"), 5000)))
-	st, err := d.CreateZip([]string{"world"}, "backup.zip")
+	st, err := d.CreateZip([]string{"world"}, "backup.zip", false)
 	if err != nil || st.Files != 2 {
 		t.Fatalf("CreateZip: %+v, %v", st, err)
 	}

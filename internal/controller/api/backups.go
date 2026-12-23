@@ -254,11 +254,15 @@ func (s *Server) registerBackups(api huma.API) {
 	})
 }
 
-// backupFileName names a downloaded backup after its server and time, with
-// only characters that are safe in a file name.
+// backupFileName names a downloaded backup after its server and time.
 func backupFileName(server string, at time.Time) string {
-	safe := make([]rune, 0, len(server))
-	for _, r := range server {
+	return safeFileName(server) + "-" + at.Local().Format("2006-01-02-1504") + ".tar.zst"
+}
+
+// safeFileName keeps only characters that are safe in a file name.
+func safeFileName(name string) string {
+	safe := make([]rune, 0, len(name))
+	for _, r := range name {
 		switch {
 		case r >= 'a' && r <= 'z', r >= 'A' && r <= 'Z', r >= '0' && r <= '9', r == '-', r == '_':
 			safe = append(safe, r)
@@ -267,7 +271,7 @@ func backupFileName(server string, at time.Time) string {
 		}
 	}
 	if len(safe) == 0 {
-		safe = []rune("server")
+		return "server"
 	}
-	return string(safe) + "-" + at.Local().Format("2006-01-02-1504") + ".tar.zst"
+	return string(safe)
 }

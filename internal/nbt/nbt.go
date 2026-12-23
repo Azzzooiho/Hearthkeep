@@ -26,6 +26,8 @@ const (
 	maxDepth = 64
 	// maxList bounds the list items kept in memory; the rest are skipped.
 	maxList = 1024
+	// maxInts is the longest int array that is kept: positions and IDs.
+	maxInts = 16
 )
 
 // World is what a level.dat says about its world.
@@ -176,7 +178,16 @@ func (r *reader) value(kind byte, depth int) any {
 		}
 		return out
 	case 11:
-		r.skip(4 * r.length())
+		n := r.length()
+		if n > maxInts {
+			r.skip(4 * n)
+			return nil
+		}
+		out := []any{}
+		for range n {
+			out = append(out, int64(int32(r.order.Uint32(r.bytes(4))))) //nolint:gosec // signed on disk
+		}
+		return out
 	case 12:
 		r.skip(8 * r.length())
 	default:

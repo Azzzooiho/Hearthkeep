@@ -353,7 +353,7 @@ func newHarness(t *testing.T, opts ...func(*Deps)) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	deps := Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), Log: slog.New(slog.DiscardHandler)}
+	deps := Deps{Store: st, Agent: link.Agent, Templates: reg, Box: box, Minecraft: fakeMojang(t), PhotoDir: filepath.Join(t.TempDir(), "photos"), Log: slog.New(slog.DiscardHandler)}
 	for _, o := range opts {
 		o(&deps)
 	}

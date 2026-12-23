@@ -199,7 +199,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer, Downloads: opts.Downloads,
-		PackDir: filepath.Join(cfg.DataDir, "tmp", "modpacks"), PackHTTP: opts.PackHTTP,
+		PackDir: filepath.Join(cfg.DataDir, "tmp", "modpacks"), PhotoDir: filepath.Join(cfg.DataDir, "photos"), PackHTTP: opts.PackHTTP,
 		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
 		PortsChanged: func() { a.Network.Changed() },
 		Addresses:    func(ctx context.Context) []string { return a.Network.IPs(ctx) },

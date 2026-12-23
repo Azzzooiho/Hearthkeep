@@ -366,7 +366,7 @@ func (m *Manager) wake(ctx context.Context, id, name, addr string, d *door) stri
 		return sayTooOften
 	}
 	m.panel(ctx, id, name+" joins: waking the server up.")
-	if err := m.startOp(ctx, id, opStarting, false); err != nil {
+	if err := m.startOp(ctx, id, false); err != nil {
 		var me *MemoryError
 		switch {
 		case errors.As(err, &me):

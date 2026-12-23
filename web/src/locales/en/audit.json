@@ -90,5 +90,13 @@
   "matchedADriver": "Matched a driver with an account",
   "startedAChampionship": "Started a championship",
   "changedAChampionship": "Changed a championship",
-  "deletedAChampionship": "Deleted a championship"
+  "deletedAChampionship": "Deleted a championship",
+  "startedASeason": "Started a new season",
+  "renamedASeason": "Renamed a season",
+  "downloadedASeason": "Downloaded a past season's world",
+  "deletedASeasonWorld": "Deleted a past season's world",
+  "addedAMemory": "Added a memory",
+  "changedAMemory": "Changed a memory",
+  "deletedAMemory": "Deleted a memory",
+  "changedAMemoryPhoto": "Changed a memory's photo"
 }

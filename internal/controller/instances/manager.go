@@ -80,6 +80,8 @@ type Deps struct {
 	Mods map[string]mods.Source
 	// PackDir is where modpack files are kept for a while.
 	PackDir string
+	// PhotoDir is where the photos of memories are kept.
+	PhotoDir string
 	// PackHTTP downloads them; nil is a normal client.
 	PackHTTP *http.Client
 	// Accounts looks player names up.
@@ -129,6 +131,10 @@ type Manager struct {
 	counting sync.Mutex
 	// racing is held while race results are imported (see races.go).
 	racing sync.Mutex
+	// remembering is held while memories are looked for.
+	remembering sync.Mutex
+	// seasonCut lets tests cut the power at a step of a season change.
+	seasonCut func(step string) bool
 	// ctx is the manager's lifetime; background jobs derive from it. Set
 	// by Run, guarded by mu.
 	ctx context.Context

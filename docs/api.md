@@ -239,6 +239,22 @@ These exist only for templates that have the feature (see `features` in `GET /te
 
 Upload the file with the file manager first (`PUT /instances/{id}/files/upload`).
 
+### Seasons, memories and the year together
+
+| Endpoint | Permission | Does |
+|---|---|---|
+| `GET /instances/{id}/seasons` | `instance.view` | The seasons, and where a running change is (`step`) |
+| `POST /instances/{id}/seasons/preview` | `seasons` | What a new season would take away; changes nothing |
+| `POST /instances/{id}/seasons` | `seasons` | End the season and start a fresh world, in the background; needs the server's name in `confirm` |
+| `PUT /instances/{id}/seasons/{season}` | `seasons` | Rename a season |
+| `GET`, `DELETE …/seasons/{season}/archive` | `seasons` | Download or delete a past season's world |
+| `GET /memories` | signed in | The timeline of all servers you can see; `instance`, `season`, `before` and `limit` narrow it |
+| `POST /instances/{id}/memories` | `memories` | Add a memory |
+| `PUT`, `DELETE /instances/{id}/memories/{memory}` | your own, or `instance.manage` | Change, hide or delete one |
+| `GET …/memories/{memory}/photo` | `instance.view` | The photo |
+| `PUT`, `DELETE …/memories/{memory}/photo` | your own, or `instance.manage` | Set it from the raw file (up to 15 MB), or remove it |
+| `GET /recap?year=` | signed in | The year's numbers and moments on the servers you can see |
+
 ### Race weekends, results and championships
 
 For Assetto Corsa and Assetto Corsa Competizione (`features.weekend`, `features.racing`).

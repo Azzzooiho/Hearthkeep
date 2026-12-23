@@ -843,3 +843,37 @@ version and leave plugins behind that do not work with it.
   the server.
 - **Real Assetto Corsa files are used in the tests** (MIT, names replaced). No real Competizione result was available, so
   that sample is made by hand from published sources and marked UNVERIFIED.
+
+## D77. A new season
+- **The old world is the last thing to go.** Stop, pack, check, move aside, finish: each step is written to the database
+  before it starts. The archive is compared with the world byte by byte and flushed to disk before anything is moved.
+  Until the move is complete, any problem, a power cut included, puts everything back at the next start of the panel;
+  after it, the panel finishes the change. Tests cut the power at every step, also during the undoing.
+- **What does not come along goes into the archive,** so a wrong choice loses nothing. The drawn map is the exception: it
+  can be drawn again.
+- **Some things never start over:** the memory, online mode and the whitelist switches, because a reset there could stop
+  the server from starting or open it to strangers. Permissions, keys, linked accounts and downloaded heads
+  (LuckPerms, Geyser, Floodgate, HeadDB) belong to the server and not to a world, so they stay too.
+- **What counts as a plugin's data** is decided by the usual names: folders such as `data` or `claims` and database files.
+  A plugin that saves its data under another name keeps it; the confirmation lists exactly what will leave.
+- **Inventories are handed back at the new spawn.** The player files keep items, levels and ender chests but lose every
+  place in the old world, or people would appear inside a mountain. This happens when the new world is ready.
+- **The archives are part of a season, not backups.** Backups leave them out, and restoring a backup does not remove them.
+  Restoring a backup from an earlier season brings back that world, but the season number does not go back.
+- **A new permission, `seasons`.** Existing roles that may manage a server and change its settings get it.
+
+## D78. Memories and the year together
+- **Every moment has a key,** such as "first dragon of season 2", so it is told once however often the panel looks. A
+  deleted one stays deleted.
+- **Only moments with a known day are told.** Hours played before the panel started counting have none.
+- **Worth telling:** first visit to the Nether and End and first Ender Dragon and Wither of each season; 24, 100, 250, 500,
+  1000, 2500 and 5000 hours; new players; won races with at least two drivers; championship titles; ended seasons.
+- **Photos are made new, not copied.** The panel reads a JPEG, PNG or WebP of up to 15 MB and 50 megapixels, turns it
+  upright, makes it at most 1600 pixels wide and saves the pixels as a new JPEG. So the place, the camera and anything
+  hidden in the file are gone. All photos together may take 1 GB. Pictures are read one at a time to save memory.
+- **Players who are hidden from the leaderboards** do not appear in found moments or in the recap.
+- **People change their own memories; those who manage the server change any** and can hide them. A new permission,
+  `memories`, lets people add some; every existing role that can see a server gets it.
+- **The recap is counted when it is opened,** from the difference between the numbers at the start of the year, or at the
+  first count after it, and the latest ones. Nothing leaves the machine.
+- Memories belong to their server and are deleted with it. The question before deleting a server says so.

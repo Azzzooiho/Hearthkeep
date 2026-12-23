@@ -184,7 +184,7 @@ func (m *Manager) autoRestart(id string, gen uint64) {
 	if err != nil || !in.WantRunning || in.CrashLoopAt != nil {
 		return
 	}
-	if err := m.startOp(ctx, id, opStarting, true); err != nil {
+	if err := m.startOp(ctx, id, true); err != nil {
 		if errors.Is(err, ErrBusy) {
 			// A backup or install is still running (the crash may have
 			// happened during one): try again once it is done.

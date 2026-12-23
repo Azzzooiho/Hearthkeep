@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import {
+  BookHeart,
   Boxes,
   CircleUser,
   Gamepad2,
@@ -21,6 +22,7 @@ import { t } from './i18n'
 export const pages = [
   { to: '/', label: t('nav:dashboard'), icon: LayoutDashboard, adminOnly: false },
   { to: '/instances', label: t('nav:gameServers'), icon: Boxes, adminOnly: false },
+  { to: '/memories', label: t('nav:memories'), icon: BookHeart, adminOnly: false },
   { to: '/users', label: t('nav:users'), icon: Users, adminOnly: true },
   { to: '/steam-accounts', label: t('nav:steamAccounts'), icon: KeyRound, adminOnly: true },
   { to: '/network', label: t('nav:network'), icon: Network, adminOnly: true },
@@ -33,7 +35,17 @@ export const pages = [
   { to: '/account', label: t('nav:yourAccount'), icon: CircleUser, adminOnly: false },
 ] as const
 
-type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'weekend' | 'gamerules' | 'stats' | 'performance'
+type Feature =
+  | 'seasons'
+  | 'worlds'
+  | 'players'
+  | 'packs'
+  | 'mods'
+  | 'racing'
+  | 'weekend'
+  | 'gamerules'
+  | 'stats'
+  | 'performance'
 
 const tabs: {
   to: string
@@ -51,6 +63,8 @@ const tabs: {
   { to: '/instances/$id/settings', label: t('nav:settings'), perm: 'settings' },
   { to: '/instances/$id/players', label: t('nav:players'), feature: 'players' },
   { to: '/instances/$id/leaderboards', label: t('nav:leaderboards'), feature: 'stats' },
+  { to: '/instances/$id/memories', label: t('nav:memories') },
+  { to: '/instances/$id/seasons', label: t('nav:seasons'), feature: 'seasons' },
   { to: '/instances/$id/map', label: t('nav:map'), map: true },
   { to: '/instances/$id/worlds', label: t('nav:worlds'), perm: 'files.read', feature: 'worlds' },
   { to: '/instances/$id/gamerules', label: t('nav:gameRules'), perm: 'gamerules', feature: 'gamerules' },

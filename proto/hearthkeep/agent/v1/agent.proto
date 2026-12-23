@@ -109,6 +109,10 @@ service AgentService {
   rpc ExtractArchive(ExtractArchiveRequest) returns (ExtractArchiveResponse) {}
   // CreateArchive packs files and directories into a .zip file.
   rpc CreateArchive(CreateArchiveRequest) returns (CreateArchiveResponse) {}
+  // VerifyArchive reads a .zip file made with keep_paths from start to end
+  // and compares it with the files on the disk. It fails when anything is
+  // missing or different, and writes the archive through to the disk.
+  rpc VerifyArchive(VerifyArchiveRequest) returns (VerifyArchiveResponse) {}
 
   // Backups are zstd-compressed tar archives of an instance's data folder,
   // kept outside it. The controller makes sure the server is in a fit
@@ -684,6 +688,20 @@ message CreateArchiveRequest {
   repeated string paths = 2;
   // Path of the .zip file to create.
   string destination = 3;
+  // Keep the whole paths in the archive instead of only the last part.
+  bool keep_paths = 4;
+}
+
+message VerifyArchiveRequest {
+  string instance_id = 1;
+  string path = 2;
+  // What was packed.
+  repeated string paths = 3;
+}
+
+message VerifyArchiveResponse {
+  uint64 files = 1;
+  uint64 bytes = 2;
 }
 
 message CreateArchiveResponse {

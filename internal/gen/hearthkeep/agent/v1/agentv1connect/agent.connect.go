@@ -129,6 +129,9 @@ const (
 	// AgentServiceCreateArchiveProcedure is the fully-qualified name of the AgentService's
 	// CreateArchive RPC.
 	AgentServiceCreateArchiveProcedure = "/hearthkeep.agent.v1.AgentService/CreateArchive"
+	// AgentServiceVerifyArchiveProcedure is the fully-qualified name of the AgentService's
+	// VerifyArchive RPC.
+	AgentServiceVerifyArchiveProcedure = "/hearthkeep.agent.v1.AgentService/VerifyArchive"
 	// AgentServiceCreateBackupProcedure is the fully-qualified name of the AgentService's CreateBackup
 	// RPC.
 	AgentServiceCreateBackupProcedure = "/hearthkeep.agent.v1.AgentService/CreateBackup"
@@ -228,6 +231,10 @@ type AgentServiceClient interface {
 	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
 	// CreateArchive packs files and directories into a .zip file.
 	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
+	// VerifyArchive reads a .zip file made with keep_paths from start to end
+	// and compares it with the files on the disk. It fails when anything is
+	// missing or different, and writes the archive through to the disk.
+	VerifyArchive(context.Context, *connect.Request[v1.VerifyArchiveRequest]) (*connect.Response[v1.VerifyArchiveResponse], error)
 	// Backups are zstd-compressed tar archives of an instance's data folder,
 	// kept outside it. The controller makes sure the server is in a fit
 	// state (saving paused, or stopped for a restore).
@@ -467,6 +474,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
 			connect.WithClientOptions(opts...),
 		),
+		verifyArchive: connect.NewClient[v1.VerifyArchiveRequest, v1.VerifyArchiveResponse](
+			httpClient,
+			baseURL+AgentServiceVerifyArchiveProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("VerifyArchive")),
+			connect.WithClientOptions(opts...),
+		),
 		createBackup: connect.NewClient[v1.CreateBackupRequest, v1.CreateBackupResponse](
 			httpClient,
 			baseURL+AgentServiceCreateBackupProcedure,
@@ -532,6 +545,7 @@ type agentServiceClient struct {
 	deleteFiles        *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
 	extractArchive     *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
 	createArchive      *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
+	verifyArchive      *connect.Client[v1.VerifyArchiveRequest, v1.VerifyArchiveResponse]
 	createBackup       *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
 	restoreBackup      *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
 	readBackup         *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
@@ -718,6 +732,11 @@ func (c *agentServiceClient) CreateArchive(ctx context.Context, req *connect.Req
 	return c.createArchive.CallUnary(ctx, req)
 }
 
+// VerifyArchive calls hearthkeep.agent.v1.AgentService.VerifyArchive.
+func (c *agentServiceClient) VerifyArchive(ctx context.Context, req *connect.Request[v1.VerifyArchiveRequest]) (*connect.Response[v1.VerifyArchiveResponse], error) {
+	return c.verifyArchive.CallUnary(ctx, req)
+}
+
 // CreateBackup calls hearthkeep.agent.v1.AgentService.CreateBackup.
 func (c *agentServiceClient) CreateBackup(ctx context.Context, req *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error) {
 	return c.createBackup.CallUnary(ctx, req)
@@ -824,6 +843,10 @@ type AgentServiceHandler interface {
 	ExtractArchive(context.Context, *connect.Request[v1.ExtractArchiveRequest]) (*connect.Response[v1.ExtractArchiveResponse], error)
 	// CreateArchive packs files and directories into a .zip file.
 	CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error)
+	// VerifyArchive reads a .zip file made with keep_paths from start to end
+	// and compares it with the files on the disk. It fails when anything is
+	// missing or different, and writes the archive through to the disk.
+	VerifyArchive(context.Context, *connect.Request[v1.VerifyArchiveRequest]) (*connect.Response[v1.VerifyArchiveResponse], error)
 	// Backups are zstd-compressed tar archives of an instance's data folder,
 	// kept outside it. The controller makes sure the server is in a fit
 	// state (saving paused, or stopped for a restore).
@@ -1059,6 +1082,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("CreateArchive")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceVerifyArchiveHandler := connect.NewUnaryHandler(
+		AgentServiceVerifyArchiveProcedure,
+		svc.VerifyArchive,
+		connect.WithSchema(agentServiceMethods.ByName("VerifyArchive")),
+		connect.WithHandlerOptions(opts...),
+	)
 	agentServiceCreateBackupHandler := connect.NewUnaryHandler(
 		AgentServiceCreateBackupProcedure,
 		svc.CreateBackup,
@@ -1157,6 +1186,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceExtractArchiveHandler.ServeHTTP(w, r)
 		case AgentServiceCreateArchiveProcedure:
 			agentServiceCreateArchiveHandler.ServeHTTP(w, r)
+		case AgentServiceVerifyArchiveProcedure:
+			agentServiceVerifyArchiveHandler.ServeHTTP(w, r)
 		case AgentServiceCreateBackupProcedure:
 			agentServiceCreateBackupHandler.ServeHTTP(w, r)
 		case AgentServiceRestoreBackupProcedure:
@@ -1316,6 +1347,10 @@ func (UnimplementedAgentServiceHandler) ExtractArchive(context.Context, *connect
 
 func (UnimplementedAgentServiceHandler) CreateArchive(context.Context, *connect.Request[v1.CreateArchiveRequest]) (*connect.Response[v1.CreateArchiveResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CreateArchive is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) VerifyArchive(context.Context, *connect.Request[v1.VerifyArchiveRequest]) (*connect.Response[v1.VerifyArchiveResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.VerifyArchive is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) CreateBackup(context.Context, *connect.Request[v1.CreateBackupRequest]) (*connect.Response[v1.CreateBackupResponse], error) {

@@ -407,17 +407,17 @@ func (m *Manager) start(ctx context.Context, id string, force bool) error {
 	if err := m.resetCrashes(ctx, in); err != nil {
 		return err
 	}
-	return m.startOp(ctx, id, opStarting, force)
+	return m.startOp(ctx, id, force)
 }
 
 // startOp starts an instance in the background; force skips the memory
 // check.
-func (m *Manager) startOp(ctx context.Context, id, op string, force bool) error {
+func (m *Manager) startOp(ctx context.Context, id string, force bool) error {
 	in, t, err := m.startable(ctx, id)
 	if err != nil {
 		return err
 	}
-	l, err := m.claim(id, op)
+	l, err := m.claim(id, opStarting)
 	if err != nil {
 		return err
 	}
@@ -468,6 +468,9 @@ func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *te
 		return in, nil, ErrEULARequired
 	}
 	if err := m.undoUnfinished(ctx, in); err != nil {
+		return in, nil, err
+	}
+	if err := m.resumeSeason(ctx, id); err != nil {
 		return in, nil, err
 	}
 	if err := m.checkRequired(ctx, in.ID, t); err != nil {
@@ -874,6 +877,7 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	delete(m.pregens, id)
 	m.mu.Unlock()
 	m.portsChanged()
+	m.sweepPhotos(ctx)
 	m.d.Log.Info("instance deleted", "instance", id)
 	return nil
 }
@@ -951,6 +955,11 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	})); err != nil {
 		cleanup()
 		return store.Instance{}, say.Errorf("%w: copy files: %w", ErrAgent, err)
+	}
+	// The seasons are the original's.
+	if err := m.removeIfThere(ctx, in.ID, seasonsDir); err != nil {
+		cleanup()
+		return store.Instance{}, err
 	}
 	if err := m.d.Store.CopyLook(ctx, src.ID, in.ID); err != nil {
 		cleanup()
