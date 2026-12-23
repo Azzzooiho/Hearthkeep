@@ -799,6 +799,8 @@ version and leave plugins behind that do not work with it.
   test on GitHub found such a hole in the middle of the map. The panel compares what should be with BlueMap's
   own `pluginState.json` every few seconds, so a missed command is repeated, and it remembers which maps it froze, so
   that a map somebody froze on purpose stays frozen.
+- **Every stop pauses the map first** and waits three seconds. BlueMap interrupts the piece it is drawing when the server
+  stops, takes that piece for broken and leaves a hole. Seen on a real server in the end-to-end tests.
 - The lag check also works while the world is made in advance or the map is drawn, because either can be the reason, and
   says so.
 

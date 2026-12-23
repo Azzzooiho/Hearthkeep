@@ -123,6 +123,8 @@ type Manager struct {
 	// pregenMu is held from reading a job to telling Chunky about it, so
 	// that an older decision never comes last.
 	pregenMu sync.Mutex
+	// mapping is held while maps are paused or go on (see worldmap.go).
+	mapping sync.Mutex
 	// counting is held while players' numbers are read (see stats.go).
 	counting sync.Mutex
 	// ctx is the manager's lifetime; background jobs derive from it. Set
