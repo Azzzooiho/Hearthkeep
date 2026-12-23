@@ -187,6 +187,7 @@ type InstanceView struct {
 	Maintenance   bool          `json:"maintenance" doc:"Only administrators can start this server"`
 	CountdownAt   *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
 	JoinRequests  int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
+	Map           bool          `json:"map" doc:"The live map is on (/map)"`
 }
 
 // ProgressView is how far a start or install is.
@@ -244,6 +245,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 	}
 	if l, err := m.Look(ctx, in); err == nil {
 		v.Look = lookView(l)
+	}
+	if w, err := s.d.Store.WorldMap(ctx, in.ID); err == nil {
+		v.Map = w.Enabled
 	}
 	t, _ := m.Templates().Get(in.TemplateID)
 	if t != nil {

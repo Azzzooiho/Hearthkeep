@@ -36,6 +36,9 @@ const (
 	// chunks became a map of 50 MB (BlueMap 5.31, 2026-12-23). Built-up
 	// places take more, so this is a bit higher.
 	mapShare = 0.4
+	// The game's own program with the textures (41 MB) and the map's website
+	// (about 16 MB) come on top.
+	mapFixed = 60 << 20
 )
 
 // MapStatus is the state of a server's live map.
@@ -98,7 +101,7 @@ func (m *Manager) Map(ctx context.Context, id string) (MapStatus, error) {
 	if err != nil {
 		return st, err
 	}
-	st.ExpectBytes = int64(float64(explored) * mapShare)
+	st.ExpectBytes = mapFixed + int64(float64(explored)*mapShare)
 	st.FreeBytes = m.freeDisk(ctx)
 	return st, nil
 }

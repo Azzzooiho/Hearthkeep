@@ -2550,6 +2550,10 @@
             "description": "Only administrators can start this server",
             "type": "boolean"
           },
+          "map": {
+            "description": "The live map is on (/map)",
+            "type": "boolean"
+          },
           "message": {
             "description": "Why the instance is in its state, e.g. an install error",
             "type": "string"
@@ -2658,7 +2662,8 @@
           "notices",
           "stopWhenEmpty",
           "wakeOnJoin",
-          "maintenance"
+          "maintenance",
+          "map"
         ],
         "type": "object"
       },

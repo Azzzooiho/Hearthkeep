@@ -155,6 +155,9 @@ Treat the panel like an SSH login:
 - The public join page (**Network → Public join page**, off by default) is a separate small website on port 8443. It
   has no sign-in and no way into the panel. It is still a door to your home: turn it off when you don't need it. A
   link contains your DuckDNS name, so whoever has it can find your internet address. Keep the whitelist on.
+- The live map (off by default) is drawn by the BlueMap plugin and shown in a locked-off frame, so it cannot act as you.
+  Its public link, also off by default, shows the whole explored world, bases included, to whoever has it.
+- "Why is it lagging?" keeps its measurements on your machine. spark could upload them; the panel never asks it to.
 - Skins shown for players come from Mojang. The panel fetches them, not your friends' browsers.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
   ports such as RCON stay on the internal container network.

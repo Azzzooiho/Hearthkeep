@@ -750,3 +750,53 @@ version and leave plugins behind that do not work with it.
 - Hidden players are still counted. Only people with the `friends` permission see them. A friend who was let in can hide
   themselves on the join page.
 - Bedrock's own server keeps no such files, so it has no boards.
+
+## D71. Why is it lagging?
+- **spark measures, the panel explains.** The button records 30 seconds with [spark](https://spark.lucko.me) (GPL-3.0,
+  built into Paper since 1.21, a mod on Fabric, Forge and NeoForge) and always saves the profile to a file. spark's own
+  default is to upload it; the panel never does that. The raw file can be downloaded.
+- **Which method belongs to which part of the game is a data file,** `internal/controller/lag/rules.yaml`, with
+  Mojang's own names. Servers before 26.1 that are not Paper use other names; there the panel says it cannot see the
+  parts instead of guessing.
+- **Three different kinds of slow:** the server (time per tick), the machine (its processor is busy, or the host takes
+  time away, read from `/proc/stat`) and a player's connection (ping). Only the first is called server lag.
+- **Causes are ranked by their share of the time.** Where nothing stands out, the answer is that the cause is unclear.
+- **Buttons only for what can be undone:** a smaller simulation distance, or the memory setting. Nothing is ever removed
+  from a world.
+
+## D72. Making the world in advance
+- **Chunky** (GPL-3.0) does the work on Paper, Purpur, Fabric, Forge and NeoForge.
+- **The estimate is measured, not guessed.** The panel lets Chunky make a small part first and looks at the time and at
+  how much the world grew. What was made stays. If there was nothing to measure, it says that the numbers are typical
+  ones (11 KB and 1/40 second per piece, Paper 26.4.1 on four cores).
+- It refuses to start when less than 2 GB would stay free, and stops when the disk gets that full.
+- **Players come first:** it pauses while someone plays and goes on afterwards, and after a restart. The server does not
+  fall asleep or stop by itself meanwhile. The panel decides about pausing, not Chunky, so that there is one place to look.
+- Chunky asks before it replaces a job. The panel only answers that question right after its own command, so it cannot
+  confirm something the owner typed.
+
+## D73. The live map
+- **BlueMap** (MIT). It was the only one of the three that ran on Minecraft 26.4.1 in December 2026, and it runs on
+  Paper, Fabric, Forge and NeoForge. squaremap is lighter but stopped at 26.3; Dynmap's last release for Paper was from
+  January 2025. BlueMap needs more disk and processor time, so it is off by default, draws with one thread at the lowest
+  priority and, unless changed, only while nobody plays. The page shows the expected and the real size.
+- **BlueMap needs the textures from Minecraft's own program,** which it downloads from Mojang. That is only allowed for
+  people who own the game, so the panel asks once.
+- **Its website port stays closed.** The panel hands out the files itself, also while the server is off. It never runs
+  `sql.php` or any other program from that folder.
+- **The map is treated as a stranger.** A plugin with bad intentions can write into the map's folder. So the map runs in
+  a sandboxed frame without the panel's origin: it cannot read cookies, call the API or change the page around it. The
+  same rule is sent as a header, for when someone opens it outside the frame. Because such a frame has no session,
+  its address contains a random ticket that is worth only this map, for 12 hours, and only as long as its owner may
+  still see the server.
+- **Player positions are filtered by the panel,** not by the browser. Hidden players never leave the server. Only
+  players in the world shown are sent.
+- **The public link is off by default,** and a new one is made each time it is turned on. It works for whoever can reach
+  the panel. It is not part of the public join page, which stays as small as it is.
+- While the world is made in advance, the map does not draw. The lag check works during both, because either can be
+  the reason, and says so.
+
+## D74. The right build of a plugin
+- Many authors upload one build per server type, minutes apart. The panel used to take whatever came last, which gave
+  Paper servers BlueMap's Spigot build. Builds uploaded within an hour now count as one release, and the one made for
+  the server's own type wins.

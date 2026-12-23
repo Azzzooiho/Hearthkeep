@@ -3767,6 +3767,8 @@ export interface components {
             look: components["schemas"]["LookView"];
             /** @description Only administrators can start this server */
             maintenance: boolean;
+            /** @description The live map is on (/map) */
+            map: boolean;
             /** @description Why the instance is in its state, e.g. an install error */
             message?: string;
             name: string;

@@ -31,8 +31,8 @@ summarised here. The code is the truth when the two disagree.
 | 1 | Wording and translation files, home screen, smart defaults | Merged (#19), decision D64 |
 | 2 | Gamerules, plugin bundles, server personality | Merged (#20), decisions D65 to D67 |
 | 3 | Modpacks | Merged (#21), decision D68 |
-| 4 | Join requests, stats, leaderboards | Done: branch `claude/v3-4-friends`, decisions D69 and D70 |
-| 5 | Lag finder, pre-generation, live map | |
+| 4 | Join requests, stats, leaderboards | Merged (#22), decisions D69 and D70 |
+| 5 | Lag finder, pre-generation, live map | Done: branch `claude/v3-5-performance`, decisions D71 to D74 |
 | 6 | Race weekend builder, results, championships | |
 | 7 | Season reset, memories, yearly recap | |
 | 8 | Offline crop growth plugin | |
@@ -47,3 +47,6 @@ summarised here. The code is the truth when the two disagree.
 - CurseForge modpacks are UNVERIFIED: nobody has tried them with a real API key.
 - The public join page was tested with a pretend certificate authority, and against Let's Encrypt's test service up to
   the DNS check. Nobody has run it with a real DuckDNS name yet; that happens on the owner's machine.
+- The lag finder was tried with crowds of animals on real servers. Its rules for hoppers, redstone, villagers and
+  plugins come from the names in Minecraft's own program and were not all seen in a real slow server.
+- spark had no version for Fabric 26.4.1 in December 2026; the panel says so there.

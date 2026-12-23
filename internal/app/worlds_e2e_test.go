@@ -132,7 +132,10 @@ func sendE2E(t *testing.T, p *testPanel, to string, data []byte) {
 	}
 }
 
-func mojangJar(t *testing.T, version string) []byte {
+func mojangJar(t *testing.T, version string) []byte { return mojangFile(t, version, "server") }
+
+// mojangFile downloads the game's "server" or "client" program.
+func mojangFile(t *testing.T, version, kind string) []byte {
 	t.Helper()
 	get := func(url string) []byte {
 		res, err := http.Get(url) //nolint:gosec,noctx // Mojang's own list
@@ -155,12 +158,12 @@ func mojangJar(t *testing.T, version string) []byte {
 			continue
 		}
 		var one struct {
-			Downloads struct{ Server struct{ URL string } }
+			Downloads map[string]struct{ URL string }
 		}
 		if err := json.Unmarshal(get(v.URL), &one); err != nil {
 			t.Fatal(err)
 		}
-		return get(one.Downloads.Server.URL)
+		return get(one.Downloads[kind].URL)
 	}
 	t.Fatalf("Mojang does not list %s", version)
 	return nil

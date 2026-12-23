@@ -58,6 +58,8 @@ var (
 	pregenInterval = 5 * time.Second
 	pregenSample   = 25 * time.Second
 	pregenSettle   = 3 * time.Second
+	// pregenRateAfter is how long to watch before the speed counts.
+	pregenRateAfter = 8 * time.Second
 )
 
 // PregenArea is what to make.
@@ -85,6 +87,10 @@ type PregenStatus struct {
 type pregenRun struct {
 	on    bool // it was told to work
 	saved time.Time
+	// since and from are when it went on and how far it was then. Chunky's
+	// own speed is far too high after a pause.
+	since time.Time
+	from  int64
 	// asked is when the panel last sent a command Chunky may ask about.
 	asked time.Time
 	// measuring is true until measurePregen is done; folder is the size of
@@ -139,7 +145,7 @@ func (m *Manager) Pregen(ctx context.Context, id string) (PregenStatus, error) {
 		return st, err
 	}
 	st.Job = &j
-	st.Waiting = j.State == PregenRunning && !m.pregenOn(id)
+	st.Waiting = j.State == PregenRunning && (!m.pregenOn(id) || !m.isReady(id))
 	return st, nil
 }
 
@@ -462,7 +468,7 @@ func (m *Manager) pregenWork(ctx context.Context, j store.Pregen, on bool) {
 		m.mu.Unlock()
 		return
 	}
-	r.on = on
+	r.on, r.since = on, time.Time{}
 	m.mu.Unlock()
 	cmd := "chunky pause minecraft:" + j.Dimension
 	if on {
@@ -487,7 +493,7 @@ func (m *Manager) pregenWork(ctx context.Context, j store.Pregen, on bool) {
 // (23.81%), ETA: 0:00:06, Rate: 49.6 cps, Current: -9, -5" and "Task
 // finished for minecraft:overworld. Processed: 441 chunks (100.00%)...".
 var (
-	pregenLine = regexp.MustCompile(`\]: (?:System chat: )?\[Chunky\] Task (running|finished) for (?:minecraft:)?([a-z_]+)\. Processed: (\d+) chunks \(([\d.,]+)%\)(?:, ETA: [\d:]+, Rate: ([\d.,]+) cps)?`)
+	pregenLine = regexp.MustCompile(`\]: (?:System chat: )?\[Chunky\] Task (running|finished) for (?:minecraft:)?([a-z_]+)\. Processed: (\d+) chunks \(([\d.,]+)%\)`)
 	// Chunky asks before it cancels a job or starts one over an unfinished
 	// one. Only the answers to the panel's own commands are given: a blind
 	// "confirm" could agree to deleting chunks somebody typed.
@@ -528,13 +534,20 @@ func (m *Manager) notePregen(ctx context.Context, id, line string) {
 		return
 	}
 	chunks, _ := strconv.ParseInt(g[3], 10, 64)
-	rate, _ := strconv.ParseFloat(strings.ReplaceAll(g[5], ",", "."), 64)
 	m.mu.Lock()
 	r := m.pregens[id]
 	if r == nil {
 		// The panel restarted while Chunky was working.
 		r = &pregenRun{on: true}
 		m.pregens[id] = r
+	}
+	now := time.Now()
+	if r.since.IsZero() || chunks < r.from {
+		r.since, r.from = now, chunks
+	}
+	rate := 0.0 // keeps the old one
+	if d := now.Sub(r.since); d >= pregenRateAfter {
+		rate = float64(chunks-r.from) / d.Seconds()
 	}
 	due := time.Since(r.saved) >= 2*time.Second || g[1] == "finished"
 	if due {

@@ -263,7 +263,7 @@ func TestPregen(t *testing.T) {
 		t.Fatal(err)
 	}
 	st := state(PregenMeasured)
-	if j := st.Job; !j.Measured || j.BytesPerChunk != 10000 || j.Chunks != 200 || j.Total != 127*127 || j.Rate != 50 {
+	if j := st.Job; !j.Measured || j.BytesPerChunk != 10000 || j.Chunks != 200 || j.Total != 127*127 {
 		t.Fatalf("%+v", j)
 	}
 	if !slices.Contains(h.commands(id), "chunky confirm") {
@@ -367,9 +367,9 @@ func TestPregenOnlyAnswersItsOwnQuestions(t *testing.T) {
 
 func TestPregenLines(t *testing.T) {
 	for l, want := range map[string][]string{
-		"[07:42:50 INFO]: [Chunky] Task running for minecraft:overworld. Processed: 11594 chunks (71.88%), ETA: 0:02:01, Rate: 37.3 cps, Current: 16, 59":                             {"running", "overworld", "11594", "71.88", "37.3"},
-		"[07:47:52] [Server thread/INFO]: System chat: [Chunky] Task running for minecraft:the_nether. Processed: 16 chunks (2.19%), ETA: 0:00:04, Rate: 146.8 cps, Current: -8, -11": {"running", "the_nether", "16", "2.19", "146.8"},
-		"[07:48:13] [Server thread/INFO]: System chat: [Chunky] Task finished for minecraft:overworld. Processed: 729 chunks (100.00%), Total time: 0:00:22":                          {"finished", "overworld", "729", "100.00", ""},
+		"[07:42:50 INFO]: [Chunky] Task running for minecraft:overworld. Processed: 11594 chunks (71.88%), ETA: 0:02:01, Rate: 37.3 cps, Current: 16, 59":                             {"running", "overworld", "11594", "71.88"},
+		"[07:47:52] [Server thread/INFO]: System chat: [Chunky] Task running for minecraft:the_nether. Processed: 16 chunks (2.19%), ETA: 0:00:04, Rate: 146.8 cps, Current: -8, -11": {"running", "the_nether", "16", "2.19"},
+		"[07:48:13] [Server thread/INFO]: System chat: [Chunky] Task finished for minecraft:overworld. Processed: 729 chunks (100.00%), Total time: 0:00:22":                          {"finished", "overworld", "729", "100.00"},
 	} {
 		if g := pregenLine.FindStringSubmatch(l); g == nil || !slices.Equal(g[1:], want) {
 			t.Errorf("%s: %v", l, g)

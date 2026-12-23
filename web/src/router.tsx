@@ -28,6 +28,8 @@ import { AccessTab } from './pages/instance/AccessTab'
 import { BackupsTab } from './pages/instance/BackupsTab'
 import { ScheduleTab } from './pages/instance/ScheduleTab'
 import { PlayersTab } from './pages/instance/PlayersTab'
+import { MapTab } from './pages/instance/MapTab'
+import { PerformanceTab } from './pages/instance/PerformanceTab'
 import { LeaderboardsTab, PlayerPage } from './pages/instance/LeaderboardsTab'
 import { JoinTab } from './pages/instance/JoinTab'
 import { JoinRoute } from './pages/JoinRoute'
@@ -257,6 +259,14 @@ const leaderboardsRoute = createRoute({
   component: LeaderboardsTab,
 })
 
+const performanceRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/performance',
+  component: PerformanceTab,
+})
+
+const mapRoute = createRoute({ getParentRoute: () => instanceRoute, path: '/map', component: MapTab })
+
 const playerRoute = createRoute({
   getParentRoute: () => instanceRoute,
   path: '/leaderboards/$account',
@@ -301,6 +311,8 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/join', component: JoinTab }),
       leaderboardsRoute,
+      performanceRoute,
+      mapRoute,
       playerRoute,
       createRoute({ getParentRoute: () => instanceRoute, path: '/gamerules', component: GamerulesTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/worlds', component: WorldsTab }),

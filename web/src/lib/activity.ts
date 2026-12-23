@@ -25,6 +25,13 @@ const did: Record<string, Say> = {
     t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
   'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
   'gamerules.change': (_, s) => t('activity:changedTheGameRulesOf', { s }),
+  'performance.tool': (d, s) => t('activity:addedToolTo', { name: text(d.name), s }),
+  'performance.check': (_, s) => t('activity:checkedWhyLags', { s }),
+  'pregen.start': (_, s) => t('activity:startedPregen', { s }),
+  'pregen.pause': (_, s) => t('activity:pausedPregen', { s }),
+  'pregen.cancel': (_, s) => t('activity:cancelledPregen', { s }),
+  'map.settings': (d, s) => (d.on ? t('activity:mapOn', { s }) : t('activity:mapOff', { s })),
+  'map.delete': (_, s) => t('activity:deletedMap', { s }),
   'instance.ports': (_, s) => t('activity:changedThePortsOf', { s }),
   'player.kick': (d, s) => t('activity:kickedFrom', { player: text(d.player), s }),
   'player.ban': (d, s) => t('activity:bannedFrom', { player: text(d.player), s }),
@@ -81,6 +88,7 @@ const happened: Record<string, Say> = {
       value: d.run_by ? ' ' + t('activity:thatStarted', { run_by: text(d.run_by) }) : '',
       s,
     }),
+  'pregen.done': (_, s) => t('activity:pregenDone', { s }),
   'backup.failed': (_, s) => t('activity:aBackupOfFailed', { s }),
   'schedule.run': (d, s) =>
     t('activity:scheduledOn', {

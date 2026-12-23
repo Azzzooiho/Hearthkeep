@@ -214,6 +214,8 @@ func (s *Server) mapOf(ctx context.Context, key string) (string, error) {
 	return s.d.Instances.MapByToken(ctx, key)
 }
 
+const maxMapIndex = 1 << 20
+
 var mapTypes = map[string]string{
 	".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
 	".json": "application/json", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".svg": "image/svg+xml",
@@ -256,7 +258,7 @@ func (s *Server) serveMap(w http.ResponseWriter, r *http.Request) {
 			}
 			h.Set("Cache-Control", "no-store")
 			h.Set("Content-Type", "application/json")
-			_, _ = w.Write(b)
+			_, _ = w.Write(b) //nolint:gosec // JSON, in the map's sandbox
 			return
 		}
 	}
@@ -284,6 +286,11 @@ func (s *Server) serveMap(w http.ResponseWriter, r *http.Request) {
 		h.Set("Content-Encoding", "gzip")
 	}
 	if name == "index.html" {
+		// It is read into memory, and a plugin could have written it.
+		if f.Size > maxMapIndex {
+			http.Error(w, "not available", http.StatusBadGateway)
+			return
+		}
 		var buf bytes.Buffer
 		if err := s.d.Instances.SendMapFile(ctx, id, f, &buf); err != nil {
 			http.Error(w, "not available", http.StatusBadGateway)

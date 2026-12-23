@@ -58,5 +58,14 @@
   "letInOn": "let {{player}} in on {{s}}",
   "declinedOn": "declined {{player}} on {{s}}",
   "hidPlayerOn": "took {{player}} off the leaderboards of {{s}}",
-  "showedPlayerOn": "put {{player}} back on the leaderboards of {{s}}"
+  "showedPlayerOn": "put {{player}} back on the leaderboards of {{s}}",
+  "addedToolTo": "added {{name}} to {{s}}",
+  "checkedWhyLags": "checked why {{s}} lags",
+  "startedPregen": "started making the world of {{s}} in advance",
+  "pausedPregen": "paused making the world of {{s}} in advance",
+  "cancelledPregen": "stopped making the world of {{s}} in advance",
+  "mapOn": "set up the live map of {{s}}",
+  "mapOff": "turned off the live map of {{s}}",
+  "deletedMap": "deleted the drawn map of {{s}}",
+  "pregenDone": "The part of the world of {{s}} that was made in advance is ready"
 }

@@ -87,6 +87,25 @@ func TestModrinth(t *testing.T) {
 	}
 }
 
+// TestModrinthBestBuild: BlueMap's Spigot build came a minute after the one
+// for Paper.
+func TestModrinthBestBuild(t *testing.T) {
+	one := func(id, at, loaders string) string {
+		return `{"id":"` + id + `","version_number":"` + id + `","version_type":"release","date_published":"` + at + `","loaders":[` + loaders + `],"files":[{"url":"u","filename":"f","hashes":{"sha512":"x"}}]}`
+	}
+	srv, _ := serve(t, map[string]string{"/v2/project/p/version": "[" + strings.Join([]string{
+		one("5.31-spigot", "2026-12-09T12:31:51Z", `"spigot"`),
+		one("5.31-paper", "2026-12-09T12:30:27Z", `"folia","paper","purpur"`),
+		one("5.30-paper", "2026-12-02T17:35:51Z", `"paper"`),
+	}, ",") + "]"})
+	for want, loaders := range map[string][]string{"5.31-paper": {"purpur", "paper", "spigot", "bukkit"}, "5.31-spigot": {"spigot", "paper"}} {
+		vs, err := NewModrinth(srv.URL, nil).Versions(context.Background(), "p", Target{ModrinthLoaders: loaders})
+		if err != nil || len(vs) != 3 || vs[0].ID != want || vs[2].ID != "5.30-paper" {
+			t.Errorf("%v: %v %+v", loaders, err, vs)
+		}
+	}
+}
+
 const hangarVersions = `{"pagination":{"count":2},"result":[
 {"id":36000,"projectId":31,"name":"5.13.2","createdAt":"2026-12-01T00:00:00Z","channel":{"name":"Release"},
 "downloads":{"PAPER":{"fileInfo":{"name":"ViaVersion-5.13.2.jar","sizeBytes":6623521,"sha256Hash":"e4e5"},"externalUrl":null,
