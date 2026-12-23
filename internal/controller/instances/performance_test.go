@@ -601,4 +601,32 @@ func TestMapPause(t *testing.T) {
 	if !is(true, true, false)() {
 		t.Error("paused all the same")
 	}
+	eventually(t, "drawing again after that", is(true, true, false))
+
+	// A stop would cut a piece in half, so the drawing pauses first.
+	if err := h.m.Stop(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, id, StateStopped)
+	c := h.commands(id)
+	if i := slices.Index(c, "stop"); i < 2 || !slices.Contains(c[i-2:i], "bluemap freeze world") || !is(false, false, false)() {
+		t.Errorf("before the stop: %q", c)
+	}
+	if err := h.m.Start(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	eventually(t, "drawing again after the start", is(true, true, false))
+
+	// Before BlueMap wrote which maps are paused, it draws all of them.
+	mu.Lock()
+	drawing = map[string]bool{"world": true}
+	mu.Unlock()
+	h.writeFile(t, id, "bluemap/web/settings.json", `{"maps":["world"]}`)
+	if err := os.Remove(h.agent.path(id, "bluemap/pluginState.json")); err != nil {
+		t.Fatal(err)
+	}
+	h.m.mu.Lock()
+	h.m.pregens[id] = &pregenRun{on: true}
+	h.m.mu.Unlock()
+	eventually(t, "paused from the start", is(false, false, false))
 }

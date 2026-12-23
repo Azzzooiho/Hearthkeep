@@ -242,7 +242,7 @@ func (m *Manager) mapLoop(ctx context.Context) {
 			m.d.Log.Warn("live maps", "err", err)
 		}
 		for _, id := range ids {
-			if err := m.syncMap(ctx, id); err != nil && ctx.Err() == nil {
+			if _, err := m.syncMap(ctx, id, false); err != nil && ctx.Err() == nil {
 				m.d.Log.Debug("pause the map", "instance", id, "err", err)
 			}
 		}
@@ -265,35 +265,32 @@ func (m *Manager) mapLoop(ctx context.Context) {
 // WorldRegionUpdateTask.checkTileRenderPreconditions). Freezing a map lets
 // the piece be finished first, and unfreezing looks for everything that is
 // still missing.
-func (m *Manager) syncMap(ctx context.Context, id string) error {
+//
+// A server that stops interrupts it as well, so doStop pauses it first; the
+// next start goes on. asked is how many maps were told something.
+func (m *Manager) syncMap(ctx context.Context, id string, stopping bool) (asked int, err error) {
+	m.mapping.Lock() // an older decision must not come last
+	defer m.mapping.Unlock()
 	if !m.isReady(id) {
-		return nil
+		return 0, nil
 	}
 	w, err := m.d.Store.WorldMap(ctx, id)
 	if err != nil || !w.Enabled {
-		return err
+		return 0, err
 	}
-	// BlueMap writes the file once it has loaded, and after each change.
-	b, _, err := m.readFile(ctx, id, mapState)
-	if errors.Is(err, ErrFileMissing) {
-		return nil
-	}
+	state, err := m.mapsDrawing(ctx, id)
 	if err != nil {
-		return err
+		return 0, err
 	}
-	var state struct {
-		Maps map[string]struct {
-			Enabled bool `json:"update-enabled"`
-		} `json:"maps"`
-	}
-	if err := json.Unmarshal(b, &state); err != nil {
-		return err
-	}
+	l := m.get(id)
+	m.mu.Lock()
+	stopping = stopping || l.busy != "" // it may be stopping
+	m.mu.Unlock()
 	p := m.Players(id)
-	pause := m.pregenOn(id) || (w.IdleOnly && p != nil && p.Online > 0)
+	pause := stopping || m.pregenOn(id) || (w.IdleOnly && p != nil && p.Online > 0)
 	var frozen, commands []string
-	for _, name := range slices.Sorted(maps.Keys(state.Maps)) {
-		drawing, ours := state.Maps[name].Enabled, slices.Contains(w.Frozen, name)
+	for _, name := range slices.Sorted(maps.Keys(state)) {
+		drawing, ours := state[name], slices.Contains(w.Frozen, name)
 		switch {
 		case !drawnMap.MatchString(name):
 		case pause && drawing:
@@ -309,15 +306,65 @@ func (m *Manager) syncMap(ctx context.Context, id string) error {
 	// Remember it first: a map must not stay frozen for good.
 	if !slices.Equal(frozen, w.Frozen) {
 		if err := m.d.Store.SetFrozenMaps(ctx, id, frozen); err != nil {
-			return err
+			return 0, err
 		}
 	}
 	for _, c := range commands {
 		if err := m.SendCommand(ctx, id, c); err != nil {
-			return err
+			return asked, err
 		}
+		asked++
 	}
-	return nil
+	return asked, nil
+}
+
+// mapsDrawing says which maps there are and whether they are drawn.
+func (m *Manager) mapsDrawing(ctx context.Context, id string) (map[string]bool, error) {
+	out := map[string]bool{}
+	b, info, err := m.readFile(ctx, id, mapState)
+	if err != nil {
+		return nil, err
+	}
+	if info != nil {
+		var state struct {
+			Maps map[string]struct {
+				Enabled bool `json:"update-enabled"`
+			} `json:"maps"`
+		}
+		err := json.Unmarshal(b, &state)
+		for name, s := range state.Maps {
+			out[name] = s.Enabled
+		}
+		return out, err
+	}
+	// BlueMap writes that file only after a change. Until then it draws all
+	// maps, which its website lists.
+	b, info, err = m.readFile(ctx, id, mapSite+"/settings.json")
+	if err != nil || info == nil {
+		return nil, err
+	}
+	var site struct {
+		Maps []string `json:"maps"`
+	}
+	err = json.Unmarshal(b, &site)
+	for _, name := range site.Maps {
+		out[name] = true
+	}
+	return out, err
+}
+
+// mapSettle is enough time to finish the piece being drawn.
+const mapSettle = 3 * time.Second
+
+// holdMap pauses the drawing before a server stops.
+func (m *Manager) holdMap(ctx context.Context, id string) {
+	asked, err := m.syncMap(ctx, id, true)
+	if err != nil {
+		m.d.Log.Debug("pause the map", "instance", id, "err", err)
+	}
+	if asked > 0 {
+		sleepFor(ctx, mapSettle)
+	}
 }
 
 var drawnMap = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
