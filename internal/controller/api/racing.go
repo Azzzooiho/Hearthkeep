@@ -22,6 +22,7 @@ type EntryView struct {
 	Ballast       int               `json:"ballast" required:"false" minimum:"0" maximum:"1000" doc:"kg"`
 	Restrictor    int               `json:"restrictor" required:"false" minimum:"0" maximum:"100" doc:"%"`
 	SpectatorMode bool              `json:"spectatorMode" required:"false"`
+	Number        int               `json:"number,omitempty" required:"false" minimum:"0" maximum:"998" doc:"Race number (Assetto Corsa Competizione)"`
 	Extra         map[string]string `json:"extra,omitempty" doc:"Other keys of the [CAR_n] section, kept as they are (e.g. AssettoServer's AI)"`
 }
 

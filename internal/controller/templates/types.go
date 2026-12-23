@@ -54,6 +54,10 @@ type Template struct {
 	// Mods says where mods or plugins go and which sites offer them, by
 	// what is installed. The first entry that fits is used.
 	Mods []ModTarget `yaml:"mods" json:"mods,omitempty"`
+	// Racing, for racing games: which kind of race server this is ("ac",
+	// "assettoserver" or "acc"). It turns on the weekend builder, the
+	// results and the championships.
+	Racing string `yaml:"racing" json:"racing,omitempty"`
 	// EntryList, for Assetto Corsa: the grid of cars, edited on its own tab.
 	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
 	// Bridge, for Minecraft Java: the add-ons that let Bedrock players in.

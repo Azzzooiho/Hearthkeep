@@ -21,12 +21,14 @@
   "gameRules": "Game rules",
   "packs": "Packs",
   "mods": "Mods",
-  "carsGrid": "Cars & grid",
   "backups": "Backups",
   "schedule": "Schedule",
   "metrics": "Activity charts",
   "access": "Access",
   "leaderboards": "Leaderboards",
   "map": "Map",
-  "performance": "Performance"
+  "performance": "Performance",
+  "raceWeekend": "Race weekend",
+  "results": "Results",
+  "championships": "Championships"
 }

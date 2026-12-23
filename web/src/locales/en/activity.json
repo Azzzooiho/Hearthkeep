@@ -67,5 +67,16 @@
   "mapOn": "set up the live map of {{s}}",
   "mapOff": "turned off the live map of {{s}}",
   "deletedMap": "deleted the drawn map of {{s}}",
-  "pregenDone": "The part of the world of {{s}} that was made in advance is ready"
+  "pregenDone": "The part of the world of {{s}} that was made in advance is ready",
+  "setRaceWeekend": "set up a race weekend on {{s}}",
+  "setRaceWeekendAt": "set up a race weekend at {{track}} on {{s}}",
+  "addedAResult": "added a race result to {{s}}",
+  "disqualifiedOn": "disqualified {{driver}} on {{s}}",
+  "gaveTimeOn": "gave {{driver}} {{seconds}} seconds on {{s}}",
+  "undidCorrection": "undid a correction for {{driver}} on {{s}}",
+  "deletedAResult": "deleted a race result of {{s}}",
+  "matchedDriver": "matched {{driver}} with an account on {{s}}",
+  "startedChampionship": "started the championship {{name}} on {{s}}",
+  "changedChampionship": "changed the championship {{name}} on {{s}}",
+  "deletedChampionship": "deleted the championship {{name}} on {{s}}"
 }

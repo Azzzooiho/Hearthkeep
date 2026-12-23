@@ -33,6 +33,8 @@ const (
 	opRestarting = "restarting"
 	opCloning    = "cloning"
 	opDeleting   = "deleting"
+	// opConfiguring is over in a moment: files are being written.
+	opConfiguring = "configuring"
 )
 
 // defaultPidsLimit bounds processes per game container.
@@ -727,15 +729,17 @@ func (m *Manager) waitStopped(ctx context.Context, id string, timeout time.Durat
 
 // Restart stops the instance if it runs, then starts it.
 func (m *Manager) Restart(ctx context.Context, id string) error {
-	return m.restart(ctx, id, false)
+	return m.restart(ctx, id, false, nil)
 }
 
 // RestartAnyway restarts an instance even when memory is short.
 func (m *Manager) RestartAnyway(ctx context.Context, id string) error {
-	return m.restart(ctx, id, true)
+	return m.restart(ctx, id, true, nil)
 }
 
-func (m *Manager) restart(ctx context.Context, id string, force bool) error {
+// restart stops and starts an instance. between runs while it is stopped;
+// when that fails, the server starts anyway and the problem is shown.
+func (m *Manager) restart(ctx context.Context, id string, force bool, between func(context.Context) error) error {
 	in, t, err := m.startable(ctx, id)
 	if err != nil {
 		return err
@@ -764,6 +768,12 @@ func (m *Manager) restart(ctx context.Context, id string, force bool) error {
 				m.panel(ctx, id, msg)
 				m.release(l, msg)
 				return
+			}
+		}
+		if between != nil {
+			if err := between(ctx); err != nil {
+				m.panel(ctx, id, err.Error())
+				defer m.setLastError(id, err.Error())
 			}
 		}
 		if err := m.checkStartPorts(ctx, in); err != nil {

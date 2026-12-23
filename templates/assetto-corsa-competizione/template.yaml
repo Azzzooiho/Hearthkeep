@@ -392,32 +392,35 @@ settings:
     help: "0 keeps the weather as you set it. 1 to 4 changes it a little, 5 to 7 a lot."
     target: {file: server/cfg/event.json, key: weatherRandomness}
   - key: practice_minutes
-    label: Practice (minutes)
+    label: Practice (minutes, 0 = none)
     group: Event
     type: int
     default: 10
-    min: 1
+    min: 0
     max: 1440
     help: "Free driving before qualifying, to learn the track."
-    target: {file: server/cfg/event.json, key: sessions.0.sessionDurationMinutes}
+    target: {file: server/cfg/event.json, key: sessions.sessionType=P.sessionDurationMinutes}
   - key: qualify_minutes
-    label: Qualifying (minutes)
+    label: Qualifying (minutes, 0 = none)
     group: Event
     type: int
     default: 10
-    min: 1
+    min: 0
     max: 1440
     help: "The fastest lap here decides who starts first in the race."
-    target: {file: server/cfg/event.json, key: sessions.1.sessionDurationMinutes}
+    target: {file: server/cfg/event.json, key: sessions.sessionType=Q.sessionDurationMinutes}
   - key: race_minutes
-    label: Race (minutes)
+    label: Race (minutes, 0 = none)
     group: Event
     type: int
     default: 20
-    min: 1
+    min: 0
     max: 1440
-    help: "How long the race lasts."
-    target: {file: server/cfg/event.json, key: sessions.2.sessionDurationMinutes}
+    help: "How long the race lasts. Practice or qualifying must be there too, or the server does not start."
+    target: {file: server/cfg/event.json, key: sessions.sessionType=R.sessionDurationMinutes}
+
+# The weekend builder, results and championships (internal/controller/racing).
+racing: acc
 
 start:
   command: accServer.exe

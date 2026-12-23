@@ -63,6 +63,7 @@ export const allPerms = [
   'instance.view',
   'performance',
   'power',
+  'racing',
   'schedule',
   'settings',
 ]

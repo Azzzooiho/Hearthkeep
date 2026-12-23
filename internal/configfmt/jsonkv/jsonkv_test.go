@@ -140,3 +140,41 @@ func TestBoolSwitchStoredAsNumber(t *testing.T) {
 		t.Fatalf("got %s", got)
 	}
 }
+
+func TestNamedElements(t *testing.T) {
+	f := Parse([]byte(`{"sessions": [{"type": "P", "min": 5, "odd": true}, {"type": "R", "min": 20}]}`), UTF8)
+	if v, ok := f.Get("sessions.type=R.min"); !ok || v != "20" {
+		t.Errorf("get: %q %v", v, ok)
+	}
+	if _, ok := f.Get("sessions.type=Q.min"); ok {
+		t.Error("found a session that is not there")
+	}
+	if err := f.SetKind("sessions.type=Q.min", "10", Number); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := f.Get("sessions.1.type"); v != "Q" {
+		t.Errorf("Q is not between P and R: %s", f.Bytes())
+	}
+	f.Remove("sessions.type=P")
+	f.Remove("sessions.type=X")
+	f.Remove("nothing.here")
+	if v, _ := f.Get("sessions.0.type"); v != "Q" {
+		t.Errorf("after removing P: %s", f.Bytes())
+	}
+	raw, ok := f.Raw("sessions.type=R")
+	if !ok || !strings.Contains(string(raw), `"min": 20`) {
+		t.Errorf("raw: %s", raw)
+	}
+	if err := f.SetRaw("sessions", []byte(`[]`)); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.SetRaw("more", []byte(`{"n": 1.50}`)); err != nil {
+		t.Fatal(err)
+	}
+	if got := string(f.Bytes()); !strings.Contains(got, `"sessions": []`) || !strings.Contains(got, "1.50") {
+		t.Errorf("%s", got)
+	}
+	if f.SetRaw("x", []byte(`{`)) == nil {
+		t.Error("broken JSON was taken")
+	}
+}

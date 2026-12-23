@@ -79,5 +79,16 @@
   "declinedARequest": "Declined a request to join",
   "changedWhoIsOnTheBoards": "Changed who is on the leaderboards",
   "changedThePublicJoinPage": "Changed the public join page",
-  "openedTheJoinPagesPort": "Opened the public join page's port in the firewall"
+  "openedTheJoinPagesPort": "Opened the public join page's port in the firewall",
+  "raceWeekend": "Set up a race weekend",
+  "savedAWeekend": "Saved a race weekend",
+  "deletedAWeekend": "Deleted a saved race weekend",
+  "addedARaceResult": "Added a race result",
+  "correctedARace": "Corrected a race result",
+  "undidACorrection": "Undid a correction",
+  "deletedARace": "Deleted a race result",
+  "matchedADriver": "Matched a driver with an account",
+  "startedAChampionship": "Started a championship",
+  "changedAChampionship": "Changed a championship",
+  "deletedAChampionship": "Deleted a championship"
 }

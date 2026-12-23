@@ -32,8 +32,8 @@ summarised here. The code is the truth when the two disagree.
 | 2 | Gamerules, plugin bundles, server personality | Merged (#20), decisions D65 to D67 |
 | 3 | Modpacks | Merged (#21), decision D68 |
 | 4 | Join requests, stats, leaderboards | Merged (#22), decisions D69 and D70 |
-| 5 | Lag finder, pre-generation, live map | Done: branch `claude/v3-5-performance`, decisions D71 to D74 |
-| 6 | Race weekend builder, results, championships | |
+| 5 | Lag finder, pre-generation, live map | Merged (#23), decisions D71 to D74 |
+| 6 | Race weekend builder, results, championships | Done: branch `claude/v3-6-racing`, decisions D75 and D76 |
 | 7 | Season reset, memories, yearly recap | |
 | 8 | Offline crop growth plugin | |
 | 9 | Hearth animations and sounds, first-run tour | |
@@ -50,3 +50,7 @@ summarised here. The code is the truth when the two disagree.
 - The lag finder was tried with crowds of animals on real servers. Its rules for hoppers, redstone, villagers and
   plugins come from the names in Minecraft's own program and were not all seen in a real slow server.
 - spark had no version for Fabric 26.4.1 in December 2026; the panel says so there.
+- Race weekends were tried on a real AssettoServer. Assetto Corsa's own server and the Competizione server need a Steam
+  account that owns the game, so only their files are tested.
+- Competizione results are UNVERIFIED: the sample in the tests is made by hand. A real result file from the owner would
+  settle it.

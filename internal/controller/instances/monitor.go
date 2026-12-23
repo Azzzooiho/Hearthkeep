@@ -53,6 +53,7 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.rollupLoop(ctx)
 	go m.doorLoop(ctx)
 	go m.countLoop(ctx)
+	go m.raceLoop(ctx)
 	go m.pregenLoop(ctx)
 	go m.mapLoop(ctx)
 	go m.autostart(ctx)
@@ -176,6 +177,7 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 			m.d.Log.Warn("record end of run", "instance", id, "err", err)
 		}
 		go m.countPlayers(m.bg(), id) // the game saved everything
+		go m.importRacesSoon(m.bg(), id)
 	}
 	if wasRunning && rt.GetState() == agentv1.ContainerState_CONTAINER_STATE_EXITED && busy != opStopping && busy != opRestarting {
 		m.onUnexpectedExit(id, rt)

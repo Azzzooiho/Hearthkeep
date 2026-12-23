@@ -17,6 +17,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/jsonkv"
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/properties"
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/yamlkv"
+	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
@@ -164,6 +165,9 @@ func (m *Manager) writeConfig(ctx context.Context, in store.Instance, t *templat
 				if s.Target == nil || s.Target.File != cf.Path || !s.Visible(vals) {
 					continue
 				}
+				if t.Racing != "" && racing.SetSession(t.Racing, cf.Path, s.Target.Key, templates.Format(vals[s.Key]), e.file) {
+					continue
+				}
 				if err := setValue(e.file, s.Target.Key, templates.Format(vals[s.Key]), s.Type); err != nil {
 					return fmt.Errorf("%s: %w", cf.Path, err)
 				}
@@ -249,7 +253,10 @@ func (m *Manager) Settings(ctx context.Context, id string) (SettingsView, error)
 			}
 			raw, ok := e.file.Get(s.Target.Key)
 			if !ok {
-				continue
+				if t.Racing == "" || len(e.orig) == 0 || !racing.IsSession(t.Racing, cf.Path, s.Target.Key) {
+					continue
+				}
+				raw = "0"
 			}
 			if v, err := s.Normalize(raw); err == nil {
 				vals[s.Key] = v

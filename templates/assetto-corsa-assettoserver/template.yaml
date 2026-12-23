@@ -285,6 +285,9 @@ entryList:
   serverConfig: cfg/server_cfg.ini
   maxClientsKey: SERVER.MAX_CLIENTS
 
+# The weekend builder, results and championships (internal/controller/racing).
+racing: assettoserver
+
 start:
   command: "-c cfg/server_cfg.ini -e cfg/entry_list.ini"
 

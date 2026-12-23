@@ -1,0 +1,304 @@
+{
+ "sessionType": "R",
+ "trackName": "monza",
+ "sessionIndex": 2,
+ "raceWeekendIndex": 0,
+ "metaData": "monza",
+ "serverName": "Test",
+ "sessionResult": {
+  "bestlap": 121000,
+  "bestSplits": [
+   33000,
+   42000,
+   46000
+  ],
+  "isWetSession": 0,
+  "type": 1,
+  "leaderBoardLines": [
+   {
+    "car": {
+     "carId": 1001,
+     "raceNumber": 7,
+     "carModel": 32,
+     "cupCategory": 0,
+     "carGroup": "GT3",
+     "teamName": "",
+     "nationality": 0,
+     "carGuid": -1,
+     "teamGuid": -1,
+     "drivers": [
+      {
+       "firstName": "Ada",
+       "lastName": "Lovelace",
+       "shortName": "LOV",
+       "playerId": "S76561198000000004"
+      }
+     ],
+     "ballastKg": 10,
+     "restrictor": 0.05
+    },
+    "currentDriver": {
+     "firstName": "Ada",
+     "lastName": "Lovelace",
+     "shortName": "LOV",
+     "playerId": "S76561198000000004"
+    },
+    "currentDriverIndex": 0,
+    "timing": {
+     "lastLap": 122000,
+     "lastSplits": [],
+     "bestLap": 121500,
+     "bestSplits": [],
+     "totalTime": 368500,
+     "lapCount": 3,
+     "lastSplitId": 0
+    },
+    "missingMandatoryPitstop": 0,
+    "driverTotalTimes": [
+     368500.0
+    ]
+   },
+   {
+    "car": {
+     "carId": 1002,
+     "raceNumber": 46,
+     "carModel": 30,
+     "cupCategory": 0,
+     "carGroup": "GT3",
+     "teamName": "Night Owls",
+     "nationality": 0,
+     "carGuid": -1,
+     "teamGuid": -1,
+     "drivers": [
+      {
+       "firstName": "Grace",
+       "lastName": "Hopper",
+       "shortName": "HOP",
+       "playerId": "S76561198000000000"
+      },
+      {
+       "firstName": "Mary",
+       "lastName": "Somerville",
+       "shortName": "SOM",
+       "playerId": "S76561198000000012"
+      }
+     ]
+    },
+    "currentDriver": {
+     "firstName": "Mary",
+     "lastName": "Somerville",
+     "shortName": "SOM",
+     "playerId": "S76561198000000012"
+    },
+    "currentDriverIndex": 1,
+    "timing": {
+     "lastLap": 123000,
+     "lastSplits": [],
+     "bestLap": 121000,
+     "bestSplits": [],
+     "totalTime": 370000,
+     "lapCount": 3,
+     "lastSplitId": 0
+    },
+    "missingMandatoryPitstop": 0,
+    "driverTotalTimes": [
+     370000.0
+    ]
+   },
+   {
+    "car": {
+     "carId": 1003,
+     "raceNumber": 3,
+     "carModel": 20,
+     "cupCategory": 0,
+     "carGroup": "GT3",
+     "teamName": "",
+     "nationality": 0,
+     "carGuid": -1,
+     "teamGuid": -1,
+     "drivers": [
+      {
+       "firstName": "Carl",
+       "lastName": "Gauss",
+       "shortName": "GAU",
+       "playerId": "S76561198000000002"
+      }
+     ]
+    },
+    "currentDriver": {
+     "firstName": "Carl",
+     "lastName": "Gauss",
+     "shortName": "GAU",
+     "playerId": "S76561198000000002"
+    },
+    "currentDriverIndex": 0,
+    "timing": {
+     "lastLap": 124000,
+     "lastSplits": [],
+     "bestLap": 124000,
+     "bestSplits": [],
+     "totalTime": 251000,
+     "lapCount": 2,
+     "lastSplitId": 0
+    },
+    "missingMandatoryPitstop": 0,
+    "driverTotalTimes": [
+     251000.0
+    ]
+   },
+   {
+    "car": {
+     "carId": 1004,
+     "raceNumber": 99,
+     "carModel": 1,
+     "cupCategory": 0,
+     "carGroup": "GT3",
+     "teamName": "",
+     "nationality": 0,
+     "carGuid": -1,
+     "teamGuid": -1,
+     "drivers": [
+      {
+       "firstName": "John",
+       "lastName": "Venn",
+       "shortName": "VEN",
+       "playerId": "P2533274800000001"
+      }
+     ]
+    },
+    "currentDriver": {
+     "firstName": "John",
+     "lastName": "Venn",
+     "shortName": "VEN",
+     "playerId": "P2533274800000001"
+    },
+    "currentDriverIndex": 0,
+    "timing": {
+     "lastLap": 2147483647,
+     "lastSplits": [],
+     "bestLap": 2147483647,
+     "bestSplits": [],
+     "totalTime": 0,
+     "lapCount": 0,
+     "lastSplitId": 0
+    },
+    "missingMandatoryPitstop": 0,
+    "driverTotalTimes": [
+     0.0
+    ]
+   }
+  ]
+ },
+ "laps": [
+  {
+   "carId": 1001,
+   "driverIndex": 0,
+   "laptime": 125000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    50000
+   ]
+  },
+  {
+   "carId": 1002,
+   "driverIndex": 0,
+   "laptime": 126000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    51000
+   ]
+  },
+  {
+   "carId": 1003,
+   "driverIndex": 0,
+   "laptime": 127000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    52000
+   ]
+  },
+  {
+   "carId": 1001,
+   "driverIndex": 0,
+   "laptime": 121500,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    46500
+   ]
+  },
+  {
+   "carId": 1002,
+   "driverIndex": 1,
+   "laptime": 121000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    46000
+   ]
+  },
+  {
+   "carId": 1003,
+   "driverIndex": 0,
+   "laptime": 124000,
+   "isValidForBest": false,
+   "splits": [
+    33000,
+    42000,
+    49000
+   ]
+  },
+  {
+   "carId": 1001,
+   "driverIndex": 0,
+   "laptime": 122000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    47000
+   ]
+  },
+  {
+   "carId": 1002,
+   "driverIndex": 1,
+   "laptime": 123000,
+   "isValidForBest": true,
+   "splits": [
+    33000,
+    42000,
+    48000
+   ]
+  }
+ ],
+ "penalties": [
+  {
+   "carId": 1003,
+   "driverIndex": 0,
+   "reason": "Cutting",
+   "penalty": "DriveThrough",
+   "penaltyValue": 3,
+   "violationInLap": 1,
+   "clearedInLap": 2
+  }
+ ],
+ "post_race_penalties": [
+  {
+   "carId": 1003,
+   "driverIndex": 0,
+   "reason": "PitSpeeding",
+   "penalty": "PostRaceTime",
+   "penaltyValue": 30,
+   "violationInLap": 2,
+   "clearedInLap": 0
+  }
+ ]
+}

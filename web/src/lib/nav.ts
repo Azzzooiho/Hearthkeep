@@ -33,7 +33,7 @@ export const pages = [
   { to: '/account', label: t('nav:yourAccount'), icon: CircleUser, adminOnly: false },
 ] as const
 
-type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'gamerules' | 'stats' | 'performance'
+type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'weekend' | 'gamerules' | 'stats' | 'performance'
 
 const tabs: {
   to: string
@@ -56,7 +56,9 @@ const tabs: {
   { to: '/instances/$id/gamerules', label: t('nav:gameRules'), perm: 'gamerules', feature: 'gamerules' },
   { to: '/instances/$id/packs', label: t('nav:packs'), perm: 'files.read', feature: 'packs' },
   { to: '/instances/$id/mods', label: t('nav:mods'), perm: 'files.read', feature: 'mods' },
-  { to: '/instances/$id/racing', label: t('nav:carsGrid'), feature: 'racing' },
+  { to: '/instances/$id/racing', label: t('nav:raceWeekend'), feature: 'weekend' },
+  { to: '/instances/$id/results', label: t('nav:results'), feature: 'racing' },
+  { to: '/instances/$id/championships', label: t('nav:championships'), feature: 'racing' },
   { to: '/instances/$id/backups', label: t('nav:backups'), perm: 'backups' },
   { to: '/instances/$id/schedule', label: t('nav:schedule'), perm: 'schedule' },
   { to: '/instances/$id/metrics', label: t('nav:metrics') },
@@ -72,7 +74,8 @@ export function serverTabs(
   isAdmin: boolean,
 ) {
   const f = template?.features
-  const has = (x?: Feature) => !x || (x === 'racing' ? !!(f?.entryList || f?.content) : !!f?.[x])
+  // The weekend page also holds the uploaded cars and tracks.
+  const has = (x?: Feature) => !x || (x === 'weekend' ? !!f?.content || (!!f?.racing && can(inst, 'racing')) : !!f?.[x])
   return tabs.filter(
     (item) =>
       has(item.feature) && (!item.map || inst.map) && (item.admin ? isAdmin : !item.perm || can(inst, item.perm)),

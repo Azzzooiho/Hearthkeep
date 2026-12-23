@@ -14,6 +14,10 @@ package app
 // so the test does not need GitHub's API.
 
 import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
@@ -26,10 +30,11 @@ func TestAssettoServerEndToEnd(t *testing.T) {
 	if version == "" {
 		version = "0.0.54"
 	}
+	web := freeTCPPort(t)
 	code, body, _ := p.do("POST", "/api/v1/instances", map[string]any{
 		"name": "E2E AC", "templateId": "assetto-corsa-assettoserver",
 		"settings": map[string]any{"version": version, "server_name": "Hearthkeep test"},
-		"ports":    map[string]any{"game": freeTCPPort(t), "game_udp": freeTCPPort(t), "http": freeTCPPort(t), "rcon": freeTCPPort(t)},
+		"ports":    map[string]any{"game": freeTCPPort(t), "game_udp": freeTCPPort(t), "http": web, "rcon": freeTCPPort(t)},
 	}, nil)
 	if code != 201 {
 		t.Fatalf("create: %d %v", code, body)
@@ -84,6 +89,42 @@ func TestAssettoServerEndToEnd(t *testing.T) {
 		}
 		time.Sleep(2 * time.Second)
 	}
+
+	// A race weekend replaces the running session, only when asked to.
+	for f, text := range map[string]string{
+		"content/tracks/imola/data/surfaces.ini": "[SURFACE_0]\nKEY=ROAD\n", "content/tracks/imola/ui/ui_track.json": `{"name":"Imola","pitboxes":"24"}`,
+	} {
+		if code, body, _ = p.do("PUT", base+"/files/text", map[string]any{"path": f, "content": text}, nil); code != 200 {
+			t.Fatalf("%s: %d %v", f, code, body)
+		}
+	}
+	plan := p.mustDo(200, "GET", base+"/race-weekend", nil)["now"].(map[string]any)
+	plan["track"], plan["layout"] = "imola", ""
+	for k, v := range map[string]string{"practice_minutes": "12", "qualify_minutes": "7", "race_laps": "9", "race_minutes": "0", "time": "15:30"} {
+		plan["values"].(map[string]any)[k] = v
+	}
+	plan["grid"] = plan["grid"].([]any)[:2]
+	p.mustDo(409, "PUT", base+"/race-weekend", map[string]any{"weekend": plan})
+	p.mustDo(204, "PUT", base+"/race-weekend", map[string]any{"weekend": plan, "restart": true})
+	var info map[string]any
+	for end := time.Now().Add(2 * time.Minute); ; time.Sleep(time.Second) {
+		if res, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/INFO", web)); err == nil { //nolint:noctx // a test
+			b, _ := io.ReadAll(res.Body)
+			_ = res.Body.Close()
+			if json.Unmarshal(b, &info) == nil && info["maxclients"] == 2.0 {
+				break
+			}
+		}
+		if time.Now().After(end) {
+			t.Fatalf("the weekend was not used: %v", info)
+		}
+	}
+	t.Logf("%v", info)
+	// Minutes are given as seconds, laps as laps.
+	if fmt.Sprintf("%v %v %v", info["sessiontypes"], info["durations"], info["track"]) != "[1 2 3] [720 420 9] imola" {
+		t.Errorf("sessions: %v %v %v", info["sessiontypes"], info["durations"], info["track"])
+	}
+	waitFor(t, p, base, "ready again", 2*time.Minute, func(b map[string]any) bool { return b["state"] == "running" && b["busy"] == nil })
 
 	// RCON reaches the server.
 	if code, body, _ = p.do("POST", base+"/command", map[string]any{"line": "say hello from the test"}, nil); code != 204 {

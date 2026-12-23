@@ -358,6 +358,9 @@ entryList:
   carsKey: SERVER.CARS
   maxClientsKey: SERVER.MAX_CLIENTS
 
+# The weekend builder, results and championships (internal/controller/racing).
+racing: ac
+
 start:
   command: "./acServer"
 

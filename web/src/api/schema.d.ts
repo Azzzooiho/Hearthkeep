@@ -599,6 +599,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/championships": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Championships, the newest first */
+        get: operations["listChampionships"];
+        put?: never;
+        /** Start a championship */
+        post: operations["createChampionship"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/championships/{championship}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A championship and its standings
+         * @description Counted anew from the results and corrections every time.
+         */
+        get: operations["getChampionship"];
+        /** Change a championship */
+        put: operations["updateChampionship"];
+        post?: never;
+        /**
+         * Delete a championship
+         * @description The race results stay.
+         */
+        delete: operations["deleteChampionship"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/clone": {
         parameters: {
             query?: never;
@@ -1673,6 +1716,216 @@ export interface paths {
         /** Answer the question an install is waiting on (a Steam Guard code) */
         post: operations["answerInstancePrompt"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Say which panel account a driver is
+         * @description Admins can link anyone. Others can only say that a driver nobody claimed is themselves, or take that back.
+         */
+        put: operations["linkRaceDriver"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every driver's best lap by track and car, the fastest first */
+        get: operations["listRaceRecords"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-weekend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the race weekend builder starts from */
+        get: operations["getWeekend"];
+        /**
+         * Set the server to a race weekend
+         * @description A running server is only changed with restart, which ends the session that is being driven and needs the power permission too.
+         */
+        put: operations["applyWeekend"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-weekend/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look for problems in a race weekend and show the files it makes
+         * @description Changes nothing. Passwords in the files are hidden.
+         */
+        post: operations["checkWeekend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-weekend/saved": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep a race weekend, or a preset, for later
+         * @description One with the same name is replaced.
+         */
+        post: operations["saveWeekend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/race-weekend/saved/{weekend}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a saved race weekend */
+        delete: operations["deleteWeekend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/races": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Results, the newest first */
+        get: operations["listRaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/races/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a result file by hand
+         * @description The JSON file as the game wrote it, up to 32 MiB.
+         */
+        put: operations["uploadRace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/races/{race}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One result, with laps, penalties and corrections */
+        get: operations["getRace"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete a result
+         * @description Refused while a championship counts it. The game's own file stays; it is not read again.
+         */
+        delete: operations["deleteRace"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/races/{race}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disqualify a driver or change their race time
+         * @description The original result is kept; championships are counted anew.
+         */
+        post: operations["correctRace"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instances/{id}/races/{race}/corrections/{correction}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take a correction back */
+        delete: operations["undoRaceCorrection"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3052,6 +3305,10 @@ export interface components {
         AnswerJoinRequestRequest: {
             approve: boolean;
         };
+        ApplyWeekendRequest: {
+            restart?: boolean;
+            weekend: components["schemas"]["WeekendPlan"];
+        };
         ArchiveOutputBody: {
             /** Format: int64 */
             bytes: number;
@@ -3231,6 +3488,58 @@ export interface components {
             /** Format: int64 */
             z?: number;
         };
+        ChampionshipOutputBody: {
+            drivers: components["schemas"]["StandingView"][];
+            /** Format: int64 */
+            id: number;
+            plan: components["schemas"]["ChampionshipPlan"];
+            teams: components["schemas"]["StandingView"][];
+        };
+        ChampionshipPlan: {
+            /**
+             * Format: int64
+             * @description How many of the worst rounds do not count
+             */
+            drop?: number;
+            finished?: boolean;
+            name: string;
+            points: components["schemas"]["Points"];
+            rounds: components["schemas"]["ChampionshipRound"][];
+            teams?: components["schemas"]["Team"][];
+        };
+        ChampionshipRound: {
+            name: string;
+            /**
+             * Format: int64
+             * @description For the pole; 0: none
+             */
+            qualify?: number;
+            /**
+             * Format: int64
+             * @description 0: not raced yet
+             */
+            race?: number;
+        };
+        ChampionshipSummary: {
+            finished: boolean;
+            /** Format: int64 */
+            id: number;
+            leader: string;
+            name: string;
+            /** Format: int64 */
+            points: number;
+            /** Format: int64 */
+            raced: number;
+            /** Format: int64 */
+            rounds: number;
+        };
+        ChampionshipsOutputBody: {
+            championships: components["schemas"]["ChampionshipSummary"][];
+            /** @description Ready-made points systems */
+            points: {
+                [key: string]: components["schemas"]["Points"];
+            };
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -3335,6 +3644,17 @@ export interface components {
         ContentOutputBody: {
             cars: components["schemas"]["CarView"][];
             tracks: components["schemas"]["TrackView"][];
+        };
+        CorrectRaceRequest: {
+            driver: string;
+            /** @enum {string} */
+            kind: "disqualify" | "time";
+            reason: string;
+            /**
+             * Format: double
+             * @description Less than 0 gives time back
+             */
+            seconds?: number;
         };
         CountdownInputBody: {
             /** Format: int64 */
@@ -3448,6 +3768,11 @@ export interface components {
             model: string;
             /**
              * Format: int64
+             * @description Race number (Assetto Corsa Competizione)
+             */
+            number?: number;
+            /**
+             * Format: int64
              * @description %
              */
             restrictor?: number;
@@ -3493,6 +3818,8 @@ export interface components {
             playerAccess: boolean;
             /** @description Players page (/people) */
             players: boolean;
+            /** @description Race weekends, results and championships (/race-weekend, /races, /championships) */
+            racing: boolean;
             /** @description Leaderboards (/stats) */
             stats: boolean;
             /** @description The server can stop when nobody plays */
@@ -3952,6 +4279,11 @@ export interface components {
             /** @enum {string} */
             kind: "same" | "added" | "removed" | "gap";
             text: string;
+        };
+        LinkRaceDriverRequest: {
+            /** @description User name; empty for nobody */
+            account?: string;
+            driver: string;
         };
         ListModpackVersionsResponse: {
             versions: components["schemas"]["ModpackVersionView"][];
@@ -4499,6 +4831,13 @@ export interface components {
             /** Format: int64 */
             online: number;
         };
+        Points: {
+            /** Format: int64 */
+            fastest: number;
+            /** Format: int64 */
+            pole: number;
+            positions: number[];
+        };
         Port: {
             /** Format: int64 */
             default: number;
@@ -4744,6 +5083,177 @@ export interface components {
              */
             state: "" | "waiting" | "approved" | "declined";
         };
+        RaceCorrectionView: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            driver: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "disqualify" | "time";
+            name: string;
+            reason: string;
+            /** Format: double */
+            seconds: number;
+        };
+        RaceLap: {
+            /** Format: int64 */
+            cuts: number;
+            /** Format: int64 */
+            driver: number;
+            /**
+             * Format: int64
+             * @description Index in rows; -1: the car left
+             */
+            row: number;
+            sectors: number[];
+            /** Format: int64 */
+            time: number;
+            valid: boolean;
+        };
+        RacePenalty: {
+            after: boolean;
+            /** Format: int64 */
+            driver: number;
+            kind: string;
+            /** Format: int64 */
+            lap: number;
+            reason: string;
+            /** Format: int64 */
+            row: number;
+            /** Format: int64 */
+            value: number;
+        };
+        RacePerson: {
+            /** @description The panel account; empty when not linked */
+            account: string;
+            /** @description Steam ID, or the name when the file has none */
+            key: string;
+            me: boolean;
+            name: string;
+        };
+        RaceProblem: {
+            code: string;
+            file: string;
+            text: string;
+            values: string[];
+        };
+        RaceRecordView: {
+            /** Format: date-time */
+            at: string;
+            car: string;
+            driver: components["schemas"]["RacePerson"];
+            layout: string;
+            model: string;
+            /** Format: int64 */
+            race: number;
+            /** Format: int64 */
+            time: number;
+            /** @description Track and layout, to group by */
+            track: string;
+            trackName: string;
+        };
+        RaceRecordsOutputBody: {
+            records: components["schemas"]["RaceRecordView"][];
+        };
+        RaceRow: {
+            /**
+             * Format: int64
+             * @description Milliseconds; 0: none
+             */
+            best: number;
+            car: string;
+            /**
+             * Format: int64
+             * @description Milliseconds added by hand
+             */
+            correction: number;
+            disqualified: boolean;
+            /** @description Indexes in drivers */
+            drivers: number[];
+            fastest: boolean;
+            /** Format: int64 */
+            gap: number;
+            /** Format: int64 */
+            gapLaps: number;
+            /** Format: int64 */
+            laps: number;
+            /** Format: int64 */
+            number: number;
+            /** @description Did not reach the finish */
+            out: boolean;
+            /** @description Position after each lap, for races */
+            places: number[];
+            /**
+             * Format: int64
+             * @description 0: disqualified, or no lap finished
+             */
+            position: number;
+            team: string;
+            /** Format: int64 */
+            total: number;
+        };
+        RaceSummary: {
+            /** Format: date-time */
+            at: string;
+            corrected: boolean;
+            /** Format: int64 */
+            drivers: number;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "practice" | "qualify" | "race";
+            layout: string;
+            /**
+             * Format: int64
+             * @description The qualifying that belongs to this race; 0: none
+             */
+            qualifying: number;
+            track: string;
+            uploaded: boolean;
+            winner: string;
+        };
+        RaceUploadOutputBody: {
+            /** @description false: this result was there already */
+            added: boolean;
+            /** Format: int64 */
+            id: number;
+        };
+        RaceView: {
+            /** Format: date-time */
+            at: string;
+            corrected: boolean;
+            corrections: components["schemas"]["RaceCorrectionView"][];
+            /** Format: int64 */
+            drivers: number;
+            file: string;
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "practice" | "qualify" | "race";
+            laps: components["schemas"]["RaceLap"][];
+            layout: string;
+            penalties: components["schemas"]["RacePenalty"][];
+            people: components["schemas"]["RacePerson"][];
+            /**
+             * Format: int64
+             * @description The qualifying that belongs to this race; 0: none
+             */
+            qualifying: number;
+            rows: components["schemas"]["RaceRow"][];
+            track: string;
+            uploaded: boolean;
+            winner: string;
+        };
+        RacesOutputBody: {
+            /** @description The server writes result files, which are read by themselves */
+            automatic: boolean;
+            more: boolean;
+            /** @description Files that could not be read */
+            problems: components["schemas"]["RaceProblem"][];
+            races: components["schemas"]["RaceSummary"][];
+        };
         Reason: {
             code?: string;
             detail: string;
@@ -4900,6 +5410,25 @@ export interface components {
             /** Format: date-time */
             startedAt: string;
         };
+        SaveWeekendRequest: {
+            name: string;
+            plan: components["schemas"]["WeekendPlan"];
+            /** @description Keep only sessions, weather and rules */
+            preset?: boolean;
+        };
+        SavedWeekendView: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            plan: components["schemas"]["WeekendPlan"];
+            /** @description Only sessions, weather and rules */
+            preset: boolean;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SavedWeekendsOutputBody: {
+            saved: components["schemas"]["SavedWeekendView"][];
+        };
         ScheduleBody: {
             /** @enum {string} */
             action: "restart" | "stop" | "start" | "backup" | "command" | "update" | "update-check";
@@ -4945,6 +5474,17 @@ export interface components {
             running: boolean;
             /** Format: int64 */
             warnMinutes: number;
+        };
+        Score: {
+            dropped: boolean;
+            fastest: boolean;
+            out: boolean;
+            /** Format: int64 */
+            points: number;
+            pole: boolean;
+            /** Format: int64 */
+            position: number;
+            raced: boolean;
         };
         SearchModpacksResponse: {
             packs: components["schemas"]["ModpackHitView"][];
@@ -5106,6 +5646,21 @@ export interface components {
             /** @description Sign in with this and your panel password */
             username: string;
         };
+        StandingView: {
+            /** @description Not for teams */
+            driver?: components["schemas"]["RacePerson"];
+            name: string;
+            /** Format: int64 */
+            podiums: number;
+            /** Format: int64 */
+            points: number;
+            /** Format: int64 */
+            position: number;
+            rounds: components["schemas"]["Score"][];
+            team: string;
+            /** Format: int64 */
+            wins: number;
+        };
         StatPlayer: {
             accountId: string;
             /** @description Kept off the boards; only shown to those who can change that */
@@ -5156,6 +5711,10 @@ export interface components {
         Target: {
             file: string;
             key: string;
+        };
+        Team: {
+            drivers: string[];
+            name: string;
         };
         TemplateListOutputBody: {
             templates: components["schemas"]["TemplateView"][];
@@ -5354,6 +5913,100 @@ export interface components {
             message: string;
             /** @enum {string} */
             severity: "info" | "warning" | "critical";
+        };
+        WeekendCar: {
+            group: string;
+            id: string;
+            name: string;
+            skins: string[];
+        };
+        WeekendCheckOutputBody: {
+            /** @description Empty while an issue blocks */
+            files: components["schemas"]["WeekendFileView"][];
+            issues: components["schemas"]["WeekendIssue"][];
+        };
+        WeekendField: {
+            key: string;
+            /** @enum {string} */
+            kind: "int" | "float" | "bool" | "choice" | "time";
+            /**
+             * Format: double
+             * @description 0 with min 0: no limits
+             */
+            max: number;
+            /** Format: double */
+            min: number;
+            /** @description Shown under more options */
+            more: boolean;
+            /** @description The file may hold other values than the options */
+            open: boolean;
+            options: string[];
+            /** @enum {string} */
+            step: "track" | "cars" | "sessions" | "weather" | "rules" | "grid";
+        };
+        WeekendFileView: {
+            changed: boolean;
+            path: string;
+            text: string;
+        };
+        WeekendIssue: {
+            /** @description The weekend cannot be used like this */
+            blocks: boolean;
+            code: string;
+            step: string;
+            values: {
+                [key: string]: string;
+            };
+        };
+        WeekendLayout: {
+            id: string;
+            name: string;
+            /**
+             * Format: int64
+             * @description 0: not known
+             */
+            pits: number;
+        };
+        WeekendPlan: {
+            /** @description Models drivers may choose from (Assetto Corsa) */
+            cars?: string[];
+            /** @description The cars on the grid, or the drivers with a booked place (Assetto Corsa Competizione) */
+            grid?: components["schemas"]["EntryView"][];
+            layout?: string;
+            track: string;
+            /** @description By field key; numbers, "true", "false" and "14:30" as text */
+            values: {
+                [key: string]: string;
+            };
+        };
+        WeekendPreset: {
+            id: string;
+            values: {
+                [key: string]: string;
+            };
+        };
+        WeekendTrack: {
+            id: string;
+            layouts: components["schemas"]["WeekendLayout"][];
+            name: string;
+        };
+        WeekendView: {
+            cars: components["schemas"]["WeekendCar"][];
+            /**
+             * Format: int64
+             * @description The server's own player limit; 0: none
+             */
+            connections: number;
+            fields: components["schemas"]["WeekendField"][];
+            /** @enum {string} */
+            game: "ac" | "assettoserver" | "acc";
+            now: components["schemas"]["WeekendPlan"];
+            presets: components["schemas"]["WeekendPreset"][];
+            /** @description The server is in the game's public list, which ignores some rules (Assetto Corsa Competizione) */
+            public: boolean;
+            running: boolean;
+            saved: components["schemas"]["SavedWeekendView"][];
+            tracks: components["schemas"]["WeekendTrack"][];
         };
         WorldCheckInputBody: {
             /** @description The name of the uploaded file */
@@ -8041,6 +8694,441 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BundleChangeOutputBody"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listChampionships: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionshipsOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createChampionship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChampionshipPlan"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionshipOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getChampionship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                championship: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionshipOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateChampionship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                championship: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChampionshipPlan"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChampionshipOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteChampionship: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                championship: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
@@ -13671,6 +14759,1142 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    linkRaceDriver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkRaceDriverRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRaceRecords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceRecordsOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getWeekend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekendView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    applyWeekend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyWeekendRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkWeekend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeekendPlan"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekendCheckOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveWeekend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveWeekendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SavedWeekendsOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteWeekend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                weekend: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listRaces: {
+        parameters: {
+            query?: {
+                kind?: "practice" | "qualify" | "race";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RacesOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadRace: {
+        parameters: {
+            query: {
+                /** @description The file's name; the date in it is used */
+                name: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceUploadOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getRace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                race: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteRace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                race: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    correctRace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                race: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectRaceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoRaceCorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                race: number;
+                correction: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RaceView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -28,6 +28,7 @@ const (
 	Gamerules      Perm = "gamerules"
 	Friends        Perm = "friends"
 	Performance    Perm = "performance"
+	Racing         Perm = "racing"
 	InstanceManage Perm = "instance.manage"
 )
 
@@ -58,6 +59,7 @@ var All = []Info{
 	{Gamerules, "Game rules", "Change Minecraft's game rules, such as keeping items after a death.", false},
 	{Friends, "Friends", "Answer people who ask to join, and hide players from the leaderboards.", false},
 	{Performance, "Performance", "Look for the cause of lag, make the world in advance, and turn the live map on or off.", false},
+	{Racing, "Racing", "Plan race weekends, correct results and run championships.", false},
 	{InstanceManage, "Manage the server", "Install, update, rename, clone and delete.", false},
 	{CreateInstances, "Create servers", "Create new servers; the creator can manage them.", true},
 }
