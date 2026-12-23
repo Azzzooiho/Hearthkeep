@@ -6,7 +6,7 @@ import { t } from '../lib/i18n'
 const link = /(https:\/\/[^\s]*[^\s.,;:)])/
 
 /** Text with its web addresses as links. */
-function Linked({ text }: { text: string }) {
+export function Linked({ text }: { text: string }) {
   return text.split(link).map((part, i) =>
     link.test(part) ? (
       <a key={i} href={part} rel="noreferrer noopener" className="font-medium break-all text-accent underline">

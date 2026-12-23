@@ -4,6 +4,7 @@ import { useParams } from '@tanstack/react-router'
 import { publicJoinQuery } from '../api/people'
 import { AuthLayout } from '../components/AuthLayout'
 import { JoinGuides } from '../components/JoinGuides'
+import { JoinPack } from '../components/JoinPack'
 import { Alert, Spinner } from '../components/ui'
 import { taglineOf, useAccent } from '../look/look'
 import { Banner, ServerIcon } from '../look/Pictures'
@@ -28,7 +29,7 @@ export function JoinPage() {
       </AuthLayout>
     )
   }
-  const { name, game, look, guides, available } = page.data
+  const { name, game, look, guides, modpack, available } = page.data
   const base = `/api/v1/join/${encodeURIComponent(token)}`
   return (
     <AuthLayout
@@ -43,6 +44,11 @@ export function JoinPage() {
       banner={<Banner look={look} base={base} className="h-28" />}
       icon={<ServerIcon look={look} base={base} className="size-14 rounded-2xl" />}
     >
+      {modpack && (
+        <div className="mb-6">
+          <JoinPack pack={modpack} file={`${base}/modpack`} />
+        </div>
+      )}
       {available && guides?.length ? (
         <JoinGuides guides={guides} />
       ) : (

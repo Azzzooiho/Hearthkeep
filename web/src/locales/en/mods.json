@@ -51,5 +51,6 @@
   "next": "Next",
   "versions2": "{{name}}: versions",
   "loadingVersions": "Loading versions",
-  "noVersionFitsThisServer": "No version fits this server."
+  "noVersionFitsThisServer": "No version fits this server.",
+  "fromTheModpack": "From the modpack"
 }
