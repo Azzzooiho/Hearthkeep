@@ -79,3 +79,32 @@ func TestFace(t *testing.T) {
 		t.Error("asked Mojang about an impossible account")
 	}
 }
+
+// Old skins with a solid background, such as Notch's, have no hat.
+func TestOldSkinWithoutHat(t *testing.T) {
+	for _, hole := range []bool{false, true} {
+		skin := image.NewNRGBA(image.Rect(0, 0, 64, 32))
+		for i := 3; i < len(skin.Pix); i += 4 {
+			skin.Pix[i] = 255
+		}
+		skin.Set(8, 8, color.NRGBA{200, 0, 0, 255})
+		if hole {
+			skin.Set(63, 31, color.NRGBA{})
+		}
+		var file bytes.Buffer
+		if err := png.Encode(&file, skin); err != nil {
+			t.Fatal(err)
+		}
+		b, err := cutFace(file.Bytes())
+		if err != nil {
+			t.Fatal(err)
+		}
+		face, err := png.Decode(bytes.NewReader(b))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r, _, _, _ := face.At(0, 0).RGBA(); (r == 0) != hole {
+			t.Errorf("transparent spot %v: red %d", hole, r)
+		}
+	}
+}

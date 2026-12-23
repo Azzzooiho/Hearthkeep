@@ -132,10 +132,26 @@ func cutFace(skin []byte) ([]byte, error) {
 	}
 	out := image.NewRGBA(image.Rect(0, 0, 8, 8))
 	draw.Draw(out, out.Bounds(), img, image.Pt(8, 8), draw.Src)
-	draw.Draw(out, out.Bounds(), img, image.Pt(40, 8), draw.Over)
+	if cfg.Height == 64 || seeThrough(img) {
+		draw.Draw(out, out.Bounds(), img, image.Pt(40, 8), draw.Over)
+	}
 	var buf bytes.Buffer
 	if err := png.Encode(&buf, out); err != nil {
 		return nil, err
 	}
 	return buf.Bytes(), nil
+}
+
+// seeThrough says whether the hat part of an old, half-height skin has any
+// transparent spot. The game ignores a hat without one, because old skins
+// were often saved with a solid background.
+func seeThrough(img image.Image) bool {
+	for y := range 32 {
+		for x := 32; x < 64; x++ {
+			if _, _, _, a := img.At(x, y).RGBA(); a < 0x8000 {
+				return true
+			}
+		}
+	}
+	return false
 }

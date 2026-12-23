@@ -841,6 +841,10 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 		m.release(l, "")
 		return err
 	}
+	// Reading players' numbers opens the server's folder, which would bring
+	// it back.
+	m.counting.Lock()
+	defer m.counting.Unlock()
 	if _, err := m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true, DeleteBackups: true})); err != nil && !isNotFound(err) {
 		m.release(l, "")
 		return say.Errorf("%w: remove container and files: %w", ErrAgent, err)
