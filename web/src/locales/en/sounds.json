@@ -1,0 +1,11 @@
+{
+  "sounds": "Sounds",
+  "playSounds": "Play sounds on this device",
+  "what": "A soft crackle on the home page, a chime when a server is ready and a low tone when something fails.",
+  "volume": "Volume",
+  "percent": "{{percent}}%",
+  "tryReady": "Play the chime",
+  "tryTrouble": "Play the low tone",
+  "turnOn": "Turn the crackle on",
+  "turnOff": "Turn sounds off"
+}

@@ -9,6 +9,7 @@ import { formatBytes } from '../lib/format'
 import { canPanel } from '../lib/permissions'
 import { pictureBase, taglineOf, useAccent } from '../look/look'
 import { Banner, ServerIcon } from '../look/Pictures'
+import { warmthOf } from '../look/warmth'
 import { t } from '../lib/i18n'
 
 export function InstancesPage() {
@@ -85,9 +86,12 @@ function InstanceCard({ inst }: { inst: Instance }) {
       to="/instances/$id"
       params={{ id: inst.id }}
       style={accent}
-      className="block overflow-hidden rounded-xl border border-border bg-surface transition hover:border-accent"
+      data-warmth={warmthOf(inst.state)}
+      className="warmth block overflow-hidden rounded-xl border border-border bg-surface hover:border-accent"
     >
-      <Banner look={inst.look} base={base} className="h-20" />
+      <div className="warmth-picture">
+        <Banner look={inst.look} base={base} className="h-20" />
+      </div>
       <div className="flex items-center gap-3 p-4">
         <ServerIcon look={inst.look} base={base} />
         <div className="min-w-0 flex-1">

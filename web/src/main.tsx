@@ -8,11 +8,15 @@ import { sessionQuery } from './api/hooks'
 import './index.css'
 import './lib/i18n'
 import { setUpApp } from './lib/install'
+import { pauseWhenHidden } from './lib/motion'
+import { setUpSounds } from './lib/sounds'
 import { syncBar } from './lib/theme'
 import { makeRouter } from './router'
 
 syncBar()
 setUpApp()
+pauseWhenHidden()
+setUpSounds()
 
 const queryClient = new QueryClient({
   defaultOptions: {

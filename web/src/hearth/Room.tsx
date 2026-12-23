@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { lightFire, type Fire } from './fire'
 import './hearth.css'
-import { roomBack, roomFront } from './roomArt'
+import { art } from './roomArt'
 
 /** What a scene shows. Another scene can take the room's place with the same props. */
 export interface SceneProps {
@@ -14,12 +14,18 @@ export interface SceneProps {
   friends: { key: string; letter: string; color: string }[]
 }
 
+// The drawing's size. It goes on a little further down.
 const W = 1200
-const H = 640
-// The canvas covers this part of the drawing: the inside of the fireplace.
-const hole = { x: 490, y: 266, w: 220, h: 252 }
+const H = 616
 
-/** A cottage room: a lantern for each server, a mug for each friend. Decoration only. */
+/** Our own drawing, without any outside text in it. */
+const drawn = (art: string) => ({ dangerouslySetInnerHTML: { __html: art } })
+
+/**
+ * A cottage room: a lantern for each server, a mug for each friend. Decoration
+ * only. Everything that moves is a layer of its own: the browser can move
+ * layers without drawing the room again, which keeps phones cool.
+ */
 export function Room({ fire, servers, friends }: SceneProps) {
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
@@ -33,56 +39,83 @@ export function Room({ fire, servers, friends }: SceneProps) {
   }, [])
   useEffect(() => burning.current?.set(fire), [fire])
 
-  // The drawing is cropped to fill the box; keep the fire in the fireplace.
+  // Fill the box: what does not fit is cut off at the sides or the top.
   useLayoutEffect(() => {
     const el = box.current
-    const c = canvas.current
-    if (!el || !c || typeof ResizeObserver === 'undefined') return
+    if (!el || typeof ResizeObserver === 'undefined') return
     const place = () => {
       const k = Math.max(el.clientWidth / W, el.clientHeight / H)
-      c.style.left = `${(el.clientWidth - W * k) / 2 + hole.x * k}px`
-      c.style.top = `${el.clientHeight - H * k + hole.y * k}px`
-      c.style.width = `${hole.w * k}px`
-      c.style.height = `${hole.h * k}px`
+      const stage = el.firstElementChild as HTMLElement
+      stage.style.transform = `translate(${(el.clientWidth - W * k) / 2}px, ${el.clientHeight - H * k}px) scale(${k})`
     }
     const seen = new ResizeObserver(place)
     seen.observe(el)
     place()
     return () => seen.disconnect()
   }, [])
-  useEffect(() => {
-    const pause = () => box.current?.classList.toggle('paused', document.hidden)
-    document.addEventListener('visibilitychange', pause)
-    return () => document.removeEventListener('visibilitychange', pause)
-  }, [])
 
   const gap = Math.min(120, 380 / Math.max(1, servers.length - 1))
+  const lanternAt = (i: number) => 600 + (i - (servers.length - 1) / 2) * gap
   const mugs = Math.min(46, 280 / Math.max(1, friends.length - 1))
-  const view = { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: 'xMidYMax slice' }
+  const mugAt = (i: number) => 600 + (i - (friends.length - 1) / 2) * mugs
+  const view = { viewBox: `0 0 ${W} ${H}`, className: 'full' }
   return (
     <div ref={box} className="hearth" style={{ '--fire': fire } as React.CSSProperties} aria-hidden data-fire={fire}>
-      <svg {...view}>
-        {/* Our own drawing, without any outside text in it. */}
-        <g dangerouslySetInnerHTML={{ __html: roomBack }} />
-        {servers.map((s, i) => (
-          <g
-            key={s.id}
-            className={clsx(s.state === 'awake' && 'lit', s.state === 'waking' && 'waking')}
-            transform={`translate(${600 + (i - (servers.length - 1) / 2) * gap} 176)`}
-          >
-            <Lantern />
-          </g>
+      <div className="stage" style={{ width: W, height: H }}>
+        <svg {...view} {...drawn(art.wall)} />
+        <div className="window">
+          {art.snow.map((s, i) => (
+            <svg key={i} viewBox="0 0 200 436" fill="#fff" {...drawn(s)} />
+          ))}
+        </div>
+        <svg {...view}>
+          <g {...drawn(art.room)} />
+          {servers.map((s, i) => (
+            <g
+              key={s.id}
+              className={clsx(s.state !== 'resting' && s.state)}
+              transform={`translate(${lanternAt(i)} 176)`}
+            >
+              <Lantern />
+            </g>
+          ))}
+        </svg>
+        {servers.map(
+          (s, i) => s.state === 'waking' && <div key={s.id} className="waking-glow" style={{ left: lanternAt(i) }} />,
+        )}
+        <svg className="tail" viewBox="26 -16 40 34">
+          <path d="M36 9q24 0 18-15" stroke="var(--cat)" strokeWidth="9" fill="none" strokeLinecap="round" />
+        </svg>
+        <svg className="breath" viewBox="-18 -38 52 40">
+          <path d="M-14-22q22-10 44 8" stroke="var(--cat-hi)" strokeWidth="4" fill="none" strokeLinecap="round" />
+        </svg>
+        <div className="flicker" />
+        {art.motes.map((m, i) => (
+          <svg key={i} className="motes" viewBox="0 0 540 280" fill="#ffd9a0" {...drawn(m)} />
         ))}
-      </svg>
-      <canvas ref={canvas} width={260} height={220} />
-      <svg {...view}>
-        <g dangerouslySetInnerHTML={{ __html: roomFront }} />
-        {friends.map((f, i) => (
-          <g key={f.key} transform={`translate(${600 + (i - (friends.length - 1) / 2) * mugs} 512)`}>
-            <Mug letter={f.letter} color={f.color} />
-          </g>
-        ))}
-      </svg>
+        <canvas ref={canvas} width={260} height={220} />
+        <svg {...view}>
+          <g {...drawn(art.front)} />
+          {friends.map((f, i) => (
+            <g key={f.key} transform={`translate(${mugAt(i)} 512)`}>
+              <Mug letter={f.letter} color={f.color} />
+            </g>
+          ))}
+        </svg>
+        {friends.length > 0 && (
+          <svg className="steam" viewBox="0 0 1200 44">
+            {friends.map((f, i) => (
+              <path
+                key={f.key}
+                d="M-5 34q-5-7 0-13t0-13M5 34q5-7 0-13t0-13"
+                transform={`translate(${mugAt(i)} 0)`}
+                strokeWidth="2.5"
+                strokeLinecap="round"
+              />
+            ))}
+          </svg>
+        )}
+      </div>
     </div>
   )
 }
@@ -109,7 +142,6 @@ function Mug({ letter, color }: { letter: string; color: string }) {
       <path d="M-15 0h31v23q0 7-7 7H-8q-7 0-7-7Z" fill={color} />
       <path d="M8 0h8v23q0 7-7 7H4q4-3 4-9Z" opacity=".18" />
       <ellipse cx=".5" rx="15.5" ry="4" fill="#3a1d10" />
-      <path className="steam" d="M-5-6q-5-7 0-13t0-13M5-6q5-7 0-13t0-13" strokeWidth="2.5" strokeLinecap="round" />
       <text y="20" textAnchor="middle" fontSize="14" fontWeight="700" fill="#fff">
         {letter}
       </text>

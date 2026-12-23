@@ -75,6 +75,7 @@ export function lightFire(canvas: HTMLCanvasElement, strength: number): Fire | n
   const still = window.matchMedia('(prefers-reduced-motion: reduce)')
   let want = strength
   let now = strength
+  let flare = 0
   let time = 8
   let last = 0
   let frame = 0
@@ -83,7 +84,7 @@ export function lightFire(canvas: HTMLCanvasElement, strength: number): Fire | n
     gl.viewport(0, 0, canvas.width, canvas.height)
     gl.uniform2f(size, canvas.width, canvas.height)
     gl.uniform1f(clock, time)
-    gl.uniform1f(power, now)
+    gl.uniform1f(power, Math.min(1.1, now + flare))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
   }
   const tick = (ms: number) => {
@@ -93,6 +94,7 @@ export function lightFire(canvas: HTMLCanvasElement, strength: number): Fire | n
     last = ms
     time += step
     now += (want - now) * Math.min(1, step * 1.6)
+    flare *= Math.exp(-step * 1.4)
     draw()
   }
   const go = () => {
@@ -114,6 +116,8 @@ export function lightFire(canvas: HTMLCanvasElement, strength: number): Fire | n
   go()
   return {
     set(s) {
+      // It leaps up for a moment when somebody arrives.
+      if (s > want && !still.matches) flare = Math.min(0.35, flare + 0.22)
       want = s
       if (still.matches) go()
     },
