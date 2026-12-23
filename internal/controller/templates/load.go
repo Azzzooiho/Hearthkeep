@@ -417,6 +417,9 @@ func (t *Template) Validate() error {
 	if c := t.Content; c != nil && !safeRel(c.Dir) {
 		bad("content.dir %q is invalid", c.Dir)
 	}
+	if !slices.Contains([]string{"", "ac", "assettoserver", "acc"}, t.Racing) {
+		bad("racing %q is not a known kind of race server", t.Racing)
+	}
 	if e := t.EntryList; e != nil {
 		if !safeRel(e.Path) || (e.ServerConfig != "" && !safeRel(e.ServerConfig)) {
 			bad("entryList paths are invalid")

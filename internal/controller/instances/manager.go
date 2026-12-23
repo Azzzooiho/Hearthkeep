@@ -125,6 +125,8 @@ type Manager struct {
 	pregenMu sync.Mutex
 	// counting is held while players' numbers are read (see stats.go).
 	counting sync.Mutex
+	// racing is held while race results are imported (see races.go).
+	racing sync.Mutex
 	// ctx is the manager's lifetime; background jobs derive from it. Set
 	// by Run, guarded by mu.
 	ctx context.Context
@@ -421,6 +423,16 @@ func (m *Manager) release(l *live, errMsg string) {
 	l.busy = ""
 	l.cancelJob = nil
 	l.lastError = errMsg
+}
+
+// setLastError shows a problem that did not keep an operation from ending.
+func (m *Manager) setLastError(id, msg string) {
+	l := m.get(id)
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if l.lastError == "" {
+		l.lastError = msg
+	}
 }
 
 // panel writes a message from the panel into the instance's console.

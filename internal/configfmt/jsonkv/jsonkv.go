@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -185,11 +186,45 @@ func (n *node) child(seg string) *node {
 			return n.vals[i]
 		}
 	case kArray:
+		if key, value, ok := strings.Cut(seg, "="); ok {
+			if i := n.pick(key, value); i >= 0 {
+				return n.vals[i]
+			}
+			return nil
+		}
 		if i, err := strconv.Atoi(seg); err == nil && i >= 0 && i < len(n.vals) {
 			return n.vals[i]
 		}
 	}
 	return nil
+}
+
+// pick finds the first object of a list in which key has the value.
+func (n *node) pick(key, value string) int {
+	for i, v := range n.vals {
+		if v.kind != kObject {
+			continue
+		}
+		if k := v.index(key); k >= 0 && v.vals[k].str == value {
+			return i
+		}
+	}
+	return -1
+}
+
+// insert adds an object with key and value to a list, before the first one
+// with a later value, so that a list in order stays in order.
+func (n *node) insert(key, value string) *node {
+	c := &node{kind: kObject, keys: []string{key}, vals: []*node{{kind: kString, str: value}}}
+	at := len(n.vals)
+	for i, v := range n.vals {
+		if k := v.index(key); k >= 0 && v.vals[k].str > value {
+			at = i
+			break
+		}
+	}
+	n.vals = slices.Insert(n.vals, at, c)
+	return c
 }
 
 func (f *File) find(path string) *node {
@@ -229,7 +264,9 @@ func (f *File) Set(path, value string) { _ = f.SetKind(path, value, Auto) }
 
 // SetKind writes a value as kind. With Auto an existing value keeps its
 // type and a new key becomes a number or boolean when the text is one.
-// Missing objects along the path are created; array elements are not.
+// Missing objects along the path are created. Elements of a list are not,
+// unless they are named by a value they hold: "sessions.type=P.minutes" is
+// the first session whose type is "P", which is added when there is none.
 func (f *File) SetKind(path, value string, kind Kind) error {
 	if f.bad != nil {
 		return f.bad
@@ -239,12 +276,17 @@ func (f *File) SetKind(path, value string, kind Kind) error {
 	for _, seg := range segs[:len(segs)-1] {
 		c := n.child(seg)
 		if c == nil {
-			if n.kind != kObject {
+			key, value, named := strings.Cut(seg, "=")
+			switch {
+			case n.kind == kObject:
+				c = &node{kind: kObject}
+				n.keys = append(n.keys, seg)
+				n.vals = append(n.vals, c)
+			case named:
+				c = n.insert(key, value)
+			default:
 				return fmt.Errorf("%s: no such element", path)
 			}
-			c = &node{kind: kObject}
-			n.keys = append(n.keys, seg)
-			n.vals = append(n.vals, c)
 		}
 		if c.kind != kObject && c.kind != kArray {
 			return fmt.Errorf("%s: %s is not an object", path, seg)
@@ -266,6 +308,64 @@ func (f *File) SetKind(path, value string, kind Kind) error {
 	default:
 		return fmt.Errorf("%s: no such element", path)
 	}
+	return nil
+}
+
+// Remove deletes a value, an object or an element of a list.
+func (f *File) Remove(path string) {
+	if f.bad != nil {
+		return
+	}
+	n, last := f.root, path
+	if i := strings.LastIndex(path, "."); i >= 0 {
+		n, last = f.find(path[:i]), path[i+1:]
+	}
+	if n == nil {
+		return
+	}
+	c := n.child(last)
+	if i := slices.Index(n.vals, c); c != nil && i >= 0 {
+		n.vals = slices.Delete(n.vals, i, i+1)
+		if n.kind == kObject {
+			n.keys = slices.Delete(n.keys, i, i+1)
+		}
+	}
+}
+
+// Empty says whether the file holds nothing.
+func (f *File) Empty() bool { return f.bad == nil && f.root.kind == kObject && len(f.root.keys) == 0 }
+
+// Raw returns any value as JSON.
+func (f *File) Raw(path string) ([]byte, bool) {
+	n := f.find(path)
+	if n == nil {
+		return nil, false
+	}
+	var b bytes.Buffer
+	write(&b, n, 0)
+	return b.Bytes(), true
+}
+
+// SetRaw replaces or adds a value of the top object with JSON.
+func (f *File) SetRaw(key string, value []byte) error {
+	if f.bad != nil {
+		return f.bad
+	}
+	dec := json.NewDecoder(bytes.NewReader(value))
+	dec.UseNumber()
+	v, err := parseValue(dec)
+	if err != nil {
+		return err
+	}
+	if f.root.kind != kObject {
+		return errors.New("the file does not hold an object")
+	}
+	if i := f.root.index(key); i >= 0 {
+		f.root.vals[i] = v
+		return nil
+	}
+	f.root.keys = append(f.root.keys, key)
+	f.root.vals = append(f.root.vals, v)
 	return nil
 }
 

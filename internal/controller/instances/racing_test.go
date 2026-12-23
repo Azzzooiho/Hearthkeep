@@ -7,19 +7,21 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
 )
 
 func TestEntryListRoundTrip(t *testing.T) {
 	src := []byte("; my grid\r\n[CAR_1]\r\nMODEL=ks_bmw_m3_e30\r\nSKIN=red\r\nAI=fixed\r\n\r\n[CAR_0]\r\nMODEL=abarth500\r\nSKIN=0_white_scorpion\r\nGUID=7656119\r\nBALLAST=20\r\n")
-	es := parseEntries(src)
+	es := racing.ParseEntries(src)
 	if len(es) != 2 || es[0].Model != "abarth500" || es[0].Ballast != 20 || es[1].Extra["AI"] != "fixed" {
 		t.Fatalf("parsed: %+v", es)
 	}
-	out := string(renderEntries(src, es))
+	out := string(racing.RenderEntries(src, es))
 	if !strings.Contains(out, "; my grid") || !strings.Contains(out, "\r\n") || strings.Index(out, "abarth500") > strings.Index(out, "ks_bmw_m3_e30") {
 		t.Fatalf("rendered:\n%s", out)
 	}
-	if again := parseEntries([]byte(out)); len(again) != 2 || again[1].Extra["AI"] != "fixed" || again[0].GUID != "7656119" {
+	if again := racing.ParseEntries([]byte(out)); len(again) != 2 || again[1].Extra["AI"] != "fixed" || again[0].GUID != "7656119" {
 		t.Fatalf("round trip: %+v", again)
 	}
 }

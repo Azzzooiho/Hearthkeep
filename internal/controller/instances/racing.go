@@ -5,6 +5,7 @@ package instances
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"path"
 	"regexp"
 	"slices"
@@ -14,28 +15,17 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/say"
 
 	"github.com/azzzooiho/hearthkeep/internal/configfmt/ini"
+	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 )
 
-// Entry is one car on an Assetto Corsa grid ([CAR_n] in entry_list.ini).
-type Entry struct {
-	Model         string
-	Skin          string
-	DriverName    string
-	Team          string
-	GUID          string
-	Ballast       int
-	Restrictor    int
-	SpectatorMode bool
-	// Extra keeps other keys (e.g. AssettoServer's AI) as they are.
-	Extra map[string]string
-}
+// Entry is one car on a grid.
+type Entry = racing.Entry
 
 var (
 	contentNameRe = regexp.MustCompile(`^[A-Za-z0-9_\-. ]{1,100}$`)
 	guidRe        = regexp.MustCompile(`^[0-9;]{0,200}$`)
 	extraKeyRe    = regexp.MustCompile(`^[A-Z0-9_]{1,40}$`)
-	knownEntryKey = map[string]bool{"MODEL": true, "SKIN": true, "DRIVERNAME": true, "TEAM": true, "GUID": true, "BALLAST": true, "RESTRICTOR": true, "SPECTATOR_MODE": true}
 )
 
 func entryListOf(t *templates.Template) (*templates.EntryList, error) {
@@ -53,90 +43,6 @@ func (m *Manager) racingTemplate(ctx context.Context, id string) (*templates.Tem
 	return m.Template(in)
 }
 
-// parseEntries reads the [CAR_n] sections in number order.
-func parseEntries(data []byte) []Entry {
-	f := ini.Parse(data)
-	type numbered struct {
-		n int
-		e Entry
-	}
-	var cars []numbered
-	for _, sec := range f.Sections() {
-		up := strings.ToUpper(sec)
-		if !strings.HasPrefix(up, "CAR_") {
-			continue
-		}
-		n, err := strconv.Atoi(up[4:])
-		if err != nil {
-			continue
-		}
-		e := Entry{Extra: map[string]string{}}
-		for _, kv := range f.Entries(sec) {
-			v := strings.TrimSpace(kv.Value)
-			switch strings.ToUpper(kv.Key) {
-			case "MODEL":
-				e.Model = v
-			case "SKIN":
-				e.Skin = v
-			case "DRIVERNAME":
-				e.DriverName = v
-			case "TEAM":
-				e.Team = v
-			case "GUID":
-				e.GUID = v
-			case "BALLAST":
-				e.Ballast, _ = strconv.Atoi(v)
-			case "RESTRICTOR":
-				e.Restrictor, _ = strconv.Atoi(v)
-			case "SPECTATOR_MODE":
-				e.SpectatorMode = v == "1"
-			default:
-				e.Extra[strings.ToUpper(kv.Key)] = v
-			}
-		}
-		cars = append(cars, numbered{n, e})
-	}
-	slices.SortStableFunc(cars, func(a, b numbered) int { return a.n - b.n })
-	out := make([]Entry, len(cars))
-	for i, c := range cars {
-		out[i] = c.e
-	}
-	return out
-}
-
-// renderEntries writes entries as [CAR_0]…[CAR_n], keeping whatever else
-// the file holds.
-func renderEntries(current []byte, entries []Entry) []byte {
-	f := ini.Parse(current)
-	for _, sec := range f.Sections() {
-		if strings.HasPrefix(strings.ToUpper(sec), "CAR_") {
-			f.DeleteSection(sec)
-		}
-	}
-	for i, e := range entries {
-		kv := []ini.Entry{{Key: "MODEL", Value: e.Model}, {Key: "SKIN", Value: e.Skin}, {Key: "SPECTATOR_MODE", Value: boolDigit(e.SpectatorMode)},
-			{Key: "DRIVERNAME", Value: e.DriverName}, {Key: "TEAM", Value: e.Team}, {Key: "GUID", Value: e.GUID},
-			{Key: "BALLAST", Value: strconv.Itoa(e.Ballast)}, {Key: "RESTRICTOR", Value: strconv.Itoa(e.Restrictor)}}
-		keys := make([]string, 0, len(e.Extra))
-		for k := range e.Extra {
-			keys = append(keys, k)
-		}
-		slices.Sort(keys)
-		for _, k := range keys {
-			kv = append(kv, ini.Entry{Key: k, Value: e.Extra[k]})
-		}
-		f.AppendSection("CAR_"+strconv.Itoa(i), kv)
-	}
-	return f.Bytes()
-}
-
-func boolDigit(b bool) string {
-	if b {
-		return "1"
-	}
-	return "0"
-}
-
 // EntryList reads the grid.
 func (m *Manager) EntryList(ctx context.Context, id string) ([]Entry, error) {
 	t, err := m.racingTemplate(ctx, id)
@@ -151,7 +57,7 @@ func (m *Manager) EntryList(ctx context.Context, id string) ([]Entry, error) {
 	if err != nil {
 		return nil, fileErr(err)
 	}
-	return parseEntries(data), nil
+	return racing.ParseEntries(data), nil
 }
 
 // SetEntryList replaces the grid and updates the server config's car list
@@ -185,7 +91,7 @@ func (m *Manager) SetEntryList(ctx context.Context, id string, entries []Entry) 
 			return say.Errorf("%w: car %d: ballast is 0-1000 kg and restrictor 0-100%%", ErrInvalid, i+1)
 		}
 		for k, v := range e.Extra {
-			if knownEntryKey[strings.ToUpper(k)] || !extraKeyRe.MatchString(k) || strings.ContainsAny(v, "\r\n") {
+			if racing.KnownEntryKey(k) || !extraKeyRe.MatchString(k) || strings.ContainsAny(v, "\r\n") {
 				return say.Errorf("%w: car %d: bad extra key %q", ErrInvalid, i+1, k)
 			}
 		}
@@ -197,7 +103,7 @@ func (m *Manager) SetEntryList(ctx context.Context, id string, entries []Entry) 
 	if err != nil {
 		return fileErr(err)
 	}
-	if err := m.writeFile(ctx, id, el.Path, renderEntries(current, entries)); err != nil {
+	if err := m.writeFile(ctx, id, el.Path, racing.RenderEntries(current, entries)); err != nil {
 		return fileErr(err)
 	}
 	if el.ServerConfig == "" {
@@ -232,6 +138,10 @@ type Track struct {
 	ID      string
 	Name    string
 	Layouts []string
+	// Pits is the number of pit boxes by layout, 0 when it is not known.
+	Pits map[string]int
+	// LayoutNames are the layouts' own names, where they have one.
+	LayoutNames map[string]string
 }
 
 // ContentList is the cars and tracks uploaded to a server.
@@ -247,22 +157,37 @@ func contentOf(t *templates.Template) (*templates.Content, error) {
 	return t.Content, nil
 }
 
-// uiName reads "name" from a ui_car.json or ui_track.json. These files are
-// often not strict JSON (tabs and line breaks in strings), so a failed
-// parse just means no name.
-func (m *Manager) uiName(ctx context.Context, id, p string) string {
+// uiInfo is what a ui_car.json or ui_track.json says.
+type uiInfo struct {
+	Name string `json:"name"`
+	// Pitboxes is a text or a number, sometimes with words around it.
+	Pitboxes any `json:"pitboxes"`
+}
+
+var firstNumber = regexp.MustCompile(`[0-9]{1,3}`)
+
+func (u uiInfo) pits() int {
+	n, _ := strconv.Atoi(firstNumber.FindString(fmt.Sprint(u.Pitboxes)))
+	return n
+}
+
+// uiFile reads such a file. They are often not strict JSON (tabs and line
+// breaks in strings), so a failed parse just means that nothing is known.
+func (m *Manager) uiFile(ctx context.Context, id, p string) uiInfo {
+	var v uiInfo
 	data, _, err := m.readFile(ctx, id, p)
 	if err != nil || data == nil {
-		return ""
-	}
-	var v struct {
-		Name string `json:"name"`
+		return v
 	}
 	clean := strings.NewReplacer("\t", " ", "\r", " ", "\n", " ").Replace(strings.TrimPrefix(string(data), "\xef\xbb\xbf"))
 	if json.Unmarshal([]byte(clean), &v) != nil {
-		return ""
+		return uiInfo{}
 	}
-	return strings.TrimSpace(v.Name)
+	return v
+}
+
+func (m *Manager) uiName(ctx context.Context, id, p string) string {
+	return strings.TrimSpace(m.uiFile(ctx, id, p).Name)
 }
 
 // Content lists the cars and tracks.
@@ -327,6 +252,14 @@ func (m *Manager) Content(ctx context.Context, id string) (ContentList, error) {
 		}
 		if single || len(tr.Layouts) == 0 {
 			tr.Layouts = append([]string{""}, tr.Layouts...)
+		}
+		tr.Pits, tr.LayoutNames = map[string]int{}, map[string]string{}
+		for _, l := range tr.Layouts {
+			ui := m.uiFile(ctx, id, path.Join(dir, "ui", l, "ui_track.json"))
+			tr.Pits[l] = ui.pits()
+			if l != "" {
+				tr.LayoutNames[l] = strings.TrimSpace(ui.Name)
+			}
 		}
 		if tr.Name == "" && len(tr.Layouts) > 0 && tr.Layouts[0] != "" {
 			tr.Name = m.uiName(ctx, id, path.Join(dir, "ui", tr.Layouts[0], "ui_track.json"))

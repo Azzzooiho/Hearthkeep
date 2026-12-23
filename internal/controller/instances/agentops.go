@@ -30,7 +30,12 @@ func isNotFound(err error) bool { return connect.CodeOf(err) == connect.CodeNotF
 // readFile reads a whole file of up to 4 MiB from an instance's data
 // directory. A missing file returns (nil, nil, nil).
 func (m *Manager) readFile(ctx context.Context, id, path string) ([]byte, *agentv1.FileInfo, error) {
-	stream, err := m.d.Agent.ReadFile(ctx, connect.NewRequest(&agentv1.ReadFileRequest{InstanceId: id, Path: path, MaxSize: maxConfigSize}))
+	return m.readFileMax(ctx, id, path, maxConfigSize)
+}
+
+// readFileMax is readFile with another limit.
+func (m *Manager) readFileMax(ctx context.Context, id, path string, limit uint64) ([]byte, *agentv1.FileInfo, error) {
+	stream, err := m.d.Agent.ReadFile(ctx, connect.NewRequest(&agentv1.ReadFileRequest{InstanceId: id, Path: path, MaxSize: limit}))
 	if err != nil {
 		return nil, nil, err
 	}

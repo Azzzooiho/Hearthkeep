@@ -26,6 +26,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
+	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
@@ -147,6 +148,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerLook(api)
 	s.registerModpacks(api)
 	s.registerRacing(api)
+	s.registerRaces(api)
 	s.registerSchedules(api)
 	s.registerSFTP(api)
 	s.registerUsers(api)
@@ -228,12 +230,14 @@ func (s *Server) csrf(next http.Handler) http.Handler {
 // takes raw bytes and larger bodies.
 func IsUploadPath(p string) bool {
 	p = strings.TrimPrefix(p, Prefix)
-	return p == "/modpacks/upload" || strings.HasPrefix(p, "/instances/") && (strings.HasSuffix(p, "/files/upload") || strings.HasSuffix(p, "/worlds/upload"))
+	return p == "/modpacks/upload" || strings.HasPrefix(p, "/instances/") && (strings.HasSuffix(p, "/files/upload") || strings.HasSuffix(p, "/worlds/upload") || strings.HasSuffix(p, "/races/upload"))
 }
 
 // MaxBodyBytes is the request body limit for a path.
 func MaxBodyBytes(p string) int64 {
 	switch {
+	case strings.HasSuffix(p, "/races/upload"):
+		return racing.MaxResultSize
 	case IsUploadPath(p):
 		return instances.MaxUploadChunk
 	case strings.HasSuffix(p, "/files/text"):
