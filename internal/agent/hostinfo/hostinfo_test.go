@@ -20,6 +20,7 @@ func TestCollectDebianLXC(t *testing.T) {
 	f := mapFS{fstest.MapFS{
 		"etc/os-release":                   {Data: []byte("PRETTY_NAME=\"Debian GNU/Linux 12 (bookworm)\"\nID=debian\nVERSION_ID=\"12\"\n")},
 		"proc/meminfo":                     {Data: []byte("MemTotal:        8000000 kB\nMemFree: 1 kB\nMemAvailable:    6000000 kB\n")},
+		"proc/stat":                        {Data: []byte("cpu  100 1 50 800 9 0 10 30 7 0\ncpu0 1 1 1 1 1 1 1 1 1 1\n")},
 		"run/systemd/container":            {Data: []byte("lxc\n")},
 		"sys/fs/cgroup/cgroup.controllers": {Data: []byte("cpu memory")},
 	}}
@@ -29,6 +30,9 @@ func TestCollectDebianLXC(t *testing.T) {
 	}
 	if in.MemoryTotalBytes != 8000000*1024 || in.MemoryAvailableBytes != 6000000*1024 {
 		t.Fatalf("mem: %d %d", in.MemoryTotalBytes, in.MemoryAvailableBytes)
+	}
+	if in.CPUTicks != 1000 || in.CPUStealTicks != 30 {
+		t.Fatalf("cpu: %d %d", in.CPUTicks, in.CPUStealTicks)
 	}
 	if in.Virtualization != "lxc" || !in.IsContainer {
 		t.Fatalf("virt: %q %v", in.Virtualization, in.IsContainer)

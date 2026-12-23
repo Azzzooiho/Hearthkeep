@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Which part of the game a method belongs to. The innermost match counts, so
+# a hopper's time is not also "machines and containers" time.
+#
+# "Class.method" without the package; "Class.*" is every method of a class.
+# The names are Mojang's own, which Paper has used since 1.20.5 and every
+# server type since 26.1. Checked against profiles of Paper 26.4.1 and its
+# program, 2026-12-23. Older Fabric servers use other names; for them the
+# panel says that it cannot see the parts.
+idle:
+  - MinecraftServer.waitUntilNextTick
+  - MinecraftServer.recordTaskExecutionTimeWhileWaiting
+  - MinecraftServer.waitForTasks
+parts:
+  entities:
+    - ServerLevel.tickNonPassenger
+    - ServerLevel.tickPassenger
+    - Level.guardEntityTick
+    - EntityTickList.forEach
+  items:
+    - ItemEntity.tick
+  villagers:
+    - Villager.tick
+    - Villager.customServerAiStep
+  spawning:
+    - NaturalSpawner.*
+    - ServerLevel.tickCustomSpawners
+  blockentities:
+    - Level.tickBlockEntities
+    - ServerLevel.tickBlockEntities
+  hoppers:
+    - HopperBlockEntity.*
+  redstone:
+    - RedStoneWireBlock.*
+    - RedstoneWireEvaluator.*
+    - DefaultRedstoneWireEvaluator.*
+    - ExperimentalRedstoneWireEvaluator.*
+    - CollectingNeighborUpdater.*
+    - PistonBaseBlock.*
+    - ObserverBlock.*
+    - RepeaterBlock.*
+    - ComparatorBlock.*
+  blocks:
+    - ServerLevel.tickChunk
+    - ServerLevel.optimiseRandomTick
+    - LevelTicks.tick
+  fluids:
+    - ServerLevel.tickFluid
+    - FlowingFluid.*
+  explosions:
+    - ServerExplosion.*
+    - PrimedTnt.tick
+  chunks:
+    - ServerChunkCache.*
+    - ChunkMap.*
+    - ChunkTaskScheduler.*
+    - ChunkHolderManager.*
+    - RegionizedPlayerChunkLoader.*
+    - BlockableEventLoop.doRunTask
+    - BlockableEventLoop.pollTask
+  saving:
+    - MinecraftServer.saveEverything
+    - MinecraftServer.autoSave
+    - PlayerList.saveAll
+    - ServerLevel.saveIncrementally
+    - ServerLevel.save
+  functions:
+    - ServerFunctionManager.*
+    - CommandFunction.*
+    - BaseCommandBlock.*
+  players:
+    - ServerConnectionListener.tick
+    - ServerPlayer.doTick
+    - PlayerList.tick

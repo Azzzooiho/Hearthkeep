@@ -30,11 +30,14 @@ type Info struct {
 	CPUCount             int
 	MemoryTotalBytes     uint64
 	MemoryAvailableBytes uint64
-	Virtualization       string // kvm, lxc, none, ... ("unknown" if undetectable)
-	IsContainer          bool
-	CgroupVersion        string // v1, v2, unknown
-	DataDiskTotalBytes   uint64
-	DataDiskFreeBytes    uint64
+	// CPUTicks is the processor time since the start, and CPUStealTicks
+	// what other virtual machines on the same hardware took of it.
+	CPUTicks, CPUStealTicks uint64
+	Virtualization          string // kvm, lxc, none, ... ("unknown" if undetectable)
+	IsContainer             bool
+	CgroupVersion           string // v1, v2, unknown
+	DataDiskTotalBytes      uint64
+	DataDiskFreeBytes       uint64
 	// IPAddresses of up interfaces, without loopback, link-local and
 	// container bridges.
 	IPAddresses []string
@@ -72,6 +75,9 @@ func collect(ctx context.Context, fsys FS, dataDir string, detect func(context.C
 	}
 	if b, err := fsys.ReadFile("/proc/meminfo"); err == nil {
 		in.MemoryTotalBytes, in.MemoryAvailableBytes = parseMeminfo(b)
+	}
+	if b, err := fsys.ReadFile("/proc/stat"); err == nil {
+		in.CPUTicks, in.CPUStealTicks = parseStat(b)
 	}
 	in.Virtualization, in.IsContainer = detectVirt(ctx, fsys, detect)
 	in.CgroupVersion = cgroupVersion(fsys)
@@ -163,6 +169,27 @@ func parseMeminfo(b []byte) (total, avail uint64) {
 		}
 	}
 	return total, avail
+}
+
+// parseStat reads the first line of /proc/stat: user, nice, system, idle,
+// iowait, irq, softirq, steal. The two after them are part of user and nice.
+func parseStat(b []byte) (total, steal uint64) {
+	line, _, _ := bytes.Cut(b, []byte("\n"))
+	f := strings.Fields(string(line))
+	if len(f) < 9 || f[0] != "cpu" {
+		return 0, 0
+	}
+	for i, s := range f[1:9] {
+		n, err := strconv.ParseUint(s, 10, 64)
+		if err != nil {
+			return 0, 0
+		}
+		total += n
+		if i == 7 {
+			steal = n
+		}
+	}
+	return total, steal
 }
 
 // containerVirts are systemd-detect-virt answers that mean "OS container".

@@ -44,6 +44,11 @@ type fakeAgent struct {
 	inputs   map[string][]string
 	watchers []chan *agentv1.WatchInstancesResponse
 	subs     map[string][]chan []*agentv1.ConsoleLine
+	diskFree uint64
+	ticks    func() (all, steal uint64)
+	// pages are answers of HTTPGet, and gets how often it was asked.
+	pages map[string]string
+	gets  int
 	// readyLine is printed when a container starts.
 	readyLine string
 	// startErr makes StartInstance fail.
@@ -305,8 +310,12 @@ func (f *fakeAgent) GetStats(context.Context, *connect.Request[agentv1.GetStatsR
 func (f *fakeAgent) GetHostInfo(context.Context, *connect.Request[agentv1.GetHostInfoRequest]) (*connect.Response[agentv1.GetHostInfoResponse], error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	var all, steal uint64
+	if f.ticks != nil {
+		all, steal = f.ticks()
+	}
 	return connect.NewResponse(&agentv1.GetHostInfoResponse{Host: &agentv1.HostInfo{
-		MemoryTotalBytes: f.memTotal << 20, MemoryAvailableBytes: f.memFree << 20,
+		MemoryTotalBytes: f.memTotal << 20, MemoryAvailableBytes: f.memFree << 20, DataDiskFreeBytes: f.diskFree, CpuTicks: all, CpuStealTicks: steal,
 	}}), nil
 }
 

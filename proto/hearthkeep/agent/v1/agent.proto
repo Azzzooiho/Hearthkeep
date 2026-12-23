@@ -159,6 +159,10 @@ message HostInfo {
   // Addresses of the node's network interfaces, without loopback and
   // container bridges, for port-forwarding instructions.
   repeated string ip_addresses = 15;
+  // Processor time since the machine started: all of it, and the part
+  // other virtual machines on the same hardware took from this one.
+  uint64 cpu_ticks = 16;
+  uint64 cpu_steal_ticks = 17;
 }
 
 message DockerInfo {
@@ -387,6 +391,8 @@ message JoinAttempt {
 
 message GetDiskUsageRequest {
   string instance_id = 1;
+  // A folder to measure instead of everything. 0 bytes if it is missing.
+  string path = 2;
 }
 
 message GetDiskUsageResponse {

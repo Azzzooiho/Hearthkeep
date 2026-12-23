@@ -859,6 +859,8 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 	delete(m.live, id)
 	delete(m.modUpdates, id)
+	delete(m.lagRuns, id)
+	delete(m.pregens, id)
 	m.mu.Unlock()
 	m.portsChanged()
 	m.d.Log.Info("instance deleted", "instance", id)
