@@ -196,6 +196,9 @@ test('the join page links to exactly the version the server runs', async () => {
         game: 'Minecraft: Java Edition',
         look: { colour: 'moss', icon: 'auto', banner: 'auto' },
         available: true,
+        open: true,
+        state: '',
+        canAsk: false,
         guides: [{ title: 'On a computer', address: 'home.example.org', steps: ['Join.'] }],
         modpack: {
           name: 'Cobblemon',

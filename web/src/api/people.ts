@@ -65,16 +65,12 @@ export const joinQuery = (id: string) =>
 export function useSetJoinPage(id: string) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (body: { place: JoinView['place']; link: boolean }) =>
-      unwrap(await api.PUT('/instances/{id}/join', { params: { path: { id } }, body })),
+    mutationFn: async (body: {
+      place: JoinView['place']
+      link: boolean
+      showAddress?: boolean
+      expiresDays?: number
+    }) => unwrap(await api.PUT('/instances/{id}/join', { params: { path: { id } }, body })),
     onSuccess: (v) => qc.setQueryData(joinQuery(id).queryKey, v),
   })
 }
-
-/** What someone with the link sees. No session needed. */
-export const publicJoinQuery = (token: string) =>
-  queryOptions({
-    queryKey: ['join', token],
-    queryFn: async () => unwrap(await api.GET('/join/{token}', { params: { path: { token } } })),
-    retry: false,
-  })

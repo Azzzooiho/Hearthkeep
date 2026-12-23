@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 import { networkSettingsQuery, useNetworkSettings, type NetworkSettings } from '../api/network'
 import { ConfirmDialog } from '../components/Dialog'
+import { JoinSiteCard } from '../components/JoinSiteCard'
 import { Toggle } from '../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
 import { Trans } from '../components/Trans'
@@ -50,6 +51,7 @@ export function NetworkPage() {
             </div>
           </Card>
           <DuckCard duck={data.duckdns} />
+          <JoinSiteCard />
         </>
       )}
     </div>

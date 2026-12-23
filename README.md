@@ -149,8 +149,13 @@ Treat the panel like an SSH login:
 - A sleeping Minecraft server is started by the name a player's game sends, which anyone can fake.
   That can start the server (at most 6 times an hour), but the game still checks who gets in. It
   is off until you turn it on.
-- The "How to join" link is public for anyone who has it, and off until you turn it on. It shows
-  the server's name, address and steps, never a password, and no player names.
+- The "How to join" link is public for anyone who has it, and off until you turn it on. It shows the server's name
+  and look. The address and steps appear once you approve someone, or for everyone if you choose that. It never
+  shows a password or other players.
+- The public join page (**Network → Public join page**, off by default) is a separate small website on port 8443. It
+  has no sign-in and no way into the panel. It is still a door to your home: turn it off when you don't need it. A
+  link contains your DuckDNS name, so whoever has it can find your internet address. Keep the whitelist on.
+- Skins shown for players come from Mojang. The panel fetches them, not your friends' browsers.
 - Docker-published ports bypass `ufw`. Hearthkeep publishes only the ports players need. Admin
   ports such as RCON stay on the internal container network.
 - RCON passwords are random per server and stored encrypted, but the game itself needs them in

@@ -74,5 +74,10 @@
   "madeAPlayerAnOperator": "Made a player an operator",
   "removedAnOperator": "Removed an operator",
   "addedAPlayerToThe": "Added a player to the whitelist",
-  "removedAPlayerFromThe": "Removed a player from the whitelist"
+  "removedAPlayerFromThe": "Removed a player from the whitelist",
+  "letAFriendIn": "Let someone in who asked to join",
+  "declinedARequest": "Declined a request to join",
+  "changedWhoIsOnTheBoards": "Changed who is on the leaderboards",
+  "changedThePublicJoinPage": "Changed the public join page",
+  "openedTheJoinPagesPort": "Opened the public join page's port in the firewall"
 }

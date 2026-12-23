@@ -170,7 +170,7 @@ test('the join tab turns the link on and shows it', async () => {
   )
   const user = userEvent.setup()
   renderAt('/instances/abc123/join')
-  await user.click(await screen.findByLabelText('Web page with a secret link'))
+  await user.click(await screen.findByLabelText('A link for friends'))
   expect(await screen.findByText(/\/join\/secret-token$/)).toBeVisible()
   expect(body).toEqual({ place: 'internet', link: true })
 })
@@ -201,7 +201,8 @@ test('Bedrock players can be let in on a stopped server', async () => {
 
 test('friends open the link without an account', async () => {
   mockApi({
-    'GET /api/v1/join/tok': () => json(200, { name: 'Survival', game: 'Minecraft', available: true, guides }),
+    'GET /api/v1/join/tok': () =>
+      json(200, { name: 'Survival', game: 'Minecraft', open: true, state: '', canAsk: false, available: true, guides }),
   })
   renderAt('/join/tok')
   expect(await screen.findByRole('heading', { name: 'Join Survival' })).toBeVisible()

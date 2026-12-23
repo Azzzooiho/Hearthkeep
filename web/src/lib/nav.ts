@@ -33,7 +33,7 @@ export const pages = [
   { to: '/account', label: t('nav:yourAccount'), icon: CircleUser, adminOnly: false },
 ] as const
 
-type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'gamerules'
+type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'gamerules' | 'stats'
 
 const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
   { to: '/instances/$id', label: t('nav:overview'), exact: true },
@@ -42,6 +42,7 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/files', label: t('nav:files'), perm: 'files.read' },
   { to: '/instances/$id/settings', label: t('nav:settings'), perm: 'settings' },
   { to: '/instances/$id/players', label: t('nav:players'), feature: 'players' },
+  { to: '/instances/$id/leaderboards', label: t('nav:leaderboards'), feature: 'stats' },
   { to: '/instances/$id/worlds', label: t('nav:worlds'), perm: 'files.read', feature: 'worlds' },
   { to: '/instances/$id/gamerules', label: t('nav:gameRules'), perm: 'gamerules', feature: 'gamerules' },
   { to: '/instances/$id/packs', label: t('nav:packs'), perm: 'files.read', feature: 'packs' },

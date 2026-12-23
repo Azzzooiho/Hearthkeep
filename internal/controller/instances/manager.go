@@ -115,6 +115,8 @@ type Manager struct {
 	// modUpdates remembers the last check of each server's mods; guarded
 	// by mu.
 	modUpdates map[string]modUpdateCheck
+	// counting is held while players' numbers are read (see stats.go).
+	counting sync.Mutex
 	// ctx is the manager's lifetime; background jobs derive from it. Set
 	// by Run, guarded by mu.
 	ctx context.Context

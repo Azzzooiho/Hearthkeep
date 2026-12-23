@@ -1,0 +1,18 @@
+{
+  "whoWantsToJoin": "Who wants to join",
+  "nobodyIsWaiting": "Nobody is waiting. When a friend asks with your link, you see it here.",
+  "theWhitelistIsOff": "The whitelist is off",
+  "anyoneCanJoinAnyway": "Anyone who knows the address can join, whatever you answer here. Turn the whitelist on in the settings if only approved people should get in.",
+  "java": "Java Edition",
+  "bedrock": "Bedrock Edition",
+  "nameNotConfirmed": "This gamertag could not be confirmed. Ask your friend if it's spelled right.",
+  "approve": "Approve",
+  "decline": "Decline",
+  "approveName": "Approve {{name}}",
+  "declineName": "Decline {{name}}",
+  "earlierRequests": "Earlier requests",
+  "wasLetIn": "{{name}} was let in by {{by}}",
+  "wasDeclined": "{{name}} was declined by {{by}}",
+  "approveWhileOpen": "Approve {{name}} while the whitelist is off?",
+  "whatApprovingDoes": "{{name}} goes on the whitelist and sees how to connect. But while the whitelist is off, anyone else who learns the address can join too."
+}

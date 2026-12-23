@@ -91,6 +91,18 @@ says why, and you do it by hand:
 Don't want to explain it to every friend? The **How to join** tab has the steps for each device.
 Press **Copy as text** and paste them into your chat.
 
+**Let friends ask by themselves.** Turn on the whitelist in the server's settings, then **How to join → A link for
+friends**. Your friend opens the link, types their player name and asks. You see a number on the **How to join** tab,
+press **Approve**, and they see how to connect, even while the server is stopped. To make the link work outside your
+home:
+
+1. Set up DuckDNS (see above).
+2. On the same page, turn on **Public join page**. After a minute or two it says the page is on.
+3. Turn on **Open the port on my router automatically**, or forward port 8443 (TCP) to your VM by hand.
+4. Test the link with your phone on mobile data. If it doesn't open, press **Check the page**.
+
+This opens only the join page, never the panel. The link has your DuckDNS name in it, so share it with people you trust.
+
 **Friends on a phone, tablet or console?** They play Minecraft's *Bedrock* edition. Stop your
 server, open **How to join** and turn on **Let Bedrock players join**, then start it again. They
 use a second port (19132), which your router must also let through, for both **TCP and UDP**.
@@ -116,6 +128,8 @@ this** undoes it. Only import worlds from people you trust: a world can contain 
 
 - **Look:** on the server's **Overview**, press **Change look** for a banner, icon, color and tagline.
   Friends see it on the join page too, and in Minecraft's own server list if you tick that.
+- **Leaderboards:** Minecraft Java servers count playtime, distance, deaths and sillier things by themselves. A friend
+  who doesn't want to be on them can be hidden, or hide themselves on the join page.
 - **Game rules:** keep your items when you die, skip the night with fewer sleepers, and more. The
   **Game rules** tab explains each one.
 - **Modpacks:** under **New server → Minecraft: Java Edition → A modpack** you search Modrinth or choose a pack

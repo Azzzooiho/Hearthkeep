@@ -122,11 +122,16 @@ export function InstanceLayout() {
                 className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
                 activeProps={{ className: '!border-accent !text-fg' }}
               >
-                {item.label}
+                {item.label}{' '}
                 {item.feature === 'mods' && waiting > 0 && (
                   <span className="relative ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
-                    {waiting}
-                    <span className="sr-only">{waiting === 1 ? ' update' : ' updates'}</span>
+                    {waiting} <span className="sr-only">{t('instanceLayout:updates', { count: waiting })}</span>
+                  </span>
+                )}
+                {item.to === '/instances/$id/join' && !!inst.joinRequests && (
+                  <span className="relative ml-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-fg">
+                    {inst.joinRequests}{' '}
+                    <span className="sr-only">{t('instanceLayout:requests', { count: inst.joinRequests })}</span>
                   </span>
                 )}
               </Link>

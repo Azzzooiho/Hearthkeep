@@ -4,8 +4,6 @@ package api
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"net/http"
 	"time"
 
@@ -13,7 +11,6 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
-	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
 
 // PersonView is someone who played on the server or is on one of its lists.
@@ -58,45 +55,9 @@ type BridgePortView struct {
 	Protocol string `json:"protocol" enum:"tcp,udp"`
 }
 
-// JoinGuideView is one way to connect.
-type JoinGuideView struct {
-	Title   string   `json:"title"`
-	Address string   `json:"address,omitempty" doc:"What players type; empty when host and port are apart or the server is searched by name"`
-	Host    string   `json:"host,omitempty"`
-	Port    int      `json:"port,omitempty"`
-	Steps   []string `json:"steps"`
-}
-
-// JoinView is a server's "How to join" page and its settings.
-type JoinView struct {
-	Name      string          `json:"name"`
-	Game      string          `json:"game"`
-	Guides    []JoinGuideView `json:"guides"`
-	Password  bool            `json:"password" doc:"The server asks for a password; it is never shown"`
-	Place     string          `json:"place" enum:"home,internet,tailscale" doc:"Which address the page shows"`
-	Places    []string        `json:"places" doc:"The addresses this machine has"`
-	Modpack   *JoinPackView   `json:"modpack,omitempty" doc:"The modpack players need"`
-	Available bool            `json:"available" doc:"False when the chosen address is not known"`
-	Token     string          `json:"token,omitempty" doc:"The link is <panel>/join/<token>; empty while it is off"`
-}
-
-// PublicJoinView is what someone with the link sees.
-type PublicJoinView struct {
-	Name      string          `json:"name"`
-	Game      string          `json:"game"`
-	Look      LookView        `json:"look"`
-	Guides    []JoinGuideView `json:"guides"`
-	Modpack   *JoinPackView   `json:"modpack,omitempty" doc:"The modpack players need"`
-	Available bool            `json:"available"`
-}
-
 type peopleOutput struct{ Body PeopleView }
 
 type bridgeOutput struct{ Body BridgeView }
-
-type joinOutput struct{ Body JoinView }
-
-var errBadJoinLink = huma.Error404NotFound("This link does not work any more. Ask the owner of the server for a new one.")
 
 func (s *Server) peopleView(ctx context.Context, id string) (*peopleOutput, error) {
 	p, err := s.d.Instances.People(ctx, id)
@@ -114,38 +75,6 @@ func (s *Server) peopleView(ctx context.Context, id string) (*peopleOutput, erro
 		}
 	}
 	return out, nil
-}
-
-// joinView fills in the page for a server.
-func (s *Server) joinView(ctx context.Context, in store.Instance, page store.JoinPage) (JoinView, error) {
-	v := JoinView{Name: in.Name, Game: in.TemplateID, Guides: []JoinGuideView{}, Place: page.Place, Places: []string{}, Token: page.Token, Modpack: s.joinPack(ctx, in.ID)}
-	if t, ok := s.d.Instances.Templates().Get(in.TemplateID); ok {
-		v.Game = t.Name
-	}
-	a := s.d.Network.Addresses(ctx)
-	host := ""
-	for _, h := range [][2]string{{"home", a.Home}, {"internet", a.Internet}, {"tailscale", a.Tailscale}} {
-		if h[1] == "" {
-			continue
-		}
-		v.Places = append(v.Places, h[0])
-		if h[0] == page.Place {
-			host = h[1]
-		}
-	}
-	if host == "" {
-		return v, nil
-	}
-	v.Available = true
-	guides, password, err := s.d.Instances.JoinGuides(ctx, in.ID, host)
-	if err != nil {
-		return v, s.instErr(err)
-	}
-	v.Password = password
-	for _, g := range guides {
-		v.Guides = append(v.Guides, JoinGuideView(g))
-	}
-	return v, nil
 }
 
 func (s *Server) registerPeople(api huma.API) {
@@ -285,91 +214,5 @@ func (s *Server) registerPeople(api huma.API) {
 		}
 		s.audit(ctx, "instance.bridge", "instance:"+in.ID, map[string]any{"enabled": in.Body.Enabled})
 		return bridge(ctx, in.ID)
-	})
-
-	join := func(ctx context.Context, id string) (*joinOutput, error) {
-		inst, err := m.Get(ctx, id)
-		if err != nil {
-			return nil, s.instErr(err)
-		}
-		page, err := s.d.Store.JoinPage(ctx, id)
-		if err != nil {
-			return nil, err
-		}
-		v, err := s.joinView(ctx, inst, page)
-		return &joinOutput{Body: v}, err
-	}
-
-	huma.Register(api, reg(huma.Operation{
-		OperationID: "getJoinPage", Method: http.MethodGet, Path: "/instances/{id}/join",
-		Summary: "How players connect, and the link to share", Errors: []int{401, 403, 404},
-	}), func(ctx context.Context, in *idPath) (*joinOutput, error) {
-		if _, _, err := s.authorize(ctx, in.ID, rbac.View); err != nil {
-			return nil, err
-		}
-		return join(ctx, in.ID)
-	})
-
-	huma.Register(api, reg(huma.Operation{
-		OperationID: "setJoinPage", Method: http.MethodPut, Path: "/instances/{id}/join",
-		Summary:     "Choose the address to show and turn the link on or off",
-		Description: "Turning the link off makes it stop working for good; turning it on again makes a new one.",
-		Errors:      []int{401, 403, 404, 422},
-	}), func(ctx context.Context, in *struct {
-		ID   string `path:"id"`
-		Body struct {
-			Place string `json:"place" enum:"home,internet,tailscale"`
-			Link  bool   `json:"link"`
-		}
-	}) (*joinOutput, error) {
-		if _, _, err := s.authorize(ctx, in.ID, rbac.Settings); err != nil {
-			return nil, err
-		}
-		if _, err := m.Get(ctx, in.ID); err != nil {
-			return nil, s.instErr(err)
-		}
-		page, err := s.d.Store.JoinPage(ctx, in.ID)
-		if err != nil {
-			return nil, err
-		}
-		page.Place = in.Body.Place
-		switch {
-		case !in.Body.Link:
-			page.Token = ""
-		case page.Token == "":
-			b := make([]byte, 18)
-			if _, err := rand.Read(b); err != nil {
-				return nil, err
-			}
-			page.Token = base64.RawURLEncoding.EncodeToString(b)
-		}
-		if err := s.d.Store.SetJoinPage(ctx, page); err != nil {
-			return nil, err
-		}
-		s.audit(ctx, "instance.join_page", "instance:"+in.ID, map[string]any{"place": page.Place, "link": in.Body.Link})
-		return join(ctx, in.ID)
-	})
-
-	// Opening the link needs no account.
-	huma.Register(api, huma.Operation{
-		OperationID: "openJoinPage", Method: http.MethodGet, Path: "/join/{token}",
-		Summary: "The page players see", Description: "Shows only the server's name, address and steps.",
-		Tags: []string{"Players"}, Errors: []int{404, 429},
-	}, func(ctx context.Context, in *struct {
-		Token string `path:"token" pattern:"^[A-Za-z0-9_-]{20,100}$"`
-	}) (*struct{ Body PublicJoinView }, error) {
-		inst, page, err := s.joinPage(ctx, in.Token)
-		if err != nil {
-			return nil, err
-		}
-		v, err := s.joinView(ctx, inst, page)
-		if err != nil {
-			return nil, err
-		}
-		l, err := m.Look(ctx, inst)
-		if err != nil {
-			return nil, err
-		}
-		return &struct{ Body PublicJoinView }{PublicJoinView{Name: v.Name, Game: v.Game, Look: lookView(l), Guides: v.Guides, Modpack: v.Modpack, Available: v.Available}}, nil
 	})
 }

@@ -53,5 +53,10 @@
   "aBackupOfFailed": "A backup of {{s}} failed",
   "scheduledOn": "Scheduled {{value}} \"{{name}}\" on {{s}}: {{value2}}",
   "thePanel": "The panel",
-  "didSomethingOn": "did something on {{instance}}"
+  "didSomethingOn": "did something on {{instance}}",
+  "forceStopped": "force-stopped {{s}}",
+  "letInOn": "let {{player}} in on {{s}}",
+  "declinedOn": "declined {{player}} on {{s}}",
+  "hidPlayerOn": "took {{player}} off the leaderboards of {{s}}",
+  "showedPlayerOn": "put {{player}} back on the leaderboards of {{s}}"
 }

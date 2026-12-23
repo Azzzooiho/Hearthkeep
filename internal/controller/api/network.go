@@ -132,6 +132,17 @@ func portView(t *templates.Template, p store.Port) PortView {
 	return pv
 }
 
+func checkOutput(steps []network.Step) *networkCheckOutput {
+	out := &networkCheckOutput{}
+	for _, st := range steps {
+		if st.Fixes == nil {
+			st.Fixes = []string{}
+		}
+		out.Body.Steps = append(out.Body.Steps, CheckStep(st))
+	}
+	return out
+}
+
 func (s *Server) netErr(err error) error {
 	var ce interface{ HelperMessage() string }
 	switch {
@@ -240,14 +251,7 @@ func (s *Server) registerNetwork(api huma.API) {
 		if err != nil {
 			return nil, s.netErr(err)
 		}
-		out := &networkCheckOutput{}
-		for _, st := range steps {
-			if st.Fixes == nil {
-				st.Fixes = []string{}
-			}
-			out.Body.Steps = append(out.Body.Steps, CheckStep(st))
-		}
-		return out, nil
+		return checkOutput(steps), nil
 	})
 
 	huma.Register(api, reg("Instances", huma.Operation{

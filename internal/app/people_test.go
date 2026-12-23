@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/netip"
+	"slices"
 	"strings"
 	"testing"
 
@@ -100,7 +101,7 @@ func TestJoinPage(t *testing.T) {
 	if len(tok) < 20 || v["available"] != true {
 		t.Fatalf("link: %v", v)
 	}
-	if again := p.mustDo(200, "PUT", base, map[string]any{"place": "home", "link": true}); again["token"] != tok {
+	if again := p.mustDo(200, "PUT", base, map[string]any{"place": "home", "link": true, "showAddress": true}); again["token"] != tok {
 		t.Error("saving again changed the link")
 	}
 	if err := p.app.Store.SetInstalled(context.Background(), id, map[string]string{"flavor": "paper", "version": "26.1.2"}); err != nil {
@@ -115,7 +116,7 @@ func TestJoinPage(t *testing.T) {
 		t.Fatalf("public page: %v", pub)
 	}
 	for k := range pub {
-		if k != "name" && k != "game" && k != "look" && k != "guides" && k != "available" && k != "modpack" && k != "$schema" {
+		if !slices.Contains([]string{"name", "game", "look", "guides", "available", "modpack", "canAsk", "editions", "state", "open", "$schema"}, k) {
 			t.Errorf("the public page shows %q", k)
 		}
 	}
@@ -130,7 +131,7 @@ func TestJoinPage(t *testing.T) {
 
 	// Guessing is slowed down.
 	limited := false
-	for i := range 40 {
+	for i := range 80 {
 		code, _, _ := friend.do("GET", fmt.Sprintf("/api/v1/join/%024d", i), nil, nil)
 		if limited = code == 429; limited {
 			break

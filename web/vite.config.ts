@@ -21,6 +21,10 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    // join.html is the public join page. The server reads the manifest to
+    // know which files that page needs, and gives out no others with it.
+    manifest: true,
+    rolldownOptions: { input: ['index.html', 'join.html'] },
     chunkSizeWarningLimit: 800,
   },
   test: {

@@ -38,6 +38,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/download"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
@@ -69,6 +70,8 @@ type App struct {
 	Scheduler *scheduler.Scheduler
 	// Network makes the servers reachable.
 	Network *network.Service
+	// JoinSite is the public join page.
+	JoinSite *joinsite.Service
 	// Updates finds and installs new releases of the panel.
 	Updates *updates.Installer
 
@@ -76,6 +79,8 @@ type App struct {
 	sftp       *sftpd.Server
 	sessions   *auth.Sessions
 	limiter    *auth.LoginLimiter
+	joinLimits *api.JoinLimits
+	ui         fs.FS
 	setupToken auth.SetupToken
 	docker     *dockerx.Client
 	handler    http.Handler
@@ -106,6 +111,8 @@ type Options struct {
 	Updates func(*updates.Installer)
 	// Network changes what the network service uses (tests).
 	Network func(*network.Deps)
+	// JoinSite changes how the public join page works (tests).
+	JoinSite func(*joinsite.Deps)
 	// Community changes where templates come from (tests).
 	Community func(*community.Service)
 	// Tailscale and TailscaleHelper replace the machine's (tests).
@@ -207,6 +214,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 			}
 		},
 	}
+	nd.Site = func(ctx context.Context) (int, bool) { return a.JoinSite.Port(ctx) }
 	if opts.Network != nil {
 		opts.Network(&nd)
 	}
@@ -254,16 +262,27 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		opts.TailscaleHelper = helper.NewClient(helper.SocketPath)
 	}
 	listen, _ := cfg.ResolveListen() // when it fails, starting to listen says why
-	apiHandler, _ := api.New(api.Deps{
-		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
-		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper,
-		Log: log.With("component", "api"),
-	})
 	ui := opts.UI
 	if ui == nil {
 		ui = web.Dist()
 	}
+	a.ui, a.joinLimits = ui, api.NewJoinLimits()
+	apiDeps := api.Deps{
+		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
+		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper,
+		JoinLimits: a.joinLimits, Log: log.With("component", "api"),
+	}
+	jd := joinsite.Deps{
+		Store: a.Store, Names: a.Network, Handler: joinSiteHandler(ui, api.NewJoinSite(apiDeps)), Dir: filepath.Join(cfg.TLSDir(), "join"),
+		OwnPorts: cfg.OwnPorts(), Log: log.With("component", "joinsite"),
+	}
+	if opts.JoinSite != nil {
+		opts.JoinSite(&jd)
+	}
+	a.JoinSite = joinsite.New(jd)
+	apiDeps.JoinSite = a.JoinSite
+	apiHandler, _ := api.New(apiDeps)
 
 	r := chi.NewRouter()
 	r.Use(
@@ -443,6 +462,7 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
 		go a.Network.Run(ctx)
+		go a.JoinSite.Run(ctx)
 		if a.Cfg.Updates.Check {
 			go a.Updates.Run(ctx)
 		}
@@ -465,6 +485,10 @@ func (a *App) housekeeping(ctx context.Context) {
 				a.Log.Debug("pruned sessions", "count", n)
 			}
 			a.limiter.Sweep()
+			a.joinLimits.Sweep()
+			if err := a.Store.PruneJoinRequests(ctx, time.Now().AddDate(0, 0, -30)); err != nil {
+				a.Log.Error("prune join requests", "err", err)
+			}
 			if n, err := a.Store.PruneAudit(ctx, time.Now().AddDate(-1, 0, 0)); err != nil {
 				a.Log.Error("prune audit log", "err", err)
 			} else if n > 0 {

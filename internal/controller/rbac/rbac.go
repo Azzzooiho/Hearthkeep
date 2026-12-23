@@ -26,6 +26,7 @@ const (
 	Schedule       Perm = "schedule"
 	Settings       Perm = "settings"
 	Gamerules      Perm = "gamerules"
+	Friends        Perm = "friends"
 	InstanceManage Perm = "instance.manage"
 )
 
@@ -54,6 +55,7 @@ var All = []Info{
 	{Schedule, "Schedule", "Create and change scheduled tasks.", false},
 	{Settings, "Settings", "Change settings and ports.", false},
 	{Gamerules, "Game rules", "Change Minecraft's game rules, such as keeping items after a death.", false},
+	{Friends, "Friends", "Answer people who ask to join, and hide players from the leaderboards.", false},
 	{InstanceManage, "Manage the server", "Install, update, rename, clone and delete.", false},
 	{CreateInstances, "Create servers", "Create new servers; the creator can manage them.", true},
 }

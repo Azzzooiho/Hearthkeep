@@ -5,7 +5,6 @@ package api
 import (
 	"context"
 	"errors"
-	"mime"
 	"net/http"
 	"net/url"
 	"strings"
@@ -361,37 +360,6 @@ func (s *Server) registerModpacks(api huma.API) {
 			return nil, s.instErr(err)
 		}
 		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
-	})
-
-	huma.Register(api, huma.Operation{
-		OperationID: "downloadJoinModpack", Method: http.MethodGet, Path: "/join/{token}/modpack",
-		Summary: "The uploaded modpack file, for players with the link", Tags: []string{"Players"}, Errors: []int{404, 429},
-		Responses: map[string]*huma.Response{"200": {Description: "The .mrpack file", Content: map[string]*huma.MediaType{"application/octet-stream": {}}}},
-	}, func(ctx context.Context, in *struct {
-		Token string `path:"token" pattern:"^[A-Za-z0-9_-]{20,100}$"`
-	}) (*huma.StreamResponse, error) {
-		inst, _, err := s.joinPage(ctx, in.Token)
-		if err != nil {
-			return nil, err
-		}
-		p, err := m.Modpack(ctx, inst.ID)
-		if err != nil || p.Source != instances.SourceUpload {
-			return nil, errBadJoinLink
-		}
-		name := strings.Map(func(r rune) rune {
-			if strings.ContainsRune(`/\:*?"<>|`, r) || r < ' ' {
-				return '-'
-			}
-			return r
-		}, p.Name+" "+p.Version) + ".mrpack"
-		return &huma.StreamResponse{Body: func(hc huma.Context) {
-			hc.SetHeader("Content-Type", "application/octet-stream")
-			hc.SetHeader("X-Content-Type-Options", "nosniff")
-			hc.SetHeader("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
-			if err := m.ModpackDownload(ctx, inst.ID, hc.BodyWriter()); err != nil {
-				s.d.Log.Warn("send a modpack to a player", "instance", inst.ID, "err", err)
-			}
-		}}, nil
 	})
 }
 

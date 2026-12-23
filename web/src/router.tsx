@@ -28,8 +28,9 @@ import { AccessTab } from './pages/instance/AccessTab'
 import { BackupsTab } from './pages/instance/BackupsTab'
 import { ScheduleTab } from './pages/instance/ScheduleTab'
 import { PlayersTab } from './pages/instance/PlayersTab'
+import { LeaderboardsTab, PlayerPage } from './pages/instance/LeaderboardsTab'
 import { JoinTab } from './pages/instance/JoinTab'
-import { JoinPage } from './pages/JoinPage'
+import { JoinRoute } from './pages/JoinRoute'
 import { ModsTab } from './pages/instance/ModsTab'
 import { GamerulesTab } from './pages/instance/GamerulesTab'
 import { WorldsTab } from './pages/instance/WorldsTab'
@@ -93,7 +94,7 @@ const inviteRoute = createRoute({
 const joinRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/join/$token',
-  component: JoinPage,
+  component: JoinRoute,
 })
 
 const appRoute = createRoute({
@@ -245,6 +246,24 @@ const settingsRoute = createRoute({
   component: SettingsTab,
 })
 
+// season: an earlier one; missing for the current one.
+const seasonSearch = (s: Record<string, unknown>): { season?: number } =>
+  Number(s.season) > 0 ? { season: Number(s.season) } : {}
+
+const leaderboardsRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/leaderboards',
+  validateSearch: seasonSearch,
+  component: LeaderboardsTab,
+})
+
+const playerRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/leaderboards/$account',
+  validateSearch: seasonSearch,
+  component: PlayerPage,
+})
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -281,6 +300,8 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/access', component: AccessTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/join', component: JoinTab }),
+      leaderboardsRoute,
+      playerRoute,
       createRoute({ getParentRoute: () => instanceRoute, path: '/gamerules', component: GamerulesTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/worlds', component: WorldsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),

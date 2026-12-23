@@ -111,17 +111,29 @@ func (s *Service) Check(ctx context.Context, id string, outside bool) ([]Step, e
 	if len(t.ports) == 0 {
 		return nil, say.Errorf("%w: this server has no ports for players", ErrInvalid)
 	}
-	checks := []struct {
-		id, title string
-		run       func(context.Context, *target) Step
-	}{
+	checks := []check{
 		{"server", "The server is running and listening", s.checkServer},
+	}
+	return s.runChecks(ctx, append(checks, s.pathChecks()...), t, outside)
+}
+
+type check struct {
+	id, title string
+	run       func(context.Context, *target) Step
+}
+
+// pathChecks follow the way from this machine to the internet.
+func (s *Service) pathChecks() []check {
+	return []check{
 		{"home", "It answers at its home address", s.checkHome},
 		{"firewall", "This machine's firewall lets players in", s.checkFirewall},
 		{"provider", "Your internet connection has its own public address", s.checkProvider},
 		{"name", "Your DuckDNS name points to your home", s.checkName},
 		{"internet", "It can be reached from the internet", s.checkOutside},
 	}
+}
+
+func (s *Service) runChecks(ctx context.Context, checks []check, t *target, outside bool) ([]Step, error) {
 	var out []Step
 	failed := false
 	for _, c := range checks {

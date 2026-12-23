@@ -14,7 +14,7 @@ const did: Record<string, Say> = {
   'instance.start': (_, s) => t('activity:started', { s }),
   'instance.stop': (_, s) => t('activity:stopped', { s }),
   'instance.restart': (_, s) => t('activity:restarted', { s }),
-  'instance.kill': (_, s) => `force-stopped ${s}`,
+  'instance.kill': (_, s) => t('activity:forceStopped', { s }),
   'instance.install': (_, s) => t('activity:installedOrUpdated', { s }),
   'instance.version': (d, s) => t('activity:changedFromTo', { s, from: text(d.from), to: text(d.to) }),
   'instance.countdown': (d, s) => t('activity:startedAMinuteRestartCountdown', { minutes: text(d.minutes), s }),
@@ -33,6 +33,12 @@ const did: Record<string, Say> = {
   'player.deop': (d, s) => t('activity:removedAsOperatorOn', { player: text(d.player), s }),
   'player.allow': (d, s) => t('activity:addedToTheWhitelistOf', { player: text(d.player), s }),
   'player.disallow': (d, s) => t('activity:removedFromTheWhitelistOf', { player: text(d.player), s }),
+  'player.approve': (d, s) => t('activity:letInOn', { player: text(d.player), s }),
+  'player.decline': (d, s) => t('activity:declinedOn', { player: text(d.player), s }),
+  'player.hide': (d, s) =>
+    d.hidden
+      ? t('activity:hidPlayerOn', { player: text(d.player), s })
+      : t('activity:showedPlayerOn', { player: text(d.player), s }),
   'backup.create': (_, s) => t('activity:backedUp', { s }),
   'backup.restore': (_, s) => t('activity:putBackABackupOf', { s }),
   'backup.delete': (_, s) => t('activity:deletedABackupOf', { s }),

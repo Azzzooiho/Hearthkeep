@@ -23,6 +23,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
+	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
@@ -54,6 +55,10 @@ type Deps struct {
 	// SFTP describes the SFTP server; nil when it is turned off.
 	SFTP    *SFTPInfo
 	Network *network.Service
+	// JoinSite is the public join page's website, JoinLimits slows its
+	// visitors and those of the panel's own join pages down.
+	JoinSite   *joinsite.Service
+	JoinLimits *JoinLimits
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -94,6 +99,9 @@ func New(d Deps) (http.Handler, huma.API) {
 	if d.Log == nil {
 		d.Log = slog.Default()
 	}
+	if d.JoinLimits == nil {
+		d.JoinLimits = NewJoinLimits()
+	}
 	s := &Server{d: d, searches: make(chan struct{}, 2)}
 	r := chi.NewRouter()
 	r.Use(s.loadSession, s.csrf, s.twoFactorGate)
@@ -126,6 +134,9 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerBackups(api)
 	s.registerAccess(api)
 	s.registerPeople(api)
+	s.registerJoinPage(api)
+	s.registerStats(api)
+	s.registerJoinSite(api)
 	s.registerPacks(api)
 	s.registerMods(api)
 	s.registerBundles(api)
