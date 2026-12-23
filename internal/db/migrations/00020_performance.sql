@@ -32,7 +32,8 @@ CREATE TABLE world_maps (
     idle_only    INTEGER NOT NULL DEFAULT 1, -- draw only while nobody plays
     show_players INTEGER NOT NULL DEFAULT 1,
     hidden       TEXT NOT NULL DEFAULT '[]', -- accounts that are not shown
-    token        TEXT UNIQUE                 -- the public link, NULL while off
+    token        TEXT UNIQUE,                -- the public link, NULL while off
+    frozen       TEXT NOT NULL DEFAULT '[]'  -- maps the panel paused
 );
 
 UPDATE roles SET permissions = json_insert(permissions, '$[#]', 'performance')

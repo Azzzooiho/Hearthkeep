@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"maps"
 	"path"
 	"regexp"
 	"slices"
@@ -150,8 +151,8 @@ func (m *Manager) SetMap(ctx context.Context, id string, s MapSettings, by strin
 	if err != nil {
 		return err
 	}
-	if s.Enabled && (turnOn || s.IdleOnly != st.IdleOnly) {
-		if err := m.configureMap(ctx, in, s.IdleOnly); err != nil {
+	if turnOn {
+		if err := m.configureMap(ctx, in); err != nil {
 			return err
 		}
 	}
@@ -190,32 +191,21 @@ func (m *Manager) removeTool(ctx context.Context, id string, tool Tool) error {
 
 // configureMap writes the settings the panel relies on. BlueMap fills in
 // the others itself. Checked with BlueMap 5.31, 2026-12-23.
-func (m *Manager) configureMap(ctx context.Context, in store.Instance, idleOnly bool) error {
+func (m *Manager) configureMap(ctx context.Context, in store.Instance) error {
 	dir := pluginDir(in, "BlueMap", "bluemap")
-	limit := "-1"
-	if idleOnly {
-		limit = "1" // pause drawing as soon as one player is on
-	}
-	changed := false
 	for _, f := range []struct {
 		name string
 		vals map[string]string
 	}{
 		// One thread at the lowest priority, so that the game goes first.
 		{"core.conf", map[string]string{"accept-download": "true", "metrics": "false", "render-thread-count": "1", "render-thread-priority": "1"}},
-		{"plugin.conf", map[string]string{"player-render-limit": limit, "live-player-markers": "true"}},
+		// The panel pauses the drawing itself, see syncMap.
+		{"plugin.conf", map[string]string{"player-render-limit": "-1", "live-player-markers": "true"}},
 		{"webapp.conf", map[string]string{"enabled": "true", "webroot": `"` + mapSite + `"`, "use-cookies": "false"}},
 		{"webserver.conf", map[string]string{"enabled": "true", "webroot": `"` + mapSite + `"`, "port": "8100"}},
 	} {
-		c, err := m.editKeys(ctx, in.ID, path.Join(dir, f.name), f.vals)
-		if err != nil {
+		if _, err := m.editKeys(ctx, in.ID, path.Join(dir, f.name), f.vals); err != nil {
 			return err
-		}
-		changed = changed || c
-	}
-	if changed && m.isReady(in.ID) {
-		if st, err := m.toolStatus(ctx, in, toolMap); err == nil && st.Installed && !st.Restart {
-			return m.SendCommand(ctx, in.ID, "bluemap reload")
 		}
 	}
 	return nil
@@ -239,28 +229,98 @@ func (m *Manager) DeleteMap(ctx context.Context, id string) error {
 	return nil
 }
 
-// mapPause stops drawing while the world is made in advance, so that the
-// two do not slow each other down.
-func (m *Manager) mapPause(ctx context.Context, id string, pause bool) {
-	w, err := m.d.Store.WorldMap(ctx, id)
-	if err != nil || !w.Enabled || !m.isReady(id) {
-		return
-	}
-	in, err := m.Get(ctx, id)
-	if err != nil {
-		return
-	}
-	if st, err := m.toolStatus(ctx, in, toolMap); err != nil || !st.Installed || st.Restart {
-		return
-	}
-	cmd := "bluemap start"
-	if pause {
-		cmd = "bluemap stop"
-	}
-	if err := m.SendCommand(ctx, id, cmd); err != nil {
-		m.d.Log.Debug("pause the map", "instance", id, "err", err)
+// mapState is where BlueMap keeps which maps are frozen.
+const mapState = mapRoot + "/pluginState.json"
+
+// mapLoop keeps the drawing paused or going, as it should be.
+func (m *Manager) mapLoop(ctx context.Context) {
+	t := time.NewTicker(pregenInterval)
+	defer t.Stop()
+	for {
+		ids, err := m.d.Store.DrawnMaps(ctx)
+		if err != nil && ctx.Err() == nil {
+			m.d.Log.Warn("live maps", "err", err)
+		}
+		for _, id := range ids {
+			if err := m.syncMap(ctx, id); err != nil && ctx.Err() == nil {
+				m.d.Log.Debug("pause the map", "instance", id, "err", err)
+			}
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
 	}
 }
+
+// syncMap pauses the drawing while the world is made in advance, so that
+// the two do not slow each other down, and while somebody plays, when the
+// owner wants that.
+//
+// BlueMap has "bluemap stop" and "player-render-limit" for this, but both
+// interrupt the drawing in the middle of a piece. When it was reading the
+// world, that piece is taken for broken and stays empty until somebody
+// changes something there (BlueMap 5.31: RenderManager.stop,
+// WorldRegionUpdateTask.checkTileRenderPreconditions). Freezing a map lets
+// the piece be finished first, and unfreezing looks for everything that is
+// still missing.
+func (m *Manager) syncMap(ctx context.Context, id string) error {
+	if !m.isReady(id) {
+		return nil
+	}
+	w, err := m.d.Store.WorldMap(ctx, id)
+	if err != nil || !w.Enabled {
+		return err
+	}
+	// BlueMap writes the file once it has loaded, and after each change.
+	b, _, err := m.readFile(ctx, id, mapState)
+	if errors.Is(err, ErrFileMissing) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var state struct {
+		Maps map[string]struct {
+			Enabled bool `json:"update-enabled"`
+		} `json:"maps"`
+	}
+	if err := json.Unmarshal(b, &state); err != nil {
+		return err
+	}
+	p := m.Players(id)
+	pause := m.pregenOn(id) || (w.IdleOnly && p != nil && p.Online > 0)
+	var frozen, commands []string
+	for _, name := range slices.Sorted(maps.Keys(state.Maps)) {
+		drawing, ours := state.Maps[name].Enabled, slices.Contains(w.Frozen, name)
+		switch {
+		case !drawnMap.MatchString(name):
+		case pause && drawing:
+			frozen = append(frozen, name)
+			commands = append(commands, "bluemap freeze "+name)
+		case pause && ours:
+			frozen = append(frozen, name)
+		case !pause && ours && !drawing:
+			frozen = append(frozen, name) // until it worked
+			commands = append(commands, "bluemap unfreeze "+name)
+		}
+	}
+	// Remember it first: a map must not stay frozen for good.
+	if !slices.Equal(frozen, w.Frozen) {
+		if err := m.d.Store.SetFrozenMaps(ctx, id, frozen); err != nil {
+			return err
+		}
+	}
+	for _, c := range commands {
+		if err := m.SendCommand(ctx, id, c); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+var drawnMap = regexp.MustCompile(`^[A-Za-z0-9_-]{1,100}$`)
 
 // MapFile is a file of the map's website.
 type MapFile struct {

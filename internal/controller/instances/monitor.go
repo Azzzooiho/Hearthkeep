@@ -54,6 +54,7 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.doorLoop(ctx)
 	go m.countLoop(ctx)
 	go m.pregenLoop(ctx)
+	go m.mapLoop(ctx)
 	go m.autostart(ctx)
 	<-ctx.Done()
 }
