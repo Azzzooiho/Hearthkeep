@@ -43,6 +43,24 @@ jobs:
           include-hidden-files: true
           retention-days: 3
 
+  plugin:
+    name: Crop growth plugin
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+          cache-dependency-path: plugins/crop-growth/pom.xml
+      - run: make plugin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: crop-plugin
+          path: plugins/crop-growth/dist/hearthkeep-crops.jar
+          retention-days: 3
+
   go:
     name: Go
     runs-on: ubuntu-latest
@@ -118,6 +136,23 @@ jobs:
       - name: Install the plugins and run them
         run: make test-e2e-plugins VERSION="${{ matrix.version }}"
 
+  crops:
+    name: Crop growth on real Paper servers
+    needs: [go, plugin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: crop-plugin
+          path: plugins/crop-growth/dist
+      - name: Let fields sleep and compare what grew with the maths
+        run: make test-e2e-crops
+
   performance:
     name: Lag check and live map
     needs: go
@@ -159,6 +194,10 @@ jobs:
         with:
           name: web-dist
           path: web/dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: crop-plugin
+          path: plugins/crop-growth/dist
       - run: make tools
       - run: make build deb
       - uses: actions/upload-artifact@v7
@@ -237,6 +276,10 @@ jobs:
         with:
           name: web-dist
           path: web/dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: crop-plugin
+          path: plugins/crop-growth/dist
       - run: make tools
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
       - run: test/update/build.sh /tmp/releases

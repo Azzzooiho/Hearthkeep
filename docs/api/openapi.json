@@ -1564,6 +1564,63 @@
         },
         "type": "object"
       },
+      "CropsView": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "kinds": {
+            "description": "Plants that can",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "maxHours": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "off": {
+            "description": "Plants that do not catch up",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "percent": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "restart": {
+            "description": "The running server does not have it yet",
+            "type": "boolean"
+          },
+          "since": {
+            "description": "The oldest Minecraft version that works",
+            "type": "string"
+          },
+          "supported": {
+            "type": "boolean"
+          },
+          "tooOld": {
+            "description": "Not supported because of the Minecraft version",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "supported",
+          "tooOld",
+          "since",
+          "enabled",
+          "restart",
+          "maxHours",
+          "percent",
+          "off",
+          "kinds"
+        ],
+        "type": "object"
+      },
       "CurseForgeKeyInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -7773,6 +7830,40 @@
         },
         "required": [
           "enabled"
+        ],
+        "type": "object"
+      },
+      "SetCropsRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "maxHours": {
+            "format": "int64",
+            "maximum": 168,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "off": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "type": "array"
+          },
+          "percent": {
+            "format": "int64",
+            "maximum": 500,
+            "minimum": 10,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "maxHours",
+          "percent",
+          "off"
         ],
         "type": "object"
       },
@@ -14338,6 +14429,234 @@
           }
         ],
         "summary": "Warn players, then restart",
+        "tags": [
+          "Instances"
+        ]
+      }
+    },
+    "/instances/{id}/crops": {
+      "get": {
+        "description": "Whether fields catch up on the growth they missed while nobody was there.",
+        "operationId": "getCrops",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Offline crop growth",
+        "tags": [
+          "Instances"
+        ]
+      },
+      "put": {
+        "description": "Turning it on installs the panel's own small plugin; on and off need a restart. The other settings count at once.",
+        "operationId": "setCrops",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetCropsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CropsView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Change offline crop growth",
         "tags": [
           "Instances"
         ]

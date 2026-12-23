@@ -16,6 +16,7 @@
   "stoppedLetting": "stopped letting",
   "bedrockPlayersJoin": "{{value}} Bedrock players join {{s}}",
   "changedSettingsOf": "changed settings of {{s}}",
+  "cropCatchUp": "set crop catch-up to {{value}} on {{s}}",
   "changedTheGameRulesOf": "changed the game rules of {{s}}",
   "changedThePortsOf": "changed the ports of {{s}}",
   "kickedFrom": "kicked {{player}} from {{s}}",

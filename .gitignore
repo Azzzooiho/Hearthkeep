@@ -25,3 +25,8 @@ web/playwright-report/
 .vscode/
 *.swp
 .DS_Store
+
+# The crop growth plugin
+plugins/crop-growth/target/
+plugins/crop-growth/dist/*
+!plugins/crop-growth/dist/.gitkeep

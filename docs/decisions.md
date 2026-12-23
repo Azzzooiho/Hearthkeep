@@ -877,3 +877,27 @@ version and leave plugins behind that do not work with it.
 - **The recap is counted when it is opened,** from the difference between the numbers at the start of the year, or at the
   first count after it, and the latest ones. Nothing leaves the machine.
 - Memories belong to their server and are deleted with it. The question before deleting a server says so.
+
+## D79. Offline crop growth: count the missed ticks, let the game grow
+- **Our own plugin.** Keep Me Growing was looked at first: it uses fixed times instead of the game's chances, ages animals
+  and speeds up farms while players are near. The owner chose to build one.
+- **The plugin only works out how many random ticks a plant missed** and then gives it real ones. Light, water, space,
+  Paper's growth settings and land protection are decided by the game itself, and new rules need no change here.
+- **The time is saved inside the chunk,** so it is written together with the plants. While a field is awake, up to 30
+  seconds are claimed in advance; a crash can lose that much but never gives the same time twice.
+- **Minecraft 1.21.5 or newer.** Up to 1.21.4 a loaded area without a player near gets no random ticks, so the plugin would
+  count time as grown that was not. This came out in the test on a real server.
+- **Work is spread out:** looking for plants happens beside the game, growing takes at most 2 ms of each tick.
+- Saplings, animals, furnaces, hoppers and spawning are left out, as the brief asks.
+- The maths and one example per plant are in `crop-growth.md`. `make test-e2e-crops` compares them with real fields on the
+  oldest, a middle and the newest version, and with a server that crashes.
+
+## D80. The plugin comes with the panel
+- **Built with the package and put on a server by a switch** on the Game rules page. `make deb` stops without it, so a
+  release cannot miss it by accident.
+- **Its own settings file is the only place its settings are kept.** Backups, copies and changes by hand all work, and the
+  panel needs no table for it.
+- **A newer panel replaces the plugin at the next start,** never on a running server.
+- **Permission: `gamerules`.** The switch can only add or remove this one file, which the panel brings itself, so it does
+  not need the right to change files.
+- When a server goes back below 1.21.5, the version check turns the plugin off and says so.

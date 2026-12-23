@@ -6,7 +6,7 @@
 #   0.9.2  a broken update: it damages the database and does not start
 #   0.9.3  a good update whose package was changed after signing
 #   0.9.4  a good update without a signature
-# Needs web/dist, nfpm and minisign.
+# Needs web/dist, the crop plugin, nfpm and minisign.
 set -euo pipefail
 out="$(mkdir -p "$1" && cd "$1" && pwd)"
 cd "$(dirname "$0")/../.."

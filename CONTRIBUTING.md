@@ -4,7 +4,7 @@ Thanks for helping. This guide covers the basics.
 
 ## Development setup
 
-Requirements: Go 1.26+, Node.js 22+, Docker Engine 24+, `make`. Run `make tools` once to install buf, the protobuf generators and nfpm.
+Requirements: Go 1.26+, Node.js 22+, Docker Engine 24+, `make`; for the crop growth plugin and the package also Java 21 and Maven. Run `make tools` once to install buf, the protobuf generators and nfpm.
 
 ```bash
 make deps      # Go modules + web/ npm install
@@ -84,5 +84,5 @@ Replacing the key later means every install must run the install command once by
 To try the whole update on a Debian container (good, broken, changed and unsigned releases):
 
 ```bash
-make web && test/update/build.sh /tmp/releases && test/update/run.sh debian:13 /tmp/releases
+make web plugin && test/update/build.sh /tmp/releases && test/update/run.sh debian:13 /tmp/releases
 ```

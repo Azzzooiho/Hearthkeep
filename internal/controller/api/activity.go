@@ -48,6 +48,7 @@ var feedActions = map[string]feedAction{
 	"instance.bridge":            {rbac.View, []string{"enabled"}},
 	"instance.settings":          {rbac.Settings, nil},
 	"gamerules.change":           {rbac.View, []string{"rules"}},
+	"crops.change":               {rbac.View, []string{"enabled"}},
 	"performance.tool":           {rbac.Performance, []string{"name"}},
 	"performance.check":          {rbac.Performance, nil},
 	"pregen.start":               {rbac.View, nil},

@@ -152,7 +152,13 @@ export function ModsTab() {
                       {m.name} {m.version && <span className="text-sm font-normal text-muted">{m.version}</span>}
                     </p>
                     <p className="text-sm text-muted">
-                      {m.pack ? t('mods:fromTheModpack') : m.source ? sourceNames[m.source] : t('mods:addedByHand')}
+                      {m.pack
+                        ? t('mods:fromTheModpack')
+                        : m.source
+                          ? sourceNames[m.source]
+                          : m.file === 'hearthkeep-crops.jar'
+                            ? t('mods:partOfHearthkeep')
+                            : t('mods:addedByHand')}
                       {m.dependency && ' ' + t('mods:neededByAnother') + ' ' + one}
                       {m.missing && ' ' + t('mods:fileMissing')}
                       {u?.incompatible && ' ' + t('mods:notMadeForThisGame')}

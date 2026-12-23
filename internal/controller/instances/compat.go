@@ -325,6 +325,10 @@ func (m *Manager) checkMods(ctx context.Context, in store.Instance, t *templates
 }
 
 func (m *Manager) checkMod(ctx context.Context, mc modContext, c *ModCheck) {
+	if isCropsJar(c.File) {
+		c.Status, c.Reason = checkCrops(mc.target.GameVersion)
+		return
+	}
 	if c.entry.Source == "" {
 		c.Status, c.Reason = ModUnknown, "Added by hand, so the panel cannot look it up."
 		return
