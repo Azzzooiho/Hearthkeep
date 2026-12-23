@@ -1,0 +1,19 @@
+# Hearthkeep changes these for you on the server's "Game rules" page.
+# How it works: https://github.com/azzzooiho/hearthkeep/blob/main/docs/crop-growth.md
+
+# At most this many hours are caught up.
+max-hours: 24
+# How fast plants grow in the time they missed. 100 is as fast as normal.
+speed-percent: 100
+crops:
+  wheat: true
+  carrots: true
+  potatoes: true
+  beetroot: true
+  nether-wart: true
+  sugar-cane: true
+  cactus: true
+  cocoa: true
+  sweet-berries: true
+  melon: true
+  pumpkin: true

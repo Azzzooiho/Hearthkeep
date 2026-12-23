@@ -1,0 +1,14 @@
+name: HearthkeepCrops
+version: "${project.version}"
+main: io.github.azzzooiho.hearthkeep.crops.CropsPlugin
+api-version: "1.21.4"
+description: Lets fields catch up on the growth they missed while nobody was there.
+website: https://github.com/azzzooiho/hearthkeep
+commands:
+  hearthkeepcrops:
+    description: Read the settings again, or show what is waiting.
+    usage: /hearthkeepcrops <reload|status>
+    permission: hearthkeep.crops
+permissions:
+  hearthkeep.crops:
+    default: op
