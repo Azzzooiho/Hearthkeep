@@ -11,7 +11,6 @@ import (
 	"errors"
 	"mime"
 	"net/http"
-	"net/netip"
 	"strings"
 	"time"
 	"unicode"
@@ -140,17 +139,7 @@ func (l *JoinLimits) Sweep() {
 	}
 }
 
-// visitor identifies who is asking: an address, or for IPv6 the network,
-// because every home has billions of addresses there.
-func visitor(ctx context.Context) string {
-	ip := httpx.Info(ctx).IP
-	if a, err := netip.ParseAddr(ip); err == nil && a.Is6() {
-		if p, err := a.Prefix(64); err == nil {
-			return p.String()
-		}
-	}
-	return ip
-}
+func visitor(ctx context.Context) string { return httpx.Visitor(httpx.Info(ctx).IP) }
 
 func allow(l *auth.LoginLimiter, who string) error {
 	if ok, wait := l.Allow(who, who); !ok {

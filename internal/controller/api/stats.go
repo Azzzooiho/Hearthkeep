@@ -271,7 +271,9 @@ func (s *Server) registerStats(api huma.API) {
 			if st.Value == 0 {
 				continue
 			}
-			st.Rank = 1 + slices.IndexFunc(x.rank(b.value), func(e BoardEntry) bool { return e.AccountID == p.AccountID })
+			if !v.Hidden { // equal numbers share a place
+				st.Rank = 1 + slices.IndexFunc(x.rank(b.value), func(e BoardEntry) bool { return e.Value == st.Value })
+			}
 			v.Stats = append(v.Stats, st)
 		}
 		for k, at := range p.Firsts {

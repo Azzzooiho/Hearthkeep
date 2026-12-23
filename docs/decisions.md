@@ -712,3 +712,41 @@ version and leave plugins behind that do not work with it.
   authors forbid other programs to download them are listed with a link.
 - **Quilt packs are refused,** because the panel cannot install Quilt servers.
 - The join page links to the exact version. An uploaded pack can be downloaded there by whoever has the link.
+
+## D69. Asking to join, and the public join page
+- **The public page is a second web server inside the panel program** (`internal/controller/joinsite`), on its own port
+  (8443), off until an admin turns it on. It gets its own small API (`api.NewJoinSite`) that knows no sessions: even an
+  admin's cookie means nothing there. It serves one page and only the files the build's manifest lists for that page.
+  A path that is not on this short list does not exist, so a mistake in the panel's routes cannot open the panel here.
+- **The certificate comes from Let's Encrypt through a text on the DuckDNS name (DNS-01),** with the token the panel
+  already has. No port 80 or 443 is needed, and it works before the router lets anyone in. After a failure the panel
+  waits 15 minutes, doubling up to a day, to stay within Let's Encrypt's limits.
+- **Only the page's own name gets an answer.** Robots that try addresses are refused before they learn the name.
+- **Limits:** 128 connections, 16 per visitor; bodies of 8 KB; per visitor 12 name checks and 4 requests before they
+  have to wait, and a shared limit so a crowd cannot get this home blocked at Mojang; 20 waiting requests per server.
+  IPv6 visitors are counted per network. The limits are separate from the sign-in limits, so nobody can lock the owner
+  out through the join page.
+- **How to connect is hidden until someone is let in.** A new link shows only the name and look of the server. Links
+  made before 2.0 keep showing the address, because friends already use them that way; the switch is on the Join tab.
+- **After asking, the browser keeps a random code;** the panel stores only its hash. The code shows that one answer and
+  the steps, nothing else, and is worth nothing for other servers. Losing it means asking the owner.
+- **Approving writes the whitelist first, then the answer.** If the whitelist fails, the request keeps waiting. While the
+  whitelist is off, the panel says that approving keeps nobody out, and asks again.
+- **Names are checked with Mojang.** Unknown Java names are refused. GeyserMC does not know every gamertag, so unknown
+  ones are let through and marked. Skins are fetched by the panel, never by the visitor's browser, and only from
+  Mojang's own texture site.
+- **The DuckDNS name in a link reveals the home's internet address.** The page says so. The whitelist is what protects.
+- Answering requests and hiding players is a new permission, `friends`. Roles that could change settings or use the
+  console got it.
+
+## D70. Leaderboards
+- **The numbers come from Minecraft's own files:** `stats` and `advancements` in the world, or `players/stats` and
+  `players/advancements` from 26.1 on. They are read every 5 minutes while the server runs and once after it stops, one
+  server at a time, and only files that changed. Nothing is installed and no command is sent.
+- **How someone died is not in those files,** so falls, lava, drowning, creepers and the void are counted from the
+  console. A chat message cannot fake one. Deaths while the panel was off are missing from these boards only.
+- **Everything belongs to a season,** starting with season 1, so a later reset keeps the old boards.
+- **First times** (Nether, End, dragon, wither, diamonds, elytra) are stored with their date for the memories to come.
+- Hidden players are still counted. Only people with the `friends` permission see them. A friend who was let in can hide
+  themselves on the join page.
+- Bedrock's own server keeps no such files, so it has no boards.

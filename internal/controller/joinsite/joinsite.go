@@ -19,6 +19,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
@@ -404,6 +405,7 @@ func (l *limited) Accept() (net.Conn, error) {
 			return nil, err
 		}
 		host, _, _ := net.SplitHostPort(c.RemoteAddr().String())
+		host = httpx.Visitor(host)
 		l.mu.Lock()
 		full := l.per[host] >= maxPerVisitor
 		if !full {

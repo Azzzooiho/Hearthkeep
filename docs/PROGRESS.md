@@ -29,9 +29,9 @@ summarised here. The code is the truth when the two disagree.
 | # | Content | Status |
 |---|---|---|
 | 1 | Wording and translation files, home screen, smart defaults | Merged (#19), decision D64 |
-| 2 | Gamerules, plugin bundles, server personality | Done: branch `claude/v3-2-minecraft`, decisions D65 to D67 |
-| 3 | Modpacks | Done: branch `claude/v3-3-modpacks`, decision D68 |
-| 4 | Join requests, stats, leaderboards | |
+| 2 | Gamerules, plugin bundles, server personality | Merged (#20), decisions D65 to D67 |
+| 3 | Modpacks | Merged (#21), decision D68 |
+| 4 | Join requests, stats, leaderboards | Done: branch `claude/v3-4-friends`, decisions D69 and D70 |
 | 5 | Lag finder, pre-generation, live map | |
 | 6 | Race weekend builder, results, championships | |
 | 7 | Season reset, memories, yearly recap | |
@@ -45,3 +45,5 @@ summarised here. The code is the truth when the two disagree.
 - HeadDB (Cosy extras) had no version for Minecraft 26.3 and newer in December 2026. The panel shows it as
   "not ready yet" and offers it by itself once there is one.
 - CurseForge modpacks are UNVERIFIED: nobody has tried them with a real API key.
+- The public join page was tested with a pretend certificate authority, and against Let's Encrypt's test service up to
+  the DNS check. Nobody has run it with a real DuckDNS name yet; that happens on the owner's machine.

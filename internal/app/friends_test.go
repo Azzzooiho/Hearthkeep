@@ -166,6 +166,13 @@ func TestAskToJoin(t *testing.T) {
 		t.Errorf("another server: %v", s)
 	}
 
+	// The same page inside the panel, for someone at home without an account.
+	home := &testPanel{t: t, app: p.app, srv: p.srv, c: &http.Client{}}
+	if s := home.mustDo(200, "GET", "/api/v1"+link, nil); s["open"] != false {
+		t.Errorf("at home: %v", s)
+	}
+	home.mustDo(201, "POST", "/api/v1"+link+"/requests", map[string]any{"edition": "java", "name": "notch"})
+
 	// ---- the link ----
 	old := page["token"]
 	page = p.mustDo(200, "PUT", base+"/join", map[string]any{"place": "home", "link": true, "expiresDays": 7, "showAddress": true})
