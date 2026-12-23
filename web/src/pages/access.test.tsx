@@ -211,6 +211,7 @@ test('an invitation link creates the account and signs in', async () => {
       signedIn = true
       return json(201, sam)
     },
+    'GET /api/v1/tour': () => json(200, { open: true, steps: [] }),
     'GET /api/v1/instances': () => json(200, { instances: [] }),
   })
   renderAt('/invite/tok_abcdefghijklmnopqrstuvwxyz')
@@ -220,7 +221,7 @@ test('an invitation link creates the account and signs in', async () => {
   await user.type(screen.getByLabelText('Password'), 'friend-password')
   await user.type(screen.getByLabelText('Confirm password'), 'friend-password')
   await user.click(screen.getByRole('button', { name: 'Create account' }))
-  expect(await screen.findByText('Welcome back, sam.')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Welcome in' })).toBeInTheDocument()
   expect(accepted).toEqual({ username: 'sam', password: 'friend-password' })
-  expect(screen.getByText('When someone shares a server with you, it shows up here.')).toBeInTheDocument()
+  expect(await screen.findByText(/Nobody has shared a server with you yet/)).toBeInTheDocument()
 })

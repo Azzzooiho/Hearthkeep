@@ -4,6 +4,8 @@ import { KeyRound } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useChangePassword } from '../api/users'
 import { InstallCard } from '../components/InstallCard'
+import { SoundCard } from '../components/SoundCard'
+import { TourReplay } from '../components/TourReplay'
 import { TwoFactorCard } from '../components/TwoFactorCard'
 import { Alert, Button, Card, CardTitle, Field } from '../components/ui'
 import { t } from '../lib/i18n'
@@ -90,6 +92,8 @@ export function AccountPage() {
         </form>
       </Card>
       <InstallCard />
+      <SoundCard />
+      <TourReplay />
     </div>
   )
 }

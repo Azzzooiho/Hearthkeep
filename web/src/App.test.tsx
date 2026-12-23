@@ -8,6 +8,14 @@ test('fresh install goes to the setup wizard and creates the admin', async () =>
   let setupDone = false
   mockApi({
     'GET /api/v1/status': () => json(200, { setupRequired: !setupDone }),
+    'GET /api/v1/tour': () =>
+      json(200, {
+        open: true,
+        steps: [
+          { id: 'account', state: 'done' },
+          { id: 'machine', state: 'todo' },
+        ],
+      }),
     'POST /api/v1/setup': async (req) => {
       setupBody = await req.json()
       setupDone = true
@@ -29,7 +37,7 @@ test('fresh install goes to the setup wizard and creates the admin', async () =>
   await user.click(screen.getByRole('button', { name: /create admin account/i }))
 
   expect(setupBody).toEqual({ token: 'ABCDE-FGHIJ-KLMNO-PQRST', username: 'admin', password: 'a-long-password' })
-  expect(await screen.findByRole('heading', { name: 'Home' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'From here to a friend joining' })).toBeInTheDocument()
   expect(await screen.findByText('Running in a Proxmox LXC container')).toBeInTheDocument()
 })
 

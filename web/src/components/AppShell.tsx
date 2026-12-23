@@ -7,7 +7,9 @@ import { useLogout } from '../api/hooks'
 import { pages } from '../lib/nav'
 import { MaintenanceBanner } from './Maintenance'
 import { QuickSearch } from './QuickSearch'
+import { SoundWatcher } from './SoundWatcher'
 import { ThemeSwitch } from './ThemeSwitch'
+import { TourBar } from './TourCard'
 import { Button, Logo } from './ui'
 import { UpdateBadge, UpdateOverlay } from './UpdateBanner'
 import { Trans } from './Trans'
@@ -172,10 +174,12 @@ export function AppShell() {
         </div>
 
         <MaintenanceBanner />
+        <TourBar />
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
           <Outlet />
         </main>
       </div>
+      <SoundWatcher />
       {searching && <QuickSearch onClose={closeSearch} />}
       {session.user.isAdmin && <UpdateOverlay />}
     </div>

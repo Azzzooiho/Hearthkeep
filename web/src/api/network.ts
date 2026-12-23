@@ -9,10 +9,13 @@ export type NetworkSettings = Schemas['NetworkSettings']
 
 /** Runs the connection check. */
 export function useNetworkCheck(id: string) {
+  const qc = useQueryClient()
   return useMutation({
     mutationFn: async (outside: boolean) =>
       unwrap(await api.POST('/instances/{id}/network/check', { params: { path: { id } }, body: { outside } })).steps ??
       [],
+    // The tour's step about connecting depends on it.
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['tour'] }),
   })
 }
 
