@@ -101,8 +101,7 @@ test('the Bedrock allow list adds a player and saves the list', async () => {
   )
 })
 
-test('Assetto Corsa shows uploaded cars and saves a bigger grid', async () => {
-  let saved: { entries: { model: string }[] } | undefined
+test('Assetto Corsa shows uploaded cars and tracks', async () => {
   setup(
     template('assetto-corsa-assettoserver', { entryList: true, content: true }),
     {
@@ -111,29 +110,18 @@ test('Assetto Corsa shows uploaded cars and saves a bigger grid', async () => {
           cars: [{ id: 'ks_mazda_mx5_cup', name: 'Mazda MX-5 Cup', skins: ['red', 'blue'] }],
           tracks: [{ id: 'magione', name: 'Magione', layouts: [] }],
         }),
-      'GET /api/v1/instances/abc123/entry-list': () =>
-        json(200, { entries: [{ model: 'ks_mazda_mx5_cup', skin: 'red' }] }),
-      'PUT /api/v1/instances/abc123/entry-list': async (req) => {
-        saved = await req.json()
-        return json(200, saved)
-      },
     },
     '/instances/abc123/racing',
   )
-  const user = userEvent.setup()
   expect(await screen.findByText('Cars (1)')).toBeVisible()
   expect(screen.getByText('Tracks (1)')).toBeVisible()
-  await user.click(await screen.findByRole('button', { name: 'Copy slot 1' }))
-  await user.click(screen.getByRole('button', { name: 'Save grid' }))
-  await vi.waitFor(() => expect(saved?.entries).toHaveLength(2))
-  expect(saved?.entries.every((e) => e.model === 'ks_mazda_mx5_cup')).toBe(true)
 })
 
 test('templates without player lists or cars hide those tabs', async () => {
   setup(template('minecraft-java', {}), {}, '/instances/abc123')
   expect(await screen.findByRole('link', { name: 'Overview' })).toBeVisible()
   expect(screen.queryByRole('link', { name: 'Players' })).toBeNull()
-  expect(screen.queryByRole('link', { name: 'Cars & grid' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Race weekend' })).toBeNull()
 })
 
 test('the overview explains which server files to upload', async () => {

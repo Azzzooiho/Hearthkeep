@@ -46,6 +46,19 @@ const did: Record<string, Say> = {
     d.hidden
       ? t('activity:hidPlayerOn', { player: text(d.player), s })
       : t('activity:showedPlayerOn', { player: text(d.player), s }),
+  'race.weekend': (d, s) =>
+    d.track ? t('activity:setRaceWeekendAt', { track: text(d.track), s }) : t('activity:setRaceWeekend', { s }),
+  'race.upload': (_, s) => t('activity:addedAResult', { s }),
+  'race.correct': (d, s) =>
+    d.kind === 'time'
+      ? t('activity:gaveTimeOn', { driver: text(d.driver), seconds: text(d.seconds), s })
+      : t('activity:disqualifiedOn', { driver: text(d.driver), s }),
+  'race.correction_undo': (d, s) => t('activity:undidCorrection', { driver: text(d.driver), s }),
+  'race.delete': (_, s) => t('activity:deletedAResult', { s }),
+  'race.link': (d, s) => t('activity:matchedDriver', { driver: text(d.driver), s }),
+  'championship.create': (d, s) => t('activity:startedChampionship', { name: text(d.name), s }),
+  'championship.change': (d, s) => t('activity:changedChampionship', { name: text(d.name), s }),
+  'championship.delete': (d, s) => t('activity:deletedChampionship', { name: text(d.name), s }),
   'backup.create': (_, s) => t('activity:backedUp', { s }),
   'backup.restore': (_, s) => t('activity:putBackABackupOf', { s }),
   'backup.delete': (_, s) => t('activity:deletedABackupOf', { s }),

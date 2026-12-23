@@ -9,7 +9,6 @@ export type AccessView = Schemas['AccessView']
 export type AllowEntry = AccessView['allowlist'][number]
 export type PermissionEntry = AccessView['permissions'][number]
 export type Pack = Schemas['PackView']
-export type Entry = Schemas['EntryView']
 export type Car = Schemas['CarView']
 export type Track = Schemas['TrackView']
 
@@ -116,31 +115,6 @@ export function usePackOps(id: string) {
   return { attach, remove }
 }
 
-export const entryListQuery = (id: string) =>
-  queryOptions({
-    queryKey: ['instances', id, 'entry-list'],
-    queryFn: async () =>
-      unwrap(
-        await api.GET('/instances/{id}/entry-list', {
-          params: { path: { id } },
-        }),
-      ).entries,
-  })
-
-export function useSaveEntryList(id: string) {
-  const qc = useQueryClient()
-  return useMutation({
-    mutationFn: async (entries: Entry[]) =>
-      unwrap(
-        await api.PUT('/instances/{id}/entry-list', {
-          params: { path: { id } },
-          body: { entries },
-        }),
-      ).entries,
-    onSuccess: (v) => qc.setQueryData(entryListQuery(id).queryKey, v),
-  })
-}
-
 export const contentQuery = (id: string) =>
   queryOptions({
     queryKey: ['instances', id, 'content'],
@@ -159,6 +133,10 @@ export function useInstallContent(id: string) {
         }),
       )
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: contentQuery(id).queryKey }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: contentQuery(id).queryKey })
+      // New cars and tracks can be chosen for the race weekend at once.
+      void qc.invalidateQueries({ queryKey: ['instances', id, 'weekend'] })
+    },
   })
 }

@@ -15,6 +15,7 @@ export type Perm =
   | 'gamerules'
   | 'friends'
   | 'performance'
+  | 'racing'
   | 'instance.manage'
   | 'instances.create'
 

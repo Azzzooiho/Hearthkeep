@@ -37,7 +37,10 @@ import { ModsTab } from './pages/instance/ModsTab'
 import { GamerulesTab } from './pages/instance/GamerulesTab'
 import { WorldsTab } from './pages/instance/WorldsTab'
 import { PacksTab } from './pages/instance/PacksTab'
+import { ChampionshipPage, ChampionshipsTab } from './pages/instance/ChampionshipsTab'
+import { RacePage } from './pages/instance/RacePage'
 import { RacingTab } from './pages/instance/RacingTab'
+import { ResultsTab } from './pages/instance/ResultsTab'
 import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
@@ -274,6 +277,14 @@ const playerRoute = createRoute({
   component: PlayerPage,
 })
 
+const raceRoute = createRoute({ getParentRoute: () => instanceRoute, path: '/results/$race', component: RacePage })
+
+const championshipRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/championships/$championship',
+  component: ChampionshipPage,
+})
+
 const routeTree = rootRoute.addChildren([
   setupRoute,
   loginRoute,
@@ -319,6 +330,10 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/packs', component: PacksTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/mods', component: ModsTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/racing', component: RacingTab }),
+      createRoute({ getParentRoute: () => instanceRoute, path: '/results', component: ResultsTab }),
+      raceRoute,
+      createRoute({ getParentRoute: () => instanceRoute, path: '/championships', component: ChampionshipsTab }),
+      championshipRoute,
     ]),
   ]),
 ])
