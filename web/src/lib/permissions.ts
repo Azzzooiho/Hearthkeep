@@ -13,6 +13,7 @@ export type Perm =
   | 'schedule'
   | 'settings'
   | 'gamerules'
+  | 'friends'
   | 'instance.manage'
   | 'instances.create'
 

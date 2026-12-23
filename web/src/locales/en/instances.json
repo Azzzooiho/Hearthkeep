@@ -27,5 +27,7 @@
   "createOneFromATemplate": "Choose a game and a name. Hearthkeep downloads it and sets it up, then you press Start.",
   "serversThatAnAdministratorShares": "When someone shares a server with you, it shows up here.",
   "maintenanceMode": "Maintenance mode",
-  "port": "· port {{port}}"
+  "port": "· port {{port}}",
+  "wantToJoin_one": "{{count}} person wants to join",
+  "wantToJoin_other": "{{count}} people want to join"
 }

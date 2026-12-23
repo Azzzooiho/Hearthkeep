@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from '@tanstack/react-router'
+import { Link, useParams, useRouteContext } from '@tanstack/react-router'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { useInstanceTemplate } from '../../api/games'
@@ -10,6 +10,7 @@ import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
 import { JoinGuides } from '../../components/JoinGuides'
+import { JoinRequestsCard } from '../../components/JoinRequestsCard'
 import { JoinPack } from '../../components/JoinPack'
 import { Alert, Button, Card, CardTitle, Spinner } from '../../components/ui'
 import { copyText } from '../../lib/clipboard'
@@ -35,6 +36,7 @@ export function JoinTab() {
   const editable = can(inst, 'settings')
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
+      {can(inst, 'friends') && <JoinRequestsCard id={id} />}
       <GuideCard id={id} join={join.data} editable={editable} />
       <div className="flex flex-col gap-4">
         <ShareCard id={id} join={join.data} editable={editable} />
@@ -81,6 +83,7 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
 }
 
 function ShareCard({ id, join, editable }: { id: string; join: JoinView; editable: boolean }) {
+  const isAdmin = useRouteContext({ from: '/app' }).session.user.isAdmin
   const save = useSetJoinPage(id)
   const [copied, setCopied] = useState(false)
   return (
@@ -106,8 +109,8 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
         </div>
         <hr className="border-border" />
         <Toggle
-          label={t('join:webPageWithASecret')}
-          hint={t('join:anyoneWithTheLinkSees')}
+          label={t('join:aLinkForFriends')}
+          hint={t('join:friendsAskThere')}
           checked={!!join.token}
           disabled={!editable || save.isPending}
           onChange={(link) => save.mutate({ place: join.place, link })}
@@ -115,8 +118,55 @@ function ShareCard({ id, join, editable }: { id: string; join: JoinView; editabl
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {join.token && (
           <>
-            <CopyLine text={`${window.location.origin}/join/${join.token}`} label={t('join:copyTheLink')} />
-            <p className="text-muted">{t('join:theLinkOpensThisPanel')}</p>
+            <CopyLine
+              text={`${join.publicUrl ?? window.location.origin}/join/${join.token}`}
+              label={t('join:copyTheLink')}
+            />
+            {join.publicUrl ? (
+              <p className="text-muted">{t('join:worksEverywhere')}</p>
+            ) : (
+              <Alert>
+                {t('join:onlyWhereThePanelIs')}
+                {isAdmin && (
+                  <Link to="/network" className="mt-1 block font-medium text-accent underline">
+                    {t('join:setUpThePublicPage')}
+                  </Link>
+                )}
+              </Alert>
+            )}
+            {join.hasAllowlist && !join.allowlistOn && (
+              <Alert tone="warning" title={t('join:theWhitelistIsOff')}>
+                {t('join:turnItOnSo')}
+              </Alert>
+            )}
+            <Toggle
+              label={t('join:showTheAddressToEveryone')}
+              hint={t('join:withoutThis')}
+              checked={join.showAddress}
+              disabled={!editable || save.isPending}
+              onChange={(showAddress) => save.mutate({ place: join.place, link: true, showAddress })}
+            />
+            <SelectField
+              label={t('join:theLinkWorks')}
+              hint={
+                join.expiresAt
+                  ? t('join:until', { date: new Date(join.expiresAt).toLocaleString() })
+                  : t('join:untilYouTurnItOff')
+              }
+              value=""
+              disabled={!editable || save.isPending}
+              options={[
+                { value: '', label: join.expiresAt ? t('join:changeIt') : t('join:always') },
+                { value: '1', label: t('join:forDays', { count: 1 }) },
+                { value: '7', label: t('join:forDays', { count: 7 }) },
+                { value: '30', label: t('join:forDays', { count: 30 }) },
+                ...(join.expiresAt ? [{ value: '0', label: t('join:always') }] : []),
+              ]}
+              onChange={(e) =>
+                e.target.value !== '' &&
+                save.mutate({ place: join.place, link: true, expiresDays: Number(e.target.value) })
+              }
+            />
           </>
         )}
       </div>

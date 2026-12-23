@@ -2,7 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { CircleCheck, CircleHelp, CircleMinus, CircleX } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { instanceQuery, useInstanceAction } from '../api/instances'
 import { useForwarding, useNetworkCheck, useOpenFirewall, type CheckStep } from '../api/network'
 import { can } from '../lib/permissions'
@@ -73,18 +73,18 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
                   ? t('connectionCheck:noProblemFoundButNot')
                   : t('connectionCheck:everythingWorksFriendsCanJoin')}
             </p>
-            <ol className="flex flex-col gap-3">
-              {check.data.map((s) => (
-                <StepRow
-                  key={s.id}
-                  step={s}
+            <StepList
+              steps={check.data}
+              fix={(s) => (
+                <FixButton
+                  action={s.action}
                   id={id}
                   isAdmin={isAdmin}
                   canStart={can(inst, 'power')}
                   onFixed={() => check.mutate(outside && !!site)}
                 />
-              ))}
-            </ol>
+              )}
+            />
             <Alert tone="info">{t('connectionCheck:testingYourOwnInternetAddress')}</Alert>
           </div>
         )}
@@ -93,19 +93,18 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
   )
 }
 
-function StepRow({
-  step: s,
-  id,
-  isAdmin,
-  canStart,
-  onFixed,
-}: {
-  step: CheckStep
-  id: string
-  isAdmin: boolean
-  canStart: boolean
-  onFixed: () => void
-}) {
+/** The findings of a check, each with a button that fixes it when there is one. */
+export function StepList({ steps, fix }: { steps: CheckStep[]; fix: (s: CheckStep) => ReactNode }) {
+  return (
+    <ol className="flex flex-col gap-3">
+      {steps.map((s) => (
+        <StepRow key={s.id} step={s} fix={fix(s)} />
+      ))}
+    </ol>
+  )
+}
+
+function StepRow({ step: s, fix }: { step: CheckStep; fix: ReactNode }) {
   const m = marks[s.status]
   return (
     <li className="flex gap-3">
@@ -123,7 +122,7 @@ function StepRow({
           </ul>
         )}
         {s.command && <CopyLine text={s.command} label={t('connectionCheck:copyTheCommand')} />}
-        <FixButton action={s.action} id={id} isAdmin={isAdmin} canStart={canStart} onFixed={onFixed} />
+        {fix}
       </div>
     </li>
   )

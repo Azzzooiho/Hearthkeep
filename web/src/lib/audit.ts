@@ -82,6 +82,11 @@ const labels: Record<string, string> = {
   'player.deop': t('audit:removedAnOperator'),
   'player.allow': t('audit:addedAPlayerToThe'),
   'player.disallow': t('audit:removedAPlayerFromThe'),
+  'player.approve': t('audit:letAFriendIn'),
+  'player.decline': t('audit:declinedARequest'),
+  'player.hide': t('audit:changedWhoIsOnTheBoards'),
+  'network.join_site': t('audit:changedThePublicJoinPage'),
+  'network.join_site_firewall': t('audit:openedTheJoinPagesPort'),
 }
 
 /** A short description of an action, falling back to the action itself. */

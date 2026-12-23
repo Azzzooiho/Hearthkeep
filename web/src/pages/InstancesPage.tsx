@@ -98,6 +98,11 @@ function InstanceCard({ inst }: { inst: Instance }) {
               <Wrench className="size-4 text-warn" role="img" aria-label={t('instances:maintenanceMode')} />
             )}
           </div>
+          {!!inst.joinRequests && (
+            <p className="mt-0.5 text-sm font-medium text-accent">
+              {t('instances:wantToJoin', { count: inst.joinRequests })}
+            </p>
+          )}
           <p className="mt-0.5 text-sm break-words">{taglineOf(inst.look)}</p>
           <p className="text-sm break-words text-muted">
             {inst.templateName}
