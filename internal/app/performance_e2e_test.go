@@ -133,6 +133,9 @@ func testPerformance(t *testing.T, p *testPanel, flavor, version string) {
 		t.Errorf("300 cows were not noticed")
 	}
 	command("kill @e[type=minecraft:cow]")
+	// BlueMap draws what is saved. The game saves the middle of the world by
+	// itself only minutes after the start, so do not wait for that.
+	command("save-all flush")
 
 	// ---- the map ----
 	at := until("the map", "/map", 3*time.Minute, func(v map[string]any) bool { return v["path"] != nil })["path"].(string)

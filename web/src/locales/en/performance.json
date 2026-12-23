@@ -141,7 +141,7 @@
   "mapIsOff": "The map is turned off",
   "turnItOnThere": "Turn it on under Performance",
   "notDrawnYet": "The map is not drawn yet",
-  "notDrawnYetBody": "It appears here by itself. BlueMap starts drawing when the server runs.",
+  "notDrawnYetBody": "It appears here by itself while the server runs. New places show a few minutes later, after the game saved them.",
   "mapHelp": "Drag to move, scroll or pinch to zoom.",
   "larger": "Full screen",
   "smaller": "Leave full screen",
