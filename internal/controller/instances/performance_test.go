@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -392,7 +393,7 @@ func TestWorldMap(t *testing.T) {
 	if got, want := h.agent.file(id, "plugins/BlueMap/core.conf"), "# mine\naccept-download: true\n#render-thread-priority: 1\nscan-for-mod-resources: true\nmetrics: false\nrender-thread-count: 1\nrender-thread-priority: 1\n"; got != want {
 		t.Fatalf("core.conf:\n%s", got)
 	}
-	if got := h.agent.file(id, "plugins/BlueMap/plugin.conf"); !strings.Contains(got, "player-render-limit: 1\n") {
+	if got := h.agent.file(id, "plugins/BlueMap/plugin.conf"); !strings.Contains(got, "player-render-limit: -1\n") {
 		t.Fatalf("plugin.conf:\n%s", got)
 	}
 	if h.agent.file(id, "plugins/bluemap.jar") == "" {
@@ -508,5 +509,96 @@ func TestWorldMap(t *testing.T) {
 	}
 	if st, err = h.m.Map(ctx, id); err != nil || st.DiskBytes != 0 {
 		t.Fatalf("%+v, %v", st, err)
+	}
+}
+
+// The panel pauses the drawing by freezing the maps, one by one, and leaves
+// alone what somebody froze on purpose.
+func TestMapPause(t *testing.T) {
+	h, id := onPaper(t)
+	ctx := context.Background()
+	if err := h.m.SetMap(ctx, id, MapSettings{Enabled: true, IdleOnly: true, Accept: true}, "admin"); err != nil {
+		t.Fatal(err)
+	}
+	var mu sync.Mutex
+	drawing := map[string]bool{"world": true, "world_the_nether": true, "world_the_end": false}
+	deaf := true // BlueMap still loads
+	write := func() {
+		maps := map[string]any{}
+		for k, v := range drawing {
+			maps[k] = map[string]any{"update-enabled": v}
+		}
+		b, _ := json.Marshal(map[string]any{"render-threads-enabled": true, "maps": maps})
+		p := h.agent.path(id, "bluemap/pluginState.json")
+		_ = os.MkdirAll(filepath.Dir(p), 0o750)
+		_ = os.WriteFile(p, b, 0o600)
+	}
+	h.agent.set(func() {
+		h.agent.list = "There are 1 of a max of 20 players online: Alex"
+		h.agent.onInput = func(_, cmd string) {
+			mu.Lock()
+			defer mu.Unlock()
+			f := strings.Fields(cmd)
+			if deaf || len(f) != 3 || f[0] != "bluemap" {
+				return
+			}
+			drawing[f[2]] = f[1] == "unfreeze"
+			write()
+		}
+	})
+	is := func(world, nether, end bool) func() bool {
+		return func() bool {
+			mu.Lock()
+			defer mu.Unlock()
+			return drawing["world"] == world && drawing["world_the_nether"] == nether && drawing["world_the_end"] == end
+		}
+	}
+	mu.Lock()
+	write()
+	mu.Unlock()
+	if err := h.m.Start(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	h.waitState(t, id, StateRunning)
+	eventually(t, "asked to pause", func() bool { return slices.Contains(h.commands(id), "bluemap freeze world") })
+	mu.Lock()
+	deaf = false
+	mu.Unlock()
+	eventually(t, "paused while somebody plays", is(false, false, false))
+
+	players := func(list string) {
+		h.agent.set(func() { h.agent.list = list })
+		h.m.refreshPlayers(ctx, id)
+	}
+	players("There are 0 of a max of 20 players online:")
+	eventually(t, "drawing again, except the one frozen by hand", is(true, true, false))
+	eventually(t, "nothing left to do", func() bool {
+		w, err := h.store.WorldMap(ctx, id)
+		return err == nil && len(w.Frozen) == 0
+	})
+
+	h.m.mu.Lock()
+	h.m.pregens[id] = &pregenRun{on: true}
+	h.m.mu.Unlock()
+	eventually(t, "paused while the world is made", is(false, false, false))
+	if n := len(h.commands(id)); n > 0 {
+		time.Sleep(5 * pregenInterval)
+		if again := len(h.commands(id)); again != n {
+			t.Errorf("%d more commands without a reason", again-n)
+		}
+	}
+	h.m.mu.Lock()
+	delete(h.m.pregens, id)
+	h.m.mu.Unlock()
+	eventually(t, "drawing again", is(true, true, false))
+
+	// Without the switch, players do not matter.
+	if err := h.m.SetMap(ctx, id, MapSettings{Enabled: true}, "admin"); err != nil {
+		t.Fatal(err)
+	}
+	players("There are 1 of a max of 20 players online: Alex")
+	time.Sleep(5 * pregenInterval)
+	if !is(true, true, false)() {
+		t.Error("paused all the same")
 	}
 }

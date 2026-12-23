@@ -239,7 +239,6 @@ func (m *Manager) MeasurePregen(ctx context.Context, id string, a PregenArea) er
 		m.mu.Unlock()
 		return err
 	}
-	m.mapPause(ctx, id, true)
 	name := "minecraft:" + a.Dimension
 	for _, c := range []string{
 		"chunky world " + name, "chunky shape " + a.Shape,
@@ -376,7 +375,6 @@ func (m *Manager) CancelPregen(ctx context.Context, id string) error {
 		if err := m.SendCommand(ctx, id, "chunky cancel minecraft:"+j.Dimension); err != nil {
 			return err
 		}
-		m.mapPause(ctx, id, false)
 	}
 	return nil
 }
@@ -472,7 +470,6 @@ func (m *Manager) pregenWork(ctx context.Context, j store.Pregen, on bool) {
 	m.mu.Unlock()
 	cmd := "chunky pause minecraft:" + j.Dimension
 	if on {
-		m.mapPause(ctx, id, true)
 		cmd = "chunky continue minecraft:" + j.Dimension
 	}
 	if err := m.SendCommand(ctx, id, cmd); err != nil {
@@ -481,9 +478,6 @@ func (m *Manager) pregenWork(ctx context.Context, j store.Pregen, on bool) {
 		r.on = !on
 		m.mu.Unlock()
 		return
-	}
-	if !on {
-		m.mapPause(ctx, id, false)
 	}
 }
 
@@ -571,6 +565,5 @@ func (m *Manager) notePregen(ctx context.Context, id, line string) {
 		if ok, err := m.d.Store.PregenState(ctx, id, PregenDone, "", PregenMeasuring, PregenRunning, PregenPaused); err == nil && ok {
 			m.auditSystem(ctx, "pregen.done", id, map[string]any{"dimension": j.Dimension, "radius": j.Radius})
 		}
-		m.mapPause(ctx, id, false)
 	}
 }

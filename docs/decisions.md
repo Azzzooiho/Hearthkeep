@@ -793,8 +793,14 @@ version and leave plugins behind that do not work with it.
   players in the world shown are sent.
 - **The public link is off by default,** and a new one is made each time it is turned on. It works for whoever can reach
   the panel. It is not part of the public join page, which stays as small as it is.
-- While the world is made in advance, the map does not draw. The lag check works during both, because either can be
-  the reason, and says so.
+- **The panel pauses the drawing by freezing the maps,** while the world is made in advance and, if chosen, while somebody
+  plays. BlueMap's own `stop` command and `player-render-limit` interrupt it in the middle of a piece. If it was
+  reading the world just then, the piece counts as broken and stays empty until somebody changes something there. Our
+  test on GitHub found such a hole in the middle of the map. The panel compares what should be with BlueMap's
+  own `pluginState.json` every few seconds, so a missed command is repeated, and it remembers which maps it froze, so
+  that a map somebody froze on purpose stays frozen.
+- The lag check also works while the world is made in advance or the map is drawn, because either can be the reason, and
+  says so.
 
 ## D74. The right build of a plugin
 - Many authors upload one build per server type, minutes apart. The panel used to take whatever came last, which gave

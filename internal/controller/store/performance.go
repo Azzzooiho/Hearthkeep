@@ -136,17 +136,48 @@ type WorldMap struct {
 	Hidden []string
 	// Token is the public link, or empty.
 	Token string
+	// Frozen are the maps the panel paused, to tell them from the ones
+	// somebody froze on purpose. SetWorldMap leaves it alone.
+	Frozen []string
 }
 
-const mapColumns = `instance_id, enabled, idle_only, show_players, hidden, COALESCE(token, '')`
+const mapColumns = `instance_id, enabled, idle_only, show_players, hidden, COALESCE(token, ''), frozen`
 
 func scanMap(row *sql.Row) (WorldMap, error) {
 	var w WorldMap
-	var hidden string
-	if err := row.Scan(&w.InstanceID, &w.Enabled, &w.IdleOnly, &w.ShowPlayers, &hidden, &w.Token); err != nil {
+	var hidden, frozen string
+	if err := row.Scan(&w.InstanceID, &w.Enabled, &w.IdleOnly, &w.ShowPlayers, &hidden, &w.Token, &frozen); err != nil {
 		return w, err
 	}
-	return w, json.Unmarshal([]byte(hidden), &w.Hidden)
+	return w, errors.Join(json.Unmarshal([]byte(hidden), &w.Hidden), json.Unmarshal([]byte(frozen), &w.Frozen))
+}
+
+// DrawnMaps lists the servers whose live map is on.
+func (s *Store) DrawnMaps(ctx context.Context) ([]string, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id FROM world_maps WHERE enabled = 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []string
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out = append(out, id)
+	}
+	return out, rows.Err()
+}
+
+// SetFrozenMaps remembers which maps the panel paused.
+func (s *Store) SetFrozenMaps(ctx context.Context, instanceID string, frozen []string) error {
+	list, err := json.Marshal(append([]string{}, frozen...))
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `UPDATE world_maps SET frozen = ? WHERE instance_id = ?`, string(list), instanceID)
+	return err
 }
 
 // WorldMap returns a server's map settings.
