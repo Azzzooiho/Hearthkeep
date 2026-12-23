@@ -121,7 +121,7 @@ func TestAssettoServerEndToEnd(t *testing.T) {
 	}
 	t.Logf("%v", info)
 	// Minutes are given as seconds, laps as laps.
-	if fmt.Sprint(info["sessiontypes"], info["durations"], info["track"]) != "[1 2 3] [720 420 9] imola" {
+	if fmt.Sprintf("%v %v %v", info["sessiontypes"], info["durations"], info["track"]) != "[1 2 3] [720 420 9] imola" {
 		t.Errorf("sessions: %v %v %v", info["sessiontypes"], info["durations"], info["track"])
 	}
 	waitFor(t, p, base, "ready again", 2*time.Minute, func(b map[string]any) bool { return b["state"] == "running" && b["busy"] == nil })
