@@ -61,3 +61,27 @@ func TestCallAfterCloseFails(t *testing.T) {
 		t.Fatal("expected error after close")
 	}
 }
+
+// Closing while the first call is still connecting must not wait for ever:
+// net/http forgets to tell such a connection that the server stops.
+func TestCloseWhileConnecting(t *testing.T) {
+	for i := range 60 {
+		link := InProcess(agent.New(agent.Options{NodeID: "local"}))
+		ctx, cancel := context.WithCancel(context.Background())
+		called := make(chan struct{})
+		go func() {
+			defer close(called)
+			_, _ = link.Agent.Ping(ctx, connect.NewRequest(&agentv1.PingRequest{}))
+		}()
+		time.Sleep(time.Duration(i) * time.Microsecond)
+		cancel()
+		closed := make(chan struct{})
+		go func() { _ = link.Close(context.Background()); close(closed) }()
+		select {
+		case <-closed:
+		case <-time.After(20 * time.Second):
+			t.Fatalf("round %d: closing hangs", i)
+		}
+		<-called
+	}
+}
