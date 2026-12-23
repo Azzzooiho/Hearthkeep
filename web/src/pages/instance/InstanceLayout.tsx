@@ -13,6 +13,7 @@ import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { pictureBase, taglineOf, useAccent } from '../../look/look'
 import { Banner, ServerIcon } from '../../look/Pictures'
+import { warmthOf } from '../../look/warmth'
 import { serverTabs } from '../../lib/nav'
 import { can } from '../../lib/permissions'
 import { Trans } from '../../components/Trans'
@@ -59,7 +60,11 @@ export function InstanceLayout() {
     <div className="flex flex-col gap-4" style={accent}>
       <header className="flex flex-col gap-3">
         <BackLink />
-        <Banner look={inst.look} base={pictureBase(id)} className="h-24 rounded-2xl sm:h-36" />
+        <div className="warmth rounded-2xl" data-warmth={warmthOf(inst.state)}>
+          <div className="warmth-picture rounded-2xl">
+            <Banner look={inst.look} base={pictureBase(id)} className="h-24 sm:h-36" />
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <ServerIcon look={inst.look} base={pictureBase(id)} className="size-14 rounded-2xl" />
           <div className="min-w-0 flex-1 basis-52">

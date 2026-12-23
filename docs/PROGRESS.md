@@ -33,10 +33,10 @@ summarised here. The code is the truth when the two disagree.
 | 3 | Modpacks | Merged (#21), decision D68 |
 | 4 | Join requests, stats, leaderboards | Merged (#22), decisions D69 and D70 |
 | 5 | Lag finder, pre-generation, live map | Merged (#23), decisions D71 to D74 |
-| 6 | Race weekend builder, results, championships | Done: branch `claude/v3-6-racing`, decisions D75 and D76 |
-| 7 | Season reset, memories, yearly recap | Done: branch `claude/v3-7-seasons`, decisions D77 and D78 |
-| 8 | Offline crop growth plugin | Done: branch `claude/v3-8-crops`, decisions D79 and D80 |
-| 9 | Hearth animations and sounds, first-run tour | |
+| 6 | Race weekend builder, results, championships | Merged (#24), decisions D75 and D76 |
+| 7 | Season reset, memories, yearly recap | Merged (#25), decisions D77 and D78 |
+| 8 | Offline crop growth plugin | Merged (#26), decisions D79 and D80 |
+| 9 | Hearth animations and sounds, first-run tour, 2.0.0 release notes | Done: branch `claude/v3-9-hearth`, decisions D81 and D82 |
 
 ## Known problems
 
@@ -54,5 +54,8 @@ summarised here. The code is the truth when the two disagree.
   account that owns the game, so only their files are tested.
 - A season's inventories were handed back on real servers and the files checked, but no real player has joined afterwards.
 - Crop growth was measured on fields without players. No real player has watched a field catch up.
+- Nobody has listened to the sounds yet; only their loudness was measured. The fire's cost on a real phone's graphics chip
+  was not measured either.
+- The tour was walked through in a browser with test data, not yet by a new owner on a fresh machine.
 - Competizione results are UNVERIFIED: the sample in the tests is made by hand. A real result file from the owner would
   settle it.

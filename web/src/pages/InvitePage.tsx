@@ -31,7 +31,7 @@ export function InvitePage() {
     e.preventDefault()
     setTouched(true)
     if (!USERNAME_RE.test(username) || [...password].length < MIN_PASSWORD || confirm !== password) return
-    accept.mutate({ username, password }, { onSuccess: () => void navigate({ to: '/' }) })
+    accept.mutate({ username, password }, { onSuccess: () => void navigate({ to: '/welcome' }) })
   }
 
   if (info.isPending) {

@@ -6,6 +6,7 @@ import { hostQuery } from '../api/hooks'
 import { instancesQuery } from '../api/instances'
 import { ActivityFeed } from '../components/ActivityFeed'
 import { HostWarnings } from '../components/HostWarnings'
+import { TourCard } from '../components/TourCard'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
 import { Hearth } from '../hearth/Hearth'
 import { formatBytes, usedPercent } from '../lib/format'
@@ -20,6 +21,7 @@ export function DashboardPage() {
       <h1 className="sr-only">{t('dashboard:dashboard')}</h1>
       {/* A waiting or failed list is explained below, by the list itself. */}
       <Hearth servers={servers.data ?? []} username={session.user.username} />
+      <TourCard />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">

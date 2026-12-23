@@ -39,7 +39,7 @@ export function SetupPage() {
     setup.mutate(
       { token: token.trim(), username, password },
       {
-        onSuccess: () => void navigate({ to: '/' }),
+        onSuccess: () => void navigate({ to: '/welcome' }),
         onError: (err) => {
           if (err instanceof ApiError && err.status === 401) setStep(1)
         },

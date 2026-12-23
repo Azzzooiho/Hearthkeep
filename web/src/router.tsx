@@ -53,6 +53,7 @@ import { RemotePage } from './pages/RemotePage'
 import { SecurityPage } from './pages/SecurityPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { UsersPage } from './pages/UsersPage'
+import { WelcomePage } from './pages/WelcomePage'
 
 export interface RouterContext {
   queryClient: QueryClient
@@ -211,6 +212,12 @@ const accountRoute = createRoute({
   component: AccountPage,
 })
 
+const welcomeRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/welcome',
+  component: WelcomePage,
+})
+
 const instancesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/instances',
@@ -327,6 +334,7 @@ const routeTree = rootRoute.addChildren([
     securityRoute,
     aboutRoute,
     accountRoute,
+    welcomeRoute,
     instancesRoute,
     newInstanceRoute,
     memoriesRoute,

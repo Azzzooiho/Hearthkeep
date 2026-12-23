@@ -33,6 +33,7 @@
   --far: #a9bda9;
   --near: #7f9d78;
   --pine: #456a4c;
+  --bulb: #c9a878;
 }
 :root[data-theme='dark'] .hearth {
   --wall1: #2c1710;
@@ -67,6 +68,7 @@
   --far: #2b2b4a;
   --near: #1d2438;
   --pine: #101a26;
+  --bulb: #5b3a28;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .hearth {
@@ -102,27 +104,35 @@
     --far: #2b2b4a;
     --near: #1d2438;
     --pine: #101a26;
+    --bulb: #5b3a28;
   }
 }
 .hearth {
   position: relative;
   overflow: hidden;
-  height: clamp(300px, 46vw, 560px);
+  height: clamp(280px, 36vw, 460px);
   background: var(--wall2);
 }
-.hearth > svg {
+.hearth .stage {
   position: absolute;
+  transform-origin: 0 0;
+}
+.hearth .stage > * {
+  position: absolute;
+}
+.hearth .full {
   inset: 0;
   width: 100%;
   height: 100%;
 }
 .hearth canvas {
-  position: absolute;
-  pointer-events: none;
+  left: 490px;
+  top: 266px;
+  width: 220px;
+  height: 252px;
 }
 .hearth .cast {
   opacity: calc(0.12 + var(--fire) * 0.62);
-  animation: hearth-flicker 2.6s infinite;
 }
 .hearth .cast.in {
   opacity: calc(0.3 + var(--fire) * 0.7);
@@ -138,41 +148,126 @@
 .hearth .glowline {
   opacity: calc(0.35 + var(--fire) * 0.65);
 }
+/* Where the firelight touches things. */
+.hearth .rim {
+  stroke: #ff9f4d;
+  opacity: calc(var(--fire) * 0.75);
+  transition: opacity 1.2s;
+}
+:root:not([data-theme='dark']) .hearth .rim {
+  opacity: calc(var(--fire) * 0.45);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .hearth .rim {
+    opacity: calc(var(--fire) * 0.75);
+  }
+}
+.hearth .gloss {
+  opacity: calc(var(--fire) * 0.9);
+  transition: opacity 1.2s;
+}
+/* The little lights come on with the first server that is awake. */
+.hearth .bulb {
+  opacity: clamp(0, (var(--fire) - 0.1) * 5, 1);
+  transition: opacity 1.8s;
+}
+.hearth .flicker {
+  left: 40px;
+  top: 140px;
+  width: 1120px;
+  height: 660px;
+  background: radial-gradient(closest-side, rgb(255 154 69 / 0.42), rgb(242 120 46 / 0.14) 45%, transparent);
+  opacity: calc(var(--fire) * 0.6);
+  animation: hearth-flicker 2.6s infinite;
+}
+.hearth .motes {
+  left: 330px;
+  top: 230px;
+  width: 540px;
+  height: 280px;
+  animation: hearth-mote 11s infinite linear;
+}
+.hearth .motes + .motes {
+  animation-duration: 15s;
+  animation-delay: -6s;
+}
+.hearth .motes + .motes + .motes {
+  animation-duration: 19s;
+  animation-delay: -11s;
+}
+.hearth .tail {
+  left: 798px;
+  top: 568px;
+  width: 40px;
+  height: 34px;
+  transform-origin: 10px 25px;
+  animation: hearth-tail 9s infinite ease-in-out;
+}
+.hearth .vig {
+  opacity: 0.16;
+}
+:root[data-theme='dark'] .hearth .vig {
+  opacity: 0.6;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .hearth .vig {
+    opacity: 0.6;
+  }
+}
 .hearth .halo,
 .hearth .wick {
   opacity: 0;
   transition: opacity 1.2s;
 }
-.hearth .lit .halo,
-.hearth .lit .wick {
+.hearth .awake .halo,
+.hearth .awake .wick {
   opacity: 1;
 }
-.hearth .waking .halo {
+.hearth .waking-glow {
+  top: 88px;
+  width: 116px;
+  height: 116px;
+  margin-left: -58px;
+  background: radial-gradient(closest-side, rgb(255 197 106 / 0.75), rgb(255 155 61 / 0));
   animation: hearth-waking 1.6s infinite ease-in-out;
 }
 .hearth .waking .wick {
   opacity: 0.6;
 }
 .hearth .steam {
+  left: 0;
+  top: 472px;
+  width: 1200px;
+  height: 44px;
   stroke: var(--steam);
   fill: none;
   opacity: 0.6;
   animation: hearth-steam 3.4s infinite ease-in-out;
 }
 .hearth .breath {
+  left: 754px;
+  top: 546px;
+  width: 52px;
+  height: 40px;
   animation: hearth-breath 3.6s infinite ease-in-out;
 }
-.hearth .snow circle {
-  animation: hearth-snow 7s linear infinite;
+.hearth .window {
+  left: 905px;
+  top: 96px;
+  width: 200px;
+  height: 218px;
+  overflow: hidden;
 }
-.hearth .snow circle:nth-child(2n) {
-  animation-duration: 10s;
+.hearth .window svg {
+  position: absolute;
+  top: -218px;
+  width: 200px;
+  height: 436px;
+  opacity: 0.8;
+  animation: hearth-snow 26s linear infinite;
 }
-.hearth .snow circle:nth-child(3n) {
-  animation-duration: 13s;
-}
-.hearth.paused * {
-  animation-play-state: paused !important;
+.hearth .window svg + svg {
+  animation-duration: 41s;
 }
 @keyframes hearth-flicker {
   23% {
@@ -183,6 +278,34 @@
   }
   77% {
     transform: translate(1px, 2px);
+  }
+}
+/* The keyframes hold back when the fire is low: no light, no dust to see. */
+@keyframes hearth-mote {
+  0% {
+    opacity: 0;
+    translate: 0 16px;
+  }
+  30%,
+  60% {
+    opacity: calc(var(--fire) * 0.8);
+  }
+  100% {
+    opacity: 0;
+    translate: 14px -46px;
+  }
+}
+@keyframes hearth-tail {
+  0%,
+  78%,
+  100% {
+    rotate: 0deg;
+  }
+  84% {
+    rotate: 14deg;
+  }
+  91% {
+    rotate: -6deg;
   }
 }
 @keyframes hearth-waking {
@@ -206,16 +329,16 @@
   }
 }
 @keyframes hearth-snow {
-  from {
-    translate: 0 -20px;
-  }
   to {
-    translate: 6px 24px;
+    transform: translateY(218px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .hearth * {
     animation: none !important;
     transition: none !important;
+  }
+  .hearth .motes {
+    opacity: calc(var(--fire) * 0.5);
   }
 }

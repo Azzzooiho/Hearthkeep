@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* A server warms up as it wakes and settles when it stops. Only the look
+   changes: the state is always written next to it. */
+.warmth {
+  position: relative;
+  transition:
+    border-color 0.9s,
+    box-shadow 0.9s;
+}
+.warmth-picture {
+  position: relative;
+  overflow: hidden;
+}
+.warmth-picture img {
+  transition: filter 0.9s;
+}
+.warmth-picture::after {
+  content: '';
+  position: absolute;
+  inset: 25% 0 0;
+  background:
+    radial-gradient(60% 90% at 50% 100%, rgb(255 190 90 / 0.75), transparent 75%),
+    linear-gradient(to top, rgb(255 122 36 / 0.7), transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.9s;
+}
+.warmth[data-warmth='resting'] .warmth-picture img {
+  filter: saturate(0.5) brightness(0.88);
+}
+.warmth[data-warmth='waking'] .warmth-picture::after {
+  opacity: 0.85;
+  animation: warmth-breathe 1.8s infinite ease-in-out;
+}
+.warmth[data-warmth='awake'] .warmth-picture::after {
+  opacity: 0.38;
+}
+.warmth[data-warmth='waking']:not(:hover),
+.warmth[data-warmth='awake']:not(:hover) {
+  border-color: color-mix(in srgb, #ee7a2b 55%, var(--color-border));
+}
+.warmth[data-warmth='awake'] {
+  box-shadow: 0 6px 26px -12px rgb(238 122 43 / 0.6);
+}
+@keyframes warmth-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+.tab-hidden *,
+.tab-hidden *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .warmth,
+  .warmth-picture img,
+  .warmth-picture::after {
+    animation: none !important;
+    transition: none;
+  }
+}

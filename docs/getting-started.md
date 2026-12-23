@@ -61,12 +61,15 @@ Write down the address and the token.
    Google Authenticator, Microsoft Authenticator or Aegis, and save the recovery codes somewhere
    safe.
 
+The panel then opens **the tour**: six steps from here to a friend joining. It checks each one for real, and you can
+leave it and come back. The rest of this guide explains the same steps in more detail.
+
 ## 4. Make a Minecraft server
 
-1. Click **Game servers → New server**.
+1. Click **Servers → New server**.
 2. Choose **Minecraft: Java Edition**, give it a name, tick **I accept the** licence box, and
    click **Create server**. The first install downloads Java and the game; give it a few minutes.
-3. When it says **Stopped**, click **Start**. When it says **Running**, it's ready.
+3. When it says **Resting**, click **Start**. When it says **Awake**, it's ready.
 4. In Minecraft, add a server with the address under **How to join → At home** on the server's page.
 
 That works for people in your house. For friends elsewhere, see the next step.
@@ -128,6 +131,8 @@ this** undoes it. Only import worlds from people you trust: a world can contain 
 
 - **Look:** on the server's **Overview**, press **Change look** for a banner, icon, color and tagline.
   Friends see it on the join page too, and in Minecraft's own server list if you tick that.
+- **Sounds:** press the speaker under the picture on the home page for a soft crackle, a chime when a server is
+  ready and a low tone when something fails. **Your account** has the volume, and can start the tour again.
 - **Leaderboards:** Minecraft Java servers count playtime, distance, deaths and sillier things by themselves. A friend
   who doesn't want to be on them can be hidden, or hide themselves on the join page.
 - **Game rules:** keep your items when you die, skip the night with fewer sleepers, and more. The

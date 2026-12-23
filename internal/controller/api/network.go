@@ -251,6 +251,7 @@ func (s *Server) registerNetwork(api huma.API) {
 		if err != nil {
 			return nil, s.netErr(err)
 		}
+		s.tourChecked(ctx, in.ID, steps)
 		return checkOutput(steps), nil
 	})
 

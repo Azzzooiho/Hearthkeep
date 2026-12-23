@@ -430,6 +430,7 @@
   "thisRoleOnlyHasPermissionsThatCountOn": "This role only has permissions that count on all servers.",
   "thisSeasonDoesNotExist": "This season does not exist.",
   "thisServerCannotUseThatSite": "This server cannot use that site.",
+  "thisServerDoesNotExist": "This server does not exist",
   "thisServerDoesNotRunAModpack": "This server does not run a modpack",
   "thisServerDoesNotTakePlayersOfThis": "This server does not take players of this Minecraft version",
   "thisServerDoesNotUseThePort": "This server does not use the port “{{v0}}”.",
