@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net/http"
 	"regexp"
 	"slices"
 	"sync"
@@ -77,6 +78,10 @@ type Deps struct {
 	Downloads *download.Resolver
 	// Mods are the mod sites by name (mods.Modrinth, …).
 	Mods map[string]mods.Source
+	// PackDir is where modpack files are kept for a while.
+	PackDir string
+	// PackHTTP downloads them; nil is a normal client.
+	PackHTTP *http.Client
 	// Accounts looks player names up.
 	Accounts *players.Lookup
 	// Addresses returns the IP addresses players can reach this machine at.

@@ -130,6 +130,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerMods(api)
 	s.registerBundles(api)
 	s.registerLook(api)
+	s.registerModpacks(api)
 	s.registerRacing(api)
 	s.registerSchedules(api)
 	s.registerSFTP(api)

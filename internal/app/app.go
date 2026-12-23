@@ -15,6 +15,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"time"
@@ -97,6 +98,8 @@ type Options struct {
 	Downloads     *download.Resolver
 	// Accounts overrides where player names are looked up (tests).
 	Accounts *players.Lookup
+	// PackHTTP overrides how modpack files are downloaded (tests).
+	PackHTTP *http.Client
 	// ModBases overrides the mod sites' base URLs by name (tests).
 	ModBases map[string]string
 	// Updates changes the update installer before it is used (tests).
@@ -189,6 +192,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	a.Instances = instances.New(instances.Deps{
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer, Downloads: opts.Downloads,
+		PackDir: filepath.Join(cfg.DataDir, "tmp", "modpacks"), PackHTTP: opts.PackHTTP,
 		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
 		PortsChanged: func() { a.Network.Changed() },
 		Addresses:    func(ctx context.Context) []string { return a.Network.IPs(ctx) },

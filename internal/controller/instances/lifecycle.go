@@ -48,6 +48,12 @@ type CreateInput struct {
 	Ports      map[string]int
 	AcceptEULA bool
 	Autostart  bool
+	// Modpack makes the server run a modpack, which decides the server
+	// type and the versions.
+	Modpack *ModpackRef
+	// AcceptLowMemory installs a modpack that needs more memory than
+	// there is room for.
+	AcceptLowMemory bool
 	// By is the username of whoever creates the instance.
 	By string
 }
@@ -72,6 +78,24 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 	}
 	if t.EULA != nil && !ci.AcceptEULA {
 		return store.Instance{}, ErrEULARequired
+	}
+	var pack *openPack
+	if ci.Modpack != nil {
+		if t.ID != ModpackTemplate {
+			return store.Instance{}, say.Errorf("%w: modpacks are for Minecraft Java Edition", ErrInvalid)
+		}
+		if pack, err = m.openModpack(ctx, *ci.Modpack); err != nil {
+			return store.Instance{}, err
+		}
+		defer pack.Close()
+		p, err := m.guardModpack(ctx, pack, ci.AcceptLowMemory)
+		if err != nil {
+			return store.Instance{}, err
+		}
+		set := map[string]any{p.Memory.Setting: p.Memory.MiB}
+		maps.Copy(set, ci.Settings)
+		set["flavor"], set["version"], set["loader_version"] = pack.Flavor, pack.Minecraft, pack.LoaderVersion
+		ci.Settings = set
 	}
 	vals, err := t.Apply(t.WithDefaults(nil), ci.Settings)
 	if err != nil {
@@ -106,6 +130,17 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 			return store.Instance{}, fmt.Errorf("%w: %w", ErrPortConflict, err)
 		}
 		return store.Instance{}, err
+	}
+	if pack != nil {
+		pack.meta.Pending, pack.meta.By = true, ci.By
+		err := m.keepUpload(ctx, in.ID, modpackFile, pack)
+		if err == nil {
+			err = m.writeModpack(ctx, in.ID, modpackState, pack.meta)
+		}
+		if err != nil {
+			m.discard(ctx, in.ID)
+			return store.Instance{}, err
+		}
 	}
 	m.d.Log.Info("instance created", "instance", in.ID, "template", t.ID, "by", ci.By)
 	if err := m.Install(ctx, in.ID); err != nil {
@@ -158,6 +193,8 @@ type installPlan struct {
 	pin *minecraft.Request
 	// change moves plugins along with a new version.
 	change *versionChange
+	// modpack moves the server to another version of its modpack.
+	modpack *modpackChange
 }
 
 func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates.Template, plan installPlan) error {
@@ -188,15 +225,21 @@ func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates
 	m.mu.Unlock()
 	go func() {
 		defer cancel()
+		if plan.modpack != nil {
+			defer plan.modpack.pack.Close()
+		}
 		var err error
 		if wasInstalled {
 			// Keep a copy of the working server before the update changes it.
 			err = m.preUpdateBackup(jobCtx, in, t)
 		}
 		if err == nil {
-			if plan.change != nil {
+			switch {
+			case plan.modpack != nil:
+				err = m.runModpackUpdate(jobCtx, in, t, plan.modpack)
+			case plan.change != nil:
 				err = m.runVersionChange(jobCtx, in, t, plan.change)
-			} else {
+			default:
 				err = m.runInstall(jobCtx, in, t, plan.pin)
 			}
 		}
@@ -247,6 +290,13 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 			return err
 		}
 		result = res
+		pack, err := m.ensureModpack(ctx, in)
+		if err != nil {
+			return err
+		}
+		if pack != "" {
+			result[installKeyModpack] = pack
+		}
 	case "minecraft-bedrock":
 		if m.d.Bedrock == nil {
 			return say.New("the Bedrock installer is not available")
@@ -811,6 +861,13 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	return nil
 }
 
+// discard removes a server that could not be made.
+func (m *Manager) discard(ctx context.Context, id string) {
+	ctx = context.WithoutCancel(ctx)
+	_, _ = m.d.Agent.RemoveInstance(ctx, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: id, DeleteData: true}))
+	_ = m.d.Store.DeleteInstance(ctx, id)
+}
+
 // Clone copies a stopped instance's files and settings into a new instance
 // with its own ports and secrets.
 func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instance, error) {
@@ -871,11 +928,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	if err := m.d.Store.CreateInstance(ctx, in); err != nil {
 		return store.Instance{}, err
 	}
-	cleanup := func() {
-		c := context.WithoutCancel(ctx)
-		_, _ = m.d.Agent.RemoveInstance(c, connect.NewRequest(&agentv1.RemoveInstanceRequest{InstanceId: in.ID, DeleteData: true}))
-		_ = m.d.Store.DeleteInstance(c, in.ID)
-	}
+	cleanup := func() { m.discard(ctx, in.ID) }
 	if _, err := m.d.Agent.CopyInstanceData(ctx, connect.NewRequest(&agentv1.CopyInstanceDataRequest{
 		SourceInstanceId: src.ID, TargetInstanceId: in.ID,
 	})); err != nil {

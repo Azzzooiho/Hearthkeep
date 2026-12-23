@@ -68,6 +68,8 @@ type ModEntry struct {
 	Dependency  bool      `json:"dependency,omitempty"`
 	InstalledAt time.Time `json:"installedAt"`
 	InstalledBy string    `json:"installedBy,omitempty"`
+	// Pack means it came with the server's modpack, which also updates it.
+	Pack bool `json:"pack,omitempty"`
 	// Bundle is the plugin bundle that brought it.
 	Bundle string `json:"bundle,omitempty"`
 }
@@ -580,6 +582,9 @@ func (m *Manager) ModUpdates(ctx context.Context, id string, refresh bool) (ModU
 func (m *Manager) askModSites(ctx context.Context, mc modContext, list []ModEntry) (updates []ModUpdate, errs map[string]string) {
 	errs = map[string]string{}
 	for _, e := range list {
+		if e.Pack {
+			continue // the modpack decides
+		}
 		src, err := m.modSource(mc, e.Source)
 		if err != nil {
 			continue
