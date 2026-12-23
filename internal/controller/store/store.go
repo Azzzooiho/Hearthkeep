@@ -72,9 +72,9 @@ func (s *Store) CountUsers(ctx context.Context) (int, error) {
 func (s *Store) CreateUser(ctx context.Context, username, passwordHash string, isAdmin bool) (User, error) {
 	now := s.now()
 	row := s.DB.QueryRowContext(ctx,
-		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at)
-		 VALUES (?, ?, ?, ?, ?) RETURNING `+userCols,
-		username, passwordHash, isAdmin, now, now)
+		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at, tour)
+		 VALUES (?, ?, ?, ?, ?, ?) RETURNING `+userCols,
+		username, passwordHash, isAdmin, now, now, newTour)
 	u, err := scanUser(row)
 	if isUniqueViolation(err) {
 		return User{}, ErrConflict
@@ -100,8 +100,8 @@ func (s *Store) CreateFirstAdmin(ctx context.Context, username, passwordHash str
 	}
 	now := s.now()
 	u, err := scanUser(tx.QueryRowContext(ctx,
-		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at)
-		 VALUES (?, ?, 1, ?, ?) RETURNING `+userCols, username, passwordHash, now, now))
+		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at, tour)
+		 VALUES (?, ?, 1, ?, ?, ?) RETURNING `+userCols, username, passwordHash, now, now, newTour))
 	if err != nil {
 		return User{}, err
 	}

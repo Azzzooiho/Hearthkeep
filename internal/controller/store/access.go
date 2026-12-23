@@ -408,8 +408,8 @@ func (s *Store) RedeemInvite(ctx context.Context, tokenHash []byte, username, pa
 		return User{}, err
 	}
 	u, err := scanUser(tx.QueryRowContext(ctx,
-		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at)
-		 VALUES (?, ?, 0, ?, ?) RETURNING `+userCols, username, passwordHash, now, now))
+		`INSERT INTO users (username, password_hash, is_admin, created_at, updated_at, tour)
+		 VALUES (?, ?, 0, ?, ?, ?) RETURNING `+userCols, username, passwordHash, now, now, newTour))
 	if isUniqueViolation(err) {
 		return User{}, ErrConflict
 	}

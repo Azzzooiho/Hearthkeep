@@ -3340,6 +3340,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/tour": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How far you are in the first-run tour */
+        get: operations["getTour"];
+        /**
+         * Leave, resume or replay the tour, or skip a step
+         * @description What is left out stays as it is. Steps cannot be marked as done: the panel looks that up.
+         */
+        put: operations["setTour"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users": {
         parameters: {
             query?: never;
@@ -5970,6 +5991,13 @@ export interface components {
         SetNetworkSettingsRequest: {
             publicLookup: boolean;
         };
+        SetTourRequest: {
+            open?: boolean;
+            /** @description Start over: forget the skipped steps and the last connection check */
+            replay?: boolean;
+            server?: string;
+            skipped?: ("account" | "machine" | "server" | "play" | "connect" | "invite")[];
+        };
         Setting: {
             advanced: boolean;
             default: unknown;
@@ -6174,6 +6202,25 @@ export interface components {
             supported: boolean;
             /** @description Not supported because of the Minecraft version */
             tooOld: boolean;
+        };
+        TourStep: {
+            /** @enum {string} */
+            id: "account" | "machine" | "server" | "play" | "connect" | "invite";
+            /**
+             * @description Why it is not done, when there is more to say. untested: done, but no website can prove that this game is reachable
+             * @enum {string}
+             */
+            problem?: "docker" | "disk" | "machine" | "untested" | "site";
+            /** @enum {string} */
+            state: "done" | "todo" | "skipped";
+        };
+        TourView: {
+            /** @description The tour is under way */
+            open: boolean;
+            /** @description The server the tour is about */
+            server?: string;
+            /** @description Only for administrators; everyone else gets a short look around */
+            steps: components["schemas"]["TourStep"][];
         };
         TrackView: {
             id: string;
@@ -22452,6 +22499,95 @@ export interface operations {
             };
             /** @description Bad Gateway */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetTourRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
