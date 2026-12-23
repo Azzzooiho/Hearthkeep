@@ -22,7 +22,7 @@ func TestUpdateAPI(t *testing.T) {
 	admin := adminPanel(t, func(o *Options) {
 		o.Updates = func(i *updates.Installer) {
 			i.Current, i.BaseURL = "1.0.0", gh.URL
-			i.Key, i.KeyErr = releasetest.NewKey(t).Pub, nil
+			i.Keys, i.KeyErr = releasetest.NewKey(t).Pub, nil
 		}
 	})
 	admin.guest().mustDo(401, "GET", "/api/v1/system/update", nil)
@@ -46,8 +46,8 @@ func TestUpdateAPI(t *testing.T) {
 	}
 }
 
-// install.sh checks releases with the same key as the panel.
-func TestInstallScriptHasTheSigningKey(t *testing.T) {
+// install.sh checks releases with the same keys as the panel.
+func TestInstallScriptHasTheSigningKeys(t *testing.T) {
 	sh, err := os.ReadFile("../../packaging/install.sh")
 	if err != nil {
 		t.Fatal(err)
@@ -56,17 +56,18 @@ func TestInstallScriptHasTheSigningKey(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := regexp.MustCompile(`(?m)^SIGNING_KEY="(.*)"$`).FindStringSubmatch(string(sh))
+	m := regexp.MustCompile(`(?m)^SIGNING_KEYS="(.*)"$`).FindStringSubmatch(string(sh))
 	if m == nil {
-		t.Fatal("no SIGNING_KEY in install.sh")
+		t.Fatal("no SIGNING_KEYS in install.sh")
 	}
-	want := ""
+	var keys []string
 	for _, l := range strings.Split(string(pub), "\n") {
 		if l = strings.TrimSpace(l); l != "" && !strings.HasPrefix(l, "untrusted comment:") {
-			want = l
+			keys = append(keys, l)
 		}
 	}
+	want := strings.Join(keys, " ")
 	if m[1] != want {
-		t.Fatalf("install.sh has key %q, signing.pub has %q", m[1], want)
+		t.Fatalf("install.sh has keys %q, signing.pub has %q", m[1], want)
 	}
 }

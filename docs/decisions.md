@@ -925,3 +925,17 @@ version and leave plugins behind that do not work with it.
   tour; **Your account** starts it for anyone.
 - **Friends get a short look around instead,** made from what they are really allowed to do. They learn nothing about the
   machine.
+
+## D83. Replacing the signing key
+- **Panels can trust two keys for a while.** The first key in `signing.pub` signs releases, the second is the next one. A
+  release signed with the old key teaches panels the new one; only then does the new one sign. So nobody has to reinstall,
+  except those who skipped that release. CONTRIBUTING.md has the steps.
+- **The release workflow accepts only the first key,** so that a secret replaced too early stops the release instead of
+  publishing one that no panel can install.
+- **Until the old key is removed, it still counts.** Whoever has it and can also publish on GitHub could make an update that
+  panels accept. The second release should therefore follow soon.
+
+## D84. Half a join link gets an answer
+- The public join page answers `/` and `/join` with a page saying that the end of the link is missing. The owner took the bare
+  "404 page not found" for a fault. It still answers with status 404, asks nothing and names no server. A stranger can now
+  tell from the front page that this is Hearthkeep, which its files already showed.

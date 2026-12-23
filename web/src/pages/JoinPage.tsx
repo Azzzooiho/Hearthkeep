@@ -24,6 +24,17 @@ import { t } from '../lib/i18n'
 
 /** What friends see when they open a server's link. No account needed. */
 export function JoinPage({ token }: { token: string }) {
+  if (!token) {
+    return (
+      <AuthLayout title={t('join:thisLinkIsNotComplete')}>
+        <p>{t('join:theEndIsMissing')}</p>
+      </AuthLayout>
+    )
+  }
+  return <ServerPage token={token} />
+}
+
+function ServerPage({ token }: { token: string }) {
   const page = useQuery(publicJoinQuery(token))
   const accent = useAccent(page.data?.look)
   if (page.isPending) {

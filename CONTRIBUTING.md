@@ -76,10 +76,17 @@ minisign -G -W -p hearthkeep.pub -s hearthkeep.key
 - Put the whole content of `hearthkeep.key` in the repository secret `MINISIGN_SECRET_KEY`
   (**Settings → Secrets and variables → Actions**) and keep a copy somewhere safe and offline.
   Never commit it or send it to anyone.
-- Put `hearthkeep.pub` in `internal/release/signing.pub`, and its second line in `SIGNING_KEY` in
+- Put `hearthkeep.pub` in `internal/release/signing.pub`, and its second line in `SIGNING_KEYS` in
   `packaging/install.sh` (a test checks that they match).
 
-Replacing the key later means every install must run the install command once by hand.
+To replace the key without breaking anyone's updates:
+
+1. Make a new key. Add its public key **below** the old one in `signing.pub`, and after it in
+   `SIGNING_KEYS`. Publish a release, still signed with the old key: panels learn the new one from it.
+2. Put the new secret key in `MINISIGN_SECRET_KEY` and remove the old public key from both files. The next
+   release is signed with the new key, and panels that install it stop trusting the old one.
+
+A panel that skipped the release from step 1 has to run the install command once by hand.
 
 To try the whole update on a Debian container (good, broken, changed and unsigned releases):
 

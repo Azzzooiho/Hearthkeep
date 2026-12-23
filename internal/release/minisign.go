@@ -42,6 +42,42 @@ func ParsePublicKey(s string) (PublicKey, error) {
 	return k, nil
 }
 
+// Keys are the public keys a release may be signed with. There is more than
+// one only while the signing key is being replaced.
+type Keys []PublicKey
+
+// ParsePublicKeys reads minisign public keys, one after the other. A line
+// that is no key makes the whole text invalid.
+func ParsePublicKeys(s string) (Keys, error) {
+	var out Keys
+	for l := range strings.Lines(s) {
+		if l = strings.TrimSpace(l); l == "" || strings.HasPrefix(l, "untrusted comment:") {
+			continue
+		}
+		k, err := ParsePublicKey(l)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, k)
+	}
+	if len(out) == 0 {
+		return nil, errors.New("not a minisign public key")
+	}
+	return out, nil
+}
+
+// Verify checks a signature file against each key, see [PublicKey.Verify].
+func (ks Keys) Verify(msg, sigFile []byte) (string, error) {
+	err := ErrSignature
+	for _, k := range ks {
+		var comment string
+		if comment, err = k.Verify(msg, sigFile); err == nil {
+			return comment, nil
+		}
+	}
+	return "", err
+}
+
 // Verify checks a minisign signature file over msg and returns its trusted
 // comment. Only the current pre-hashed format ("ED") is accepted.
 func (k PublicKey) Verify(msg, sigFile []byte) (string, error) {

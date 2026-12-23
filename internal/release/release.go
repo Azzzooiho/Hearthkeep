@@ -51,14 +51,16 @@ func TestServer() string {
 // ErrNoKey means this build has no public key, so it can trust no release.
 var ErrNoKey = errors.New("this build has no release signing key, so it cannot install updates")
 
-// TrustedKey is the key releases must be signed with.
-func TrustedKey() (PublicKey, error) {
+// TrustedKeys are the keys a release may be signed with. The first key in
+// signing.pub is the one that signs releases now. A second one is there while
+// the key is being replaced: panels have to know it before it signs anything.
+func TrustedKeys() (Keys, error) {
 	if testKey != "" {
-		return ParsePublicKey(testKey)
+		return ParsePublicKeys(testKey)
 	}
-	k, err := ParsePublicKey(signingPub)
+	k, err := ParsePublicKeys(signingPub)
 	if err != nil {
-		return PublicKey{}, ErrNoKey
+		return nil, ErrNoKey
 	}
 	return k, nil
 }
@@ -81,11 +83,11 @@ func Comment(v string) string { return "hearthkeep " + v }
 
 // VerifySums checks the signature over checksums.txt and that it was made
 // for version v, and returns the SHA-256 of v's package.
-func VerifySums(key PublicKey, v string, sums, sig []byte) (string, error) {
+func VerifySums(keys Keys, v string, sums, sig []byte) (string, error) {
 	if !ValidVersion(v) {
 		return "", fmt.Errorf("invalid version %q", v)
 	}
-	comment, err := key.Verify(sums, sig)
+	comment, err := keys.Verify(sums, sig)
 	if err != nil {
 		return "", err
 	}

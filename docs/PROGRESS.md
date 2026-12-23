@@ -22,7 +22,7 @@ summarised here. The code is the truth when the two disagree.
 | Plugin bundles | HuskHomes; GriefPrevention, CoreProtect; GSit, AxGraves, HeadDB. Leave out what fails tests, add nothing else |
 | Public join page | Separate listener with only the join page, on the DuckDNS name, port 8443, off by default |
 | Crop growth | Our own Paper plugin (the existing Keep Me Growing uses fixed times and also ages animals) |
-| Signing key | Keep the current one for now; replace it before others install Hearthkeep |
+| Signing key | Being replaced with 2.0.1 (decision D83): 2.0.1 is signed with the old key and brings the new one, the release after it is signed with the new key and drops the old one |
 
 ## Milestones
 
@@ -36,7 +36,7 @@ summarised here. The code is the truth when the two disagree.
 | 6 | Race weekend builder, results, championships | Merged (#24), decisions D75 and D76 |
 | 7 | Season reset, memories, yearly recap | Merged (#25), decisions D77 and D78 |
 | 8 | Offline crop growth plugin | Merged (#26), decisions D79 and D80 |
-| 9 | Hearth animations and sounds, first-run tour, 2.0.0 release notes | Done: branch `claude/v3-9-hearth`, decisions D81 and D82 |
+| 9 | Hearth animations and sounds, first-run tour, 2.0.0 release notes | Merged (#27), decisions D81 and D82 |
 
 ## Known problems
 
@@ -45,8 +45,7 @@ summarised here. The code is the truth when the two disagree.
 - HeadDB (Cosy extras) had no version for Minecraft 26.3 and newer in December 2026. The panel shows it as
   "not ready yet" and offers it by itself once there is one.
 - CurseForge modpacks are UNVERIFIED: nobody has tried them with a real API key.
-- The public join page was tested with a pretend certificate authority, and against Let's Encrypt's test service up to
-  the DNS check. Nobody has run it with a real DuckDNS name yet; that happens on the owner's machine.
+- The public join page works with a real DuckDNS name and certificate on the owner's machine (December 2026).
 - The lag finder was tried with crowds of animals on real servers. Its rules for hoppers, redstone, villagers and
   plugins come from the names in Minecraft's own program and were not all seen in a real slow server.
 - spark had no version for Fabric 26.4.1 in December 2026; the panel says so there.

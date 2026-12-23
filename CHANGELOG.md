@@ -7,6 +7,15 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-23
+
+### Changed
+- The public join page explains what is wrong when only the first part of a link is opened, instead of a bare "404 page not
+  found".
+- **Network → Public join page** says that the address shown there is only the start of a link, and where to copy a full one.
+- A port that cannot be used is explained next to the port itself, and the message goes away when you type another one.
+- Releases get a new signing key. This version teaches your panel the new one, so install it before any later version.
+
 ## [2.0.0] - 2026-12-23
 
 Hearthkeep turns from a tool for servers into a home for you and your friends. Your servers, worlds, users and settings

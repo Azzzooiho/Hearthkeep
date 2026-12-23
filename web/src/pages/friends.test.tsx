@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { JoinPage } from './JoinPage'
 import { admin, allPerms, json, mockApi, renderAt, type Handler } from '../test/helpers'
 
 const page = (over: Record<string, unknown> = {}) => ({
@@ -283,4 +284,41 @@ test('an admin turns the public join page on', async () => {
   await user.click(screen.getByRole('button', { name: 'Check the page' }))
   expect(await screen.findByText('The firewall blocks it')).toBeVisible()
   expect(screen.getByRole('button', { name: /Open the port/ })).toBeVisible()
+})
+
+test('a link without its code says that it is not complete', () => {
+  const ask = vi.spyOn(globalThis, 'fetch')
+  render(<JoinPage token="" />)
+  expect(screen.getByRole('heading', { name: 'This link is not complete' })).toBeVisible()
+  expect(ask).not.toHaveBeenCalled()
+})
+
+test('a refused port says so next to the port, until another one is typed', async () => {
+  mockApi(
+    panel({
+      'GET /api/v1/network': () =>
+        json(200, { publicLookup: false, duckdns: { name: 'home', hasToken: true, updatedAt: null } }),
+      'GET /api/v1/network/join-site': () =>
+        json(200, {
+          enabled: true,
+          port: 8443,
+          state: 'on',
+          url: 'https://home.duckdns.org:8443',
+          forwarding: { enabled: false },
+          hasName: true,
+        }),
+      'PUT /api/v1/network/join-site': () => json(422, { detail: 'Port 8420 belongs to the panel itself' }),
+    }),
+  )
+  const user = userEvent.setup()
+  renderAt('/network')
+  await user.click(await screen.findByText('Advanced'))
+  const port = screen.getByLabelText('Port')
+  await user.clear(port)
+  await user.type(port, '8420')
+  await user.click(screen.getByRole('button', { name: 'Save port' }))
+  expect(await screen.findByText(/belongs to the panel itself/)).toBeVisible()
+  expect(port).toHaveAccessibleDescription(/belongs to the panel itself/)
+  await user.type(port, '{Backspace}')
+  expect(screen.queryByText(/belongs to the panel itself/)).toBeNull()
 })
