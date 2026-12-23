@@ -61,10 +61,12 @@ export const allPerms = [
   'gamerules',
   'instance.manage',
   'instance.view',
+  'memories',
   'performance',
   'power',
   'racing',
   'schedule',
+  'seasons',
   'settings',
 ]
 

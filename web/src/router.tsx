@@ -19,6 +19,7 @@ import { FilesTab } from './pages/instance/FilesTab'
 import { InstanceLayout } from './pages/instance/InstanceLayout'
 import { NetworkTab } from './pages/instance/NetworkTab'
 import { OverviewTab } from './pages/instance/OverviewTab'
+import { SeasonsTab } from './pages/instance/SeasonsTab'
 import { SettingsTab } from './pages/instance/SettingsTab'
 import { LoginPage } from './pages/LoginPage'
 import { NewInstancePage } from './pages/NewInstancePage'
@@ -45,6 +46,7 @@ import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { GamesPage } from './pages/GamesPage'
+import { MemoriesPage, MemoriesTab, RecapPage } from './pages/MemoriesPage'
 import { ModSitesPage } from './pages/ModSitesPage'
 import { NetworkPage } from './pages/NetworkPage'
 import { RemotePage } from './pages/RemotePage'
@@ -262,6 +264,29 @@ const leaderboardsRoute = createRoute({
   component: LeaderboardsTab,
 })
 
+const memoriesTabRoute = createRoute({
+  getParentRoute: () => instanceRoute,
+  path: '/memories',
+  validateSearch: seasonSearch,
+  component: MemoriesTab,
+})
+
+const memoriesRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/memories',
+  validateSearch: (s: Record<string, unknown>): { instance?: string } =>
+    typeof s.instance === 'string' && s.instance ? { instance: s.instance } : {},
+  component: MemoriesPage,
+})
+
+const recapRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/memories/recap',
+  validateSearch: (s: Record<string, unknown>): { year?: number } =>
+    Number(s.year) > 0 ? { year: Number(s.year) } : {},
+  component: RecapPage,
+})
+
 const performanceRoute = createRoute({
   getParentRoute: () => instanceRoute,
   path: '/performance',
@@ -304,6 +329,8 @@ const routeTree = rootRoute.addChildren([
     accountRoute,
     instancesRoute,
     newInstanceRoute,
+    memoriesRoute,
+    recapRoute,
     instanceRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/', component: OverviewTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/console', component: ConsoleTab }),
@@ -322,6 +349,8 @@ const routeTree = rootRoute.addChildren([
       createRoute({ getParentRoute: () => instanceRoute, path: '/players', component: PlayersTab }),
       createRoute({ getParentRoute: () => instanceRoute, path: '/join', component: JoinTab }),
       leaderboardsRoute,
+      memoriesTabRoute,
+      createRoute({ getParentRoute: () => instanceRoute, path: '/seasons', component: SeasonsTab }),
       performanceRoute,
       mapRoute,
       playerRoute,

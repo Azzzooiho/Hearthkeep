@@ -36,6 +36,6 @@
   "nameOfTheCopy": "Name of the copy",
   "deleteServer": "Delete server?",
   "deleteForever": "Delete forever",
-  "thisDeletesWithAllIts": "This deletes <1>{{name}}</1> with all its files, worlds and backups. It cannot be undone. To keep a backup, download it first.",
+  "thisDeletesWithAllIts": "This deletes <1>{{name}}</1> with all its files, worlds, backups, past seasons and memories. It cannot be undone. To keep a backup, download it first.",
   "typeTheServersNameTo": "Type the server's name to confirm"
 }

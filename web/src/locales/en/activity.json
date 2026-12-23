@@ -78,5 +78,9 @@
   "matchedDriver": "matched {{driver}} with an account on {{s}}",
   "startedChampionship": "started the championship {{name}} on {{s}}",
   "changedChampionship": "changed the championship {{name}} on {{s}}",
-  "deletedChampionship": "deleted the championship {{name}} on {{s}}"
+  "deletedChampionship": "deleted the championship {{name}} on {{s}}",
+  "startedSeason": "ended {{name}} on {{s}} and started a fresh world",
+  "renamedSeason": "renamed a season of {{s}} to {{name}}",
+  "deletedSeasonWorld": "deleted the packed world of {{name}} on {{s}}",
+  "addedMemory": "added the memory “{{title}}” to {{s}}"
 }

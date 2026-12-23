@@ -16,6 +16,8 @@ export type Perm =
   | 'friends'
   | 'performance'
   | 'racing'
+  | 'seasons'
+  | 'memories'
   | 'instance.manage'
   | 'instances.create'
 
