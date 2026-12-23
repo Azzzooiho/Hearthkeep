@@ -106,7 +106,7 @@ func newRig(t *testing.T) rig {
 	}
 	key := releasetest.NewKey(t)
 	h := New(t.TempDir(), data, sys, slog.New(slog.DiscardHandler))
-	h.Key, h.KeyErr = key.Pub, nil
+	h.Keys, h.KeyErr = key.Pub, nil
 	h.HealthTimeout, h.HealthEvery, h.Settle = 30*time.Millisecond, time.Millisecond, 3*time.Millisecond
 	if err := os.WriteFile(h.installedDeb(), pkg("1.0.0"), 0o600); err != nil {
 		t.Fatal(err)

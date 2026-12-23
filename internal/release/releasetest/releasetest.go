@@ -21,7 +21,7 @@ import (
 type Key struct {
 	id   []byte
 	priv ed25519.PrivateKey
-	Pub  release.PublicKey
+	Pub  release.Keys
 }
 
 // NewKey makes a key.
@@ -32,7 +32,7 @@ func NewKey(t testing.TB) Key {
 		t.Fatal(err)
 	}
 	k := Key{id: []byte("testkey1"), priv: priv}
-	k.Pub, err = release.ParsePublicKey(base64.StdEncoding.EncodeToString(append(append([]byte("Ed"), k.id...), pub...)))
+	k.Pub, err = release.ParsePublicKeys(base64.StdEncoding.EncodeToString(append(append([]byte("Ed"), k.id...), pub...)))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,9 +21,9 @@
 set -euo pipefail
 
 REPO="azzzooiho/hearthkeep"
-# Releases are signed with this minisign key (the second line of
-# internal/release/signing.pub; a test keeps the two equal).
-SIGNING_KEY="RWRICMlRSPQGaGRUjOhj+T0NW/5dodyIG47JV1s5WynjnJfpZe6QIXJk"
+# Releases are signed with one of these minisign keys (the keys in
+# internal/release/signing.pub, separated by spaces; a test keeps them equal).
+SIGNING_KEYS="RWRICMlRSPQGaGRUjOhj+T0NW/5dodyIG47JV1s5WynjnJfpZe6QIXJk"
 HELPER_DIR="/var/lib/hearthkeep-helper"
 DEB_FILE=""
 HK_VERSION=""
@@ -160,14 +160,18 @@ download_deb() {
 # verify_signature VERSION CHECKSUMS SIGNATURE_URL: checks that the checksums
 # were signed by the project, for exactly this version.
 verify_signature() {
-  if [ "$1" = "0.1.0" ] || [ -z "$SIGNING_KEY" ]; then
+  if [ "$1" = "0.1.0" ] || [ -z "$SIGNING_KEYS" ]; then
     warn "version $1 was published before releases were signed; only its checksum was checked"
     return
   fi
   apt_install minisign >/dev/null
   curl -fsSL -o "$2.minisig" "$3" || die "version $1 is not signed; refusing to install it"
-  local comment
-  comment="$(minisign -V -Q -P "$SIGNING_KEY" -m "$2" -x "$2.minisig")" || die "the signature of version $1 is not valid; refusing to install it"
+  local key comment=""
+  for key in $SIGNING_KEYS; do
+    if comment="$(minisign -V -Q -P "$key" -m "$2" -x "$2.minisig" 2>/dev/null)"; then break; fi
+    comment=""
+  done
+  [ -n "$comment" ] || die "the signature of version $1 is not valid; refusing to install it"
   [ "$comment" = "hearthkeep $1" ] || die "the signature belongs to '$comment', not to version $1; refusing to install it"
   say "Signature verified"
 }

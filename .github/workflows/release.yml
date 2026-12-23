@@ -128,7 +128,8 @@ jobs:
           # The signed comment names the version, so an old release cannot be
           # passed off as a new one.
           minisign -S -s "$key" -m dist/checksums.txt -t "hearthkeep $VERSION" </dev/null
-          # Check it with the public key that panels have.
+          # Check it with the key that panels in use already have: the first
+          # one in the file. So a new key cannot sign too early by accident.
           got="$(minisign -V -Q -p internal/release/signing.pub -m dist/checksums.txt)"
           [ "$got" = "hearthkeep $VERSION" ]
       - name: Release notes

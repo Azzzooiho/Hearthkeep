@@ -97,7 +97,7 @@ func newFixture(t *testing.T) *fixture {
 	f.h = &fakeHelper{status: helper.Status{State: helper.State{Phase: helper.PhaseIdle}, RollbackReady: true}, data: data}
 	c := &Checker{Repo: "o/r", Current: "1.0.0", BaseURL: srv.URL, Client: srv.Client(), Log: slog.New(slog.DiscardHandler)}
 	f.i = NewInstaller(c, &memStore{m: map[string]string{}}, f.h, data)
-	f.i.Key, f.i.KeyErr, f.i.DownloadURL = f.key.Pub, nil, srv.URL+"/dl"
+	f.i.Keys, f.i.KeyErr, f.i.DownloadURL = f.key.Pub, nil, srv.URL+"/dl"
 	f.i.Audit = func(_ context.Context, a string, _ map[string]any) { f.audited = append(f.audited, a) }
 	return f
 }
@@ -172,7 +172,7 @@ func TestBadDownloadsNeverReachTheHelper(t *testing.T) {
 	for name, spoil := range map[string]func(f *fixture){
 		"unsigned":  func(f *fixture) { delete(f.files, "v1.1.0/"+release.SignatureFile) },
 		"changed":   func(f *fixture) { f.files["v1.1.0/"+release.PackageFile("1.1.0")] = []byte("evil") },
-		"other key": func(f *fixture) { f.i.Key = releasetest.NewKey(&testing.T{}).Pub },
+		"other key": func(f *fixture) { f.i.Keys = releasetest.NewKey(&testing.T{}).Pub },
 		"missing":   func(f *fixture) { delete(f.files, "v1.1.0/"+release.PackageFile("1.1.0")) },
 	} {
 		t.Run(name, func(t *testing.T) {

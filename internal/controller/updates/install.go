@@ -67,7 +67,7 @@ type Installer struct {
 	Store   Store
 	Helper  Helper
 	DataDir string
-	Key     release.PublicKey
+	Keys    release.Keys
 	KeyErr  error
 	// DownloadURL is where release files are: <DownloadURL>/v<version>/<file>.
 	DownloadURL string
@@ -87,9 +87,9 @@ type Installer struct {
 
 // NewInstaller returns an installer for the running build.
 func NewInstaller(c *Checker, st Store, h Helper, dataDir string) *Installer {
-	key, err := release.TrustedKey()
+	keys, err := release.TrustedKeys()
 	i := &Installer{
-		Checker: c, Store: st, Helper: h, DataDir: dataDir, Key: key, KeyErr: err,
+		Checker: c, Store: st, Helper: h, DataDir: dataDir, Keys: keys, KeyErr: err,
 		DownloadURL: "https://github.com/" + version.Repo + "/releases/download",
 		Downloads:   &http.Client{Timeout: 30 * time.Minute},
 		Now:         time.Now,
@@ -264,7 +264,7 @@ func (i *Installer) download(ctx context.Context, base, v string) error {
 	if err != nil {
 		return err
 	}
-	want, err := release.VerifySums(i.Key, v, sums, sig)
+	want, err := release.VerifySums(i.Keys, v, sums, sig)
 	if err != nil {
 		return err
 	}

@@ -30,7 +30,7 @@ type Helper struct {
 	// DataDir is the panel's data folder. The panel's user can write
 	// there, so everything read from it is untrusted.
 	DataDir string
-	Key     release.PublicKey
+	Keys    release.Keys
 	KeyErr  error
 	Sys     System
 	Log     *slog.Logger
@@ -51,9 +51,9 @@ type Helper struct {
 
 // New returns a helper with the default timings.
 func New(dir, dataDir string, sys System, log *slog.Logger) *Helper {
-	key, err := release.TrustedKey()
+	keys, err := release.TrustedKeys()
 	return &Helper{
-		Dir: dir, DataDir: dataDir, Key: key, KeyErr: err, Sys: sys, Log: log,
+		Dir: dir, DataDir: dataDir, Keys: keys, KeyErr: err, Sys: sys, Log: log,
 		HealthTimeout: 2 * time.Minute, HealthEvery: time.Second, Settle: 10 * time.Second,
 		Tailscale: tailscale.New("", ""), TailscaleWait: 30 * time.Second,
 	}
@@ -163,7 +163,7 @@ func (h *Helper) take(ctx context.Context, v, dst string) error {
 	if err != nil {
 		return userErrorf("version %s is not signed, so it was not installed", v)
 	}
-	want, err := release.VerifySums(h.Key, v, sums, sig)
+	want, err := release.VerifySums(h.Keys, v, sums, sig)
 	if err != nil {
 		return userErrorf("version %s was refused: %v", v, err)
 	}

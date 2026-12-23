@@ -28,7 +28,7 @@ func TestRealMinisign(t *testing.T) {
 		t.Fatal(err)
 	}
 	sums, sig := read(t, "checksums.txt"), read(t, "checksums.txt.minisig")
-	want, err := release.VerifySums(key, "1.2.3", sums, sig)
+	want, err := release.VerifySums(release.Keys{key}, "1.2.3", sums, sig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestRealMinisign(t *testing.T) {
 		t.Fatal("changed package accepted")
 	}
 	// The same signature must not work for another version.
-	if _, err := release.VerifySums(key, "1.2.4", sums, sig); err == nil {
+	if _, err := release.VerifySums(release.Keys{key}, "1.2.4", sums, sig); err == nil {
 		t.Fatal("signature of 1.2.3 accepted for 1.2.4")
 	}
 }
@@ -52,12 +52,14 @@ func TestVerifyRefuses(t *testing.T) {
 		t.Fatal(err)
 	}
 	for name, c := range map[string]struct {
-		key  release.PublicKey
+		key  release.Keys
 		sums []byte
 		sig  []byte
 	}{
 		"other key":        {other.Pub, sums, sig},
-		"zero key":         {release.PublicKey{}, sums, sig},
+		"zero key":         {release.Keys{{}}, sums, sig},
+		"no keys":          {nil, sums, sig},
+		"two other keys":   {append(release.Keys{}, other.Pub[0], releasetest.NewKey(t).Pub[0]), sums, sig},
 		"changed sums":     {k.Pub, append(bytes.Clone(sums), '\n'), sig},
 		"no signature":     {k.Pub, sums, nil},
 		"changed comment":  {k.Pub, sums, bytes.Replace(sig, []byte("hearthkeep 2.0.0"), []byte("hearthkeep 2.0.1"), 1)},
@@ -67,6 +69,31 @@ func TestVerifyRefuses(t *testing.T) {
 	} {
 		if _, err := release.VerifySums(c.key, "2.0.0", c.sums, c.sig); err == nil {
 			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// While the signing key is being replaced, both keys count, in any order.
+func TestVerifyWithTwoKeys(t *testing.T) {
+	old, next := releasetest.NewKey(t), releasetest.NewKey(t)
+	for _, by := range []releasetest.Key{old, next} {
+		f := by.Files("2.0.1", []byte("deb"))
+		for _, ks := range []release.Keys{{old.Pub[0], next.Pub[0]}, {next.Pub[0], old.Pub[0]}} {
+			if _, err := release.VerifySums(ks, "2.0.1", f[release.SumsFile], f[release.SignatureFile]); err != nil {
+				t.Error(err)
+			}
+		}
+	}
+}
+
+func TestParsePublicKeys(t *testing.T) {
+	one := strings.TrimSpace(string(read(t, "test.pub")))
+	if ks, err := release.ParsePublicKeys(one + "\n" + one + "\n"); err != nil || len(ks) != 2 {
+		t.Errorf("two keys: %d, %v", len(ks), err)
+	}
+	for _, bad := range []string{"", "untrusted comment: x\n", one + "\nnonsense\n"} {
+		if _, err := release.ParsePublicKeys(bad); err == nil {
+			t.Errorf("accepted %q", bad)
 		}
 	}
 }
