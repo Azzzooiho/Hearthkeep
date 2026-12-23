@@ -239,6 +239,25 @@ These exist only for templates that have the feature (see `features` in `GET /te
 
 Upload the file with the file manager first (`PUT /instances/{id}/files/upload`).
 
+### Race weekends, results and championships
+
+For Assetto Corsa and Assetto Corsa Competizione (`features.weekend`, `features.racing`).
+
+| Method and path | Permission | What it does |
+|---|---|---|
+| `GET /instances/{id}/race-weekend` | `racing` | The current weekend, the choices, presets and saved weekends |
+| `POST /instances/{id}/race-weekend/check` | `racing` | Problems in a weekend and the files it would write. Changes nothing |
+| `PUT /instances/{id}/race-weekend` | `racing` | `{"weekend": {…}, "restart": true}`. 409 on a running server without `restart` |
+| `POST /instances/{id}/race-weekend/saved`, `DELETE …/saved/{weekend}` | `racing` | Keep a weekend for later |
+| `GET /instances/{id}/races`, `GET …/races/{race}` | `instance.view` | Results; one with laps, penalties and corrections |
+| `PUT /instances/{id}/races/upload` | `racing` | Add a result file, as raw bytes |
+| `DELETE /instances/{id}/races/{race}` | `racing` | Delete a result that no championship counts |
+| `POST /instances/{id}/races/{race}/corrections`, `DELETE …/corrections/{correction}` | `racing` | Disqualify, or add or take off time, with a reason |
+| `GET /instances/{id}/race-records` | `instance.view` | Best laps by driver, track and car |
+| `PUT /instances/{id}/race-drivers` | `instance.view` | `{"driver": "…", "account": "ann"}`; an empty account removes the match. Only admins can do it for someone else |
+| `GET /instances/{id}/championships`, `GET …/{championship}` | `instance.view` | Championships and their standings |
+| `POST /instances/{id}/championships`, `PUT`, `DELETE …/{championship}` | `racing` | Start, change or delete one |
+
 ### Mods and plugins
 
 For templates with `features.mods`. `{file}` is the file name in the mods folder.

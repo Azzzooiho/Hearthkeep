@@ -228,12 +228,14 @@ func TestResultsAndChampionship(t *testing.T) {
 	}
 
 	for name, change := range map[string]func(c *store.Championship, f *store.RaceCorrection){
-		"no name":        func(c *store.Championship, _ *store.RaceCorrection) { c.Name = " " },
-		"no points":      func(c *store.Championship, _ *store.RaceCorrection) { c.Points.Positions = nil },
-		"drops all":      func(c *store.Championship, _ *store.RaceCorrection) { c.Drop = 2 },
-		"same twice":     func(c *store.Championship, _ *store.RaceCorrection) { c.Rounds[1].RaceID = first.ID },
-		"not a race":     func(c *store.Championship, _ *store.RaceCorrection) { c.Rounds[0].RaceID = quali },
-		"two teams":      func(c *store.Championship, _ *store.RaceCorrection) { c.Teams = []racing.Team{{Name: "A", Drivers: []string{"x"}}, {Name: "B", Drivers: []string{"x"}}} },
+		"no name":    func(c *store.Championship, _ *store.RaceCorrection) { c.Name = " " },
+		"no points":  func(c *store.Championship, _ *store.RaceCorrection) { c.Points.Positions = nil },
+		"drops all":  func(c *store.Championship, _ *store.RaceCorrection) { c.Drop = 2 },
+		"same twice": func(c *store.Championship, _ *store.RaceCorrection) { c.Rounds[1].RaceID = first.ID },
+		"not a race": func(c *store.Championship, _ *store.RaceCorrection) { c.Rounds[0].RaceID = quali },
+		"two teams": func(c *store.Championship, _ *store.RaceCorrection) {
+			c.Teams = []racing.Team{{Name: "A", Drivers: []string{"x"}}, {Name: "B", Drivers: []string{"x"}}}
+		},
 		"no reason":      func(_ *store.Championship, f *store.RaceCorrection) { f.Reason = "" },
 		"unknown driver": func(_ *store.Championship, f *store.RaceCorrection) { f.Driver = "x" },
 		"no time":        func(_ *store.Championship, f *store.RaceCorrection) { f.Kind = racing.AddTime },

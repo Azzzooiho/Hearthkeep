@@ -83,7 +83,7 @@ function Result({ id, race, editable }: { id: string; race: Race; editable: bool
           {race.uploaded && ' · ' + t('races:addedByHand')}
         </p>
         <div className="-mx-4 overflow-x-auto px-4 sm:-mx-5 sm:px-5">
-          <table className="w-full min-w-md text-left text-sm">
+          <table className="w-full text-left text-sm">
             <thead className="text-muted">
               <tr className="border-b border-border">
                 <th className="w-8 py-2 pr-2 font-medium">
@@ -92,7 +92,7 @@ function Result({ id, race, editable }: { id: string; race: Race; editable: bool
                   </abbr>
                 </th>
                 <th className="py-2 pr-3 font-medium">{t('races:driver')}</th>
-                <th className="py-2 pr-3 text-right font-medium">{t('races:laps')}</th>
+                <th className="hidden py-2 pr-3 text-right font-medium sm:table-cell">{t('races:laps')}</th>
                 <th className="py-2 pr-3 text-right font-medium">{t('races:bestLap')}</th>
                 <th className="py-2 text-right font-medium">{isRace ? t('races:timeOrGap') : t('races:gap')}</th>
               </tr>
@@ -101,7 +101,7 @@ function Result({ id, race, editable }: { id: string; race: Race; editable: bool
               {race.rows.map((r, i) => (
                 <tr key={i} className="border-b border-border/60 align-top">
                   <td className="py-2 pr-2 font-medium tabular-nums">{r.position || '–'}</td>
-                  <td className="py-2 pr-3">
+                  <td className="py-2 pr-3 wrap-anywhere">
                     {r.drivers.map((d, n) => (
                       <span key={d}>
                         {n > 0 && ', '}
@@ -119,7 +119,7 @@ function Result({ id, race, editable }: { id: string; race: Race; editable: bool
                       </span>
                     )}
                   </td>
-                  <td className="py-2 pr-3 text-right tabular-nums">{r.laps}</td>
+                  <td className="hidden py-2 pr-3 text-right tabular-nums sm:table-cell">{r.laps}</td>
                   <td className="py-2 pr-3 text-right tabular-nums">
                     {r.best ? lapTime(r.best) : '–'}
                     {r.fastest && <span className="block text-xs text-accent">{t('races:fastest')}</span>}

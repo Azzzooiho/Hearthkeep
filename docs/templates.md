@@ -558,8 +558,8 @@ from the mod sites' download hosts and match the checksum the site publishes.
 ### Cars, tracks and the grid: `content` and `entryList`
 
 `content.dir` is where uploaded zip files of cars and tracks are unpacked (`cars/<id>/`,
-`tracks/<id>/`). `entryList` turns on the grid editor; saving it also updates the car list and
-the player limit in the server config.
+`tracks/<id>/`). `entryList` says where the grid is; the race weekend builder writes it, and
+the car list and the player limit in the server config with it.
 
 ```yaml
 content:

@@ -800,3 +800,37 @@ version and leave plugins behind that do not work with it.
 - Many authors upload one build per server type, minutes apart. The panel used to take whatever came last, which gave
   Paper servers BlueMap's Spigot build. Builds uploaded within an hour now count as one release, and the one made for
   the server's own type wins.
+
+## D75. The race weekend builder
+- **One plan for both games, one list of options per game.** The panel keeps a weekend as track, cars or grid, and named
+  values. `internal/controller/racing/fields.go` says which values each game has and where they go in its files, so the
+  page only shows what the game supports. Clouds and rain exist for Assetto Corsa Competizione, for example, while
+  Assetto Corsa has weather types.
+- **Only the known keys are written.** Everything else in the files stays as it was, including what the panel does not
+  know. The review shows the files before anything changes, with passwords hidden.
+- **What can be raced comes from the server.** Assetto Corsa: the cars and tracks in its `content` folder, and the number
+  of pits from the track's `ui_track.json`. More cars than pits is an error, because those cars could not join. Assetto Corsa
+  Competizione has no content folder; its lists come from Kunos' server handbook.
+- **A running server is never interrupted by surprise.** Both games read these files only when they start, so using a
+  weekend needs a restart. The panel refuses it unless the restart is confirmed, which also needs the right to restart the server.
+- Tested on a real AssettoServer: the grid, the session lengths and the track it reports afterwards are the chosen ones.
+  Assetto Corsa's own server and the Competizione server need a Steam account that owns the game, so their files are tested
+  but not the servers.
+
+## D76. Results and championships
+- **The original result is never changed.** Disqualifications and time penalties are stored next to it, with a reason and
+  who gave them, and can be taken back. Places and championship points are worked out anew each time they are shown. So
+  a correction made weeks later is right everywhere, and there is no second copy that could disagree.
+- **Result files are read by the panel after each session,** each one once. A file that is still being written is tried
+  again; one that stays broken is listed with the reason and does not stop the others. AssettoServer writes no result
+  files, so there they can only be added by hand.
+- **Which laps count:** Assetto Corsa's best laps leave out laps with a cut, as the game itself does. Assetto Corsa
+  Competizione marks each lap as valid or not.
+- **Drivers are known by their Steam ID.** The panel cannot check who owns one. People can say that a driver nobody has
+  claimed is themselves, and only an admin can change that for others.
+- **Dropped races** are each driver's worst ones, a missed race or a disqualification included. Nothing is dropped until
+  more races have been driven than may be dropped, so that the table is not empty at the start.
+- **A new permission, `racing`.** Existing roles that may change settings get it. Seeing results only needs access to
+  the server.
+- **Real Assetto Corsa files are used in the tests** (MIT, names replaced). No real Competizione result was available, so
+  that sample is made by hand from published sources and marked UNVERIFIED.
