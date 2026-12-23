@@ -677,6 +677,7 @@ func stopTimeout(t *templates.Template) time.Duration {
 func (m *Manager) doStop(ctx context.Context, in store.Instance, t *templates.Template) error {
 	timeout := stopTimeout(t)
 	m.panel(ctx, in.ID, "Stopping the server…")
+	m.holdMap(ctx, in.ID)
 	cmd := t.Lifecycle.Stop.Command
 	for _, b := range t.Lifecycle.Stop.Before {
 		if _, err := m.rconTimeout(ctx, in, t, b, 60*time.Second); err != nil {
@@ -859,6 +860,8 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	}
 	delete(m.live, id)
 	delete(m.modUpdates, id)
+	delete(m.lagRuns, id)
+	delete(m.pregens, id)
 	m.mu.Unlock()
 	m.portsChanged()
 	m.d.Log.Info("instance deleted", "instance", id)

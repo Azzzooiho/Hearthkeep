@@ -115,6 +115,16 @@ type Manager struct {
 	// modUpdates remembers the last check of each server's mods; guarded
 	// by mu.
 	modUpdates map[string]modUpdateCheck
+	// lagRuns are the running and last lag checks (see lagcheck.go), and
+	// pregens what the panel told Chunky (see pregen.go); guarded by mu.
+	lagRuns map[string]*lagRun
+	mapLive map[string]mapLive
+	pregens map[string]*pregenRun
+	// pregenMu is held from reading a job to telling Chunky about it, so
+	// that an older decision never comes last.
+	pregenMu sync.Mutex
+	// mapping is held while maps are paused or go on (see worldmap.go).
+	mapping sync.Mutex
 	// counting is held while players' numbers are read (see stats.go).
 	counting sync.Mutex
 	// ctx is the manager's lifetime; background jobs derive from it. Set
@@ -205,7 +215,7 @@ func New(d Deps) *Manager {
 	if d.CrashPolicy != nil {
 		p = *d.CrashPolicy
 	}
-	return &Manager{d: d, policy: p, live: map[string]*live{}, modUpdates: map[string]modUpdateCheck{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
+	return &Manager{d: d, policy: p, live: map[string]*live{}, lagRuns: map[string]*lagRun{}, mapLive: map[string]mapLive{}, pregens: map[string]*pregenRun{}, modUpdates: map[string]modUpdateCheck{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
 }
 
 func (m *Manager) get(id string) *live {

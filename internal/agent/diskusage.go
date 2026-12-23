@@ -8,6 +8,7 @@ import (
 
 	"connectrpc.com/connect"
 
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -19,8 +20,12 @@ func (a *Agent) GetDiskUsage(ctx context.Context, req *connect.Request[agentv1.G
 		return nil, err
 	}
 	defer func() { _ = d.Close() }()
+	root, err := files.Clean(req.Msg.GetPath())
+	if err != nil {
+		return nil, rpcErr(err)
+	}
 	var total uint64
-	err = fs.WalkDir(d.FS(), ".", func(_ string, e fs.DirEntry, err error) error {
+	err = fs.WalkDir(d.FS(), root, func(_ string, e fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}

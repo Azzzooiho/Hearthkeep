@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { Link, Outlet, useParams, useRouteContext } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useParams, useRouteContext } from '@tanstack/react-router'
 import { ArrowLeft, Wrench } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { modUpdatesQuery, readyUpdates } from '../../api/mods'
@@ -28,6 +29,14 @@ export function InstanceLayout() {
   })
   const waiting = readyUpdates(updates.data?.updates).length
   const accent = useAccent(inst?.look)
+  // The open tab stays in sight when there are more than fit.
+  const tabs = useRef<HTMLElement>(null)
+  const path = useLocation({ select: (l) => l.pathname })
+  useEffect(() => {
+    const nav = tabs.current
+    const open = nav?.querySelector<HTMLElement>('[aria-current="page"]')
+    if (nav && open) nav.scrollLeft += open.getBoundingClientRect().right - nav.getBoundingClientRect().right + 48
+  }, [path, isPending])
   if (isPending) return <Spinner label={t('instanceLayout:loadingTheServer')} />
   if (error) {
     return (
@@ -109,6 +118,7 @@ export function InstanceLayout() {
         )}
       </header>
       <nav
+        ref={tabs}
         aria-label={t('instanceLayout:serverSections')}
         className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0"
       >

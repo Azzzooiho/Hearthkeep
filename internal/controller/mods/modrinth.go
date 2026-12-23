@@ -23,6 +23,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -135,14 +136,40 @@ func (s *ModrinthSource) Versions(ctx context.Context, projectID string, t Targe
 	if err := s.c.get(ctx, s.Base+"/v2/project/"+url.PathEscape(projectID)+"/version?"+q.Encode(), &raw); err != nil {
 		return nil, err
 	}
-	vs := make([]Version, 0, len(raw))
+	vs, rank := make([]Version, 0, len(raw)), map[string]int{}
 	for _, r := range raw {
-		if len(r.Files) > 0 {
-			vs = append(vs, r.version())
+		if len(r.Files) == 0 {
+			continue
+		}
+		vs = append(vs, r.version())
+		rank[r.ID] = len(t.ModrinthLoaders)
+		for i, l := range t.ModrinthLoaders {
+			if slices.Contains(r.Loaders, l) {
+				rank[r.ID] = i
+				break
+			}
 		}
 	}
 	newestFirst(vs)
+	bestLoaderFirst(vs, rank)
 	return vs, nil
+}
+
+// sameRelease is how far apart the builds of one release are uploaded.
+const sameRelease = time.Hour
+
+// bestLoaderFirst puts the builds of one release in the order of the server's
+// loaders. Many authors upload a build per loader, minutes apart; without
+// this, Paper would get the Spigot build whenever that came last.
+func bestLoaderFirst(vs []Version, rank map[string]int) {
+	for i := 0; i < len(vs); {
+		n := i + 1
+		for n < len(vs) && vs[n].Channel == vs[i].Channel && vs[i].Published.Sub(vs[n].Published) < sameRelease {
+			n++
+		}
+		slices.SortStableFunc(vs[i:n], func(a, b Version) int { return rank[a.ID] - rank[b.ID] })
+		i = n
+	}
 }
 
 type modrinthVersion struct {

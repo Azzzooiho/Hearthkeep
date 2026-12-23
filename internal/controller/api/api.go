@@ -91,6 +91,8 @@ type Server struct {
 	checking sync.Mutex
 	// searches limits how many file searches run at once.
 	searches chan struct{}
+	// tickets open live maps.
+	tickets mapTickets
 }
 
 // New builds the API. The returned handler expects to be mounted at Prefix
@@ -129,6 +131,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerInstances(api)
 	s.registerRunning(api)
 	s.registerGamerules(api)
+	s.registerPerformance(api)
+	s.registerWorldMap(api, r)
 	s.registerFiles(api)
 	s.registerContent(api)
 	s.registerBackups(api)

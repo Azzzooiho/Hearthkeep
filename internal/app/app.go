@@ -302,6 +302,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		})
 		sr.Mount("/", apiHandler)
 	})
+	r.Handle(api.MapPath+"*", apiHandler)
 	r.Handle("/*", spaHandler(ui))
 	a.handler = r
 

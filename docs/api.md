@@ -255,6 +255,21 @@ For templates with `features.mods`. `{file}` is the file name in the mods folder
 | `POST /instances/{id}/mods/updates` | `files.write` | Install all of them; `failed` says which did not work |
 | `POST /instances/{id}/mods/{file}/update` | `files.write` | Replace the mod with its newest fitting version |
 
+### Performance and the live map
+
+For templates with `features.performance`. The permission is `performance`, except where noted.
+
+| Method and path | What it does |
+|---|---|
+| `POST /instances/{id}/tools/{tool}` | Install `spark` or `chunky` from Modrinth |
+| `GET`, `POST /instances/{id}/lag` | The last answer to "why is it lagging?"; start a new check (30 seconds) |
+| `GET /instances/{id}/lag/profile` | Download spark's raw file |
+| `GET`, `POST /instances/{id}/pregen` | The job; measure an area: `{"dimension": "overworld", "shape": "square", "radius": 2500, "x": 0, "z": 0}` |
+| `POST /instances/{id}/pregen/{action}` | `start` (also goes on after a pause), `pause` or `cancel` |
+| `GET`, `PUT /instances/{id}/map/settings` | Turn the map on or off, who sees what; `accept: true` once for Minecraft's textures |
+| `DELETE /instances/{id}/map` | Delete the drawn map (it must be off) |
+| `GET /instances/{id}/map` | `instance.view`: whether there is a map, and a `path` to it that works for 12 hours |
+
 ## Remote access
 
 Admins only. Installing and connecting is done by the root helper.
@@ -278,7 +293,7 @@ Admins only. See [templates from GitHub](templates.md#sharing-templates-on-githu
 ## Users and permissions
 
 Permissions: `instance.view`, `console.read`, `console.write`, `power`, `files.read`,
-`files.write`, `backups`, `schedule`, `settings`, `instance.manage`, and `instances.create`
+`files.write`, `backups`, `schedule`, `settings`, `friends`, `performance`, `instance.manage`, and `instances.create`
 (create new servers; only meaningful in a grant for all servers).
 
 | Method and path | Who | What it does |

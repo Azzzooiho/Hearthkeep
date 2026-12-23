@@ -93,7 +93,7 @@ func (m *Manager) checkEmpty(ctx context.Context, id string, known bool, now tim
 	}
 	l := m.get(id)
 	m.mu.Lock()
-	empty := in.StopWhenEmpty > 0 && known && l.ready && l.players != nil && l.players.Online == 0
+	empty := in.StopWhenEmpty > 0 && known && l.ready && l.players != nil && l.players.Online == 0 && !m.pregenOnLocked(id)
 	switch {
 	case !empty:
 		l.emptySince = time.Time{}

@@ -26,5 +26,7 @@
   "schedule": "Schedule",
   "metrics": "Activity charts",
   "access": "Access",
-  "leaderboards": "Leaderboards"
+  "leaderboards": "Leaderboards",
+  "map": "Map",
+  "performance": "Performance"
 }

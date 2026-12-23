@@ -33,9 +33,17 @@ export const pages = [
   { to: '/account', label: t('nav:yourAccount'), icon: CircleUser, adminOnly: false },
 ] as const
 
-type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'gamerules' | 'stats'
+type Feature = 'worlds' | 'players' | 'packs' | 'mods' | 'racing' | 'gamerules' | 'stats' | 'performance'
 
-const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: boolean; feature?: Feature }[] = [
+const tabs: {
+  to: string
+  label: string
+  exact?: boolean
+  perm?: Perm
+  admin?: boolean
+  feature?: Feature
+  map?: boolean
+}[] = [
   { to: '/instances/$id', label: t('nav:overview'), exact: true },
   { to: '/instances/$id/join', label: t('nav:howToJoin') },
   { to: '/instances/$id/console', label: t('nav:console'), perm: 'console.read' },
@@ -43,6 +51,7 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/settings', label: t('nav:settings'), perm: 'settings' },
   { to: '/instances/$id/players', label: t('nav:players'), feature: 'players' },
   { to: '/instances/$id/leaderboards', label: t('nav:leaderboards'), feature: 'stats' },
+  { to: '/instances/$id/map', label: t('nav:map'), map: true },
   { to: '/instances/$id/worlds', label: t('nav:worlds'), perm: 'files.read', feature: 'worlds' },
   { to: '/instances/$id/gamerules', label: t('nav:gameRules'), perm: 'gamerules', feature: 'gamerules' },
   { to: '/instances/$id/packs', label: t('nav:packs'), perm: 'files.read', feature: 'packs' },
@@ -51,13 +60,21 @@ const tabs: { to: string; label: string; exact?: boolean; perm?: Perm; admin?: b
   { to: '/instances/$id/backups', label: t('nav:backups'), perm: 'backups' },
   { to: '/instances/$id/schedule', label: t('nav:schedule'), perm: 'schedule' },
   { to: '/instances/$id/metrics', label: t('nav:metrics') },
+  { to: '/instances/$id/performance', label: t('nav:performance'), perm: 'performance', feature: 'performance' },
   { to: '/instances/$id/network', label: t('nav:network') },
   { to: '/instances/$id/access', label: t('nav:access'), admin: true },
 ]
 
 /** The pages of one server that its game has and the user may open. */
-export function serverTabs(inst: Pick<Instance, 'permissions'>, template: Template | undefined, isAdmin: boolean) {
+export function serverTabs(
+  inst: Pick<Instance, 'permissions' | 'map'>,
+  template: Template | undefined,
+  isAdmin: boolean,
+) {
   const f = template?.features
   const has = (x?: Feature) => !x || (x === 'racing' ? !!(f?.entryList || f?.content) : !!f?.[x])
-  return tabs.filter((item) => has(item.feature) && (item.admin ? isAdmin : !item.perm || can(inst, item.perm)))
+  return tabs.filter(
+    (item) =>
+      has(item.feature) && (!item.map || inst.map) && (item.admin ? isAdmin : !item.perm || can(inst, item.perm)),
+  )
 }

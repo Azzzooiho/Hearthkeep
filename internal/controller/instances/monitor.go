@@ -53,6 +53,8 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.rollupLoop(ctx)
 	go m.doorLoop(ctx)
 	go m.countLoop(ctx)
+	go m.pregenLoop(ctx)
+	go m.mapLoop(ctx)
 	go m.autostart(ctx)
 	<-ctx.Done()
 }
@@ -142,6 +144,7 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 		l.usage = nil
 		l.progress, l.problem, l.notices = nil, nil, nil
 		l.emptySince = time.Time{}
+		delete(m.pregens, id) // Chunky waits after a start
 		if l.stopMonitor != nil {
 			l.stopMonitor()
 		}
@@ -254,6 +257,7 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 						}
 					}
 					if deaths {
+						m.notePregen(ctx, id, line.GetText())
 						m.noteDeath(ctx, id, line.GetText(), time.UnixMilli(line.GetTimeUnixMs()))
 					}
 					if pl != nil {

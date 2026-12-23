@@ -118,6 +118,19 @@ jobs:
       - name: Install the plugins and run them
         run: make test-e2e-plugins VERSION="${{ matrix.version }}"
 
+  performance:
+    name: Lag check and live map
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Find lag, make a world in advance, draw a map
+        run: make test-e2e-performance
+
   modpack:
     name: Modpack from Modrinth
     needs: go

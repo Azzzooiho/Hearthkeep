@@ -89,23 +89,36 @@ func permStrings(ps []rbac.Perm) []string {
 // console socket stays open for hours, so it is checked again while open:
 // signing out, disabling the account or removing a grant closes it.
 func (s *Server) consoleAccess(ctx context.Context, cur *auth.Current, instanceID string) (read, write bool) {
-	sess, err := s.d.Store.SessionByHash(ctx, cur.Session.IDHash)
-	if err != nil || time.Now().After(sess.ExpiresAt) {
-		return false, false
-	}
-	u, err := s.d.Store.UserByID(ctx, cur.User.ID)
-	if err != nil || u.Disabled {
-		return false, false
-	}
-	fresh := *cur
-	fresh.User = u
-	set, err := s.perms(context.WithValue(ctx, permKey{}, (*permCache)(nil)), &fresh)
+	set, ok, err := s.freshPerms(ctx, cur)
 	if err != nil {
 		// Keep what the socket had; a passing database error should not
 		// drop every console.
 		return true, true
 	}
-	return set.Can(instanceID, rbac.ConsoleRead), set.Can(instanceID, rbac.ConsoleWrite)
+	return ok && set.Can(instanceID, rbac.ConsoleRead), ok && set.Can(instanceID, rbac.ConsoleWrite)
+}
+
+// stillCan checks a permission of someone whose session was read earlier.
+func (s *Server) stillCan(ctx context.Context, cur *auth.Current, instanceID string, p rbac.Perm) bool {
+	set, ok, err := s.freshPerms(ctx, cur)
+	return err == nil && ok && set.Can(instanceID, p)
+}
+
+// freshPerms reads a session, its account and its grants again. ok is false
+// when the session ended or the account is disabled.
+func (s *Server) freshPerms(ctx context.Context, cur *auth.Current) (set *rbac.Set, ok bool, err error) {
+	sess, err := s.d.Store.SessionByHash(ctx, cur.Session.IDHash)
+	if err != nil || time.Now().After(sess.ExpiresAt) {
+		return nil, false, nil //nolint:nilerr // no session, no access
+	}
+	u, err := s.d.Store.UserByID(ctx, cur.User.ID)
+	if err != nil || u.Disabled {
+		return nil, false, nil //nolint:nilerr // no account, no access
+	}
+	fresh := *cur
+	fresh.User = u
+	set, err = s.perms(context.WithValue(ctx, permKey{}, (*permCache)(nil)), &fresh)
+	return set, err == nil, err
 }
 
 // grantCreator gives a non-admin the Manager role on a server they created,

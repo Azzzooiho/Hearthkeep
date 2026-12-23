@@ -447,7 +447,11 @@ type HostInfo struct {
 	DataDiskFreeBytes  uint64 `protobuf:"varint,14,opt,name=data_disk_free_bytes,json=dataDiskFreeBytes,proto3" json:"data_disk_free_bytes,omitempty"`
 	// Addresses of the node's network interfaces, without loopback and
 	// container bridges, for port-forwarding instructions.
-	IpAddresses   []string `protobuf:"bytes,15,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
+	IpAddresses []string `protobuf:"bytes,15,rep,name=ip_addresses,json=ipAddresses,proto3" json:"ip_addresses,omitempty"`
+	// Processor time since the machine started: all of it, and the part
+	// other virtual machines on the same hardware took from this one.
+	CpuTicks      uint64 `protobuf:"varint,16,opt,name=cpu_ticks,json=cpuTicks,proto3" json:"cpu_ticks,omitempty"`
+	CpuStealTicks uint64 `protobuf:"varint,17,opt,name=cpu_steal_ticks,json=cpuStealTicks,proto3" json:"cpu_steal_ticks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -585,6 +589,20 @@ func (x *HostInfo) GetIpAddresses() []string {
 		return x.IpAddresses
 	}
 	return nil
+}
+
+func (x *HostInfo) GetCpuTicks() uint64 {
+	if x != nil {
+		return x.CpuTicks
+	}
+	return 0
+}
+
+func (x *HostInfo) GetCpuStealTicks() uint64 {
+	if x != nil {
+		return x.CpuStealTicks
+	}
+	return 0
 }
 
 type DockerInfo struct {
@@ -2387,8 +2405,10 @@ func (x *JoinAttempt) GetAddress() string {
 }
 
 type GetDiskUsageRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	// A folder to measure instead of everything. 0 bytes if it is missing.
+	Path          string `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2426,6 +2446,13 @@ func (*GetDiskUsageRequest) Descriptor() ([]byte, []int) {
 func (x *GetDiskUsageRequest) GetInstanceId() string {
 	if x != nil {
 		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *GetDiskUsageRequest) GetPath() string {
+	if x != nil {
+		return x.Path
 	}
 	return ""
 }
@@ -5558,7 +5585,7 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x13GetHostInfoResponse\x121\n" +
 	"\x04host\x18\x01 \x01(\v2\x1d.hearthkeep.agent.v1.HostInfoR\x04host\x127\n" +
 	"\x06docker\x18\x02 \x01(\v2\x1f.hearthkeep.agent.v1.DockerInfoR\x06docker\x12<\n" +
-	"\bwarnings\x18\x03 \x03(\v2 .hearthkeep.agent.v1.HostWarningR\bwarnings\"\x9e\x04\n" +
+	"\bwarnings\x18\x03 \x03(\v2 .hearthkeep.agent.v1.HostWarningR\bwarnings\"\xe3\x04\n" +
 	"\bHostInfo\x12\x1a\n" +
 	"\bhostname\x18\x01 \x01(\tR\bhostname\x12\x17\n" +
 	"\aos_name\x18\x02 \x01(\tR\x06osName\x12\x13\n" +
@@ -5575,7 +5602,9 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x0ecgroup_version\x18\f \x01(\tR\rcgroupVersion\x121\n" +
 	"\x15data_disk_total_bytes\x18\r \x01(\x04R\x12dataDiskTotalBytes\x12/\n" +
 	"\x14data_disk_free_bytes\x18\x0e \x01(\x04R\x11dataDiskFreeBytes\x12!\n" +
-	"\fip_addresses\x18\x0f \x03(\tR\vipAddresses\"\xc6\x02\n" +
+	"\fip_addresses\x18\x0f \x03(\tR\vipAddresses\x12\x1b\n" +
+	"\tcpu_ticks\x18\x10 \x01(\x04R\bcpuTicks\x12&\n" +
+	"\x0fcpu_steal_ticks\x18\x11 \x01(\x04R\rcpuStealTicks\"\xc6\x02\n" +
 	"\n" +
 	"DockerInfo\x12\x1c\n" +
 	"\treachable\x18\x01 \x01(\bR\treachable\x12\x14\n" +
@@ -5698,10 +5727,11 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\vJoinAttempt\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\x04R\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
-	"\aaddress\x18\x03 \x01(\tR\aaddress\"6\n" +
+	"\aaddress\x18\x03 \x01(\tR\aaddress\"J\n" +
 	"\x13GetDiskUsageRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\",\n" +
+	"instanceId\x12\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\",\n" +
 	"\x14GetDiskUsageResponse\x12\x14\n" +
 	"\x05bytes\x18\x01 \x01(\x04R\x05bytes\"\x7f\n" +
 	"\vConsoleLine\x12 \n" +
