@@ -143,6 +143,15 @@ const (
 	// AgentServiceDeleteBackupProcedure is the fully-qualified name of the AgentService's DeleteBackup
 	// RPC.
 	AgentServiceDeleteBackupProcedure = "/hearthkeep.agent.v1.AgentService/DeleteBackup"
+	// AgentServiceGetCopyDiskProcedure is the fully-qualified name of the AgentService's GetCopyDisk
+	// RPC.
+	AgentServiceGetCopyDiskProcedure = "/hearthkeep.agent.v1.AgentService/GetCopyDisk"
+	// AgentServiceCopyBackupProcedure is the fully-qualified name of the AgentService's CopyBackup RPC.
+	AgentServiceCopyBackupProcedure = "/hearthkeep.agent.v1.AgentService/CopyBackup"
+	// AgentServiceListCopiesProcedure is the fully-qualified name of the AgentService's ListCopies RPC.
+	AgentServiceListCopiesProcedure = "/hearthkeep.agent.v1.AgentService/ListCopies"
+	// AgentServiceDeleteCopyProcedure is the fully-qualified name of the AgentService's DeleteCopy RPC.
+	AgentServiceDeleteCopyProcedure = "/hearthkeep.agent.v1.AgentService/DeleteCopy"
 )
 
 // AgentServiceClient is a client for the hearthkeep.agent.v1.AgentService service.
@@ -245,6 +254,15 @@ type AgentServiceClient interface {
 	// ReadBackup streams a backup archive; the first message has its size.
 	ReadBackup(context.Context, *connect.Request[v1.ReadBackupRequest]) (*connect.ServerStreamForClient[v1.ReadBackupResponse], error)
 	DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error)
+	// GetCopyDisk looks at the disk that holds second copies of backups.
+	GetCopyDisk(context.Context, *connect.Request[v1.GetCopyDiskRequest]) (*connect.Response[v1.GetCopyDiskResponse], error)
+	// CopyBackup copies a backup to that disk, reads the copy back and
+	// compares it. A copy that is there already is replaced.
+	CopyBackup(context.Context, *connect.Request[v1.CopyBackupRequest]) (*connect.Response[v1.CopyBackupResponse], error)
+	// ListCopies lists every finished copy on the disk, also those of servers
+	// this node does not know.
+	ListCopies(context.Context, *connect.Request[v1.ListCopiesRequest]) (*connect.Response[v1.ListCopiesResponse], error)
+	DeleteCopy(context.Context, *connect.Request[v1.DeleteCopyRequest]) (*connect.Response[v1.DeleteCopyResponse], error)
 }
 
 // NewAgentServiceClient constructs a client for the hearthkeep.agent.v1.AgentService service. By
@@ -504,6 +522,30 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			connect.WithSchema(agentServiceMethods.ByName("DeleteBackup")),
 			connect.WithClientOptions(opts...),
 		),
+		getCopyDisk: connect.NewClient[v1.GetCopyDiskRequest, v1.GetCopyDiskResponse](
+			httpClient,
+			baseURL+AgentServiceGetCopyDiskProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetCopyDisk")),
+			connect.WithClientOptions(opts...),
+		),
+		copyBackup: connect.NewClient[v1.CopyBackupRequest, v1.CopyBackupResponse](
+			httpClient,
+			baseURL+AgentServiceCopyBackupProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CopyBackup")),
+			connect.WithClientOptions(opts...),
+		),
+		listCopies: connect.NewClient[v1.ListCopiesRequest, v1.ListCopiesResponse](
+			httpClient,
+			baseURL+AgentServiceListCopiesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListCopies")),
+			connect.WithClientOptions(opts...),
+		),
+		deleteCopy: connect.NewClient[v1.DeleteCopyRequest, v1.DeleteCopyResponse](
+			httpClient,
+			baseURL+AgentServiceDeleteCopyProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("DeleteCopy")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -550,6 +592,10 @@ type agentServiceClient struct {
 	restoreBackup      *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
 	readBackup         *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
 	deleteBackup       *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
+	getCopyDisk        *connect.Client[v1.GetCopyDiskRequest, v1.GetCopyDiskResponse]
+	copyBackup         *connect.Client[v1.CopyBackupRequest, v1.CopyBackupResponse]
+	listCopies         *connect.Client[v1.ListCopiesRequest, v1.ListCopiesResponse]
+	deleteCopy         *connect.Client[v1.DeleteCopyRequest, v1.DeleteCopyResponse]
 }
 
 // Ping calls hearthkeep.agent.v1.AgentService.Ping.
@@ -757,6 +803,26 @@ func (c *agentServiceClient) DeleteBackup(ctx context.Context, req *connect.Requ
 	return c.deleteBackup.CallUnary(ctx, req)
 }
 
+// GetCopyDisk calls hearthkeep.agent.v1.AgentService.GetCopyDisk.
+func (c *agentServiceClient) GetCopyDisk(ctx context.Context, req *connect.Request[v1.GetCopyDiskRequest]) (*connect.Response[v1.GetCopyDiskResponse], error) {
+	return c.getCopyDisk.CallUnary(ctx, req)
+}
+
+// CopyBackup calls hearthkeep.agent.v1.AgentService.CopyBackup.
+func (c *agentServiceClient) CopyBackup(ctx context.Context, req *connect.Request[v1.CopyBackupRequest]) (*connect.Response[v1.CopyBackupResponse], error) {
+	return c.copyBackup.CallUnary(ctx, req)
+}
+
+// ListCopies calls hearthkeep.agent.v1.AgentService.ListCopies.
+func (c *agentServiceClient) ListCopies(ctx context.Context, req *connect.Request[v1.ListCopiesRequest]) (*connect.Response[v1.ListCopiesResponse], error) {
+	return c.listCopies.CallUnary(ctx, req)
+}
+
+// DeleteCopy calls hearthkeep.agent.v1.AgentService.DeleteCopy.
+func (c *agentServiceClient) DeleteCopy(ctx context.Context, req *connect.Request[v1.DeleteCopyRequest]) (*connect.Response[v1.DeleteCopyResponse], error) {
+	return c.deleteCopy.CallUnary(ctx, req)
+}
+
 // AgentServiceHandler is an implementation of the hearthkeep.agent.v1.AgentService service.
 type AgentServiceHandler interface {
 	// Ping checks that the agent is alive and returns its identity.
@@ -857,6 +923,15 @@ type AgentServiceHandler interface {
 	// ReadBackup streams a backup archive; the first message has its size.
 	ReadBackup(context.Context, *connect.Request[v1.ReadBackupRequest], *connect.ServerStream[v1.ReadBackupResponse]) error
 	DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error)
+	// GetCopyDisk looks at the disk that holds second copies of backups.
+	GetCopyDisk(context.Context, *connect.Request[v1.GetCopyDiskRequest]) (*connect.Response[v1.GetCopyDiskResponse], error)
+	// CopyBackup copies a backup to that disk, reads the copy back and
+	// compares it. A copy that is there already is replaced.
+	CopyBackup(context.Context, *connect.Request[v1.CopyBackupRequest]) (*connect.Response[v1.CopyBackupResponse], error)
+	// ListCopies lists every finished copy on the disk, also those of servers
+	// this node does not know.
+	ListCopies(context.Context, *connect.Request[v1.ListCopiesRequest]) (*connect.Response[v1.ListCopiesResponse], error)
+	DeleteCopy(context.Context, *connect.Request[v1.DeleteCopyRequest]) (*connect.Response[v1.DeleteCopyResponse], error)
 }
 
 // NewAgentServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -1112,6 +1187,30 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		connect.WithSchema(agentServiceMethods.ByName("DeleteBackup")),
 		connect.WithHandlerOptions(opts...),
 	)
+	agentServiceGetCopyDiskHandler := connect.NewUnaryHandler(
+		AgentServiceGetCopyDiskProcedure,
+		svc.GetCopyDisk,
+		connect.WithSchema(agentServiceMethods.ByName("GetCopyDisk")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCopyBackupHandler := connect.NewUnaryHandler(
+		AgentServiceCopyBackupProcedure,
+		svc.CopyBackup,
+		connect.WithSchema(agentServiceMethods.ByName("CopyBackup")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListCopiesHandler := connect.NewUnaryHandler(
+		AgentServiceListCopiesProcedure,
+		svc.ListCopies,
+		connect.WithSchema(agentServiceMethods.ByName("ListCopies")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceDeleteCopyHandler := connect.NewUnaryHandler(
+		AgentServiceDeleteCopyProcedure,
+		svc.DeleteCopy,
+		connect.WithSchema(agentServiceMethods.ByName("DeleteCopy")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/hearthkeep.agent.v1.AgentService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case AgentServicePingProcedure:
@@ -1196,6 +1295,14 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceReadBackupHandler.ServeHTTP(w, r)
 		case AgentServiceDeleteBackupProcedure:
 			agentServiceDeleteBackupHandler.ServeHTTP(w, r)
+		case AgentServiceGetCopyDiskProcedure:
+			agentServiceGetCopyDiskHandler.ServeHTTP(w, r)
+		case AgentServiceCopyBackupProcedure:
+			agentServiceCopyBackupHandler.ServeHTTP(w, r)
+		case AgentServiceListCopiesProcedure:
+			agentServiceListCopiesHandler.ServeHTTP(w, r)
+		case AgentServiceDeleteCopyProcedure:
+			agentServiceDeleteCopyHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -1367,4 +1474,20 @@ func (UnimplementedAgentServiceHandler) ReadBackup(context.Context, *connect.Req
 
 func (UnimplementedAgentServiceHandler) DeleteBackup(context.Context, *connect.Request[v1.DeleteBackupRequest]) (*connect.Response[v1.DeleteBackupResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.DeleteBackup is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetCopyDisk(context.Context, *connect.Request[v1.GetCopyDiskRequest]) (*connect.Response[v1.GetCopyDiskResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetCopyDisk is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CopyBackup(context.Context, *connect.Request[v1.CopyBackupRequest]) (*connect.Response[v1.CopyBackupResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CopyBackup is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListCopies(context.Context, *connect.Request[v1.ListCopiesRequest]) (*connect.Response[v1.ListCopiesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListCopies is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) DeleteCopy(context.Context, *connect.Request[v1.DeleteCopyRequest]) (*connect.Response[v1.DeleteCopyResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.DeleteCopy is not implemented"))
 }

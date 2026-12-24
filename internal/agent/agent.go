@@ -27,8 +27,13 @@ type Options struct {
 	InstancesDir string
 	// BackupsDir holds one folder of backup archives per instance.
 	BackupsDir string
-	Docker     *dockerx.Client
-	Log        *slog.Logger
+	// CopiesDir is a folder on another disk for second copies of backups.
+	// Its parent must be where that disk is mounted, unless CopiesAnyDisk is
+	// set (tests).
+	CopiesDir     string
+	CopiesAnyDisk bool
+	Docker        *dockerx.Client
+	Log           *slog.Logger
 }
 
 // Agent serves agentv1connect.AgentServiceHandler.
