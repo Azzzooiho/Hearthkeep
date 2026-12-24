@@ -4,6 +4,7 @@ package instances
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"maps"
@@ -58,6 +59,8 @@ type CreateInput struct {
 	AcceptLowMemory bool
 	// By is the username of whoever creates the instance.
 	By string
+	// back makes a server again from the backup disk (see copies.go).
+	back *bringBack
 }
 
 func validName(name string) (string, error) {
@@ -103,15 +106,24 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 	if err != nil {
 		return store.Instance{}, errors.Join(ErrInvalid, err)
 	}
-	ports, err := m.allocatePorts(ctx, t, ci.Ports)
+	id, pt := newID(), t
+	if ci.back != nil {
+		id, pt = ci.back.id, ci.back.template(t)
+		ci.Ports = ci.back.ports(pt)
+	}
+	ports, err := m.allocatePorts(ctx, pt, ci.Ports)
 	if err != nil {
 		return store.Instance{}, err
 	}
 	in := store.Instance{
-		ID: newID(), Name: name, TemplateID: t.ID, NodeID: "local",
+		ID: id, Name: name, TemplateID: t.ID, NodeID: "local",
 		Settings: vals, Install: map[string]string{}, InstallState: store.InstallNew,
 		Autostart: ci.Autostart, RestartOnCrash: true, Ports: ports,
 		BackupKeepLast: store.DefaultKeepLast, BackupKeepDaily: store.DefaultKeepDaily,
+	}
+	if b := ci.back; b != nil && b.server.BackupKeepLast >= 1 && b.server.BackupKeepLast <= MaxKeepLast &&
+		b.server.BackupKeepDaily >= 0 && b.server.BackupKeepDaily <= MaxKeepDaily {
+		in.BackupKeepLast, in.BackupKeepDaily = b.server.BackupKeepLast, b.server.BackupKeepDaily
 	}
 	if t.EULA != nil {
 		now := time.Now()
@@ -138,6 +150,16 @@ func (m *Manager) Create(ctx context.Context, ci CreateInput) (store.Instance, e
 		err := m.keepUpload(ctx, in.ID, modpackFile, pack)
 		if err == nil {
 			err = m.writeModpack(ctx, in.ID, modpackState, pack.meta)
+		}
+		if err != nil {
+			m.discard(ctx, in.ID)
+			return store.Instance{}, err
+		}
+	}
+	if ci.back != nil {
+		ref, err := json.Marshal(ci.back.ref)
+		if err == nil {
+			err = m.d.Store.SetSetting(ctx, settingBringBack+in.ID, string(ref))
 		}
 		if err != nil {
 			m.discard(ctx, in.ID)
@@ -270,6 +292,19 @@ func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates
 }
 
 func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *templates.Template, pin *minecraft.Request) error {
+	back, err := m.pendingBack(ctx, in.ID)
+	if err != nil {
+		return err
+	}
+	if back != nil {
+		if err := m.unpackCopy(ctx, in.ID, back); err != nil {
+			return err
+		}
+		// The version the world was last used with, not the newest.
+		was := in
+		was.Install = back.Install
+		pin = pinned(was, t)
+	}
 	vals := t.WithDefaults(in.Settings)
 	sec, err := m.ensureSecrets(ctx, &in, t)
 	if err != nil {
@@ -372,12 +407,17 @@ func (m *Manager) runInstall(ctx context.Context, in store.Instance, t *template
 	in.Install = result
 	// A first install writes every file-backed setting so the game starts
 	// with what the wizard chose; an update keeps the files as they are.
-	firstInstall := in.InstalledAt == nil
+	firstInstall := in.InstalledAt == nil && back == nil
 	if err := m.writeConfig(ctx, in, t, vals, sec, firstInstall); err != nil {
 		return err
 	}
 	if err := m.d.Store.SetInstalled(ctx, in.ID, result); err != nil {
 		return err
+	}
+	if back != nil {
+		if err := m.d.Store.DeleteSetting(ctx, settingBringBack+in.ID); err != nil {
+			return err
+		}
 	}
 	m.panel(ctx, in.ID, "Ready to start.")
 	return nil
@@ -880,6 +920,9 @@ func (m *Manager) Delete(ctx context.Context, id string) error {
 	delete(m.lagRuns, id)
 	delete(m.pregens, id)
 	m.mu.Unlock()
+	if err := m.d.Store.DeleteSetting(ctx, settingBringBack+id); err != nil {
+		m.d.Log.Warn("forget an unfinished restore", "instance", id, "err", err)
+	}
 	m.portsChanged()
 	m.sweepPhotos(ctx)
 	m.d.Log.Info("instance deleted", "instance", id)

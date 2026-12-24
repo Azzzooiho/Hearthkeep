@@ -458,10 +458,83 @@
         ],
         "type": "object"
       },
+      "BackupDiskView": {
+        "additionalProperties": false,
+        "properties": {
+          "copying": {
+            "description": "Name of the server whose backup is being copied",
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "free": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "problem": {
+            "enum": [
+              "missing",
+              "broken",
+              "full",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/RetentionView"
+          },
+          "servers": {
+            "items": {
+              "$ref": "#/components/schemas/CopiedServerView"
+            },
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "absent",
+              "ready",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "total": {
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "waiting": {
+            "description": "Backups that still have to be copied",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "state",
+          "total",
+          "free",
+          "retention",
+          "waiting",
+          "servers"
+        ],
+        "type": "object"
+      },
       "BackupListOutputBody": {
         "additionalProperties": false,
         "properties": {
           "backups": {
+            "items": {
+              "$ref": "#/components/schemas/BackupView"
+            },
+            "type": "array"
+          },
+          "onlyOnDisk": {
+            "description": "Copies on the backup disk whose backup is gone from the panel's own disk",
             "items": {
               "$ref": "#/components/schemas/BackupView"
             },
@@ -473,6 +546,7 @@
         },
         "required": [
           "backups",
+          "onlyOnDisk",
           "retention"
         ],
         "type": "object"
@@ -483,6 +557,10 @@
           "bytes": {
             "format": "int64",
             "type": "integer"
+          },
+          "copied": {
+            "description": "There is also a copy on the backup disk",
+            "type": "boolean"
           },
           "createdAt": {
             "format": "date-time",
@@ -550,7 +628,8 @@
           "sha256",
           "pinned",
           "createdBy",
-          "createdAt"
+          "createdAt",
+          "copied"
         ],
         "type": "object"
       },
@@ -700,6 +779,15 @@
           "missing",
           "flavors"
         ],
+        "type": "object"
+      },
+      "BringBackServerRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "acceptEula": {
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "BundleChangeOutputBody": {
@@ -1390,6 +1478,21 @@
         ],
         "type": "object"
       },
+      "ConnectDiscordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "link": {
+            "description": "The channel's webhook link",
+            "maxLength": 500,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "link"
+        ],
+        "type": "object"
+      },
       "Console": {
         "additionalProperties": false,
         "properties": {
@@ -1426,6 +1529,56 @@
         "required": [
           "cars",
           "tracks"
+        ],
+        "type": "object"
+      },
+      "CopiedServerView": {
+        "additionalProperties": false,
+        "properties": {
+          "canAdd": {
+            "description": "The panel knows the game",
+            "type": "boolean"
+          },
+          "copies": {
+            "format": "int64",
+            "type": "integer"
+          },
+          "eula": {
+            "description": "Link to the licence to accept before bringing the server back",
+            "type": "string"
+          },
+          "game": {
+            "description": "The template's name, or its ID when the panel does not have it",
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "known": {
+            "description": "The panel still has this server",
+            "type": "boolean"
+          },
+          "name": {
+            "type": "string"
+          },
+          "newest": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "size": {
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "game",
+          "canAdd",
+          "known",
+          "copies",
+          "size",
+          "newest"
         ],
         "type": "object"
       },
@@ -1680,6 +1833,42 @@
         },
         "required": [
           "lines"
+        ],
+        "type": "object"
+      },
+      "DiscordView": {
+        "additionalProperties": false,
+        "properties": {
+          "backups": {
+            "description": "Say when a backup or its copy fails",
+            "type": "boolean"
+          },
+          "connected": {
+            "type": "boolean"
+          },
+          "crashes": {
+            "description": "Say when a server crashes",
+            "type": "boolean"
+          },
+          "joinRequests": {
+            "description": "Say when someone asks to join",
+            "type": "boolean"
+          },
+          "problem": {
+            "description": "Why the last message could not be sent",
+            "type": "string"
+          },
+          "sentAt": {
+            "description": "When the last message was sent since the panel started",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "connected",
+          "joinRequests",
+          "crashes",
+          "backups"
         ],
         "type": "object"
       },
@@ -7821,6 +8010,22 @@
         ],
         "type": "object"
       },
+      "SetBackupDiskRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "retention": {
+            "$ref": "#/components/schemas/RetentionView"
+          }
+        },
+        "required": [
+          "enabled",
+          "retention"
+        ],
+        "type": "object"
+      },
       "SetBridgeRequest": {
         "additionalProperties": false,
         "properties": {
@@ -7864,6 +8069,26 @@
           "maxHours",
           "percent",
           "off"
+        ],
+        "type": "object"
+      },
+      "SetDiscordRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "backups": {
+            "type": "boolean"
+          },
+          "crashes": {
+            "type": "boolean"
+          },
+          "joinRequests": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "joinRequests",
+          "crashes",
+          "backups"
         ],
         "type": "object"
       },
@@ -10543,6 +10768,408 @@
         ]
       }
     },
+    "/backup-disk": {
+      "get": {
+        "operationId": "getBackupDisk",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDiskView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Show the backup disk and the servers that have copies on it",
+        "tags": [
+          "Backups"
+        ]
+      },
+      "put": {
+        "description": "Copies the new rule does not keep are deleted at the next round.",
+        "operationId": "setBackupDisk",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetBackupDiskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDiskView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Turn copying on or off and set how many copies of each server are kept",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/backup-disk/check": {
+      "post": {
+        "operationId": "checkBackupDisk",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupDiskView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Look at the backup disk now and copy what is missing",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/backup-disk/servers/{id}": {
+      "delete": {
+        "operationId": "deleteCopiedServer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete all copies of a server the panel no longer has",
+        "tags": [
+          "Backups"
+        ]
+      },
+      "post": {
+        "operationId": "bringBackServer",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BringBackServerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceView"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Make a server again from its newest copy on the backup disk",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
     "/community-templates": {
       "get": {
         "operationId": "listCommunityTemplates",
@@ -11984,6 +12611,337 @@
         "summary": "Start, stop, restart, kill or install/update an instance",
         "tags": [
           "Instances"
+        ]
+      }
+    },
+    "/instances/{id}/backup-copies/{backupId}": {
+      "delete": {
+        "description": "Only administrators can, so that nobody else can remove a server's last backup.",
+        "operationId": "deleteBackupCopy",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Backup ID",
+            "in": "path",
+            "name": "backupId",
+            "required": true,
+            "schema": {
+              "description": "Backup ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Delete a copy whose backup is gone",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/instances/{id}/backup-copies/{backupId}/download": {
+      "get": {
+        "operationId": "downloadBackupCopy",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Backup ID",
+            "in": "path",
+            "name": "backupId",
+            "required": true,
+            "schema": {
+              "description": "Backup ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zstd": {}
+            },
+            "description": "The archive"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Download a backup from the backup disk (.tar.zst)",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/instances/{id}/backup-copies/{backupId}/restore": {
+      "post": {
+        "description": "Works like restoring a backup. The copy is checked first.",
+        "operationId": "restoreBackupCopy",
+        "parameters": [
+          {
+            "description": "Instance ID",
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "Instance ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Backup ID",
+            "in": "path",
+            "name": "backupId",
+            "required": true,
+            "schema": {
+              "description": "Backup ID",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,39}$",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreInputBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstanceView"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Restore a backup from the backup disk",
+        "tags": [
+          "Backups"
         ]
       }
     },
@@ -27947,6 +28905,353 @@
         "summary": "The timeline, newest first",
         "tags": [
           "Memories"
+        ]
+      }
+    },
+    "/messages/discord": {
+      "get": {
+        "operationId": "getDiscord",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Show how messages to Discord are set up",
+        "tags": [
+          "Messages"
+        ]
+      },
+      "put": {
+        "operationId": "setDiscord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetDiscordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Choose which messages are sent",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/messages/discord/link": {
+      "delete": {
+        "operationId": "disconnectDiscord",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Forget the Discord link",
+        "tags": [
+          "Messages"
+        ]
+      },
+      "put": {
+        "description": "Sends a first message; the link is saved only when that worked.",
+        "operationId": "connectDiscord",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectDiscordRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Connect a Discord channel",
+        "tags": [
+          "Messages"
+        ]
+      }
+    },
+    "/messages/discord/test": {
+      "post": {
+        "operationId": "testDiscord",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "502": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Bad Gateway"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Send a test message",
+        "tags": [
+          "Messages"
         ]
       }
     },

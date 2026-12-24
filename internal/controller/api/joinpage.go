@@ -463,6 +463,9 @@ func (s *Server) registerJoinVisitors(api huma.API) {
 		case err != nil:
 			return nil, err
 		}
+		if s.d.Discord != nil {
+			s.d.Discord.JoinRequest(inst.ID, c.Name)
+		}
 		out := &struct {
 			Body struct {
 				Code string `json:"code"`

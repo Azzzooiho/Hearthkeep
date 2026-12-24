@@ -129,6 +129,7 @@ func (m *Manager) runBackup(ctx context.Context, in store.Instance, t *templates
 	}
 	if err == nil {
 		m.applyRetention(context.WithoutCancel(ctx), in.ID)
+		m.kickCopies()
 	}
 	return err
 }
@@ -404,6 +405,8 @@ type RestoreRequest struct {
 	// Safety takes a backup of the current files first.
 	Safety bool
 	By     string
+	// FromCopy takes it from the backup disk.
+	FromCopy bool
 }
 
 // Restore replaces a stopped server's files with a backup's. It runs in the
@@ -417,7 +420,12 @@ func (m *Manager) Restore(ctx context.Context, id string, req RestoreRequest) (<
 	if err != nil {
 		return nil, err
 	}
-	b, err := m.GetBackup(ctx, id, req.BackupID)
+	var b store.Backup
+	if req.FromCopy {
+		b, err = m.GetCopy(id, req.BackupID)
+	} else {
+		b, err = m.GetBackup(ctx, id, req.BackupID)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -450,7 +458,7 @@ func (m *Manager) Restore(ctx context.Context, id string, req RestoreRequest) (<
 	done := make(chan error, 1)
 	go func() {
 		ctx := m.bg()
-		err := m.runRestore(ctx, in, t, b, safety)
+		err := m.runRestore(ctx, in, t, b, safety, req.FromCopy)
 		msg := ""
 		if err != nil {
 			msg = "The restore failed: " + err.Error()
@@ -461,7 +469,7 @@ func (m *Manager) Restore(ctx context.Context, id string, req RestoreRequest) (<
 	return done, nil
 }
 
-func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *templates.Template, b, safety store.Backup) error {
+func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *templates.Template, b, safety store.Backup, fromCopy bool) error {
 	if safety.ID != "" {
 		if err := m.runBackup(ctx, in, t, safety); err != nil {
 			m.panel(ctx, in.ID, "The restore was not started because the backup of the current files failed.")
@@ -469,7 +477,9 @@ func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *template
 		}
 	}
 	m.panel(ctx, in.ID, "Restoring the backup of "+b.CreatedAt.Local().Format("2 Jan 2006 15:04")+"…")
-	res, err := m.d.Agent.RestoreBackup(ctx, connect.NewRequest(&agentv1.RestoreBackupRequest{InstanceId: in.ID, BackupId: b.ID, Keep: append(slices.Clone(t.Backup.Program), seasonsDir+"/")}))
+	res, err := m.d.Agent.RestoreBackup(ctx, connect.NewRequest(&agentv1.RestoreBackupRequest{
+		InstanceId: in.ID, BackupId: b.ID, Keep: append(slices.Clone(t.Backup.Program), seasonsDir+"/"), FromCopy: fromCopy, Sha256: b.SHA256,
+	}))
 	if err != nil {
 		m.panel(ctx, in.ID, "The restore failed and the server's files were left as they were: "+err.Error())
 		return fmt.Errorf("%w: %w", ErrAgent, err)
@@ -491,8 +501,9 @@ func (m *Manager) runRestore(ctx context.Context, in store.Instance, t *template
 }
 
 // DownloadBackup streams a backup archive to w.
-func (m *Manager) DownloadBackup(ctx context.Context, id, backupID string, w io.Writer) error {
-	stream, err := m.d.Agent.ReadBackup(ctx, connect.NewRequest(&agentv1.ReadBackupRequest{InstanceId: id, BackupId: backupID}))
+// The archive comes from the backup disk with fromCopy.
+func (m *Manager) DownloadBackup(ctx context.Context, id, backupID string, fromCopy bool, w io.Writer) error {
+	stream, err := m.d.Agent.ReadBackup(ctx, connect.NewRequest(&agentv1.ReadBackupRequest{InstanceId: id, BackupId: backupID, FromCopy: fromCopy}))
 	if err != nil {
 		return fmt.Errorf("%w: %w", ErrAgent, err)
 	}

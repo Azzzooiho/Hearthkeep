@@ -59,6 +59,10 @@ type fakeAgent struct {
 	rcons map[string][]string
 	// backupsDir is where the embedded agent keeps backups.
 	backupsDir string
+	// copiesDir is the pretend backup disk; it does not exist at first.
+	copiesDir string
+	// copyFree, when set, is the room left on it.
+	copyFree *uint64
 	// backupErr makes CreateBackup fail.
 	backupErr error
 	// steamTask is the pretend SteamCMD (steam_test.go).
@@ -79,11 +83,12 @@ type fakeAgent struct {
 }
 
 func newFakeAgent(t *testing.T) *fakeAgent {
-	dir, bdir := t.TempDir(), t.TempDir()
+	dir, bdir, cdir := t.TempDir(), t.TempDir(), filepath.Join(t.TempDir(), "copies")
 	return &fakeAgent{
-		Agent:      agent.New(agent.Options{NodeID: "local", DataDir: dir, InstancesDir: dir, BackupsDir: bdir, Log: slog.New(slog.DiscardHandler)}),
+		Agent:      agent.New(agent.Options{NodeID: "local", DataDir: dir, InstancesDir: dir, BackupsDir: bdir, CopiesDir: cdir, CopiesAnyDisk: true, Log: slog.New(slog.DiscardHandler)}),
 		dir:        dir,
 		backupsDir: bdir,
+		copiesDir:  cdir,
 		rcons:      map[string][]string{},
 		rts:        map[string]*agentv1.InstanceRuntime{},
 		specs:      map[string]*agentv1.InstanceSpec{},

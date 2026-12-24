@@ -85,6 +85,7 @@ var feedActions = map[string]feedAction{
 	"backup.restore":             {rbac.Backups, nil},
 	"backup.delete":              {rbac.Backups, nil},
 	"backup.failed":              {rbac.Backups, nil},
+	"backup.bring_back":          {rbac.View, nil},
 	"schedule.run":               {rbac.Schedule, []string{"name", "task", "result"}},
 	"file.write":                 {rbac.FilesRead, []string{"path"}},
 	"file.upload":                {rbac.FilesRead, []string{"path"}},
