@@ -21,10 +21,12 @@ AmbientCapabilities=CAP_NET_BIND_SERVICE
 CapabilityBoundingSet=CAP_NET_BIND_SERVICE
 
 # Sandboxing. The panel talks to Docker through /run/docker.sock (docker
-# group); everything it writes is under /var/lib/hearthkeep.
+# group); everything it writes is under /var/lib/hearthkeep, and on the
+# backup disk when there is one (sudo hearthkeep backup-disk).
 NoNewPrivileges=yes
 ProtectSystem=strict
 ReadWritePaths=/var/lib/hearthkeep
+ReadWritePaths=-/mnt/hearthkeep
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes

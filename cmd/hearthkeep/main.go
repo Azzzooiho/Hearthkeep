@@ -19,6 +19,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
 	"github.com/azzzooiho/hearthkeep/internal/app"
+	"github.com/azzzooiho/hearthkeep/internal/backupdisk"
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
@@ -38,6 +39,7 @@ Commands:
   setup-token    Print the one-time token for the first-run setup wizard
   reset-password Set a new password for an account (reads it from stdin)
   reset-2fa      Turn off two-step login for an account that lost its phone
+  backup-disk    Prepare a second disk for copies of backups (run with sudo)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   openapi        Print the REST API's OpenAPI 3.1 document (JSON)
@@ -67,6 +69,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return resetPassword(rest, stdin, stdout, stderr)
 	case "reset-2fa":
 		return resetTwoFactor(rest, stdout, stderr)
+	case "backup-disk":
+		return backupDisk(rest, stdin, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -142,6 +146,35 @@ func setupToken(args []string, stdout, stderr io.Writer) error {
 	default:
 		return err
 	}
+}
+
+func backupDisk(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("backup-disk", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	remove := fs.Bool("remove", false, "stop using the backup disk, so that it can be unplugged; its files stay on it")
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: sudo hearthkeep backup-disk [--remove]")
+		fmt.Fprintln(stderr, "Prepares an empty disk for second copies of all backups.")
+		fmt.Fprintln(stderr, "It asks before it erases anything.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		fs.Usage()
+		return errors.New("backup-disk takes no names; it shows the disks to choose from")
+	}
+	if os.Geteuid() != 0 {
+		return errors.New("this needs administrator rights. Run: sudo hearthkeep backup-disk")
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	s := backupdisk.New(stdin, stdout)
+	if *remove {
+		return s.Remove(ctx)
+	}
+	return s.Prepare(ctx)
 }
 
 const deleteConfirmation = "delete my game data"
