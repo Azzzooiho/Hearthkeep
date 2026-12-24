@@ -1,5 +1,5 @@
 {
-  "host": "Host",
+  "host": "Machine",
   "refresh": "Refresh",
   "couldNotReadHostInformation": "The machine’s details could not be read",
   "machine": "Machine",

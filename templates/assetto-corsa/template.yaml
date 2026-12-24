@@ -283,6 +283,7 @@ settings:
     help: "On: drivers join whenever they like and take any free car. Off: they must book a place first."
     target: {file: cfg/server_cfg.ini, key: SERVER.PICKUP_MODE_ENABLED}
   - key: practice_minutes
+    advanced: true
     label: Practice (minutes, 0 = none)
     group: Sessions
     type: int
@@ -292,6 +293,7 @@ settings:
     help: "Free driving before qualifying, to learn the track."
     target: {file: cfg/server_cfg.ini, key: PRACTICE.TIME}
   - key: qualify_minutes
+    advanced: true
     label: Qualifying (minutes, 0 = none)
     group: Sessions
     type: int
@@ -310,6 +312,7 @@ settings:
     help: "How many laps the race lasts."
     target: {file: cfg/server_cfg.ini, key: RACE.LAPS}
   - key: damage
+    advanced: true
     label: Damage (%)
     group: Rules
     type: int

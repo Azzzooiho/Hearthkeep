@@ -6,7 +6,7 @@ The ACC server only exists for Windows. Hearthkeep runs it with Wine.
 
 The server is only available to Steam accounts that own ACC. Either:
 
-- **Download it with Steam:** an admin saves the account on the **Steam accounts** page, then
+- **Download it with Steam:** an admin saves the account under **Panel settings → Steam accounts**, then
   you choose it in the server's **Settings → Steam account** and press **Install**. If Steam asks
   for a Steam Guard code (sent by email or shown in the Steam app), the server's page asks you for
   it. Steam then remembers the panel. Only administrators can choose a saved account. A Steam

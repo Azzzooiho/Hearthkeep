@@ -164,6 +164,7 @@ settings:
     max: 200
     help: "How many can play at once. More players need more memory."
   - key: platforms
+    advanced: true
     label: Who can join (crossplay)
     group: Server
     type: multiselect
@@ -184,6 +185,7 @@ settings:
     editor: curseforgeMods
     help: Project IDs from the mod's CurseForge page, in load order (the first one loads first). The server downloads them when it starts.
   - key: cluster_id
+    advanced: true
     label: Cluster ID
     group: Cluster
     type: string
@@ -202,6 +204,7 @@ settings:
     recommended: 5.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.DifficultyOffset}
   - key: xp_multiplier
+    advanced: true
     label: Experience multiplier
     group: Gameplay
     type: float
@@ -212,6 +215,7 @@ settings:
     recommended: 2.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.XPMultiplier}
   - key: taming_speed
+    advanced: true
     label: Taming speed multiplier
     group: Gameplay
     type: float
@@ -222,6 +226,7 @@ settings:
     recommended: 3.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.TamingSpeedMultiplier}
   - key: harvest_amount
+    advanced: true
     label: Harvest amount multiplier
     group: Gameplay
     type: float
@@ -232,6 +237,7 @@ settings:
     recommended: 2.0
     target: {file: ShooterGame/Saved/Config/WindowsServer/GameUserSettings.ini, key: ServerSettings.HarvestAmountMultiplier}
   - key: pve
+    advanced: true
     label: Players cannot hurt each other (PvE)
     group: Gameplay
     type: bool

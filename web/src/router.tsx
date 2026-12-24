@@ -54,6 +54,7 @@ import { NetworkPage } from './pages/NetworkPage'
 import { RemotePage } from './pages/RemotePage'
 import { SecurityPage } from './pages/SecurityPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
+import { PanelSettingsPage } from './pages/PanelSettingsPage'
 import { UsersPage } from './pages/UsersPage'
 import { WelcomePage } from './pages/WelcomePage'
 
@@ -134,6 +135,15 @@ const hostRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/host',
   component: HostPage,
+})
+
+const panelSettingsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/settings',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: PanelSettingsPage,
 })
 
 const usersRoute = createRoute({
@@ -345,6 +355,7 @@ const routeTree = rootRoute.addChildren([
   appRoute.addChildren([
     dashboardRoute,
     hostRoute,
+    panelSettingsRoute,
     usersRoute,
     steamRoute,
     networkRoute,

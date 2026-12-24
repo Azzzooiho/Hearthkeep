@@ -6,7 +6,6 @@ import { ApiError } from '../../api/client'
 import { instanceQuery, networkQuery, useSetPorts } from '../../api/instances'
 import { useForwarding, type NetworkView } from '../../api/network'
 import { ConnectionCheck } from '../../components/ConnectionCheck'
-import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { can } from '../../lib/permissions'
@@ -23,10 +22,6 @@ export function NetworkTab() {
   const pub = net.data.ports.some((p) => p.public)
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <Card>
-        <CardTitle>{t('network:addressesForPlayers')}</CardTitle>
-        <JoinAddresses net={net.data} />
-      </Card>
       <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
       {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} />}
       {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} net={net.data} />}
@@ -48,7 +43,7 @@ function RouterCard({ net, id, isAdmin }: { net: NetworkView; id: string; isAdmi
       </Card>
     )
   return (
-    <Card>
+    <Card className="lg:col-span-2">
       <CardTitle>{t('network:yourRouter')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
         <p>{t('network:friendsOutsideYourHomeCan')}</p>

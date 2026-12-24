@@ -52,8 +52,13 @@ const tab = '/instances/abc123/network'
 
 afterEach(() => vi.unstubAllGlobals())
 
-test('the overview shows every address and copies it on a plain http page', async () => {
-  mockApi(routes())
+test('how to join shows every address and copies it on a plain http page', async () => {
+  mockApi(
+    routes({
+      'GET /api/v1/instances/abc123/join': () =>
+        json(200, { place: 'home', name: 'Survival', available: false, guides: [], showAddress: false }),
+    }),
+  )
   // Browsers have no clipboard API on http://192.168….
   const user = userEvent.setup()
   vi.stubGlobal('navigator', Object.create(navigator, { clipboard: { value: undefined } }))
@@ -62,8 +67,9 @@ test('the overview shows every address and copies it on a plain http page', asyn
     copied = (document.activeElement as HTMLTextAreaElement).value
     return true
   })
-  renderAt('/instances/abc123')
-  expect(await screen.findByText('192.168.1.20:1024')).toBeInTheDocument()
+  renderAt('/instances/abc123/join')
+  await user.click(await screen.findByText('All addresses of this server'))
+  expect(screen.getByText('192.168.1.20:1024')).toBeInTheDocument()
   expect(screen.getByText('100.101.1.2:1024')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Copy the address: Over the internet' }))
   expect(copied).toBe('myhome.duckdns.org:1024')

@@ -29,7 +29,7 @@ export function SeasonsTab() {
   if (flow && current) return <SeasonFlow inst={inst} current={current} onClose={() => setFlow(false)} />
   return (
     <div className="flex flex-col gap-6">
-      {inst.message && !inst.problem && inst.state !== 'stopped' && <Alert tone="critical">{inst.message}</Alert>}
+      {inst.message && !inst.problem && inst.state === 'running' && <Alert tone="critical">{inst.message}</Alert>}
       {current && (
         <Card>
           <div className="flex flex-wrap items-center justify-between gap-4">

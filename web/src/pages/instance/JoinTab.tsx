@@ -4,11 +4,12 @@ import { Link, useParams, useRouteContext } from '@tanstack/react-router'
 import { Check, Copy } from 'lucide-react'
 import { useState } from 'react'
 import { useInstanceTemplate } from '../../api/games'
-import { instanceQuery } from '../../api/instances'
+import { instanceQuery, networkQuery } from '../../api/instances'
 import { bridgeQuery, joinQuery, useSetBridge, useSetJoinPage, type JoinView } from '../../api/people'
 import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
+import { JoinAddresses } from '../../components/JoinAddresses'
 import { JoinGuides } from '../../components/JoinGuides'
 import { JoinRequestsCard } from '../../components/JoinRequestsCard'
 import { JoinPack } from '../../components/JoinPack'
@@ -47,6 +48,7 @@ export function JoinTab() {
 }
 
 function GuideCard({ id, join, editable }: { id: string; join: JoinView; editable: boolean }) {
+  const net = useQuery(networkQuery(id))
   const save = useSetJoinPage(id)
   return (
     <Card>
@@ -76,6 +78,26 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
                 ? t('join:thisMachineHasNoAddress')
                 : t('join:thePanelCouldNotFind')}
           </Alert>
+        )}
+        {net.data && (
+          <details className="border-t border-border pt-2">
+            <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium">
+              {t('join:allAddresses')}
+            </summary>
+            <div className="pt-2">
+              <JoinAddresses net={net.data} />
+            </div>
+          </details>
+        )}
+        {editable && (
+          <p className="text-sm text-muted">
+            <Trans
+              i18nKey="join:friendsCannotConnect"
+              components={{
+                1: <Link to="/instances/$id/network" params={{ id }} className="font-medium text-accent underline" />,
+              }}
+            />
+          </p>
         )}
       </div>
     </Card>

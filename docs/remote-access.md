@@ -10,7 +10,7 @@ There are three ways for friends to reach your servers:
 
 ## Tailscale
 
-1. Open **Remote access** in the panel and press **Install Tailscale**.
+1. Open **Panel settings → Remote access** and press **Install Tailscale**.
 2. Press **Sign in**, open the page it shows and sign in. The light turns green by itself.
 3. Install Tailscale on your own phone or computer with the same account. The page shows the
    panel's address for your devices.

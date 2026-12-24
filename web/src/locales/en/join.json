@@ -15,7 +15,7 @@
   "thisAddressIsNotKnown": "This address is not known",
   "tailscaleIsNotRunningOn": "Tailscale is not running on this machine.",
   "thisMachineHasNoAddress": "This machine has no address in a home network.",
-  "thePanelCouldNotFind": "The panel could not find out your internet address. An administrator can set it up on the Network page of the panel.",
+  "thePanelCouldNotFind": "The panel could not find out your internet address. An administrator can set it up under Panel settings, Network.",
   "shareWithFriends": "Share with friends",
   "copyTheInstructionsAndPaste": "Copy the instructions and paste them into a chat. This always works.",
   "copied": "Copied",
@@ -81,5 +81,7 @@
   "keepMeOffTheLeaderboards": "Keep me off the leaderboards",
   "theServerCountsThings": "The server counts things like playtime and deaths, for fun. Nobody sees yours when this is on.",
   "thisLinkIsNotComplete": "This link is not complete",
-  "theEndIsMissing": "The last part is missing, so this page cannot tell which server you want to join. Ask the person who sent it for the full link. It has /join/ and a long code at the end."
+  "theEndIsMissing": "The last part is missing, so this page cannot tell which server you want to join. Ask the person who sent it for the full link. It has /join/ and a long code at the end.",
+  "allAddresses": "All addresses of this server",
+  "friendsCannotConnect": "Friends can't connect? <1>Check the connection</1>."
 }

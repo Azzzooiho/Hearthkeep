@@ -162,6 +162,7 @@ settings:
     help: "How dangerous monsters and hunger are. Peaceful has no monsters."
     target: {file: server.properties, key: difficulty}
   - key: allow_cheats
+    advanced: true
     label: Allow cheats (commands)
     group: Game
     type: bool
@@ -197,6 +198,7 @@ settings:
     help: "What someone joining for the first time may do. Give only people you trust Operator, one by one on the Players tab."
     target: {file: server.properties, key: default-player-permission-level}
   - key: view_distance
+    advanced: true
     label: View distance (chunks)
     group: Game
     type: int
@@ -245,6 +247,7 @@ settings:
     perServer: true
     target: {file: server.properties, key: level-name}
   - key: level_seed
+    advanced: true
     label: Seed
     group: World
     type: string

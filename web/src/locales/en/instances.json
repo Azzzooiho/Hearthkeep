@@ -18,7 +18,7 @@
   "underAMinute": "under a minute",
   "hMin": "{{h}} h {{m}} min",
   "min": "{{m}} min",
-  "gameServers": "Game servers",
+  "gameServers": "Servers",
   "eachServerRunsInIts": "Every server has its own room, so they never get in each other’s way.",
   "newServer": "New server",
   "loadingServers": "Looking for your servers",

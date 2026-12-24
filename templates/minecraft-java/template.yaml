@@ -231,6 +231,7 @@ settings:
     help: "How dangerous monsters and hunger are. Peaceful has no monsters."
     target: {file: server.properties, key: difficulty}
   - key: hardcore
+    advanced: true
     label: Hardcore
     group: Game
     type: bool
@@ -238,6 +239,7 @@ settings:
     help: "On: a player who dies can only watch afterwards. The difficulty is locked to Hard."
     target: {file: server.properties, key: hardcore}
   - key: pvp
+    advanced: true
     label: PvP
     group: Game
     type: bool
@@ -270,6 +272,7 @@ settings:
     recommended: true
     target: {file: server.properties, key: enforce-whitelist}
   - key: view_distance
+    advanced: true
     label: View distance (chunks)
     group: Game
     type: int
@@ -319,6 +322,7 @@ settings:
     perServer: true
     target: {file: server.properties, key: level-name}
   - key: level_seed
+    advanced: true
     label: Seed
     group: World
     type: string
