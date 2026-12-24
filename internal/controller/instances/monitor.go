@@ -58,6 +58,7 @@ func (m *Manager) Run(ctx context.Context) {
 	go m.memoryLoop(ctx)
 	go m.pregenLoop(ctx)
 	go m.mapLoop(ctx)
+	go m.copyLoop(ctx)
 	go m.autostart(ctx)
 	<-ctx.Done()
 }

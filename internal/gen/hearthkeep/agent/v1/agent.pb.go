@@ -241,6 +241,60 @@ func (ConsoleStream) EnumDescriptor() ([]byte, []int) {
 	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{3}
 }
 
+type CopyDiskState int32
+
+const (
+	CopyDiskState_COPY_DISK_STATE_UNSPECIFIED CopyDiskState = 0
+	// No disk is connected at the place for copies.
+	CopyDiskState_COPY_DISK_STATE_ABSENT CopyDiskState = 1
+	CopyDiskState_COPY_DISK_STATE_READY  CopyDiskState = 2
+	// The disk is there but cannot be written, as after a fault.
+	CopyDiskState_COPY_DISK_STATE_FAILED CopyDiskState = 3
+)
+
+// Enum value maps for CopyDiskState.
+var (
+	CopyDiskState_name = map[int32]string{
+		0: "COPY_DISK_STATE_UNSPECIFIED",
+		1: "COPY_DISK_STATE_ABSENT",
+		2: "COPY_DISK_STATE_READY",
+		3: "COPY_DISK_STATE_FAILED",
+	}
+	CopyDiskState_value = map[string]int32{
+		"COPY_DISK_STATE_UNSPECIFIED": 0,
+		"COPY_DISK_STATE_ABSENT":      1,
+		"COPY_DISK_STATE_READY":       2,
+		"COPY_DISK_STATE_FAILED":      3,
+	}
+)
+
+func (x CopyDiskState) Enum() *CopyDiskState {
+	p := new(CopyDiskState)
+	*p = x
+	return p
+}
+
+func (x CopyDiskState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CopyDiskState) Descriptor() protoreflect.EnumDescriptor {
+	return file_hearthkeep_agent_v1_agent_proto_enumTypes[4].Descriptor()
+}
+
+func (CopyDiskState) Type() protoreflect.EnumType {
+	return &file_hearthkeep_agent_v1_agent_proto_enumTypes[4]
+}
+
+func (x CopyDiskState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CopyDiskState.Descriptor instead.
+func (CopyDiskState) EnumDescriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{4}
+}
+
 type PingRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -5393,7 +5447,10 @@ type RestoreBackupRequest struct {
 	BackupId   string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
 	// Paths left out of backups (the same patterns as CreateBackupRequest's
 	// exclude): the current ones are kept, as the archive has none.
-	Keep          []string `protobuf:"bytes,3,rep,name=keep,proto3" json:"keep,omitempty"`
+	Keep []string `protobuf:"bytes,3,rep,name=keep,proto3" json:"keep,omitempty"`
+	// Read the archive from the copy disk. It is compared with sha256 first.
+	FromCopy      bool   `protobuf:"varint,4,opt,name=from_copy,json=fromCopy,proto3" json:"from_copy,omitempty"`
+	Sha256        string `protobuf:"bytes,5,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5449,6 +5506,20 @@ func (x *RestoreBackupRequest) GetKeep() []string {
 	return nil
 }
 
+func (x *RestoreBackupRequest) GetFromCopy() bool {
+	if x != nil {
+		return x.FromCopy
+	}
+	return false
+}
+
+func (x *RestoreBackupRequest) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
 type RestoreBackupResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Files         uint64                 `protobuf:"varint,1,opt,name=files,proto3" json:"files,omitempty"`
@@ -5502,9 +5573,11 @@ func (x *RestoreBackupResponse) GetBytes() uint64 {
 }
 
 type ReadBackupRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	BackupId      string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	BackupId   string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	// Read it from the copy disk.
+	FromCopy      bool `protobuf:"varint,3,opt,name=from_copy,json=fromCopy,proto3" json:"from_copy,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5551,6 +5624,13 @@ func (x *ReadBackupRequest) GetBackupId() string {
 		return x.BackupId
 	}
 	return ""
+}
+
+func (x *ReadBackupRequest) GetFromCopy() bool {
+	if x != nil {
+		return x.FromCopy
+	}
+	return false
 }
 
 type ReadBackupResponse struct {
@@ -5692,6 +5772,461 @@ func (x *DeleteBackupResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use DeleteBackupResponse.ProtoReflect.Descriptor instead.
 func (*DeleteBackupResponse) Descriptor() ([]byte, []int) {
 	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{94}
+}
+
+type GetCopyDiskRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopyDiskRequest) Reset() {
+	*x = GetCopyDiskRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[95]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopyDiskRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopyDiskRequest) ProtoMessage() {}
+
+func (x *GetCopyDiskRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[95]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopyDiskRequest.ProtoReflect.Descriptor instead.
+func (*GetCopyDiskRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{95}
+}
+
+type GetCopyDiskResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         CopyDiskState          `protobuf:"varint,1,opt,name=state,proto3,enum=hearthkeep.agent.v1.CopyDiskState" json:"state,omitempty"`
+	Error         string                 `protobuf:"bytes,2,opt,name=error,proto3" json:"error,omitempty"`
+	TotalBytes    uint64                 `protobuf:"varint,3,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	FreeBytes     uint64                 `protobuf:"varint,4,opt,name=free_bytes,json=freeBytes,proto3" json:"free_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCopyDiskResponse) Reset() {
+	*x = GetCopyDiskResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[96]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCopyDiskResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCopyDiskResponse) ProtoMessage() {}
+
+func (x *GetCopyDiskResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[96]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCopyDiskResponse.ProtoReflect.Descriptor instead.
+func (*GetCopyDiskResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{96}
+}
+
+func (x *GetCopyDiskResponse) GetState() CopyDiskState {
+	if x != nil {
+		return x.State
+	}
+	return CopyDiskState_COPY_DISK_STATE_UNSPECIFIED
+}
+
+func (x *GetCopyDiskResponse) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+func (x *GetCopyDiskResponse) GetTotalBytes() uint64 {
+	if x != nil {
+		return x.TotalBytes
+	}
+	return 0
+}
+
+func (x *GetCopyDiskResponse) GetFreeBytes() uint64 {
+	if x != nil {
+		return x.FreeBytes
+	}
+	return 0
+}
+
+type CopyBackupRequest struct {
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	BackupId   string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	// The archive's SHA-256; the copy must have the same.
+	Sha256 string `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	// Kept next to the copy for the controller, so that the disk explains
+	// itself to a new panel.
+	Info          []byte `protobuf:"bytes,4,opt,name=info,proto3" json:"info,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopyBackupRequest) Reset() {
+	*x = CopyBackupRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[97]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopyBackupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopyBackupRequest) ProtoMessage() {}
+
+func (x *CopyBackupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[97]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopyBackupRequest.ProtoReflect.Descriptor instead.
+func (*CopyBackupRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{97}
+}
+
+func (x *CopyBackupRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *CopyBackupRequest) GetBackupId() string {
+	if x != nil {
+		return x.BackupId
+	}
+	return ""
+}
+
+func (x *CopyBackupRequest) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+func (x *CopyBackupRequest) GetInfo() []byte {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+type CopyBackupResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Size          uint64                 `protobuf:"varint,1,opt,name=size,proto3" json:"size,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CopyBackupResponse) Reset() {
+	*x = CopyBackupResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[98]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CopyBackupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CopyBackupResponse) ProtoMessage() {}
+
+func (x *CopyBackupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[98]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CopyBackupResponse.ProtoReflect.Descriptor instead.
+func (*CopyBackupResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{98}
+}
+
+func (x *CopyBackupResponse) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+type ListCopiesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopiesRequest) Reset() {
+	*x = ListCopiesRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[99]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopiesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopiesRequest) ProtoMessage() {}
+
+func (x *ListCopiesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[99]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopiesRequest.ProtoReflect.Descriptor instead.
+func (*ListCopiesRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{99}
+}
+
+type BackupCopy struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	BackupId      string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	Size          uint64                 `protobuf:"varint,3,opt,name=size,proto3" json:"size,omitempty"`
+	Info          []byte                 `protobuf:"bytes,4,opt,name=info,proto3" json:"info,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *BackupCopy) Reset() {
+	*x = BackupCopy{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[100]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *BackupCopy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*BackupCopy) ProtoMessage() {}
+
+func (x *BackupCopy) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[100]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use BackupCopy.ProtoReflect.Descriptor instead.
+func (*BackupCopy) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{100}
+}
+
+func (x *BackupCopy) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *BackupCopy) GetBackupId() string {
+	if x != nil {
+		return x.BackupId
+	}
+	return ""
+}
+
+func (x *BackupCopy) GetSize() uint64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
+}
+
+func (x *BackupCopy) GetInfo() []byte {
+	if x != nil {
+		return x.Info
+	}
+	return nil
+}
+
+type ListCopiesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Copies        []*BackupCopy          `protobuf:"bytes,1,rep,name=copies,proto3" json:"copies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListCopiesResponse) Reset() {
+	*x = ListCopiesResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[101]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListCopiesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListCopiesResponse) ProtoMessage() {}
+
+func (x *ListCopiesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[101]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListCopiesResponse.ProtoReflect.Descriptor instead.
+func (*ListCopiesResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{101}
+}
+
+func (x *ListCopiesResponse) GetCopies() []*BackupCopy {
+	if x != nil {
+		return x.Copies
+	}
+	return nil
+}
+
+type DeleteCopyRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	BackupId      string                 `protobuf:"bytes,2,opt,name=backup_id,json=backupId,proto3" json:"backup_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCopyRequest) Reset() {
+	*x = DeleteCopyRequest{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[102]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCopyRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCopyRequest) ProtoMessage() {}
+
+func (x *DeleteCopyRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[102]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCopyRequest.ProtoReflect.Descriptor instead.
+func (*DeleteCopyRequest) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{102}
+}
+
+func (x *DeleteCopyRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *DeleteCopyRequest) GetBackupId() string {
+	if x != nil {
+		return x.BackupId
+	}
+	return ""
+}
+
+type DeleteCopyResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteCopyResponse) Reset() {
+	*x = DeleteCopyResponse{}
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[103]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteCopyResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteCopyResponse) ProtoMessage() {}
+
+func (x *DeleteCopyResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_hearthkeep_agent_v1_agent_proto_msgTypes[103]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteCopyResponse.ProtoReflect.Descriptor instead.
+func (*DeleteCopyResponse) Descriptor() ([]byte, []int) {
+	return file_hearthkeep_agent_v1_agent_proto_rawDescGZIP(), []int{103}
 }
 
 var File_hearthkeep_agent_v1_agent_proto protoreflect.FileDescriptor
@@ -6066,19 +6601,22 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x05files\x18\x01 \x01(\x04R\x05files\x12\x14\n" +
 	"\x05bytes\x18\x02 \x01(\x04R\x05bytes\x12\x12\n" +
 	"\x04size\x18\x03 \x01(\x04R\x04size\x12\x16\n" +
-	"\x06sha256\x18\x04 \x01(\tR\x06sha256\"h\n" +
+	"\x06sha256\x18\x04 \x01(\tR\x06sha256\"\x9d\x01\n" +
 	"\x14RestoreBackupRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x1b\n" +
 	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\x12\x12\n" +
-	"\x04keep\x18\x03 \x03(\tR\x04keep\"C\n" +
+	"\x04keep\x18\x03 \x03(\tR\x04keep\x12\x1b\n" +
+	"\tfrom_copy\x18\x04 \x01(\bR\bfromCopy\x12\x16\n" +
+	"\x06sha256\x18\x05 \x01(\tR\x06sha256\"C\n" +
 	"\x15RestoreBackupResponse\x12\x14\n" +
 	"\x05files\x18\x01 \x01(\x04R\x05files\x12\x14\n" +
-	"\x05bytes\x18\x02 \x01(\x04R\x05bytes\"Q\n" +
+	"\x05bytes\x18\x02 \x01(\x04R\x05bytes\"n\n" +
 	"\x11ReadBackupRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x1b\n" +
-	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\"<\n" +
+	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\x12\x1b\n" +
+	"\tfrom_copy\x18\x03 \x01(\bR\bfromCopy\"<\n" +
 	"\x12ReadBackupResponse\x12\x12\n" +
 	"\x04data\x18\x01 \x01(\fR\x04data\x12\x12\n" +
 	"\x04size\x18\x02 \x01(\x04R\x04size\"S\n" +
@@ -6086,7 +6624,38 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x1b\n" +
 	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\"\x16\n" +
-	"\x14DeleteBackupResponse*\x8b\x01\n" +
+	"\x14DeleteBackupResponse\"\x14\n" +
+	"\x12GetCopyDiskRequest\"\xa5\x01\n" +
+	"\x13GetCopyDiskResponse\x128\n" +
+	"\x05state\x18\x01 \x01(\x0e2\".hearthkeep.agent.v1.CopyDiskStateR\x05state\x12\x14\n" +
+	"\x05error\x18\x02 \x01(\tR\x05error\x12\x1f\n" +
+	"\vtotal_bytes\x18\x03 \x01(\x04R\n" +
+	"totalBytes\x12\x1d\n" +
+	"\n" +
+	"free_bytes\x18\x04 \x01(\x04R\tfreeBytes\"}\n" +
+	"\x11CopyBackupRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x1b\n" +
+	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\x12\x16\n" +
+	"\x06sha256\x18\x03 \x01(\tR\x06sha256\x12\x12\n" +
+	"\x04info\x18\x04 \x01(\fR\x04info\"(\n" +
+	"\x12CopyBackupResponse\x12\x12\n" +
+	"\x04size\x18\x01 \x01(\x04R\x04size\"\x13\n" +
+	"\x11ListCopiesRequest\"r\n" +
+	"\n" +
+	"BackupCopy\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x1b\n" +
+	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\x12\x12\n" +
+	"\x04size\x18\x03 \x01(\x04R\x04size\x12\x12\n" +
+	"\x04info\x18\x04 \x01(\fR\x04info\"M\n" +
+	"\x12ListCopiesResponse\x127\n" +
+	"\x06copies\x18\x01 \x03(\v2\x1f.hearthkeep.agent.v1.BackupCopyR\x06copies\"Q\n" +
+	"\x11DeleteCopyRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12\x1b\n" +
+	"\tbackup_id\x18\x02 \x01(\tR\bbackupId\"\x14\n" +
+	"\x12DeleteCopyResponse*\x8b\x01\n" +
 	"\x0fWarningSeverity\x12 \n" +
 	"\x1cWARNING_SEVERITY_UNSPECIFIED\x10\x00\x12\x19\n" +
 	"\x15WARNING_SEVERITY_INFO\x10\x01\x12\x1c\n" +
@@ -6108,7 +6677,12 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\x15CONSOLE_STREAM_STDOUT\x10\x01\x12\x19\n" +
 	"\x15CONSOLE_STREAM_STDERR\x10\x02\x12\x18\n" +
 	"\x14CONSOLE_STREAM_STDIN\x10\x03\x12\x18\n" +
-	"\x14CONSOLE_STREAM_PANEL\x10\x042\xb9 \n" +
+	"\x14CONSOLE_STREAM_PANEL\x10\x04*\x83\x01\n" +
+	"\rCopyDiskState\x12\x1f\n" +
+	"\x1bCOPY_DISK_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16COPY_DISK_STATE_ABSENT\x10\x01\x12\x19\n" +
+	"\x15COPY_DISK_STATE_READY\x10\x02\x12\x1a\n" +
+	"\x16COPY_DISK_STATE_FAILED\x10\x032\xc0#\n" +
 	"\fAgentService\x12M\n" +
 	"\x04Ping\x12 .hearthkeep.agent.v1.PingRequest\x1a!.hearthkeep.agent.v1.PingResponse\"\x00\x12b\n" +
 	"\vGetHostInfo\x12'.hearthkeep.agent.v1.GetHostInfoRequest\x1a(.hearthkeep.agent.v1.GetHostInfoResponse\"\x00\x12n\n" +
@@ -6152,7 +6726,14 @@ const file_hearthkeep_agent_v1_agent_proto_rawDesc = "" +
 	"\rRestoreBackup\x12).hearthkeep.agent.v1.RestoreBackupRequest\x1a*.hearthkeep.agent.v1.RestoreBackupResponse\"\x00\x12a\n" +
 	"\n" +
 	"ReadBackup\x12&.hearthkeep.agent.v1.ReadBackupRequest\x1a'.hearthkeep.agent.v1.ReadBackupResponse\"\x000\x01\x12e\n" +
-	"\fDeleteBackup\x12(.hearthkeep.agent.v1.DeleteBackupRequest\x1a).hearthkeep.agent.v1.DeleteBackupResponse\"\x00B\xdd\x01\n" +
+	"\fDeleteBackup\x12(.hearthkeep.agent.v1.DeleteBackupRequest\x1a).hearthkeep.agent.v1.DeleteBackupResponse\"\x00\x12b\n" +
+	"\vGetCopyDisk\x12'.hearthkeep.agent.v1.GetCopyDiskRequest\x1a(.hearthkeep.agent.v1.GetCopyDiskResponse\"\x00\x12_\n" +
+	"\n" +
+	"CopyBackup\x12&.hearthkeep.agent.v1.CopyBackupRequest\x1a'.hearthkeep.agent.v1.CopyBackupResponse\"\x00\x12_\n" +
+	"\n" +
+	"ListCopies\x12&.hearthkeep.agent.v1.ListCopiesRequest\x1a'.hearthkeep.agent.v1.ListCopiesResponse\"\x00\x12_\n" +
+	"\n" +
+	"DeleteCopy\x12&.hearthkeep.agent.v1.DeleteCopyRequest\x1a'.hearthkeep.agent.v1.DeleteCopyResponse\"\x00B\xdd\x01\n" +
 	"\x17com.hearthkeep.agent.v1B\n" +
 	"AgentProtoP\x01ZHgithub.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1;agentv1\xa2\x02\x03HAX\xaa\x02\x13Hearthkeep.Agent.V1\xca\x02\x13Hearthkeep\\Agent\\V1\xe2\x02\x1fHearthkeep\\Agent\\V1\\GPBMetadata\xea\x02\x15Hearthkeep::Agent::V1b\x06proto3"
 
@@ -6168,227 +6749,247 @@ func file_hearthkeep_agent_v1_agent_proto_rawDescGZIP() []byte {
 	return file_hearthkeep_agent_v1_agent_proto_rawDescData
 }
 
-var file_hearthkeep_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 96)
+var file_hearthkeep_agent_v1_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_hearthkeep_agent_v1_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 105)
 var file_hearthkeep_agent_v1_agent_proto_goTypes = []any{
 	(WarningSeverity)(0),               // 0: hearthkeep.agent.v1.WarningSeverity
 	(Protocol)(0),                      // 1: hearthkeep.agent.v1.Protocol
 	(ContainerState)(0),                // 2: hearthkeep.agent.v1.ContainerState
 	(ConsoleStream)(0),                 // 3: hearthkeep.agent.v1.ConsoleStream
-	(*PingRequest)(nil),                // 4: hearthkeep.agent.v1.PingRequest
-	(*PingResponse)(nil),               // 5: hearthkeep.agent.v1.PingResponse
-	(*GetHostInfoRequest)(nil),         // 6: hearthkeep.agent.v1.GetHostInfoRequest
-	(*GetHostInfoResponse)(nil),        // 7: hearthkeep.agent.v1.GetHostInfoResponse
-	(*HostInfo)(nil),                   // 8: hearthkeep.agent.v1.HostInfo
-	(*DockerInfo)(nil),                 // 9: hearthkeep.agent.v1.DockerInfo
-	(*HostWarning)(nil),                // 10: hearthkeep.agent.v1.HostWarning
-	(*PortBinding)(nil),                // 11: hearthkeep.agent.v1.PortBinding
-	(*InstanceSpec)(nil),               // 12: hearthkeep.agent.v1.InstanceSpec
-	(*PrepareInstanceRequest)(nil),     // 13: hearthkeep.agent.v1.PrepareInstanceRequest
-	(*PrepareInstanceResponse)(nil),    // 14: hearthkeep.agent.v1.PrepareInstanceResponse
-	(*StartInstanceRequest)(nil),       // 15: hearthkeep.agent.v1.StartInstanceRequest
-	(*StartInstanceResponse)(nil),      // 16: hearthkeep.agent.v1.StartInstanceResponse
-	(*StopInstanceRequest)(nil),        // 17: hearthkeep.agent.v1.StopInstanceRequest
-	(*StopInstanceResponse)(nil),       // 18: hearthkeep.agent.v1.StopInstanceResponse
-	(*KillInstanceRequest)(nil),        // 19: hearthkeep.agent.v1.KillInstanceRequest
-	(*KillInstanceResponse)(nil),       // 20: hearthkeep.agent.v1.KillInstanceResponse
-	(*RemoveInstanceRequest)(nil),      // 21: hearthkeep.agent.v1.RemoveInstanceRequest
-	(*RemoveInstanceResponse)(nil),     // 22: hearthkeep.agent.v1.RemoveInstanceResponse
-	(*CopyInstanceDataRequest)(nil),    // 23: hearthkeep.agent.v1.CopyInstanceDataRequest
-	(*CopyInstanceDataResponse)(nil),   // 24: hearthkeep.agent.v1.CopyInstanceDataResponse
-	(*InstanceRuntime)(nil),            // 25: hearthkeep.agent.v1.InstanceRuntime
-	(*ListInstancesRequest)(nil),       // 26: hearthkeep.agent.v1.ListInstancesRequest
-	(*ListInstancesResponse)(nil),      // 27: hearthkeep.agent.v1.ListInstancesResponse
-	(*WatchInstancesRequest)(nil),      // 28: hearthkeep.agent.v1.WatchInstancesRequest
-	(*WatchInstancesResponse)(nil),     // 29: hearthkeep.agent.v1.WatchInstancesResponse
-	(*CheckPortsRequest)(nil),          // 30: hearthkeep.agent.v1.CheckPortsRequest
-	(*CheckPortsResponse)(nil),         // 31: hearthkeep.agent.v1.CheckPortsResponse
-	(*ListListenersRequest)(nil),       // 32: hearthkeep.agent.v1.ListListenersRequest
-	(*ListListenersResponse)(nil),      // 33: hearthkeep.agent.v1.ListListenersResponse
-	(*Listener)(nil),                   // 34: hearthkeep.agent.v1.Listener
-	(*HoldPortRequest)(nil),            // 35: hearthkeep.agent.v1.HoldPortRequest
-	(*HoldPortConfig)(nil),             // 36: hearthkeep.agent.v1.HoldPortConfig
-	(*JoinAnswer)(nil),                 // 37: hearthkeep.agent.v1.JoinAnswer
-	(*HoldPortResponse)(nil),           // 38: hearthkeep.agent.v1.HoldPortResponse
-	(*JoinAttempt)(nil),                // 39: hearthkeep.agent.v1.JoinAttempt
-	(*GetDiskUsageRequest)(nil),        // 40: hearthkeep.agent.v1.GetDiskUsageRequest
-	(*GetDiskUsageResponse)(nil),       // 41: hearthkeep.agent.v1.GetDiskUsageResponse
-	(*ConsoleLine)(nil),                // 42: hearthkeep.agent.v1.ConsoleLine
-	(*AttachConsoleRequest)(nil),       // 43: hearthkeep.agent.v1.AttachConsoleRequest
-	(*AttachConsoleResponse)(nil),      // 44: hearthkeep.agent.v1.AttachConsoleResponse
-	(*SendInputRequest)(nil),           // 45: hearthkeep.agent.v1.SendInputRequest
-	(*SendInputResponse)(nil),          // 46: hearthkeep.agent.v1.SendInputResponse
-	(*AppendConsoleRequest)(nil),       // 47: hearthkeep.agent.v1.AppendConsoleRequest
-	(*AppendConsoleResponse)(nil),      // 48: hearthkeep.agent.v1.AppendConsoleResponse
-	(*GetStatsRequest)(nil),            // 49: hearthkeep.agent.v1.GetStatsRequest
-	(*InstanceStats)(nil),              // 50: hearthkeep.agent.v1.InstanceStats
-	(*GetStatsResponse)(nil),           // 51: hearthkeep.agent.v1.GetStatsResponse
-	(*RconCommandRequest)(nil),         // 52: hearthkeep.agent.v1.RconCommandRequest
-	(*RconCommandResponse)(nil),        // 53: hearthkeep.agent.v1.RconCommandResponse
-	(*HTTPGetRequest)(nil),             // 54: hearthkeep.agent.v1.HTTPGetRequest
-	(*HTTPGetResponse)(nil),            // 55: hearthkeep.agent.v1.HTTPGetResponse
-	(*PullImageRequest)(nil),           // 56: hearthkeep.agent.v1.PullImageRequest
-	(*PullImageResponse)(nil),          // 57: hearthkeep.agent.v1.PullImageResponse
-	(*DownloadFileRequest)(nil),        // 58: hearthkeep.agent.v1.DownloadFileRequest
-	(*DownloadFileResponse)(nil),       // 59: hearthkeep.agent.v1.DownloadFileResponse
-	(*RunTaskRequest)(nil),             // 60: hearthkeep.agent.v1.RunTaskRequest
-	(*SendTaskInputRequest)(nil),       // 61: hearthkeep.agent.v1.SendTaskInputRequest
-	(*SendTaskInputResponse)(nil),      // 62: hearthkeep.agent.v1.SendTaskInputResponse
-	(*RemoveSteamProfileRequest)(nil),  // 63: hearthkeep.agent.v1.RemoveSteamProfileRequest
-	(*RemoveSteamProfileResponse)(nil), // 64: hearthkeep.agent.v1.RemoveSteamProfileResponse
-	(*RunTaskResponse)(nil),            // 65: hearthkeep.agent.v1.RunTaskResponse
-	(*FileInfo)(nil),                   // 66: hearthkeep.agent.v1.FileInfo
-	(*ListFilesRequest)(nil),           // 67: hearthkeep.agent.v1.ListFilesRequest
-	(*ListFilesResponse)(nil),          // 68: hearthkeep.agent.v1.ListFilesResponse
-	(*SearchFilesRequest)(nil),         // 69: hearthkeep.agent.v1.SearchFilesRequest
-	(*SearchFilesResponse)(nil),        // 70: hearthkeep.agent.v1.SearchFilesResponse
-	(*StatFileRequest)(nil),            // 71: hearthkeep.agent.v1.StatFileRequest
-	(*StatFileResponse)(nil),           // 72: hearthkeep.agent.v1.StatFileResponse
-	(*ReadFileRequest)(nil),            // 73: hearthkeep.agent.v1.ReadFileRequest
-	(*ReadFileResponse)(nil),           // 74: hearthkeep.agent.v1.ReadFileResponse
-	(*WriteFileRequest)(nil),           // 75: hearthkeep.agent.v1.WriteFileRequest
-	(*WriteFileResponse)(nil),          // 76: hearthkeep.agent.v1.WriteFileResponse
-	(*MakeDirRequest)(nil),             // 77: hearthkeep.agent.v1.MakeDirRequest
-	(*MakeDirResponse)(nil),            // 78: hearthkeep.agent.v1.MakeDirResponse
-	(*SetExecutableRequest)(nil),       // 79: hearthkeep.agent.v1.SetExecutableRequest
-	(*SetExecutableResponse)(nil),      // 80: hearthkeep.agent.v1.SetExecutableResponse
-	(*MoveFileRequest)(nil),            // 81: hearthkeep.agent.v1.MoveFileRequest
-	(*MoveFileResponse)(nil),           // 82: hearthkeep.agent.v1.MoveFileResponse
-	(*DeleteFilesRequest)(nil),         // 83: hearthkeep.agent.v1.DeleteFilesRequest
-	(*DeleteFilesResponse)(nil),        // 84: hearthkeep.agent.v1.DeleteFilesResponse
-	(*ExtractArchiveRequest)(nil),      // 85: hearthkeep.agent.v1.ExtractArchiveRequest
-	(*ExtractArchiveResponse)(nil),     // 86: hearthkeep.agent.v1.ExtractArchiveResponse
-	(*CreateArchiveRequest)(nil),       // 87: hearthkeep.agent.v1.CreateArchiveRequest
-	(*VerifyArchiveRequest)(nil),       // 88: hearthkeep.agent.v1.VerifyArchiveRequest
-	(*VerifyArchiveResponse)(nil),      // 89: hearthkeep.agent.v1.VerifyArchiveResponse
-	(*CreateArchiveResponse)(nil),      // 90: hearthkeep.agent.v1.CreateArchiveResponse
-	(*CreateBackupRequest)(nil),        // 91: hearthkeep.agent.v1.CreateBackupRequest
-	(*CreateBackupResponse)(nil),       // 92: hearthkeep.agent.v1.CreateBackupResponse
-	(*RestoreBackupRequest)(nil),       // 93: hearthkeep.agent.v1.RestoreBackupRequest
-	(*RestoreBackupResponse)(nil),      // 94: hearthkeep.agent.v1.RestoreBackupResponse
-	(*ReadBackupRequest)(nil),          // 95: hearthkeep.agent.v1.ReadBackupRequest
-	(*ReadBackupResponse)(nil),         // 96: hearthkeep.agent.v1.ReadBackupResponse
-	(*DeleteBackupRequest)(nil),        // 97: hearthkeep.agent.v1.DeleteBackupRequest
-	(*DeleteBackupResponse)(nil),       // 98: hearthkeep.agent.v1.DeleteBackupResponse
-	nil,                                // 99: hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
+	(CopyDiskState)(0),                 // 4: hearthkeep.agent.v1.CopyDiskState
+	(*PingRequest)(nil),                // 5: hearthkeep.agent.v1.PingRequest
+	(*PingResponse)(nil),               // 6: hearthkeep.agent.v1.PingResponse
+	(*GetHostInfoRequest)(nil),         // 7: hearthkeep.agent.v1.GetHostInfoRequest
+	(*GetHostInfoResponse)(nil),        // 8: hearthkeep.agent.v1.GetHostInfoResponse
+	(*HostInfo)(nil),                   // 9: hearthkeep.agent.v1.HostInfo
+	(*DockerInfo)(nil),                 // 10: hearthkeep.agent.v1.DockerInfo
+	(*HostWarning)(nil),                // 11: hearthkeep.agent.v1.HostWarning
+	(*PortBinding)(nil),                // 12: hearthkeep.agent.v1.PortBinding
+	(*InstanceSpec)(nil),               // 13: hearthkeep.agent.v1.InstanceSpec
+	(*PrepareInstanceRequest)(nil),     // 14: hearthkeep.agent.v1.PrepareInstanceRequest
+	(*PrepareInstanceResponse)(nil),    // 15: hearthkeep.agent.v1.PrepareInstanceResponse
+	(*StartInstanceRequest)(nil),       // 16: hearthkeep.agent.v1.StartInstanceRequest
+	(*StartInstanceResponse)(nil),      // 17: hearthkeep.agent.v1.StartInstanceResponse
+	(*StopInstanceRequest)(nil),        // 18: hearthkeep.agent.v1.StopInstanceRequest
+	(*StopInstanceResponse)(nil),       // 19: hearthkeep.agent.v1.StopInstanceResponse
+	(*KillInstanceRequest)(nil),        // 20: hearthkeep.agent.v1.KillInstanceRequest
+	(*KillInstanceResponse)(nil),       // 21: hearthkeep.agent.v1.KillInstanceResponse
+	(*RemoveInstanceRequest)(nil),      // 22: hearthkeep.agent.v1.RemoveInstanceRequest
+	(*RemoveInstanceResponse)(nil),     // 23: hearthkeep.agent.v1.RemoveInstanceResponse
+	(*CopyInstanceDataRequest)(nil),    // 24: hearthkeep.agent.v1.CopyInstanceDataRequest
+	(*CopyInstanceDataResponse)(nil),   // 25: hearthkeep.agent.v1.CopyInstanceDataResponse
+	(*InstanceRuntime)(nil),            // 26: hearthkeep.agent.v1.InstanceRuntime
+	(*ListInstancesRequest)(nil),       // 27: hearthkeep.agent.v1.ListInstancesRequest
+	(*ListInstancesResponse)(nil),      // 28: hearthkeep.agent.v1.ListInstancesResponse
+	(*WatchInstancesRequest)(nil),      // 29: hearthkeep.agent.v1.WatchInstancesRequest
+	(*WatchInstancesResponse)(nil),     // 30: hearthkeep.agent.v1.WatchInstancesResponse
+	(*CheckPortsRequest)(nil),          // 31: hearthkeep.agent.v1.CheckPortsRequest
+	(*CheckPortsResponse)(nil),         // 32: hearthkeep.agent.v1.CheckPortsResponse
+	(*ListListenersRequest)(nil),       // 33: hearthkeep.agent.v1.ListListenersRequest
+	(*ListListenersResponse)(nil),      // 34: hearthkeep.agent.v1.ListListenersResponse
+	(*Listener)(nil),                   // 35: hearthkeep.agent.v1.Listener
+	(*HoldPortRequest)(nil),            // 36: hearthkeep.agent.v1.HoldPortRequest
+	(*HoldPortConfig)(nil),             // 37: hearthkeep.agent.v1.HoldPortConfig
+	(*JoinAnswer)(nil),                 // 38: hearthkeep.agent.v1.JoinAnswer
+	(*HoldPortResponse)(nil),           // 39: hearthkeep.agent.v1.HoldPortResponse
+	(*JoinAttempt)(nil),                // 40: hearthkeep.agent.v1.JoinAttempt
+	(*GetDiskUsageRequest)(nil),        // 41: hearthkeep.agent.v1.GetDiskUsageRequest
+	(*GetDiskUsageResponse)(nil),       // 42: hearthkeep.agent.v1.GetDiskUsageResponse
+	(*ConsoleLine)(nil),                // 43: hearthkeep.agent.v1.ConsoleLine
+	(*AttachConsoleRequest)(nil),       // 44: hearthkeep.agent.v1.AttachConsoleRequest
+	(*AttachConsoleResponse)(nil),      // 45: hearthkeep.agent.v1.AttachConsoleResponse
+	(*SendInputRequest)(nil),           // 46: hearthkeep.agent.v1.SendInputRequest
+	(*SendInputResponse)(nil),          // 47: hearthkeep.agent.v1.SendInputResponse
+	(*AppendConsoleRequest)(nil),       // 48: hearthkeep.agent.v1.AppendConsoleRequest
+	(*AppendConsoleResponse)(nil),      // 49: hearthkeep.agent.v1.AppendConsoleResponse
+	(*GetStatsRequest)(nil),            // 50: hearthkeep.agent.v1.GetStatsRequest
+	(*InstanceStats)(nil),              // 51: hearthkeep.agent.v1.InstanceStats
+	(*GetStatsResponse)(nil),           // 52: hearthkeep.agent.v1.GetStatsResponse
+	(*RconCommandRequest)(nil),         // 53: hearthkeep.agent.v1.RconCommandRequest
+	(*RconCommandResponse)(nil),        // 54: hearthkeep.agent.v1.RconCommandResponse
+	(*HTTPGetRequest)(nil),             // 55: hearthkeep.agent.v1.HTTPGetRequest
+	(*HTTPGetResponse)(nil),            // 56: hearthkeep.agent.v1.HTTPGetResponse
+	(*PullImageRequest)(nil),           // 57: hearthkeep.agent.v1.PullImageRequest
+	(*PullImageResponse)(nil),          // 58: hearthkeep.agent.v1.PullImageResponse
+	(*DownloadFileRequest)(nil),        // 59: hearthkeep.agent.v1.DownloadFileRequest
+	(*DownloadFileResponse)(nil),       // 60: hearthkeep.agent.v1.DownloadFileResponse
+	(*RunTaskRequest)(nil),             // 61: hearthkeep.agent.v1.RunTaskRequest
+	(*SendTaskInputRequest)(nil),       // 62: hearthkeep.agent.v1.SendTaskInputRequest
+	(*SendTaskInputResponse)(nil),      // 63: hearthkeep.agent.v1.SendTaskInputResponse
+	(*RemoveSteamProfileRequest)(nil),  // 64: hearthkeep.agent.v1.RemoveSteamProfileRequest
+	(*RemoveSteamProfileResponse)(nil), // 65: hearthkeep.agent.v1.RemoveSteamProfileResponse
+	(*RunTaskResponse)(nil),            // 66: hearthkeep.agent.v1.RunTaskResponse
+	(*FileInfo)(nil),                   // 67: hearthkeep.agent.v1.FileInfo
+	(*ListFilesRequest)(nil),           // 68: hearthkeep.agent.v1.ListFilesRequest
+	(*ListFilesResponse)(nil),          // 69: hearthkeep.agent.v1.ListFilesResponse
+	(*SearchFilesRequest)(nil),         // 70: hearthkeep.agent.v1.SearchFilesRequest
+	(*SearchFilesResponse)(nil),        // 71: hearthkeep.agent.v1.SearchFilesResponse
+	(*StatFileRequest)(nil),            // 72: hearthkeep.agent.v1.StatFileRequest
+	(*StatFileResponse)(nil),           // 73: hearthkeep.agent.v1.StatFileResponse
+	(*ReadFileRequest)(nil),            // 74: hearthkeep.agent.v1.ReadFileRequest
+	(*ReadFileResponse)(nil),           // 75: hearthkeep.agent.v1.ReadFileResponse
+	(*WriteFileRequest)(nil),           // 76: hearthkeep.agent.v1.WriteFileRequest
+	(*WriteFileResponse)(nil),          // 77: hearthkeep.agent.v1.WriteFileResponse
+	(*MakeDirRequest)(nil),             // 78: hearthkeep.agent.v1.MakeDirRequest
+	(*MakeDirResponse)(nil),            // 79: hearthkeep.agent.v1.MakeDirResponse
+	(*SetExecutableRequest)(nil),       // 80: hearthkeep.agent.v1.SetExecutableRequest
+	(*SetExecutableResponse)(nil),      // 81: hearthkeep.agent.v1.SetExecutableResponse
+	(*MoveFileRequest)(nil),            // 82: hearthkeep.agent.v1.MoveFileRequest
+	(*MoveFileResponse)(nil),           // 83: hearthkeep.agent.v1.MoveFileResponse
+	(*DeleteFilesRequest)(nil),         // 84: hearthkeep.agent.v1.DeleteFilesRequest
+	(*DeleteFilesResponse)(nil),        // 85: hearthkeep.agent.v1.DeleteFilesResponse
+	(*ExtractArchiveRequest)(nil),      // 86: hearthkeep.agent.v1.ExtractArchiveRequest
+	(*ExtractArchiveResponse)(nil),     // 87: hearthkeep.agent.v1.ExtractArchiveResponse
+	(*CreateArchiveRequest)(nil),       // 88: hearthkeep.agent.v1.CreateArchiveRequest
+	(*VerifyArchiveRequest)(nil),       // 89: hearthkeep.agent.v1.VerifyArchiveRequest
+	(*VerifyArchiveResponse)(nil),      // 90: hearthkeep.agent.v1.VerifyArchiveResponse
+	(*CreateArchiveResponse)(nil),      // 91: hearthkeep.agent.v1.CreateArchiveResponse
+	(*CreateBackupRequest)(nil),        // 92: hearthkeep.agent.v1.CreateBackupRequest
+	(*CreateBackupResponse)(nil),       // 93: hearthkeep.agent.v1.CreateBackupResponse
+	(*RestoreBackupRequest)(nil),       // 94: hearthkeep.agent.v1.RestoreBackupRequest
+	(*RestoreBackupResponse)(nil),      // 95: hearthkeep.agent.v1.RestoreBackupResponse
+	(*ReadBackupRequest)(nil),          // 96: hearthkeep.agent.v1.ReadBackupRequest
+	(*ReadBackupResponse)(nil),         // 97: hearthkeep.agent.v1.ReadBackupResponse
+	(*DeleteBackupRequest)(nil),        // 98: hearthkeep.agent.v1.DeleteBackupRequest
+	(*DeleteBackupResponse)(nil),       // 99: hearthkeep.agent.v1.DeleteBackupResponse
+	(*GetCopyDiskRequest)(nil),         // 100: hearthkeep.agent.v1.GetCopyDiskRequest
+	(*GetCopyDiskResponse)(nil),        // 101: hearthkeep.agent.v1.GetCopyDiskResponse
+	(*CopyBackupRequest)(nil),          // 102: hearthkeep.agent.v1.CopyBackupRequest
+	(*CopyBackupResponse)(nil),         // 103: hearthkeep.agent.v1.CopyBackupResponse
+	(*ListCopiesRequest)(nil),          // 104: hearthkeep.agent.v1.ListCopiesRequest
+	(*BackupCopy)(nil),                 // 105: hearthkeep.agent.v1.BackupCopy
+	(*ListCopiesResponse)(nil),         // 106: hearthkeep.agent.v1.ListCopiesResponse
+	(*DeleteCopyRequest)(nil),          // 107: hearthkeep.agent.v1.DeleteCopyRequest
+	(*DeleteCopyResponse)(nil),         // 108: hearthkeep.agent.v1.DeleteCopyResponse
+	nil,                                // 109: hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
 }
 var file_hearthkeep_agent_v1_agent_proto_depIdxs = []int32{
-	8,  // 0: hearthkeep.agent.v1.GetHostInfoResponse.host:type_name -> hearthkeep.agent.v1.HostInfo
-	9,  // 1: hearthkeep.agent.v1.GetHostInfoResponse.docker:type_name -> hearthkeep.agent.v1.DockerInfo
-	10, // 2: hearthkeep.agent.v1.GetHostInfoResponse.warnings:type_name -> hearthkeep.agent.v1.HostWarning
-	0,  // 3: hearthkeep.agent.v1.HostWarning.severity:type_name -> hearthkeep.agent.v1.WarningSeverity
-	1,  // 4: hearthkeep.agent.v1.PortBinding.protocol:type_name -> hearthkeep.agent.v1.Protocol
-	11, // 5: hearthkeep.agent.v1.InstanceSpec.ports:type_name -> hearthkeep.agent.v1.PortBinding
-	12, // 6: hearthkeep.agent.v1.StartInstanceRequest.spec:type_name -> hearthkeep.agent.v1.InstanceSpec
-	25, // 7: hearthkeep.agent.v1.StartInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
-	25, // 8: hearthkeep.agent.v1.StopInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
-	2,  // 9: hearthkeep.agent.v1.InstanceRuntime.state:type_name -> hearthkeep.agent.v1.ContainerState
-	25, // 10: hearthkeep.agent.v1.ListInstancesResponse.instances:type_name -> hearthkeep.agent.v1.InstanceRuntime
-	25, // 11: hearthkeep.agent.v1.WatchInstancesResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
-	11, // 12: hearthkeep.agent.v1.CheckPortsRequest.ports:type_name -> hearthkeep.agent.v1.PortBinding
-	11, // 13: hearthkeep.agent.v1.CheckPortsResponse.in_use:type_name -> hearthkeep.agent.v1.PortBinding
-	34, // 14: hearthkeep.agent.v1.ListListenersResponse.listeners:type_name -> hearthkeep.agent.v1.Listener
-	1,  // 15: hearthkeep.agent.v1.Listener.protocol:type_name -> hearthkeep.agent.v1.Protocol
-	36, // 16: hearthkeep.agent.v1.HoldPortRequest.config:type_name -> hearthkeep.agent.v1.HoldPortConfig
-	37, // 17: hearthkeep.agent.v1.HoldPortRequest.answer:type_name -> hearthkeep.agent.v1.JoinAnswer
-	39, // 18: hearthkeep.agent.v1.HoldPortResponse.join:type_name -> hearthkeep.agent.v1.JoinAttempt
-	3,  // 19: hearthkeep.agent.v1.ConsoleLine.stream:type_name -> hearthkeep.agent.v1.ConsoleStream
-	42, // 20: hearthkeep.agent.v1.AttachConsoleResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	42, // 21: hearthkeep.agent.v1.AppendConsoleRequest.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	50, // 22: hearthkeep.agent.v1.GetStatsResponse.stats:type_name -> hearthkeep.agent.v1.InstanceStats
-	42, // 23: hearthkeep.agent.v1.RunTaskResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
-	66, // 24: hearthkeep.agent.v1.ListFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
-	66, // 25: hearthkeep.agent.v1.SearchFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
-	66, // 26: hearthkeep.agent.v1.StatFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
-	66, // 27: hearthkeep.agent.v1.ReadFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
-	99, // 28: hearthkeep.agent.v1.CreateBackupRequest.exact:type_name -> hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
-	4,  // 29: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
-	6,  // 30: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
-	13, // 31: hearthkeep.agent.v1.AgentService.PrepareInstance:input_type -> hearthkeep.agent.v1.PrepareInstanceRequest
-	15, // 32: hearthkeep.agent.v1.AgentService.StartInstance:input_type -> hearthkeep.agent.v1.StartInstanceRequest
-	17, // 33: hearthkeep.agent.v1.AgentService.StopInstance:input_type -> hearthkeep.agent.v1.StopInstanceRequest
-	19, // 34: hearthkeep.agent.v1.AgentService.KillInstance:input_type -> hearthkeep.agent.v1.KillInstanceRequest
-	21, // 35: hearthkeep.agent.v1.AgentService.RemoveInstance:input_type -> hearthkeep.agent.v1.RemoveInstanceRequest
-	23, // 36: hearthkeep.agent.v1.AgentService.CopyInstanceData:input_type -> hearthkeep.agent.v1.CopyInstanceDataRequest
-	26, // 37: hearthkeep.agent.v1.AgentService.ListInstances:input_type -> hearthkeep.agent.v1.ListInstancesRequest
-	28, // 38: hearthkeep.agent.v1.AgentService.WatchInstances:input_type -> hearthkeep.agent.v1.WatchInstancesRequest
-	30, // 39: hearthkeep.agent.v1.AgentService.CheckPorts:input_type -> hearthkeep.agent.v1.CheckPortsRequest
-	32, // 40: hearthkeep.agent.v1.AgentService.ListListeners:input_type -> hearthkeep.agent.v1.ListListenersRequest
-	43, // 41: hearthkeep.agent.v1.AgentService.AttachConsole:input_type -> hearthkeep.agent.v1.AttachConsoleRequest
-	45, // 42: hearthkeep.agent.v1.AgentService.SendInput:input_type -> hearthkeep.agent.v1.SendInputRequest
-	47, // 43: hearthkeep.agent.v1.AgentService.AppendConsole:input_type -> hearthkeep.agent.v1.AppendConsoleRequest
-	49, // 44: hearthkeep.agent.v1.AgentService.GetStats:input_type -> hearthkeep.agent.v1.GetStatsRequest
-	52, // 45: hearthkeep.agent.v1.AgentService.RconCommand:input_type -> hearthkeep.agent.v1.RconCommandRequest
-	54, // 46: hearthkeep.agent.v1.AgentService.HTTPGet:input_type -> hearthkeep.agent.v1.HTTPGetRequest
-	35, // 47: hearthkeep.agent.v1.AgentService.HoldPort:input_type -> hearthkeep.agent.v1.HoldPortRequest
-	56, // 48: hearthkeep.agent.v1.AgentService.PullImage:input_type -> hearthkeep.agent.v1.PullImageRequest
-	58, // 49: hearthkeep.agent.v1.AgentService.DownloadFile:input_type -> hearthkeep.agent.v1.DownloadFileRequest
-	60, // 50: hearthkeep.agent.v1.AgentService.RunTask:input_type -> hearthkeep.agent.v1.RunTaskRequest
-	61, // 51: hearthkeep.agent.v1.AgentService.SendTaskInput:input_type -> hearthkeep.agent.v1.SendTaskInputRequest
-	63, // 52: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:input_type -> hearthkeep.agent.v1.RemoveSteamProfileRequest
-	67, // 53: hearthkeep.agent.v1.AgentService.ListFiles:input_type -> hearthkeep.agent.v1.ListFilesRequest
-	69, // 54: hearthkeep.agent.v1.AgentService.SearchFiles:input_type -> hearthkeep.agent.v1.SearchFilesRequest
-	40, // 55: hearthkeep.agent.v1.AgentService.GetDiskUsage:input_type -> hearthkeep.agent.v1.GetDiskUsageRequest
-	71, // 56: hearthkeep.agent.v1.AgentService.StatFile:input_type -> hearthkeep.agent.v1.StatFileRequest
-	73, // 57: hearthkeep.agent.v1.AgentService.ReadFile:input_type -> hearthkeep.agent.v1.ReadFileRequest
-	75, // 58: hearthkeep.agent.v1.AgentService.WriteFile:input_type -> hearthkeep.agent.v1.WriteFileRequest
-	77, // 59: hearthkeep.agent.v1.AgentService.MakeDir:input_type -> hearthkeep.agent.v1.MakeDirRequest
-	79, // 60: hearthkeep.agent.v1.AgentService.SetExecutable:input_type -> hearthkeep.agent.v1.SetExecutableRequest
-	81, // 61: hearthkeep.agent.v1.AgentService.MoveFile:input_type -> hearthkeep.agent.v1.MoveFileRequest
-	83, // 62: hearthkeep.agent.v1.AgentService.DeleteFiles:input_type -> hearthkeep.agent.v1.DeleteFilesRequest
-	85, // 63: hearthkeep.agent.v1.AgentService.ExtractArchive:input_type -> hearthkeep.agent.v1.ExtractArchiveRequest
-	87, // 64: hearthkeep.agent.v1.AgentService.CreateArchive:input_type -> hearthkeep.agent.v1.CreateArchiveRequest
-	88, // 65: hearthkeep.agent.v1.AgentService.VerifyArchive:input_type -> hearthkeep.agent.v1.VerifyArchiveRequest
-	91, // 66: hearthkeep.agent.v1.AgentService.CreateBackup:input_type -> hearthkeep.agent.v1.CreateBackupRequest
-	93, // 67: hearthkeep.agent.v1.AgentService.RestoreBackup:input_type -> hearthkeep.agent.v1.RestoreBackupRequest
-	95, // 68: hearthkeep.agent.v1.AgentService.ReadBackup:input_type -> hearthkeep.agent.v1.ReadBackupRequest
-	97, // 69: hearthkeep.agent.v1.AgentService.DeleteBackup:input_type -> hearthkeep.agent.v1.DeleteBackupRequest
-	5,  // 70: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
-	7,  // 71: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
-	14, // 72: hearthkeep.agent.v1.AgentService.PrepareInstance:output_type -> hearthkeep.agent.v1.PrepareInstanceResponse
-	16, // 73: hearthkeep.agent.v1.AgentService.StartInstance:output_type -> hearthkeep.agent.v1.StartInstanceResponse
-	18, // 74: hearthkeep.agent.v1.AgentService.StopInstance:output_type -> hearthkeep.agent.v1.StopInstanceResponse
-	20, // 75: hearthkeep.agent.v1.AgentService.KillInstance:output_type -> hearthkeep.agent.v1.KillInstanceResponse
-	22, // 76: hearthkeep.agent.v1.AgentService.RemoveInstance:output_type -> hearthkeep.agent.v1.RemoveInstanceResponse
-	24, // 77: hearthkeep.agent.v1.AgentService.CopyInstanceData:output_type -> hearthkeep.agent.v1.CopyInstanceDataResponse
-	27, // 78: hearthkeep.agent.v1.AgentService.ListInstances:output_type -> hearthkeep.agent.v1.ListInstancesResponse
-	29, // 79: hearthkeep.agent.v1.AgentService.WatchInstances:output_type -> hearthkeep.agent.v1.WatchInstancesResponse
-	31, // 80: hearthkeep.agent.v1.AgentService.CheckPorts:output_type -> hearthkeep.agent.v1.CheckPortsResponse
-	33, // 81: hearthkeep.agent.v1.AgentService.ListListeners:output_type -> hearthkeep.agent.v1.ListListenersResponse
-	44, // 82: hearthkeep.agent.v1.AgentService.AttachConsole:output_type -> hearthkeep.agent.v1.AttachConsoleResponse
-	46, // 83: hearthkeep.agent.v1.AgentService.SendInput:output_type -> hearthkeep.agent.v1.SendInputResponse
-	48, // 84: hearthkeep.agent.v1.AgentService.AppendConsole:output_type -> hearthkeep.agent.v1.AppendConsoleResponse
-	51, // 85: hearthkeep.agent.v1.AgentService.GetStats:output_type -> hearthkeep.agent.v1.GetStatsResponse
-	53, // 86: hearthkeep.agent.v1.AgentService.RconCommand:output_type -> hearthkeep.agent.v1.RconCommandResponse
-	55, // 87: hearthkeep.agent.v1.AgentService.HTTPGet:output_type -> hearthkeep.agent.v1.HTTPGetResponse
-	38, // 88: hearthkeep.agent.v1.AgentService.HoldPort:output_type -> hearthkeep.agent.v1.HoldPortResponse
-	57, // 89: hearthkeep.agent.v1.AgentService.PullImage:output_type -> hearthkeep.agent.v1.PullImageResponse
-	59, // 90: hearthkeep.agent.v1.AgentService.DownloadFile:output_type -> hearthkeep.agent.v1.DownloadFileResponse
-	65, // 91: hearthkeep.agent.v1.AgentService.RunTask:output_type -> hearthkeep.agent.v1.RunTaskResponse
-	62, // 92: hearthkeep.agent.v1.AgentService.SendTaskInput:output_type -> hearthkeep.agent.v1.SendTaskInputResponse
-	64, // 93: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:output_type -> hearthkeep.agent.v1.RemoveSteamProfileResponse
-	68, // 94: hearthkeep.agent.v1.AgentService.ListFiles:output_type -> hearthkeep.agent.v1.ListFilesResponse
-	70, // 95: hearthkeep.agent.v1.AgentService.SearchFiles:output_type -> hearthkeep.agent.v1.SearchFilesResponse
-	41, // 96: hearthkeep.agent.v1.AgentService.GetDiskUsage:output_type -> hearthkeep.agent.v1.GetDiskUsageResponse
-	72, // 97: hearthkeep.agent.v1.AgentService.StatFile:output_type -> hearthkeep.agent.v1.StatFileResponse
-	74, // 98: hearthkeep.agent.v1.AgentService.ReadFile:output_type -> hearthkeep.agent.v1.ReadFileResponse
-	76, // 99: hearthkeep.agent.v1.AgentService.WriteFile:output_type -> hearthkeep.agent.v1.WriteFileResponse
-	78, // 100: hearthkeep.agent.v1.AgentService.MakeDir:output_type -> hearthkeep.agent.v1.MakeDirResponse
-	80, // 101: hearthkeep.agent.v1.AgentService.SetExecutable:output_type -> hearthkeep.agent.v1.SetExecutableResponse
-	82, // 102: hearthkeep.agent.v1.AgentService.MoveFile:output_type -> hearthkeep.agent.v1.MoveFileResponse
-	84, // 103: hearthkeep.agent.v1.AgentService.DeleteFiles:output_type -> hearthkeep.agent.v1.DeleteFilesResponse
-	86, // 104: hearthkeep.agent.v1.AgentService.ExtractArchive:output_type -> hearthkeep.agent.v1.ExtractArchiveResponse
-	90, // 105: hearthkeep.agent.v1.AgentService.CreateArchive:output_type -> hearthkeep.agent.v1.CreateArchiveResponse
-	89, // 106: hearthkeep.agent.v1.AgentService.VerifyArchive:output_type -> hearthkeep.agent.v1.VerifyArchiveResponse
-	92, // 107: hearthkeep.agent.v1.AgentService.CreateBackup:output_type -> hearthkeep.agent.v1.CreateBackupResponse
-	94, // 108: hearthkeep.agent.v1.AgentService.RestoreBackup:output_type -> hearthkeep.agent.v1.RestoreBackupResponse
-	96, // 109: hearthkeep.agent.v1.AgentService.ReadBackup:output_type -> hearthkeep.agent.v1.ReadBackupResponse
-	98, // 110: hearthkeep.agent.v1.AgentService.DeleteBackup:output_type -> hearthkeep.agent.v1.DeleteBackupResponse
-	70, // [70:111] is the sub-list for method output_type
-	29, // [29:70] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	9,   // 0: hearthkeep.agent.v1.GetHostInfoResponse.host:type_name -> hearthkeep.agent.v1.HostInfo
+	10,  // 1: hearthkeep.agent.v1.GetHostInfoResponse.docker:type_name -> hearthkeep.agent.v1.DockerInfo
+	11,  // 2: hearthkeep.agent.v1.GetHostInfoResponse.warnings:type_name -> hearthkeep.agent.v1.HostWarning
+	0,   // 3: hearthkeep.agent.v1.HostWarning.severity:type_name -> hearthkeep.agent.v1.WarningSeverity
+	1,   // 4: hearthkeep.agent.v1.PortBinding.protocol:type_name -> hearthkeep.agent.v1.Protocol
+	12,  // 5: hearthkeep.agent.v1.InstanceSpec.ports:type_name -> hearthkeep.agent.v1.PortBinding
+	13,  // 6: hearthkeep.agent.v1.StartInstanceRequest.spec:type_name -> hearthkeep.agent.v1.InstanceSpec
+	26,  // 7: hearthkeep.agent.v1.StartInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	26,  // 8: hearthkeep.agent.v1.StopInstanceResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	2,   // 9: hearthkeep.agent.v1.InstanceRuntime.state:type_name -> hearthkeep.agent.v1.ContainerState
+	26,  // 10: hearthkeep.agent.v1.ListInstancesResponse.instances:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	26,  // 11: hearthkeep.agent.v1.WatchInstancesResponse.runtime:type_name -> hearthkeep.agent.v1.InstanceRuntime
+	12,  // 12: hearthkeep.agent.v1.CheckPortsRequest.ports:type_name -> hearthkeep.agent.v1.PortBinding
+	12,  // 13: hearthkeep.agent.v1.CheckPortsResponse.in_use:type_name -> hearthkeep.agent.v1.PortBinding
+	35,  // 14: hearthkeep.agent.v1.ListListenersResponse.listeners:type_name -> hearthkeep.agent.v1.Listener
+	1,   // 15: hearthkeep.agent.v1.Listener.protocol:type_name -> hearthkeep.agent.v1.Protocol
+	37,  // 16: hearthkeep.agent.v1.HoldPortRequest.config:type_name -> hearthkeep.agent.v1.HoldPortConfig
+	38,  // 17: hearthkeep.agent.v1.HoldPortRequest.answer:type_name -> hearthkeep.agent.v1.JoinAnswer
+	40,  // 18: hearthkeep.agent.v1.HoldPortResponse.join:type_name -> hearthkeep.agent.v1.JoinAttempt
+	3,   // 19: hearthkeep.agent.v1.ConsoleLine.stream:type_name -> hearthkeep.agent.v1.ConsoleStream
+	43,  // 20: hearthkeep.agent.v1.AttachConsoleResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	43,  // 21: hearthkeep.agent.v1.AppendConsoleRequest.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	51,  // 22: hearthkeep.agent.v1.GetStatsResponse.stats:type_name -> hearthkeep.agent.v1.InstanceStats
+	43,  // 23: hearthkeep.agent.v1.RunTaskResponse.lines:type_name -> hearthkeep.agent.v1.ConsoleLine
+	67,  // 24: hearthkeep.agent.v1.ListFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
+	67,  // 25: hearthkeep.agent.v1.SearchFilesResponse.entries:type_name -> hearthkeep.agent.v1.FileInfo
+	67,  // 26: hearthkeep.agent.v1.StatFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	67,  // 27: hearthkeep.agent.v1.ReadFileResponse.info:type_name -> hearthkeep.agent.v1.FileInfo
+	109, // 28: hearthkeep.agent.v1.CreateBackupRequest.exact:type_name -> hearthkeep.agent.v1.CreateBackupRequest.ExactEntry
+	4,   // 29: hearthkeep.agent.v1.GetCopyDiskResponse.state:type_name -> hearthkeep.agent.v1.CopyDiskState
+	105, // 30: hearthkeep.agent.v1.ListCopiesResponse.copies:type_name -> hearthkeep.agent.v1.BackupCopy
+	5,   // 31: hearthkeep.agent.v1.AgentService.Ping:input_type -> hearthkeep.agent.v1.PingRequest
+	7,   // 32: hearthkeep.agent.v1.AgentService.GetHostInfo:input_type -> hearthkeep.agent.v1.GetHostInfoRequest
+	14,  // 33: hearthkeep.agent.v1.AgentService.PrepareInstance:input_type -> hearthkeep.agent.v1.PrepareInstanceRequest
+	16,  // 34: hearthkeep.agent.v1.AgentService.StartInstance:input_type -> hearthkeep.agent.v1.StartInstanceRequest
+	18,  // 35: hearthkeep.agent.v1.AgentService.StopInstance:input_type -> hearthkeep.agent.v1.StopInstanceRequest
+	20,  // 36: hearthkeep.agent.v1.AgentService.KillInstance:input_type -> hearthkeep.agent.v1.KillInstanceRequest
+	22,  // 37: hearthkeep.agent.v1.AgentService.RemoveInstance:input_type -> hearthkeep.agent.v1.RemoveInstanceRequest
+	24,  // 38: hearthkeep.agent.v1.AgentService.CopyInstanceData:input_type -> hearthkeep.agent.v1.CopyInstanceDataRequest
+	27,  // 39: hearthkeep.agent.v1.AgentService.ListInstances:input_type -> hearthkeep.agent.v1.ListInstancesRequest
+	29,  // 40: hearthkeep.agent.v1.AgentService.WatchInstances:input_type -> hearthkeep.agent.v1.WatchInstancesRequest
+	31,  // 41: hearthkeep.agent.v1.AgentService.CheckPorts:input_type -> hearthkeep.agent.v1.CheckPortsRequest
+	33,  // 42: hearthkeep.agent.v1.AgentService.ListListeners:input_type -> hearthkeep.agent.v1.ListListenersRequest
+	44,  // 43: hearthkeep.agent.v1.AgentService.AttachConsole:input_type -> hearthkeep.agent.v1.AttachConsoleRequest
+	46,  // 44: hearthkeep.agent.v1.AgentService.SendInput:input_type -> hearthkeep.agent.v1.SendInputRequest
+	48,  // 45: hearthkeep.agent.v1.AgentService.AppendConsole:input_type -> hearthkeep.agent.v1.AppendConsoleRequest
+	50,  // 46: hearthkeep.agent.v1.AgentService.GetStats:input_type -> hearthkeep.agent.v1.GetStatsRequest
+	53,  // 47: hearthkeep.agent.v1.AgentService.RconCommand:input_type -> hearthkeep.agent.v1.RconCommandRequest
+	55,  // 48: hearthkeep.agent.v1.AgentService.HTTPGet:input_type -> hearthkeep.agent.v1.HTTPGetRequest
+	36,  // 49: hearthkeep.agent.v1.AgentService.HoldPort:input_type -> hearthkeep.agent.v1.HoldPortRequest
+	57,  // 50: hearthkeep.agent.v1.AgentService.PullImage:input_type -> hearthkeep.agent.v1.PullImageRequest
+	59,  // 51: hearthkeep.agent.v1.AgentService.DownloadFile:input_type -> hearthkeep.agent.v1.DownloadFileRequest
+	61,  // 52: hearthkeep.agent.v1.AgentService.RunTask:input_type -> hearthkeep.agent.v1.RunTaskRequest
+	62,  // 53: hearthkeep.agent.v1.AgentService.SendTaskInput:input_type -> hearthkeep.agent.v1.SendTaskInputRequest
+	64,  // 54: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:input_type -> hearthkeep.agent.v1.RemoveSteamProfileRequest
+	68,  // 55: hearthkeep.agent.v1.AgentService.ListFiles:input_type -> hearthkeep.agent.v1.ListFilesRequest
+	70,  // 56: hearthkeep.agent.v1.AgentService.SearchFiles:input_type -> hearthkeep.agent.v1.SearchFilesRequest
+	41,  // 57: hearthkeep.agent.v1.AgentService.GetDiskUsage:input_type -> hearthkeep.agent.v1.GetDiskUsageRequest
+	72,  // 58: hearthkeep.agent.v1.AgentService.StatFile:input_type -> hearthkeep.agent.v1.StatFileRequest
+	74,  // 59: hearthkeep.agent.v1.AgentService.ReadFile:input_type -> hearthkeep.agent.v1.ReadFileRequest
+	76,  // 60: hearthkeep.agent.v1.AgentService.WriteFile:input_type -> hearthkeep.agent.v1.WriteFileRequest
+	78,  // 61: hearthkeep.agent.v1.AgentService.MakeDir:input_type -> hearthkeep.agent.v1.MakeDirRequest
+	80,  // 62: hearthkeep.agent.v1.AgentService.SetExecutable:input_type -> hearthkeep.agent.v1.SetExecutableRequest
+	82,  // 63: hearthkeep.agent.v1.AgentService.MoveFile:input_type -> hearthkeep.agent.v1.MoveFileRequest
+	84,  // 64: hearthkeep.agent.v1.AgentService.DeleteFiles:input_type -> hearthkeep.agent.v1.DeleteFilesRequest
+	86,  // 65: hearthkeep.agent.v1.AgentService.ExtractArchive:input_type -> hearthkeep.agent.v1.ExtractArchiveRequest
+	88,  // 66: hearthkeep.agent.v1.AgentService.CreateArchive:input_type -> hearthkeep.agent.v1.CreateArchiveRequest
+	89,  // 67: hearthkeep.agent.v1.AgentService.VerifyArchive:input_type -> hearthkeep.agent.v1.VerifyArchiveRequest
+	92,  // 68: hearthkeep.agent.v1.AgentService.CreateBackup:input_type -> hearthkeep.agent.v1.CreateBackupRequest
+	94,  // 69: hearthkeep.agent.v1.AgentService.RestoreBackup:input_type -> hearthkeep.agent.v1.RestoreBackupRequest
+	96,  // 70: hearthkeep.agent.v1.AgentService.ReadBackup:input_type -> hearthkeep.agent.v1.ReadBackupRequest
+	98,  // 71: hearthkeep.agent.v1.AgentService.DeleteBackup:input_type -> hearthkeep.agent.v1.DeleteBackupRequest
+	100, // 72: hearthkeep.agent.v1.AgentService.GetCopyDisk:input_type -> hearthkeep.agent.v1.GetCopyDiskRequest
+	102, // 73: hearthkeep.agent.v1.AgentService.CopyBackup:input_type -> hearthkeep.agent.v1.CopyBackupRequest
+	104, // 74: hearthkeep.agent.v1.AgentService.ListCopies:input_type -> hearthkeep.agent.v1.ListCopiesRequest
+	107, // 75: hearthkeep.agent.v1.AgentService.DeleteCopy:input_type -> hearthkeep.agent.v1.DeleteCopyRequest
+	6,   // 76: hearthkeep.agent.v1.AgentService.Ping:output_type -> hearthkeep.agent.v1.PingResponse
+	8,   // 77: hearthkeep.agent.v1.AgentService.GetHostInfo:output_type -> hearthkeep.agent.v1.GetHostInfoResponse
+	15,  // 78: hearthkeep.agent.v1.AgentService.PrepareInstance:output_type -> hearthkeep.agent.v1.PrepareInstanceResponse
+	17,  // 79: hearthkeep.agent.v1.AgentService.StartInstance:output_type -> hearthkeep.agent.v1.StartInstanceResponse
+	19,  // 80: hearthkeep.agent.v1.AgentService.StopInstance:output_type -> hearthkeep.agent.v1.StopInstanceResponse
+	21,  // 81: hearthkeep.agent.v1.AgentService.KillInstance:output_type -> hearthkeep.agent.v1.KillInstanceResponse
+	23,  // 82: hearthkeep.agent.v1.AgentService.RemoveInstance:output_type -> hearthkeep.agent.v1.RemoveInstanceResponse
+	25,  // 83: hearthkeep.agent.v1.AgentService.CopyInstanceData:output_type -> hearthkeep.agent.v1.CopyInstanceDataResponse
+	28,  // 84: hearthkeep.agent.v1.AgentService.ListInstances:output_type -> hearthkeep.agent.v1.ListInstancesResponse
+	30,  // 85: hearthkeep.agent.v1.AgentService.WatchInstances:output_type -> hearthkeep.agent.v1.WatchInstancesResponse
+	32,  // 86: hearthkeep.agent.v1.AgentService.CheckPorts:output_type -> hearthkeep.agent.v1.CheckPortsResponse
+	34,  // 87: hearthkeep.agent.v1.AgentService.ListListeners:output_type -> hearthkeep.agent.v1.ListListenersResponse
+	45,  // 88: hearthkeep.agent.v1.AgentService.AttachConsole:output_type -> hearthkeep.agent.v1.AttachConsoleResponse
+	47,  // 89: hearthkeep.agent.v1.AgentService.SendInput:output_type -> hearthkeep.agent.v1.SendInputResponse
+	49,  // 90: hearthkeep.agent.v1.AgentService.AppendConsole:output_type -> hearthkeep.agent.v1.AppendConsoleResponse
+	52,  // 91: hearthkeep.agent.v1.AgentService.GetStats:output_type -> hearthkeep.agent.v1.GetStatsResponse
+	54,  // 92: hearthkeep.agent.v1.AgentService.RconCommand:output_type -> hearthkeep.agent.v1.RconCommandResponse
+	56,  // 93: hearthkeep.agent.v1.AgentService.HTTPGet:output_type -> hearthkeep.agent.v1.HTTPGetResponse
+	39,  // 94: hearthkeep.agent.v1.AgentService.HoldPort:output_type -> hearthkeep.agent.v1.HoldPortResponse
+	58,  // 95: hearthkeep.agent.v1.AgentService.PullImage:output_type -> hearthkeep.agent.v1.PullImageResponse
+	60,  // 96: hearthkeep.agent.v1.AgentService.DownloadFile:output_type -> hearthkeep.agent.v1.DownloadFileResponse
+	66,  // 97: hearthkeep.agent.v1.AgentService.RunTask:output_type -> hearthkeep.agent.v1.RunTaskResponse
+	63,  // 98: hearthkeep.agent.v1.AgentService.SendTaskInput:output_type -> hearthkeep.agent.v1.SendTaskInputResponse
+	65,  // 99: hearthkeep.agent.v1.AgentService.RemoveSteamProfile:output_type -> hearthkeep.agent.v1.RemoveSteamProfileResponse
+	69,  // 100: hearthkeep.agent.v1.AgentService.ListFiles:output_type -> hearthkeep.agent.v1.ListFilesResponse
+	71,  // 101: hearthkeep.agent.v1.AgentService.SearchFiles:output_type -> hearthkeep.agent.v1.SearchFilesResponse
+	42,  // 102: hearthkeep.agent.v1.AgentService.GetDiskUsage:output_type -> hearthkeep.agent.v1.GetDiskUsageResponse
+	73,  // 103: hearthkeep.agent.v1.AgentService.StatFile:output_type -> hearthkeep.agent.v1.StatFileResponse
+	75,  // 104: hearthkeep.agent.v1.AgentService.ReadFile:output_type -> hearthkeep.agent.v1.ReadFileResponse
+	77,  // 105: hearthkeep.agent.v1.AgentService.WriteFile:output_type -> hearthkeep.agent.v1.WriteFileResponse
+	79,  // 106: hearthkeep.agent.v1.AgentService.MakeDir:output_type -> hearthkeep.agent.v1.MakeDirResponse
+	81,  // 107: hearthkeep.agent.v1.AgentService.SetExecutable:output_type -> hearthkeep.agent.v1.SetExecutableResponse
+	83,  // 108: hearthkeep.agent.v1.AgentService.MoveFile:output_type -> hearthkeep.agent.v1.MoveFileResponse
+	85,  // 109: hearthkeep.agent.v1.AgentService.DeleteFiles:output_type -> hearthkeep.agent.v1.DeleteFilesResponse
+	87,  // 110: hearthkeep.agent.v1.AgentService.ExtractArchive:output_type -> hearthkeep.agent.v1.ExtractArchiveResponse
+	91,  // 111: hearthkeep.agent.v1.AgentService.CreateArchive:output_type -> hearthkeep.agent.v1.CreateArchiveResponse
+	90,  // 112: hearthkeep.agent.v1.AgentService.VerifyArchive:output_type -> hearthkeep.agent.v1.VerifyArchiveResponse
+	93,  // 113: hearthkeep.agent.v1.AgentService.CreateBackup:output_type -> hearthkeep.agent.v1.CreateBackupResponse
+	95,  // 114: hearthkeep.agent.v1.AgentService.RestoreBackup:output_type -> hearthkeep.agent.v1.RestoreBackupResponse
+	97,  // 115: hearthkeep.agent.v1.AgentService.ReadBackup:output_type -> hearthkeep.agent.v1.ReadBackupResponse
+	99,  // 116: hearthkeep.agent.v1.AgentService.DeleteBackup:output_type -> hearthkeep.agent.v1.DeleteBackupResponse
+	101, // 117: hearthkeep.agent.v1.AgentService.GetCopyDisk:output_type -> hearthkeep.agent.v1.GetCopyDiskResponse
+	103, // 118: hearthkeep.agent.v1.AgentService.CopyBackup:output_type -> hearthkeep.agent.v1.CopyBackupResponse
+	106, // 119: hearthkeep.agent.v1.AgentService.ListCopies:output_type -> hearthkeep.agent.v1.ListCopiesResponse
+	108, // 120: hearthkeep.agent.v1.AgentService.DeleteCopy:output_type -> hearthkeep.agent.v1.DeleteCopyResponse
+	76,  // [76:121] is the sub-list for method output_type
+	31,  // [31:76] is the sub-list for method input_type
+	31,  // [31:31] is the sub-list for extension type_name
+	31,  // [31:31] is the sub-list for extension extendee
+	0,   // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_hearthkeep_agent_v1_agent_proto_init() }
@@ -6409,8 +7010,8 @@ func file_hearthkeep_agent_v1_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_hearthkeep_agent_v1_agent_proto_rawDesc), len(file_hearthkeep_agent_v1_agent_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   96,
+			NumEnums:      5,
+			NumMessages:   105,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

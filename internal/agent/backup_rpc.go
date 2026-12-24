@@ -67,6 +67,11 @@ func (a *Agent) RestoreBackup(ctx context.Context, req *connect.Request[agentv1.
 	if err != nil {
 		return nil, err
 	}
+	if req.Msg.GetFromCopy() {
+		if file, err = a.copyFile(id, req.Msg.GetBackupId()); err != nil {
+			return nil, err
+		}
+	}
 	if _, err := os.Stat(file); err != nil {
 		return nil, rpcErr(err)
 	}
@@ -83,6 +88,12 @@ func (a *Agent) RestoreBackup(ctx context.Context, req *connect.Request[agentv1.
 	if err != nil {
 		return nil, rpcErr(err)
 	}
+	if req.Msg.GetFromCopy() {
+		// The disk may have been lying in a drawer for a year.
+		if err := backup.Check(ctx, file, req.Msg.GetSha256()); err != nil {
+			return nil, rpcErr(err)
+		}
+	}
 	st, err := backup.Restore(file, dataDir, req.Msg.GetKeep())
 	if err != nil {
 		return nil, rpcErr(err)
@@ -95,6 +106,11 @@ func (a *Agent) ReadBackup(_ context.Context, req *connect.Request[agentv1.ReadB
 	file, err := a.backupFile(req.Msg.GetInstanceId(), req.Msg.GetBackupId())
 	if err != nil {
 		return err
+	}
+	if req.Msg.GetFromCopy() {
+		if file, err = a.copyFile(req.Msg.GetInstanceId(), req.Msg.GetBackupId()); err != nil {
+			return err
+		}
 	}
 	f, err := os.Open(file) //nolint:gosec // built from validated IDs
 	if err != nil {

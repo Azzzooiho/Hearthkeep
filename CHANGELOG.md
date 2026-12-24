@@ -7,6 +7,16 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
+### Added
+- **Backup disk:** plug in a USB disk, run `hearthkeep backup-disk` once, and every backup is copied there by itself and
+  checked. The new **Backup disk** page shows the space, how many copies are kept and what is wrong, if anything.
+- **Bring a server back** from the backup disk with one click, also on a new machine that has nothing but that disk.
+- Restore or download backups that are only on the backup disk, on the server's **Backups** page.
+- **Messages to Discord** when someone wants to join, a server crashes, or a backup or its copy goes wrong. Connect a
+  channel on the new **Messages** page and choose what it hears about.
+
 ## [2.0.2] - 2026-12-24
 
 ### Security

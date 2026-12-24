@@ -20,6 +20,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/minecraft"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
@@ -66,7 +67,7 @@ func newPanel(t *testing.T, ui fs.FS, opts ...func(*Options)) *testPanel {
 		d.Lookups, d.DuckDNS = []string{nowhere}, nowhere
 		d.FindRouter = func(context.Context, netinfo.Info) (network.Router, error) { return nil, portmap.ErrNoRouter }
 		d.Firewall = noFirewall{}
-	}}
+	}, CopiesDir: filepath.Join(dir, "no-disk", "copies"), Discord: func(d *discord.Deps) { d.Base = nowhere }}
 	for _, f := range opts {
 		f(&o)
 	}

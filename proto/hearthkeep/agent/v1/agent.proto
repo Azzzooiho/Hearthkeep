@@ -124,6 +124,16 @@ service AgentService {
   // ReadBackup streams a backup archive; the first message has its size.
   rpc ReadBackup(ReadBackupRequest) returns (stream ReadBackupResponse) {}
   rpc DeleteBackup(DeleteBackupRequest) returns (DeleteBackupResponse) {}
+
+  // GetCopyDisk looks at the disk that holds second copies of backups.
+  rpc GetCopyDisk(GetCopyDiskRequest) returns (GetCopyDiskResponse) {}
+  // CopyBackup copies a backup to that disk, reads the copy back and
+  // compares it. A copy that is there already is replaced.
+  rpc CopyBackup(CopyBackupRequest) returns (CopyBackupResponse) {}
+  // ListCopies lists every finished copy on the disk, also those of servers
+  // this node does not know.
+  rpc ListCopies(ListCopiesRequest) returns (ListCopiesResponse) {}
+  rpc DeleteCopy(DeleteCopyRequest) returns (DeleteCopyResponse) {}
 }
 
 message PingRequest {}
@@ -737,6 +747,9 @@ message RestoreBackupRequest {
   // Paths left out of backups (the same patterns as CreateBackupRequest's
   // exclude): the current ones are kept, as the archive has none.
   repeated string keep = 3;
+  // Read the archive from the copy disk. It is compared with sha256 first.
+  bool from_copy = 4;
+  string sha256 = 5;
 }
 
 message RestoreBackupResponse {
@@ -747,6 +760,8 @@ message RestoreBackupResponse {
 message ReadBackupRequest {
   string instance_id = 1;
   string backup_id = 2;
+  // Read it from the copy disk.
+  bool from_copy = 3;
 }
 
 message ReadBackupResponse {
@@ -761,3 +776,55 @@ message DeleteBackupRequest {
 }
 
 message DeleteBackupResponse {}
+
+enum CopyDiskState {
+  COPY_DISK_STATE_UNSPECIFIED = 0;
+  // No disk is connected at the place for copies.
+  COPY_DISK_STATE_ABSENT = 1;
+  COPY_DISK_STATE_READY = 2;
+  // The disk is there but cannot be written, as after a fault.
+  COPY_DISK_STATE_FAILED = 3;
+}
+
+message GetCopyDiskRequest {}
+
+message GetCopyDiskResponse {
+  CopyDiskState state = 1;
+  string error = 2;
+  uint64 total_bytes = 3;
+  uint64 free_bytes = 4;
+}
+
+message CopyBackupRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+  // The archive's SHA-256; the copy must have the same.
+  string sha256 = 3;
+  // Kept next to the copy for the controller, so that the disk explains
+  // itself to a new panel.
+  bytes info = 4;
+}
+
+message CopyBackupResponse {
+  uint64 size = 1;
+}
+
+message ListCopiesRequest {}
+
+message BackupCopy {
+  string instance_id = 1;
+  string backup_id = 2;
+  uint64 size = 3;
+  bytes info = 4;
+}
+
+message ListCopiesResponse {
+  repeated BackupCopy copies = 1;
+}
+
+message DeleteCopyRequest {
+  string instance_id = 1;
+  string backup_id = 2;
+}
+
+message DeleteCopyResponse {}

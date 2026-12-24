@@ -32,6 +32,7 @@ type BackupView struct {
 	CreatedBy  string     `json:"createdBy" doc:"Who asked for it; empty for the panel itself"`
 	CreatedAt  time.Time  `json:"createdAt"`
 	FinishedAt *time.Time `json:"finishedAt,omitempty"`
+	Copied     bool       `json:"copied" doc:"There is also a copy on the backup disk"`
 }
 
 func backupView(b store.Backup) BackupView {
@@ -49,8 +50,9 @@ type RetentionView struct {
 
 type backupListOutput struct {
 	Body struct {
-		Backups   []BackupView  `json:"backups"`
-		Retention RetentionView `json:"retention"`
+		Backups    []BackupView  `json:"backups"`
+		OnlyOnDisk []BackupView  `json:"onlyOnDisk" doc:"Copies on the backup disk whose backup is gone from the panel's own disk"`
+		Retention  RetentionView `json:"retention"`
 	}
 }
 
@@ -110,14 +112,9 @@ func (s *Server) registerBackups(api huma.API) {
 		if err != nil {
 			return nil, s.instErr(err)
 		}
-		list, err := m().Backups(ctx, in.ID)
+		out, err := s.backupList(ctx, in.ID)
 		if err != nil {
-			return nil, s.instErr(err)
-		}
-		out := &backupListOutput{}
-		out.Body.Backups = make([]BackupView, len(list))
-		for i, b := range list {
-			out.Body.Backups[i] = backupView(b)
+			return nil, err
 		}
 		out.Body.Retention = RetentionView{KeepLast: inst.BackupKeepLast, KeepDaily: inst.BackupKeepDaily}
 		return out, nil
@@ -154,14 +151,9 @@ func (s *Server) registerBackups(api huma.API) {
 			return nil, s.instErr(err)
 		}
 		s.audit(ctx, "backup.retention", "instance:"+in.ID, map[string]any{"keep_last": in.Body.KeepLast, "keep_daily": in.Body.KeepDaily})
-		list, err := m().Backups(ctx, in.ID)
+		out, err := s.backupList(ctx, in.ID)
 		if err != nil {
-			return nil, s.instErr(err)
-		}
-		out := &backupListOutput{}
-		out.Body.Backups = make([]BackupView, len(list))
-		for i, b := range list {
-			out.Body.Backups[i] = backupView(b)
+			return nil, err
 		}
 		out.Body.Retention = in.Body
 		return out, nil
@@ -247,11 +239,44 @@ func (s *Server) registerBackups(api huma.API) {
 			hc.SetHeader("Content-Length", strconv.FormatInt(b.Size, 10))
 			hc.SetHeader("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": name}))
 			hc.SetHeader("X-Content-Type-Options", "nosniff")
-			if err := m().DownloadBackup(hc.Context(), in.ID, in.BackupID, hc.BodyWriter()); err != nil {
+			if err := m().DownloadBackup(hc.Context(), in.ID, in.BackupID, false, hc.BodyWriter()); err != nil {
 				s.d.Log.Warn("backup download failed", "instance", in.ID, "backup", in.BackupID, "err", err)
 			}
 		}}, nil
 	})
+}
+
+// backupList returns a server's backups, and the copies on the backup disk
+// that have no backup any more.
+func (s *Server) backupList(ctx context.Context, id string) (*backupListOutput, error) {
+	list, err := s.d.Instances.Backups(ctx, id)
+	if err != nil {
+		return nil, s.instErr(err)
+	}
+	copies, err := s.d.Instances.Copies(ctx, id)
+	if err != nil {
+		return nil, s.instErr(err)
+	}
+	copied := map[string]bool{}
+	for _, c := range copies {
+		copied[c.ID] = true
+	}
+	out := &backupListOutput{}
+	out.Body.Backups, out.Body.OnlyOnDisk = make([]BackupView, len(list)), []BackupView{}
+	here := map[string]bool{}
+	for i, b := range list {
+		here[b.ID] = true
+		out.Body.Backups[i] = backupView(b)
+		out.Body.Backups[i].Copied = copied[b.ID]
+	}
+	for _, c := range copies {
+		if !here[c.ID] {
+			v := backupView(c)
+			v.Copied = true
+			out.Body.OnlyOnDisk = append(out.Body.OnlyOnDisk, v)
+		}
+	}
+	return out, nil
 }
 
 // backupFileName names a downloaded backup after its server and time.

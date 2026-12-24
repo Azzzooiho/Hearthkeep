@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from '@tanstack/react-router'
+import { useParams, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { ArchiveRestore, Download, Pin, PinOff, Plus, Settings2, Trash2 } from 'lucide-react'
+import { ArchiveRestore, Download, HardDrive, Pin, PinOff, Plus, Settings2, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { backupDownloadUrl, backupsQuery, useBackupOps, type Backup, type Retention } from '../../api/backups'
 import { instanceQuery, type Instance } from '../../api/instances'
@@ -24,6 +24,9 @@ function formatWhen(iso: string): string {
   return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+/** A backup, on this machine or only on the backup disk. */
+type Picked = { b: Backup; onDisk: boolean }
+
 /** Copies of the server's files: make, keep, restore and download them. */
 export function BackupsTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
@@ -32,12 +35,35 @@ export function BackupsTab() {
   const ops = useBackupOps(id)
   const [creating, setCreating] = useState(false)
   const [editingPolicy, setEditingPolicy] = useState(false)
-  const [restoring, setRestoring] = useState<Backup | null>(null)
-  const [deleting, setDeleting] = useState<Backup | null>(null)
+  const [restoring, setRestoring] = useState<Picked | null>(null)
+  const [deleting, setDeleting] = useState<Picked | null>(null)
+  const { session } = useRouteContext({ from: '/app' })
   if (!inst) return null
 
   const installed = inst.state !== 'new' && inst.state !== 'installing' && inst.state !== 'install_failed'
   const busy = Boolean(inst.busy)
+  const row = (b: Backup, onDisk: boolean) => (
+    <BackupRow
+      key={b.id}
+      b={b}
+      id={id}
+      inst={inst}
+      onDisk={onDisk}
+      onRestore={() => {
+        ops.restore.reset()
+        setRestoring({ b, onDisk })
+      }}
+      onDelete={
+        onDisk && !session.user.isAdmin
+          ? undefined
+          : () => {
+              ops.remove.reset()
+              setDeleting({ b, onDisk })
+            }
+      }
+      onPin={onDisk ? undefined : () => ops.pin.mutate({ backupId: b.id, pinned: !b.pinned })}
+    />
+  )
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -84,24 +110,17 @@ export function BackupsTab() {
         </Card>
       ) : (
         <ul className="flex flex-col gap-2" aria-label={t('backups:backups')}>
-          {backups.data.backups.map((b) => (
-            <BackupRow
-              key={b.id}
-              b={b}
-              id={id}
-              inst={inst}
-              onRestore={() => {
-                ops.restore.reset()
-                setRestoring(b)
-              }}
-              onDelete={() => {
-                ops.remove.reset()
-                setDeleting(b)
-              }}
-              onPin={() => ops.pin.mutate({ backupId: b.id, pinned: !b.pinned })}
-            />
-          ))}
+          {backups.data.backups.map((b) => row(b, false))}
         </ul>
+      )}
+      {backups.data && backups.data.onlyOnDisk.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="font-semibold">{t('backups:onlyOnTheDisk')}</h2>
+          <p className="text-sm text-muted">{t('backups:onlyOnTheDiskHint')}</p>
+          <ul className="flex flex-col gap-2" aria-label={t('backups:onlyOnTheDisk')}>
+            {backups.data.onlyOnDisk.map((b) => row(b, true))}
+          </ul>
+        </section>
       )}
       {ops.pin.error && <Alert tone="critical">{ops.pin.error.message}</Alert>}
 
@@ -109,18 +128,28 @@ export function BackupsTab() {
       {backups.data && editingPolicy && (
         <PolicyDialog id={id} current={backups.data.retention} onClose={() => setEditingPolicy(false)} />
       )}
-      {restoring && <RestoreDialog id={id} inst={inst} backup={restoring} onClose={() => setRestoring(null)} />}
+      {restoring && <RestoreDialog id={id} inst={inst} picked={restoring} onClose={() => setRestoring(null)} />}
       <ConfirmDialog
         open={deleting !== null}
         onClose={() => setDeleting(null)}
-        onConfirm={() => deleting && ops.remove.mutate(deleting.id, { onSuccess: () => setDeleting(null) })}
-        title={t('backups:deleteBackup')}
+        onConfirm={() =>
+          deleting &&
+          ops.remove.mutate(
+            { backupId: deleting.b.id, onDisk: deleting.onDisk },
+            { onSuccess: () => setDeleting(null) },
+          )
+        }
+        title={deleting?.onDisk ? t('backups:deleteCopy') : t('backups:deleteBackup')}
         confirmLabel={t('backups:delete')}
         danger
         pending={ops.remove.isPending}
         error={ops.remove.error?.message}
       >
-        <p>{t('backups:theBackupFromWillBe', { deleting: deleting && formatWhen(deleting.createdAt) })}</p>
+        <p>
+          {deleting?.onDisk
+            ? t('backups:theCopyFromWillBe', { when: formatWhen(deleting.b.createdAt) })
+            : t('backups:theBackupFromWillBe', { deleting: deleting && formatWhen(deleting.b.createdAt) })}
+        </p>
       </ConfirmDialog>
     </div>
   )
@@ -136,6 +165,7 @@ function BackupRow({
   b,
   id,
   inst,
+  onDisk,
   onRestore,
   onDelete,
   onPin,
@@ -143,9 +173,10 @@ function BackupRow({
   b: Backup
   id: string
   inst: Instance
+  onDisk: boolean
   onRestore: () => void
-  onDelete: () => void
-  onPin: () => void
+  onDelete?: () => void
+  onPin?: () => void
 }) {
   const ok = b.status === 'ok'
   return (
@@ -160,6 +191,11 @@ function BackupRow({
             {b.pinned && (
               <span className="inline-flex items-center gap-1 text-xs font-normal text-accent">
                 <Pin className="size-3" aria-hidden /> {t('backups:pinned')}
+              </span>
+            )}
+            {b.copied && !onDisk && (
+              <span className="inline-flex items-center gap-1 text-xs font-normal text-muted">
+                <HardDrive className="size-3" aria-hidden /> {t('backups:alsoOnTheDisk')}
               </span>
             )}
           </p>
@@ -192,14 +228,14 @@ function BackupRow({
           )}
           {ok && (
             <a
-              href={backupDownloadUrl(id, b.id)}
+              href={backupDownloadUrl(id, b.id, onDisk)}
               download
               className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium hover:bg-border/60"
             >
               <Download className="size-4" aria-hidden /> {t('backups:download')}
             </a>
           )}
-          {ok && (
+          {ok && onPin && (
             <Button
               variant="ghost"
               icon={b.pinned ? <PinOff className="size-4" /> : <Pin className="size-4" />}
@@ -208,14 +244,16 @@ function BackupRow({
               {b.pinned ? t('backups:unpin') : t('backups:pin')}
             </Button>
           )}
-          <Button
-            variant="ghost"
-            icon={<Trash2 className="size-4" />}
-            onClick={onDelete}
-            aria-label={t('backups:deleteTheBackupFrom', { createdAt: formatWhen(b.createdAt) })}
-          >
-            {t('backups:delete')}
-          </Button>
+          {onDelete && (
+            <Button
+              variant="ghost"
+              icon={<Trash2 className="size-4" />}
+              onClick={onDelete}
+              aria-label={t('backups:deleteTheBackupFrom', { createdAt: formatWhen(b.createdAt) })}
+            >
+              {t('backups:delete')}
+            </Button>
+          )}
         </div>
       )}
     </li>
@@ -332,12 +370,12 @@ function PolicyDialog({ id, current, onClose }: { id: string; current: Retention
 function RestoreDialog({
   id,
   inst,
-  backup,
+  picked: { b: backup, onDisk },
   onClose,
 }: {
   id: string
   inst: Instance
-  backup: Backup
+  picked: Picked
   onClose: () => void
 }) {
   const ops = useBackupOps(id)
@@ -347,7 +385,9 @@ function RestoreDialog({
     <ConfirmDialog
       open
       onClose={onClose}
-      onConfirm={() => ops.restore.mutate({ backupId: backup.id, safetyBackup: safety }, { onSuccess: onClose })}
+      onConfirm={() =>
+        ops.restore.mutate({ backupId: backup.id, safetyBackup: safety, onDisk }, { onSuccess: onClose })
+      }
       title={t('backups:restoreThisBackup')}
       confirmLabel={t('backups:restore')}
       danger

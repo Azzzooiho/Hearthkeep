@@ -108,6 +108,8 @@ jobs:
         run: make test-integration
       - name: Install and run real Minecraft servers
         run: make test-e2e FLAVORS="vanilla paper fabric neoforge"
+      - name: Bring a deleted server back from the backup disk
+        run: make test-e2e-backupdisk
       # Offline: Xbox sign-in from a data-centre runner is not something
       # the test should depend on.
       - name: Install and run a real Bedrock server
@@ -258,6 +260,8 @@ jobs:
         run: test/firewall/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Install the real Tailscale
         run: test/tailscale/run.sh debian:${{ matrix.debian }} dist/*.deb
+      - name: Prepare, unplug and plug in a backup disk
+        run: test/backup-disk/run.sh debian:${{ matrix.debian }} dist/*.deb
 
   update-test:
     name: Update and roll back on Debian ${{ matrix.debian }}

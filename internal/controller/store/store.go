@@ -24,6 +24,8 @@ var ErrConflict = errors.New("already exists")
 type Store struct {
 	DB  *sql.DB
 	Now func() time.Time
+	// OnAudit is told every entry of the audit log. It must not wait.
+	OnAudit func(AuditEntry)
 }
 
 // New returns a Store.
@@ -225,6 +227,9 @@ func (s *Store) Audit(ctx context.Context, e AuditEntry) error {
 	_, err := s.DB.ExecContext(ctx,
 		`INSERT INTO audit_log (ts, user_id, username, ip, action, target, details) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		ts.Unix(), e.UserID, e.Username, e.IP, e.Action, e.Target, details)
+	if err == nil && s.OnAudit != nil {
+		s.OnAudit(e)
+	}
 	return err
 }
 
@@ -352,6 +357,12 @@ func (s *Store) SetSetting(ctx context.Context, key, value string) error {
 		`INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)
 		 ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
 		key, value, s.now())
+	return err
+}
+
+// DeleteSetting removes a panel setting, if it is there.
+func (s *Store) DeleteSetting(ctx context.Context, key string) error {
+	_, err := s.DB.ExecContext(ctx, `DELETE FROM settings WHERE key = ?`, key)
 	return err
 }
 

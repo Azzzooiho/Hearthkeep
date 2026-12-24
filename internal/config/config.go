@@ -267,6 +267,14 @@ func (c Config) InstancesDir() string { return filepath.Join(c.DataDir, "instanc
 // BackupsDir holds backup archives.
 func (c Config) BackupsDir() string { return filepath.Join(c.DataDir, "backups") }
 
+// CopiesDir holds second copies of backups, on a disk of its own that
+// "hearthkeep backup-disk" prepares and mounts at BackupDiskMount.
+const CopiesDir = BackupDiskMount + "/copies"
+
+// BackupDiskMount is where the backup disk is mounted. The service unit
+// allows the panel to write there.
+const BackupDiskMount = "/mnt/hearthkeep"
+
 // TLSDir holds self-signed and ACME certificates.
 func (c Config) TLSDir() string { return filepath.Join(c.DataDir, "tls") }
 

@@ -169,6 +169,14 @@ steps for your phone. On Android, a real app needs an address that starts with `
 Working on your servers and don't want friends to start them? Turn on **Maintenance mode**: under
 **Host** for all servers, or on one server's **Overview** page.
 
+## Keep a second copy of your backups
+
+Backups are on the same disk as your servers. Plug a USB disk into the Proxmox machine and Hearthkeep copies every backup
+there by itself. The page **Backup disk** in the panel shows how, and [Backup disk](backup-disk.md) has the details.
+
+To hear about it when a friend wants to join, a server crashes or a backup goes wrong, connect a Discord channel on the
+**Messages** page.
+
 ## Something went wrong?
 
 On the VM console, these show what the panel is doing:

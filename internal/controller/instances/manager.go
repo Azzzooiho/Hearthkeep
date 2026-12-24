@@ -133,6 +133,12 @@ type Manager struct {
 	counting sync.Mutex
 	// racing is held while race results are imported (see races.go).
 	racing sync.Mutex
+	// copyMu is held while backups are copied to the backup disk; copies is
+	// what is known about it, guarded by mu (see copies.go).
+	copyMu       sync.Mutex
+	copyKick     chan struct{}
+	copyPatience time.Duration
+	copies       copyState
 	// remembering is held while memories are looked for.
 	remembering sync.Mutex
 	// seasonCut lets tests cut the power at a step of a season change.
@@ -225,7 +231,8 @@ func New(d Deps) *Manager {
 	if d.CrashPolicy != nil {
 		p = *d.CrashPolicy
 	}
-	return &Manager{d: d, policy: p, live: map[string]*live{}, lagRuns: map[string]*lagRun{}, mapLive: map[string]mapLive{}, pregens: map[string]*pregenRun{}, modUpdates: map[string]modUpdateCheck{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1)}
+	return &Manager{d: d, policy: p, live: map[string]*live{}, lagRuns: map[string]*lagRun{}, mapLive: map[string]mapLive{}, pregens: map[string]*pregenRun{}, modUpdates: map[string]modUpdateCheck{}, ctx: context.Background(), doors: map[string]*door{}, doorKick: make(chan struct{}, 1),
+		copyKick: make(chan struct{}, 1), copyPatience: copyMissingFor, copies: copyState{failed: map[string]time.Time{}}}
 }
 
 func (m *Manager) get(id string) *live {

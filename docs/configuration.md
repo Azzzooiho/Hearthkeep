@@ -37,6 +37,8 @@ instead of being silently ignored.
 | `/var/lib/hearthkeep/db/` | hearthkeep | 0700 | SQLite database |
 | `/var/lib/hearthkeep/instances/` | hearthkeep | 0750 | One directory per game server |
 | `/var/lib/hearthkeep/backups/` | hearthkeep | 0750 | Backup archives (each file 0600: they contain RCON passwords) |
+| `/mnt/hearthkeep/copies/` | hearthkeep | 0750 | The [backup disk](backup-disk.md), when one is set up. The folder above it belongs to root |
+| `/etc/systemd/system/mnt-hearthkeep.mount` | root | 0644 | Connects the backup disk; written by `hearthkeep backup-disk` |
 | `/var/lib/hearthkeep/sftp/ssh_host_ed25519_key` | hearthkeep | 0600 | SFTP host key, created on first start |
 | `/var/lib/hearthkeep/setup-token` | hearthkeep | 0600 | One-time first-run token (deleted after setup) |
 

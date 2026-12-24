@@ -32,6 +32,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
+	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
@@ -72,6 +73,7 @@ type App struct {
 	Network *network.Service
 	// JoinSite is the public join page.
 	JoinSite *joinsite.Service
+	Discord  *discord.Service
 	// Updates finds and installs new releases of the panel.
 	Updates *updates.Installer
 
@@ -93,6 +95,8 @@ type Options struct {
 	UI fs.FS
 	// Hasher overrides password hashing (tests use cheap parameters).
 	Hasher *auth.Hasher
+	// CopiesDir replaces the backup disk (tests).
+	CopiesDir string
 	// NoDocker skips connecting to Docker.
 	NoDocker bool
 	// Minecraft overrides the Minecraft version resolver.
@@ -113,6 +117,8 @@ type Options struct {
 	Network func(*network.Deps)
 	// JoinSite changes how the public join page works (tests).
 	JoinSite func(*joinsite.Deps)
+	// Discord changes how messages are sent (tests).
+	Discord func(*discord.Deps)
 	// Community changes where templates come from (tests).
 	Community func(*community.Service)
 	// Tailscale and TailscaleHelper replace the machine's (tests).
@@ -152,8 +158,13 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 			return nil, fmt.Errorf("docker client: %w", err)
 		}
 	}
+	copies := opts.CopiesDir
+	if copies == "" {
+		copies = config.CopiesDir
+	}
 	a.agent = agent.New(agent.Options{
 		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), BackupsDir: cfg.BackupsDir(), Docker: a.docker,
+		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "",
 		Log: log.With("component", "agent"),
 	})
 	a.Link = agentlink.InProcess(a.agent)
@@ -261,6 +272,12 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if opts.TailscaleHelper == nil {
 		opts.TailscaleHelper = helper.NewClient(helper.SocketPath)
 	}
+	dd := discord.Deps{Store: a.Store, Box: box, Log: log.With("component", "discord")}
+	if opts.Discord != nil {
+		opts.Discord(&dd)
+	}
+	a.Discord = discord.New(dd)
+	a.Store.OnAudit = a.Discord.OnAudit
 	listen, _ := cfg.ResolveListen() // when it fails, starting to listen says why
 	ui := opts.UI
 	if ui == nil {
@@ -271,7 +288,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
 		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
 		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper,
-		JoinLimits: a.joinLimits, Log: log.With("component", "api"),
+		JoinLimits: a.joinLimits, Discord: a.Discord, Log: log.With("component", "api"),
 	}
 	jd := joinsite.Deps{
 		Store: a.Store, Names: a.Network, Handler: joinSiteHandler(ui, api.NewJoinSite(apiDeps)), Dir: filepath.Join(cfg.TLSDir(), "join"),
@@ -464,6 +481,7 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.Scheduler.Run(ctx)
 		go a.Network.Run(ctx)
 		go a.JoinSite.Run(ctx)
+		go a.Discord.Run(ctx)
 		if a.Cfg.Updates.Check {
 			go a.Updates.Run(ctx)
 		}

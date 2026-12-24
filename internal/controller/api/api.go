@@ -21,6 +21,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
+	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
@@ -60,6 +61,8 @@ type Deps struct {
 	// visitors and those of the panel's own join pages down.
 	JoinSite   *joinsite.Service
 	JoinLimits *JoinLimits
+	// Discord sends messages about servers to a Discord channel.
+	Discord *discord.Service
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -139,6 +142,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerFiles(api)
 	s.registerContent(api)
 	s.registerBackups(api)
+	s.registerCopies(api)
+	s.registerDiscord(api)
 	s.registerAccess(api)
 	s.registerPeople(api)
 	s.registerJoinPage(api)

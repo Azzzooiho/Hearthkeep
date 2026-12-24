@@ -14,7 +14,7 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web plugin build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web plugin build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
 
 all: web plugin build
 
@@ -92,6 +92,11 @@ test-e2e-performance:
 ## grew with docs/crop-growth.md (needs Docker; run `make plugin` first).
 test-e2e-crops:
 	HEARTHKEEP_E2E_CROPS=1 go test -tags integration -count=1 -timeout 30m -run TestCropGrowth -v ./internal/app/
+
+## test-e2e-backupdisk: copy a real server's backup to another disk
+## (/dev/shm), delete the server and bring it back (needs Docker).
+test-e2e-backupdisk:
+	HEARTHKEEP_E2E_BACKUPDISK=1 go test -tags integration -count=1 -timeout 20m -run BackupDiskEndToEnd -v ./internal/app/
 
 ## test-e2e-modpack: install, run and update a real modpack from Modrinth
 ## (needs Docker, and internet inside containers).

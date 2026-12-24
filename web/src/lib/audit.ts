@@ -13,6 +13,7 @@ export const auditGroups = [
   { value: 'preset.', label: t('audit:presets') },
   { value: 'backup.', label: t('audit:backups') },
   { value: 'schedule.', label: t('audit:scheduledTasks') },
+  { value: 'messages.', label: t('audit:messages') },
   { value: 'network.', label: t('audit:network') },
   { value: 'user.', label: t('audit:userAccounts') },
   { value: 'grant.', label: t('audit:access') },
@@ -105,6 +106,15 @@ const labels: Record<string, string> = {
   'championship.change': t('audit:changedAChampionship'),
   'championship.delete': t('audit:deletedAChampionship'),
   'network.join_site': t('audit:changedThePublicJoinPage'),
+  'backup.copy_settings': t('audit:changedTheBackupDisk'),
+  'backup.copy_problem': t('audit:backupDiskProblem'),
+  'backup.copy_ok_again': t('audit:backupDiskOkAgain'),
+  'backup.bring_back': t('audit:broughtAServerBack'),
+  'backup.copy_delete': t('audit:deletedACopy'),
+  'backup.copies_delete': t('audit:deletedAServersCopies'),
+  'messages.discord_connect': t('audit:connectedDiscord'),
+  'messages.discord_disconnect': t('audit:disconnectedDiscord'),
+  'messages.discord_settings': t('audit:changedDiscordMessages'),
   'network.join_site_firewall': t('audit:openedTheJoinPagesPort'),
 }
 

@@ -14,8 +14,8 @@ export const backupsQuery = (id: string) =>
     refetchInterval: (q) => (q.state.data?.backups.some((b) => b.status === 'running') ? 2_000 : 15_000),
   })
 
-export function backupDownloadUrl(id: string, backupId: string): string {
-  return `/api/v1/instances/${encodeURIComponent(id)}/backups/${encodeURIComponent(backupId)}/download`
+export function backupDownloadUrl(id: string, backupId: string, onDisk = false): string {
+  return `/api/v1/instances/${encodeURIComponent(id)}/${onDisk ? 'backup-copies' : 'backups'}/${encodeURIComponent(backupId)}/download`
 }
 
 export function useBackupOps(id: string) {
@@ -31,13 +31,14 @@ export function useBackupOps(id: string) {
       onSuccess: refresh,
     }),
     restore: useMutation({
-      mutationFn: async (v: { backupId: string; safetyBackup: boolean }) =>
-        unwrap(
-          await api.POST('/instances/{id}/backups/{backupId}/restore', {
-            params: { path: { id, backupId: v.backupId } },
-            body: { safetyBackup: v.safetyBackup },
-          }),
-        ),
+      mutationFn: async (v: { backupId: string; safetyBackup: boolean; onDisk: boolean }) => {
+        const init = { params: { path: { id, backupId: v.backupId } }, body: { safetyBackup: v.safetyBackup } }
+        return unwrap(
+          v.onDisk
+            ? await api.POST('/instances/{id}/backup-copies/{backupId}/restore', init)
+            : await api.POST('/instances/{id}/backups/{backupId}/restore', init),
+        )
+      },
       onSuccess: (inst) => {
         qc.setQueryData(instanceQuery(id).queryKey, inst)
         refresh()
@@ -54,8 +55,11 @@ export function useBackupOps(id: string) {
       onSuccess: refresh,
     }),
     remove: useMutation({
-      mutationFn: async (backupId: string) => {
-        const res = await api.DELETE('/instances/{id}/backups/{backupId}', { params: { path: { id, backupId } } })
+      mutationFn: async (v: { backupId: string; onDisk: boolean }) => {
+        const init = { params: { path: { id, backupId: v.backupId } } }
+        const res = v.onDisk
+          ? await api.DELETE('/instances/{id}/backup-copies/{backupId}', init)
+          : await api.DELETE('/instances/{id}/backups/{backupId}', init)
         if (!res.response.ok) unwrap(res)
       },
       onSuccess: refresh,

@@ -32,6 +32,8 @@ mod manager and per-server permissions for your friends.
 - Settings history with undo, saved presets, and world import and download for Minecraft
 - Built-in SFTP using your panel login
 - Backups (tar + zstd) with retention, scheduler with cron triggers, auto-restart with crash-loop detection
+- A second copy of every backup on a [USB disk](docs/backup-disk.md), checked after copying, from which a new machine gets its servers back
+- Messages in a Discord channel when someone wants to join, a server crashes or a backup goes wrong
 - Minecraft game rules in plain words, and [plugin bundles](docs/bundles.md) tested together on Paper
 - A banner, icon, color and tagline for every server
 - One-click modpacks from Modrinth (or your own `.mrpack` file), with updates that keep what you edited
@@ -119,6 +121,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - [Configuration](docs/configuration.md)
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
+- [Backup disk](docs/backup-disk.md)
 - [Proxmox notes](docs/proxmox.md)
 - [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)
 - [Assetto Corsa Competizione (Steam download, Wine)](docs/games/assetto-corsa-competizione.md)
@@ -178,7 +181,8 @@ Treat the panel like an SSH login:
   code too (your SFTP app shows a second prompt).
 - Backups contain everything in the server's folder, including the RCON password; they are
   stored readable only by the panel's user. Anyone with the `backups` permission can download
-  them.
+  them. The optional backup disk is not encrypted: whoever holds it can read them, too.
+- The Discord webhook link is stored encrypted and never shown again. Messages never contain join links or addresses.
 - Permissions are per server. Give friends a role on their server rather than administrator:
   an administrator can do everything, including deleting every server and managing accounts.
 - Minecraft Bedrock servers use the host's network (Bedrock needs it to tell players the right

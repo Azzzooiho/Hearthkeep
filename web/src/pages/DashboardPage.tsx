@@ -5,6 +5,7 @@ import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 import { hostQuery } from '../api/hooks'
 import { instancesQuery } from '../api/instances'
 import { ActivityFeed } from '../components/ActivityFeed'
+import { BackupDiskWarning } from '../components/BackupDiskWarning'
 import { HostWarnings } from '../components/HostWarnings'
 import { TourCard } from '../components/TourCard'
 import { Alert, Card, CardTitle, Meter, Spinner } from '../components/ui'
@@ -57,6 +58,7 @@ function HostSummary() {
   return (
     <>
       <HostWarnings warnings={warnings} />
+      <BackupDiskWarning />
       <Card>
         <CardTitle
           action={

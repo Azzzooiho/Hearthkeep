@@ -71,7 +71,7 @@ func TestBackupAndRestore(t *testing.T) {
 		t.Fatalf("backup = %+v, %v", b, err)
 	}
 	var buf bytes.Buffer
-	if err := h.m.DownloadBackup(ctx, in.ID, b.ID, &buf); err != nil || int64(buf.Len()) != b.Size {
+	if err := h.m.DownloadBackup(ctx, in.ID, b.ID, false, &buf); err != nil || int64(buf.Len()) != b.Size {
 		t.Fatalf("download: %d bytes, %v", buf.Len(), err)
 	}
 
