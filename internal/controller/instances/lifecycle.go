@@ -15,6 +15,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/azzzooiho/hearthkeep/internal/say"
+	"github.com/azzzooiho/hearthkeep/internal/trouble"
 
 	"connectrpc.com/connect"
 
@@ -277,6 +278,10 @@ func (m *Manager) installOp(ctx context.Context, in store.Instance, t *templates
 			msg = "The install was cancelled."
 		}
 		m.panel(ctx, id, "Install failed: "+msg)
+		// People read the first line; the page keeps the rest one click away.
+		if p := trouble.Words(err); p != nil {
+			msg = p.Error() + ".\n" + msg
+		}
 		m.d.Log.Warn("install failed", "instance", id, "err", err)
 		state := store.InstallFailed
 		if wasInstalled {
