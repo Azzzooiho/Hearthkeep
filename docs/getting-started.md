@@ -70,7 +70,7 @@ leave it and come back. The rest of this guide explains the same steps in more d
 2. Choose **Minecraft: Java Edition**, give it a name, tick **I accept the** licence box, and
    click **Create server**. The first install downloads Java and the game; give it a few minutes.
 3. When it says **Resting**, click **Start**. When it says **Awake**, it's ready.
-4. In Minecraft, add a server with the address under **How to join → At home** on the server's page.
+4. In Minecraft, add a server with the address under **Players → How to join → All addresses of this server**, **At home**.
 
 That works for people in your house. For friends elsewhere, see the next step.
 
@@ -78,20 +78,20 @@ That works for people in your house. For friends elsewhere, see the next step.
 
 Your router has to send game traffic to the VM. This is called **port forwarding**.
 
-**Try the easy way first:** open the server's **Network** tab and turn on **Open this port on my
+**Try the easy way first:** open the server's **Settings → Network** page and turn on **Open this port on my
 router automatically**. If your router allows it, you are done: skip to step 4. If not, the page
 says why, and you do it by hand:
 
-1. Under **Your router → Do it by hand** the Network tab lists each port, its protocol and the
+1. Under **Your router → Do it by hand** the page lists each port, its protocol and the
    address to send it to (your VM).
 2. Log in to your router (often `http://192.168.1.1`; the address and password are usually on a
    sticker on the router) and find **Port forwarding** (sometimes called NAT or Virtual server).
-3. Add each rule the Network tab shows: the port, the protocol (TCP or UDP) and the VM's address.
-4. Give friends the address under **Over the internet**. Many home connections get a new address
-   now and then. **Network → DuckDNS** in the menu gives you a free name, such as
+3. Add each rule the page shows: the port, the protocol (TCP or UDP) and the VM's address.
+4. Give friends the address **Over the internet** from **Players → How to join**. Many home connections get a new address
+   now and then. **Panel settings → Network → DuckDNS** gives you a free name, such as
    `myhome.duckdns.org`, that keeps working.
 
-Don't want to explain it to every friend? The **How to join** tab has the steps for each device.
+Don't want to explain it to every friend? **Players → How to join** has the steps for each device.
 Press **Copy as text** and paste them into your chat.
 
 **Let friends ask by themselves.** Turn on the whitelist in the server's settings, then **How to join → A link for
@@ -110,7 +110,7 @@ This opens only the join page, never the panel. The link has your DuckDNS name i
 server, open **How to join** and turn on **Let Bedrock players join**, then start it again. They
 use a second port (19132), which your router must also let through, for both **TCP and UDP**.
 
-**Friends can't connect?** Start the server, open its **Network** tab and press **Check
+**Friends can't connect?** Start the server, open **Settings → Network** and press **Check
 connection**. It checks everything in order and tells you what to fix. Don't test the internet
 address from your own Wi-Fi, because many routers can't do that; use a phone on mobile data.
 
@@ -120,11 +120,11 @@ safest way.
 
 ## 6. Bring your own world (optional)
 
-Have a world from playing alone? Stop your server, open its **Worlds** tab and drop your world on
+Have a world from playing alone? Stop your server, open **World → Worlds** and drop your world on
 the page. **Where do I find my world?** there shows how to get it out of the game. Your server's
 current world stays, and you can switch back any time.
 
-Changed a setting and something broke? **Settings → History** shows every change, and **Go back to
+Changed a setting and something broke? **Settings → Game settings → History** shows every change, and **Go back to
 this** undoes it. Only import worlds from people you trust: a world can contain command blocks.
 
 ## 7. Make it yours (optional)
@@ -136,11 +136,11 @@ this** undoes it. Only import worlds from people you trust: a world can contain 
 - **Leaderboards:** Minecraft Java servers count playtime, distance, deaths and sillier things by themselves. A friend
   who doesn't want to be on them can be hidden, or hide themselves on the join page.
 - **Game rules:** keep your items when you die, skip the night with fewer sleepers, and more. The
-  **Game rules** tab explains each one.
+  **World → Game rules** page explains each one.
 - **Modpacks:** under **New server → Minecraft: Java Edition → A modpack** you search Modrinth or choose a pack
   file. You see the memory and disk space it needs first. Everyone who plays needs the same pack; the server's
-  **How to join** page gives them the right version. Updates are on the **Mods** tab.
-- **Plugin bundles:** on a Paper server, the **Mods** tab has sets that go well together, such as homes
+  **How to join** page gives them the right version. Updates are under **Settings → Mods**.
+- **Plugin bundles:** on a Paper server, **Settings → Mods** has sets that go well together, such as homes
   and teleports, land claims, or sitting on stairs. Untick what you don't want. Restart the server
   afterwards.
 
@@ -152,12 +152,12 @@ joins**: your friend sees "Starting up, join again in a moment", waits about a m
 again. It works for people who have played there before or are on the whitelist. Friends on phones
 and consoles can't wake it up: start it from the panel for them.
 
-If friends can't wake the server, open its **Network** tab and press **Check connection** while it
+If friends can't wake the server, open **Settings → Network** and press **Check connection** while it
 is asleep: this machine's firewall may block the port.
 
 ## 9. Invite friends to the panel (optional)
 
-**Users → Invite someone** makes a link. Choose what your friend may do (for example start and stop
+**People → Invite someone** makes a link. Choose what your friend may do (for example start and stop
 one server, but not delete it) and send them the link.
 
 ## 10. Put the panel on your phone (optional)
@@ -167,15 +167,15 @@ steps for your phone. On Android, a real app needs an address that starts with `
 [reverse-proxy.md](reverse-proxy.md)). Without it you can still add a shortcut.
 
 Working on your servers and don't want friends to start them? Turn on **Maintenance mode**: under
-**Host** for all servers, or on one server's **Overview** page.
+**Panel settings → Machine** for all servers, or on one server's **Overview** page.
 
 ## Keep a second copy of your backups
 
 Backups are on the same disk as your servers. Plug a USB disk into the Proxmox machine and Hearthkeep copies every backup
-there by itself. The page **Backup disk** in the panel shows how, and [Backup disk](backup-disk.md) has the details.
+there by itself. The page **Panel settings → Backup disk** shows how, and [Backup disk](backup-disk.md) has the details.
 
 To hear about it when a friend wants to join, a server crashes or a backup goes wrong, connect a Discord channel on the
-**Messages** page.
+**Panel settings → Messages** page.
 
 ## Something went wrong?
 

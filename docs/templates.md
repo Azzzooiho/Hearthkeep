@@ -574,7 +574,7 @@ entryList:
 ## Sharing templates on GitHub
 
 Put each game in its own folder of a public repository, as `my-game/template.yaml`. In the panel, an
-admin opens **More games**, enters `owner/name`, reviews a template and adds it.
+admin opens **Panel settings → More games**, enters `owner/name`, reviews a template and adds it.
 
 - The panel reads the newest commit and keeps its own copy of exactly the text that was reviewed. Later
   changes have no effect until an admin looks again, sees the differences and accepts them.

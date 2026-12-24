@@ -21,7 +21,7 @@ You need a USB disk that holds nothing you want to keep. **Everything on it is e
 
    It lists the disks that nothing uses. Type the number of yours, then the words it asks for, such as `erase sdb`.
    Without exactly those words nothing is changed.
-4. Open **Backup disk** in the panel and click **Look again**. Copying starts by itself, also for the backups you have.
+4. Open **Panel settings → Backup disk** and click **Look again**. Copying starts by itself, also for the backups you have.
 
 If the command finds no disk, shut the VM down in Proxmox, start it, and run the command again.
 
@@ -46,7 +46,7 @@ After 10 minutes without the disk, the panel says that it is missing.
 1. Make a new VM and install Hearthkeep, as in [Getting started](getting-started.md).
 2. Hand the disk to it (steps 1 and 2 above) and run `hearthkeep backup-disk`. It recognises its own disk and **does not
    erase it**.
-3. Open **Backup disk** and click **Bring back** next to each server. The game is downloaded again; the world, settings and
+3. Open **Panel settings → Backup disk** and click **Bring back** next to each server. The game is downloaded again; the world, settings and
    mods come from the newest copy.
 
 Not on the disk: people and their access, the panel's own settings, schedules, statistics and memories, and Steam accounts.

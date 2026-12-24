@@ -43,13 +43,13 @@ summarised here. The code is the truth when the two disagree.
 | Version | Content | Status |
 |---|---|---|
 | 2.0.1, 2.0.2 | New signing key, clearer join page | Published, decisions D83 and D84 |
-| 2.1.0 | Backup disk (USB), messages to Discord | Decisions D85 to D87. The owner chose USB disk and Discord; no better router help |
+| 2.2.0 | Simpler: grouped server pages, Panel settings, one place for the address, clearer errors | Decision D88. The owner chose list A of a longer list; B (automatic daily backups, saving the panel itself, safety check, undo for deleted files), C and D are not planned yet |
+| 2.1.0 | Backup disk (USB), messages to Discord | Published. Decisions D85 to D87. The owner chose USB disk and Discord; no better router help |
 
 ## Known problems
 
 - The backup disk was tested with virtual disks on Debian 12 and 13. No real USB disk was pulled out while copying, and
-  the steps in Proxmox and Discord come from their documentation, not from trying them.
-
+  the steps in Proxmox and Discord come from their documentation. The owner set both up with them (December 2026).
 - The DuckDNS name in a join link reveals the home's internet address. The owner knows; the
   whitelist is what keeps strangers out.
 - HeadDB (Cosy extras) had no version for Minecraft 26.3 and newer in December 2026. The panel shows it as

@@ -979,3 +979,14 @@ version and leave plugins behind that do not work with it.
 - **Player names are shown as plain text** and can mention nobody. Join links and addresses are never in a message, because
   everyone in the channel can read it.
 - When Discord cannot be reached, a message is tried a few times and then dropped; the page says so.
+
+## D88. Pages in groups, one place for each thing
+- **Two short rows instead of one long one.** A server had up to 18 tabs, and about 11 fit on a computer. Six groups fit on a
+  phone. A group opens its first page; a group with one page (for people with few permissions) has that page's name.
+- **No address changed.** Every page kept its URL, so bookmarks, the quick search and links in messages still work.
+- **"Panel settings" and "Settings"** are two names on purpose: the first is about Hearthkeep, the second about one server.
+- **Folding settings is only about looks.** `advanced: true` in a template hides nothing from the API, presets or the quick
+  search, which opens the fold.
+- **Words for technical errors** come from `internal/trouble`, by reading the text: errors of the agent arrive as text. It
+  only knows what people meet often (a website that cannot be reached or has trouble, a full disk). Everything else is
+  shown as before, so no detail gets lost.

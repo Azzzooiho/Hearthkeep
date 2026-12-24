@@ -7,6 +7,21 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-24
+
+The same panel, easier to find your way in. Old links and bookmarks keep working.
+
+### Changed
+- **A server's pages are in six groups** (Overview, Players, World, Settings, Safety, Tools) instead of one long row of up to 18.
+- **A shorter menu.** Everything you set up once, such as the backup disk, Discord, DuckDNS and mod sites, is under
+  **Panel settings**, with a line about what it is for.
+- **More room on phones:** the picture of a server is on its first page only.
+- **The address of a server is in one place:** **Players → How to join**.
+- **Game settings** starts with the few that people change most. The others are under **More settings**.
+- A page has the same name in the menu and at its top: **People** and **Machine**.
+- When a download fails, the panel says what went wrong and what to do. The technical part is one click away.
+- Parts that can be unfolded show an arrow.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added
