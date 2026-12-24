@@ -22,7 +22,7 @@ summarised here. The code is the truth when the two disagree.
 | Plugin bundles | HuskHomes; GriefPrevention, CoreProtect; GSit, AxGraves, HeadDB. Leave out what fails tests, add nothing else |
 | Public join page | Separate listener with only the join page, on the DuckDNS name, port 8443, off by default |
 | Crop growth | Our own Paper plugin (the existing Keep Me Growing uses fixed times and also ages animals) |
-| Signing key | Being replaced with 2.0.1 (decision D83): 2.0.1 is signed with the old key and brings the new one, the release after it is signed with the new key and drops the old one |
+| Signing key | Replaced (decision D83): 2.0.1 brought the new key, 2.0.2 is signed with it and drops the old one |
 
 ## Milestones
 
