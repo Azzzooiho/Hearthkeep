@@ -165,6 +165,37 @@ func waitBackup(t *testing.T, p *testPanel, base string) map[string]any {
 	}
 }
 
+// checkLiveUsage checks that memory use is known while the server starts, and
+// that new numbers come about every second.
+func checkLiveUsage(t *testing.T, p *testPanel, id string) {
+	t.Helper()
+	seen := map[float64]bool{}
+	var last map[string]any
+	deadline := time.Now().Add(20 * time.Second)
+	var first time.Time
+	for ; time.Now().Before(deadline); time.Sleep(200 * time.Millisecond) {
+		_, b, _ := p.do("GET", "/api/v1/usage", nil, nil)
+		u, ok := b["servers"].(map[string]any)[id].(map[string]any)
+		if !ok {
+			continue
+		}
+		last = u
+		seen[u["memoryBytes"].(float64)] = true
+		if first.IsZero() {
+			first = time.Now()
+		}
+		// A starting server needs more memory all the time.
+		if time.Since(first) > 6*time.Second {
+			if len(seen) < 4 {
+				t.Fatalf("only %d different numbers in 6 seconds", len(seen))
+			}
+			t.Logf("live usage: %d different numbers in 6 seconds, last %v", len(seen), u)
+			return
+		}
+	}
+	t.Fatalf("no live usage while starting: %v", last)
+}
+
 func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	p.t = t
 	code, body, _ := p.do("POST", "/api/v1/instances", map[string]any{
@@ -213,6 +244,7 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	if code, body, _ = p.do("POST", base+"/actions/start", nil, nil); code != 202 {
 		t.Fatalf("start: %d %v", code, body)
 	}
+	checkLiveUsage(t, p, id)
 	wait("ready", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })
 
 	// The player list comes over RCON once the server is ready.

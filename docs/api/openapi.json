@@ -9203,6 +9203,22 @@
         ],
         "type": "object"
       },
+      "UsageOutputBody": {
+        "additionalProperties": false,
+        "properties": {
+          "servers": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/UsageView"
+            },
+            "description": "By server ID. Servers that do not run are left out",
+            "type": "object"
+          }
+        },
+        "required": [
+          "servers"
+        ],
+        "type": "object"
+      },
       "UsageView": {
         "additionalProperties": false,
         "properties": {
@@ -32553,6 +32569,63 @@
         "summary": "Leave, resume or replay the tour, or skip a step",
         "tags": [
           "Tour"
+        ]
+      }
+    },
+    "/usage": {
+      "get": {
+        "description": "Measured every second. Cheap enough to ask for every second.",
+        "operationId": "getUsage",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageOutputBody"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "What running servers use right now",
+        "tags": [
+          "Instances"
         ]
       }
     },

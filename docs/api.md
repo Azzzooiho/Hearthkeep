@@ -76,6 +76,7 @@ your `permissions` on that server.
 | `POST /instances/{id}/network/firewall` | Admin: open the public ports in this machine's firewall (ufw) |
 | `GET /instances/{id}/players` | Online players over RCON |
 | `GET /instances/{id}/metrics?range=1h` | CPU, memory and players: 5-second samples for the last 10 minutes, then per minute (up to 24 h) or per hour |
+| `GET /usage` | CPU and memory of every running server you may see, measured every second |
 | `POST /instances/{id}/command` | Send one console command |
 
 Conflicts (the server is busy, running, or a port is taken) return `409`; invalid settings return

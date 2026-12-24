@@ -62,5 +62,8 @@
   "aboutMinutes_other": "about {{count}} minutes",
   "aLittleLonger": "a little longer than usual",
   "basedOnEarlierStarts": "Based on its earlier starts.",
-  "technicalDetails": "Technical details"
+  "technicalDetails": "Technical details",
+  "live": "Live, updates every second",
+  "notLive": "Not live right now. These numbers may be a few seconds old.",
+  "minecraftKeepsMemory": "Minecraft keeps memory it has used once. The number climbs after a start and then stays high, even when nobody plays. That is normal."
 }

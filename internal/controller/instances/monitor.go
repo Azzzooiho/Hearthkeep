@@ -25,7 +25,11 @@ import (
 
 // Intervals of the background loops.
 const (
-	statsInterval   = 5 * time.Second
+	statsInterval = time.Second
+	// historyEvery is how many readings pass between two points of the graphs.
+	historyEvery = 5
+	// usageFresh is how old a reading may be and still count as live.
+	usageFresh      = 10 * time.Second
 	playersInterval = 30 * time.Second
 	rollupInterval  = time.Hour
 	// recentPoints is how many live samples are kept (10 minutes at 5 s).
@@ -494,7 +498,7 @@ func (b *minuteBucket) point() store.MetricPoint {
 func (m *Manager) statsLoop(ctx context.Context) {
 	t := time.NewTicker(statsInterval)
 	defer t.Stop()
-	for {
+	for tick := 1; ; tick++ {
 		select {
 		case <-ctx.Done():
 			return
@@ -516,6 +520,9 @@ func (m *Manager) statsLoop(ctx context.Context) {
 			}
 			at := time.UnixMilli(s.GetTimeUnixMs())
 			l.usage = &Usage{CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes(), MemoryLimit: s.GetMemoryLimitBytes(), At: at}
+			if tick%historyEvery != 0 {
+				continue
+			}
 			pt := LivePoint{At: at, CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes()}
 			if l.players != nil && l.ready {
 				n := l.players.Online
@@ -570,6 +577,20 @@ func (m *Manager) rollupLoop(ctx context.Context) {
 		case <-t.C:
 		}
 	}
+}
+
+// LiveUsage returns what running servers use right now, by server ID. A server
+// whose last reading is old is left out, so nothing old looks live.
+func (m *Manager) LiveUsage() map[string]Usage {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := map[string]Usage{}
+	for id, l := range m.live {
+		if l.usage != nil && running(l.rt) && time.Since(l.usage.At) < usageFresh {
+			out[id] = *l.usage
+		}
+	}
+	return out
 }
 
 // Recent returns the live samples of the last few minutes.

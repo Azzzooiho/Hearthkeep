@@ -202,3 +202,25 @@ test('a crash is explained', async () => {
   expect(await screen.findByText('The disk is full')).toBeInTheDocument()
   expect(screen.getByText('Free some space.')).toBeInTheDocument()
 })
+
+test('memory is live: it changes by itself, also while the server starts', async () => {
+  let n = 0
+  open(instance({ state: 'starting', usage: { cpuPercent: 5, memoryBytes: GB, memoryLimitBytes: 5 * GB } }), {
+    'GET /api/v1/usage': () =>
+      json(200, {
+        servers: { abc123: { cpuPercent: 50, memoryBytes: (2 + n++ / 4) * GB, memoryLimitBytes: 5 * GB } },
+      }),
+  })
+  expect(await screen.findByText('2.00 GiB / 5.0 GiB')).toBeInTheDocument()
+  expect(screen.getByText('Live, updates every second')).toBeInTheDocument()
+  expect(screen.getByText(/Minecraft keeps memory/)).toBeInTheDocument()
+  expect(await screen.findByText('2.25 GiB / 5.0 GiB', undefined, { timeout: 3000 })).toBeInTheDocument()
+})
+
+test('without live numbers the page shows the last known ones and says so', async () => {
+  open(instance({ state: 'running', usage: { cpuPercent: 5, memoryBytes: GB, memoryLimitBytes: 5 * GB } }), {
+    'GET /api/v1/usage': () => json(500, { status: 500, detail: 'x' }),
+  })
+  expect(await screen.findByText('1.00 GiB / 5.0 GiB')).toBeInTheDocument()
+  expect(await screen.findByText(/Not live right now/)).toBeInTheDocument()
+})

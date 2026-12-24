@@ -2,10 +2,10 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
 import { Boxes, ChevronRight, Cpu, MemoryStick, Plus, Users, Wrench } from 'lucide-react'
-import { instancesQuery, type Instance } from '../api/instances'
+import { instancesQuery, useLiveUsage, type Instance } from '../api/instances'
 import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
-import { formatBytes } from '../lib/format'
+import { formatLiveBytes } from '../lib/format'
 import { canPanel } from '../lib/permissions'
 import { pictureBase, taglineOf, useAccent } from '../look/look'
 import { Banner, ServerIcon } from '../look/Pictures'
@@ -114,28 +114,35 @@ function InstanceCard({ inst }: { inst: Instance }) {
             {inst.installed?.version && ` ${inst.installed.version}`}
             {game && ' ' + t('instances:port', { port: game.port })}
           </p>
-          {inst.state === 'running' && (
+          {(inst.state === 'running' || inst.state === 'starting') && (
             <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
               {inst.players && (
                 <span className="inline-flex items-center gap-1">
                   <Users className="size-3.5" aria-hidden /> {inst.players.online}/{inst.players.max}
                 </span>
               )}
-              {inst.usage && (
-                <>
-                  <span className="inline-flex items-center gap-1">
-                    <Cpu className="size-3.5" aria-hidden /> {inst.usage.cpuPercent.toFixed(0)}%
-                  </span>
-                  <span className="inline-flex items-center gap-1">
-                    <MemoryStick className="size-3.5" aria-hidden /> {formatBytes(inst.usage.memoryBytes)}
-                  </span>
-                </>
-              )}
+              <LiveUse inst={inst} />
             </div>
           )}
         </div>
         <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </div>
     </Link>
+  )
+}
+
+/** What a server uses this second. A part of its own, so only these numbers are drawn again. */
+function LiveUse({ inst }: { inst: Instance }) {
+  const { usage } = useLiveUsage(inst)
+  if (!usage) return null
+  return (
+    <>
+      <span className="inline-flex items-center gap-1">
+        <Cpu className="size-3.5" aria-hidden /> {usage.cpuPercent.toFixed(0)}%
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <MemoryStick className="size-3.5" aria-hidden /> {formatLiveBytes(usage.memoryBytes)}
+      </span>
+    </>
   )
 }

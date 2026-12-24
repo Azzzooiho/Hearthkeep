@@ -140,6 +140,12 @@ type UsageView struct {
 	MemoryLimitBytes uint64  `json:"memoryLimitBytes"`
 }
 
+type usageOutput struct {
+	Body struct {
+		Servers map[string]UsageView `json:"servers" doc:"By server ID. Servers that do not run are left out"`
+	}
+}
+
 // InstanceView is an instance and its current state.
 type InstanceView struct {
 	ID           string `json:"id"`
@@ -619,6 +625,30 @@ func (s *Server) registerInstances(api huma.API) {
 				continue
 			}
 			out.Body.Instances = append(out.Body.Instances, s.instanceView(ctx, in))
+		}
+		return out, nil
+	})
+
+	huma.Register(api, reg(huma.Operation{
+		OperationID: "getUsage", Method: http.MethodGet, Path: "/usage",
+		Summary:     "What running servers use right now",
+		Description: "Measured every second. Cheap enough to ask for every second.",
+		Errors:      []int{401, 403},
+	}), func(ctx context.Context, _ *struct{}) (*usageOutput, error) {
+		cur, err := requireUser(ctx)
+		if err != nil {
+			return nil, err
+		}
+		set, err := s.perms(ctx, cur)
+		if err != nil {
+			return nil, err
+		}
+		out := &usageOutput{}
+		out.Body.Servers = map[string]UsageView{}
+		for id, u := range s.d.Instances.LiveUsage() {
+			if set.Can(id, rbac.View) {
+				out.Body.Servers[id] = UsageView{CPUPercent: u.CPUPercent, MemoryBytes: u.MemoryBytes, MemoryLimitBytes: u.MemoryLimit}
+			}
 		}
 		return out, nil
 	})
