@@ -1,20 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
 import { Link, Outlet, useLocation, useParams, useRouteContext } from '@tanstack/react-router'
 import { ArrowLeft, Wrench } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery } from '../../api/instances'
 import { modUpdatesQuery, readyUpdates } from '../../api/mods'
 import { ApiError } from '../../api/client'
 import { CrashAlert, PowerControls, StateBadge } from '../../components/InstanceBits'
-import { Notices, ProblemText, StartProgress, WaitingNote } from '../../components/Running'
+import { FailureText, Notices, ProblemText, StartProgress, WaitingNote } from '../../components/Running'
 import { SteamGuardPrompt } from '../../components/SteamGuardPrompt'
 import { Alert, Spinner } from '../../components/ui'
 import { pictureBase, taglineOf, useAccent } from '../../look/look'
 import { Banner, ServerIcon } from '../../look/Pictures'
 import { warmthOf } from '../../look/warmth'
-import { serverTabs } from '../../lib/nav'
+import { serverGroups, tabOpen } from '../../lib/nav'
 import { can } from '../../lib/permissions'
 import { Trans } from '../../components/Trans'
 import { t } from '../../lib/i18n'
@@ -30,13 +31,14 @@ export function InstanceLayout() {
   })
   const waiting = readyUpdates(updates.data?.updates).length
   const accent = useAccent(inst?.look)
-  // The open tab stays in sight when there are more than fit.
-  const tabs = useRef<HTMLElement>(null)
   const path = useLocation({ select: (l) => l.pathname })
+  // The open page stays in sight when there are more than fit.
+  const rows = useRef<HTMLElement>(null)
   useEffect(() => {
-    const nav = tabs.current
-    const open = nav?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (nav && open) nav.scrollLeft += open.getBoundingClientRect().right - nav.getBoundingClientRect().right + 48
+    for (const row of rows.current?.querySelectorAll('ul') ?? []) {
+      const open = row.querySelector<HTMLElement>('[data-open]')
+      if (open) row.scrollLeft += open.getBoundingClientRect().right - row.getBoundingClientRect().right + 48
+    }
   }, [path, isPending])
   if (isPending) return <Spinner label={t('instanceLayout:loadingTheServer')} />
   if (error) {
@@ -56,20 +58,43 @@ export function InstanceLayout() {
       </div>
     )
   }
+  const groups = serverGroups(inst, template, session.user.isAdmin)
+  const group = groups.find((g) => g.tabs.some((x) => tabOpen(x, id, path)))
+  // The picture and the tagline are for the first page; the others start with what they are about.
+  const first = tabOpen({ to: '/instances/$id', exact: true }, id, path)
+  const badge = (to: string) =>
+    to === '/instances/$id/mods' && waiting > 0 ? (
+      <span className="relative ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
+        {waiting} <span className="sr-only">{t('instanceLayout:updates', { count: waiting })}</span>
+      </span>
+    ) : to === '/instances/$id/join' && !!inst.joinRequests ? (
+      <span className="relative ml-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-fg">
+        {inst.joinRequests}{' '}
+        <span className="sr-only">{t('instanceLayout:requests', { count: inst.joinRequests })}</span>
+      </span>
+    ) : null
   return (
     <div className="flex flex-col gap-4" style={accent}>
       <header className="flex flex-col gap-3">
         <BackLink />
-        <div className="warmth rounded-2xl" data-warmth={warmthOf(inst.state)}>
-          <div className="warmth-picture rounded-2xl">
-            <Banner look={inst.look} base={pictureBase(id)} className="h-24 sm:h-36" />
+        {first && (
+          <div className="warmth rounded-2xl" data-warmth={warmthOf(inst.state)}>
+            <div className="warmth-picture rounded-2xl">
+              <Banner look={inst.look} base={pictureBase(id)} className="h-24 sm:h-36" />
+            </div>
           </div>
-        </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <ServerIcon look={inst.look} base={pictureBase(id)} className="size-14 rounded-2xl" />
+          <ServerIcon
+            look={inst.look}
+            base={pictureBase(id)}
+            className={first ? 'size-14 rounded-2xl' : 'size-10 rounded-xl'}
+          />
           <div className="min-w-0 flex-1 basis-52">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="truncate text-2xl font-semibold tracking-tight">{inst.name}</h1>
+              <h1 className={clsx('truncate font-semibold tracking-tight', first ? 'text-2xl' : 'text-lg')}>
+                {inst.name}
+              </h1>
               <StateBadge inst={inst} />
               {inst.maintenance && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-warn">
@@ -77,14 +102,18 @@ export function InstanceLayout() {
                 </span>
               )}
             </div>
-            <p className="text-sm">{taglineOf(inst.look)}</p>
-            <p className="text-sm text-muted">
-              {inst.templateName}
-              {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
-              {inst.installed?.version && ` ${inst.installed.version}`}
-            </p>
+            {first && (
+              <>
+                <p className="text-sm">{taglineOf(inst.look)}</p>
+                <p className="text-sm text-muted">
+                  {inst.templateName}
+                  {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
+                  {inst.installed?.version && ` ${inst.installed.version}`}
+                </p>
+              </>
+            )}
           </div>
-          <PowerControls inst={inst} />
+          <PowerControls inst={inst} forceStop={first} />
         </div>
         {inst.state === 'installing' && (
           <Alert
@@ -114,45 +143,63 @@ export function InstanceLayout() {
         <Notices inst={inst} />
         {inst.state === 'crashed' && <CrashAlert inst={inst} />}
         {inst.state === 'stopped' && (inst.problem || inst.message) && (
-          <Alert tone="critical" title={t('instanceLayout:theServerDidNotStart')}>
-            {inst.problem ? <ProblemText problem={inst.problem} /> : inst.message}
+          <Alert
+            tone="critical"
+            title={inst.problem ? t('instanceLayout:theServerDidNotStart') : t('instanceLayout:somethingWentWrong')}
+          >
+            {inst.problem ? <ProblemText problem={inst.problem} /> : <FailureText text={inst.message ?? ''} />}
           </Alert>
         )}
         {inst.message && (inst.state === 'install_failed' || inst.state === 'new') && (
-          <Alert tone={inst.state === 'new' ? 'info' : 'critical'}>{inst.message}</Alert>
+          <Alert
+            tone={inst.state === 'new' ? 'info' : 'critical'}
+            title={inst.state === 'new' ? undefined : t('instanceLayout:settingUpDidNotWork')}
+          >
+            <FailureText text={inst.message} />
+          </Alert>
         )}
       </header>
-      <nav
-        ref={tabs}
-        aria-label={t('instanceLayout:serverSections')}
-        className="-mx-3 overflow-x-auto border-b border-border px-3 sm:mx-0 sm:px-0"
-      >
-        <ul className="flex min-w-max gap-1">
-          {serverTabs(inst, template, session.user.isAdmin).map((item) => (
-            <li key={item.to}>
+      <nav ref={rows} aria-label={t('instanceLayout:serverSections')} className="flex flex-col gap-2">
+        <ul className="-mx-3 flex overflow-x-auto border-b border-border px-1 sm:mx-0 sm:gap-1 sm:px-0">
+          {groups.map((g) => (
+            <li key={g.key} className="shrink-0">
               <Link
-                to={item.to}
+                to={g.tabs[0]!.to}
                 params={{ id }}
-                activeOptions={{ exact: !!item.exact }}
-                className="inline-flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted hover:text-fg"
-                activeProps={{ className: '!border-accent !text-fg' }}
+                activeOptions={{ exact: true }}
+                data-open={g === group || undefined}
+                className={clsx(
+                  'inline-flex min-h-11 items-center border-b-2 px-2 text-sm font-medium sm:px-3',
+                  g === group ? 'border-accent text-fg' : 'border-transparent text-muted hover:text-fg',
+                )}
               >
-                {item.label}{' '}
-                {item.feature === 'mods' && waiting > 0 && (
-                  <span className="relative ml-1.5 rounded-full bg-accent/15 px-1.5 text-xs text-accent">
-                    {waiting} <span className="sr-only">{t('instanceLayout:updates', { count: waiting })}</span>
-                  </span>
-                )}
-                {item.to === '/instances/$id/join' && !!inst.joinRequests && (
-                  <span className="relative ml-1.5 rounded-full bg-accent px-1.5 text-xs text-accent-fg">
-                    {inst.joinRequests}{' '}
-                    <span className="sr-only">{t('instanceLayout:requests', { count: inst.joinRequests })}</span>
-                  </span>
-                )}
+                {g.label} {g !== group && g.tabs.map((x) => <Fragment key={x.to}>{badge(x.to)}</Fragment>)}
               </Link>
             </li>
           ))}
         </ul>
+        {group && group.tabs.length > 1 && (
+          <ul aria-label={group.label} className="-mx-3 flex gap-1.5 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:px-0">
+            {group.tabs.map((x) => {
+              const open = tabOpen(x, id, path)
+              return (
+                <li key={x.to} className="shrink-0">
+                  <Link
+                    to={x.to}
+                    params={{ id }}
+                    data-open={open || undefined}
+                    className={clsx(
+                      'inline-flex min-h-10 items-center rounded-full border px-3.5 text-sm font-medium',
+                      open ? 'border-accent bg-accent/10 text-fg' : 'border-border bg-surface text-muted hover:text-fg',
+                    )}
+                  >
+                    {x.label} {badge(x.to)}
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
       </nav>
       <Outlet />
     </div>

@@ -83,6 +83,23 @@ export function ProblemText({ problem }: { problem: { title: string; fix: string
   )
 }
 
+/** A failure: the first line for people, the rest behind a click. */
+export function FailureText({ text }: { text: string }) {
+  const [first, ...rest] = text.split('\n')
+  if (!rest.length) return <>{first}</>
+  return (
+    <>
+      <span className="block">{first}</span>
+      <details>
+        <summary className="flex min-h-11 w-fit cursor-pointer items-center font-medium">
+          {t('running:technicalDetails')}
+        </summary>
+        <code className="block font-mono text-xs break-words whitespace-pre-wrap">{rest.join('\n')}</code>
+      </details>
+    </>
+  )
+}
+
 /** Problems of a running server that did not stop it. */
 export function Notices({ inst }: { inst: Pick<Instance, 'notices' | 'state'> }) {
   if (!inst.notices?.length || inst.state === 'crashed') return null

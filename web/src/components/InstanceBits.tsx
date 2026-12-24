@@ -76,7 +76,15 @@ export function CrashAlert({ inst }: { inst: Pick<Instance, 'message' | 'crashLo
 }
 
 /** Start/stop/restart/kill and install, with confirmation for the rough ones. */
-export function PowerControls({ inst, compact }: { inst: Instance; compact?: boolean }) {
+export function PowerControls({
+  inst,
+  compact,
+  forceStop = true,
+}: {
+  inst: Instance
+  compact?: boolean
+  forceStop?: boolean
+}) {
   const act = useInstanceAction(inst.id)
   const { session } = useRouteContext({ from: '/app' })
   const { data: maintenance } = useQuery(maintenanceQuery)
@@ -183,7 +191,7 @@ export function PowerControls({ inst, compact }: { inst: Instance; compact?: boo
                 </Button>
               </>
             )}
-            {!compact && live && power && (
+            {!compact && forceStop && live && power && (
               <Button
                 variant="ghost"
                 icon={<Zap className="size-4" />}

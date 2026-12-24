@@ -120,7 +120,7 @@ test('Assetto Corsa shows uploaded cars and tracks', async () => {
 test('templates without player lists or cars hide those tabs', async () => {
   setup(template('minecraft-java', {}), {}, '/instances/abc123')
   expect(await screen.findByRole('link', { name: 'Overview' })).toBeVisible()
-  expect(screen.queryByRole('link', { name: 'Players' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Players and whitelist' })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Race weekend' })).toBeNull()
 })
 

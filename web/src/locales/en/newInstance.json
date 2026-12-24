@@ -1,7 +1,7 @@
 {
   "loadingTemplates": "Loading the games",
   "couldNotLoadTemplates": "The games could not be loaded",
-  "gameServers": "Game servers",
+  "gameServers": "Servers",
   "newGameServer": "New server",
   "game": "Game",
   "giveTheServerAName": "Give your server a name.",

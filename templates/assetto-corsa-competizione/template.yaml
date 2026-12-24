@@ -233,6 +233,7 @@ settings:
     perServer: true
     target: {file: server/cfg/settings.json, key: spectatorPassword}
   - key: register_to_lobby
+    advanced: true
     label: Show in the public server list
     group: Server
     type: bool
@@ -355,6 +356,7 @@ settings:
       - {value: zolder, label: "Zolder"}
     target: {file: server/cfg/event.json, key: track}
   - key: ambient_temp
+    advanced: true
     label: Air temperature (°C)
     group: Event
     type: int
@@ -364,6 +366,7 @@ settings:
     help: "Hot days wear tyres faster; cold days give less grip."
     target: {file: server/cfg/event.json, key: ambientTemp}
   - key: cloud_level
+    advanced: true
     label: Clouds (0 to 1)
     group: Event
     type: float
@@ -373,6 +376,7 @@ settings:
     help: "0 is a clear sky, 1 is fully cloudy. More clouds make rain more likely."
     target: {file: server/cfg/event.json, key: cloudLevel}
   - key: rain
+    advanced: true
     label: Rain (0 to 1)
     group: Event
     type: float
@@ -392,6 +396,7 @@ settings:
     help: "0 keeps the weather as you set it. 1 to 4 changes it a little, 5 to 7 a lot."
     target: {file: server/cfg/event.json, key: weatherRandomness}
   - key: practice_minutes
+    advanced: true
     label: Practice (minutes, 0 = none)
     group: Event
     type: int
@@ -401,6 +406,7 @@ settings:
     help: "Free driving before qualifying, to learn the track."
     target: {file: server/cfg/event.json, key: sessions.sessionType=P.sessionDurationMinutes}
   - key: qualify_minutes
+    advanced: true
     label: Qualifying (minutes, 0 = none)
     group: Event
     type: int

@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useRouteContext } from '@tanstack/react-router'
-import { Copy, Trash2 } from 'lucide-react'
+import { ArrowRight, Copy, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { instanceQuery, networkQuery, useCloneInstance, useDeleteInstance, usePatchInstance } from '../../api/instances'
+import { instanceQuery, useCloneInstance, useDeleteInstance, usePatchInstance } from '../../api/instances'
 import { useInstanceTemplate } from '../../api/games'
 import { ActivityFeed } from '../../components/ActivityFeed'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
-import { JoinAddresses } from '../../components/JoinAddresses'
 import { Toggle } from '../../components/forms'
 import { MaintenanceToggle } from '../../components/Maintenance'
 import { ResourcesBody, SleepSettings } from '../../components/Running'
@@ -22,7 +21,6 @@ import { t } from '../../lib/i18n'
 export function OverviewTab() {
   const { id } = useParams({ from: '/app/instances/$id' })
   const { data: inst } = useQuery(instanceQuery(id))
-  const net = useQuery(networkQuery(id))
   const now = useNow()
   if (!inst) return null
   const running = inst.state === 'running'
@@ -69,24 +67,17 @@ export function OverviewTab() {
         )}
       </Card>
 
-      {net.data && net.data.addresses.length > 0 && (
-        <Card>
-          <CardTitle
-            action={
-              <Link
-                to="/instances/$id/join"
-                params={{ id }}
-                className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline"
-              >
-                {t('overview:stepsForFriends')}
-              </Link>
-            }
-          >
-            {t('overview:howToJoin')}
-          </CardTitle>
-          <JoinAddresses net={net.data} />
-        </Card>
-      )}
+      <Card>
+        <CardTitle>{t('overview:howToJoin')}</CardTitle>
+        <p className="text-sm text-muted">{t('overview:theAddressAndTheSteps')}</p>
+        <Link
+          to="/instances/$id/join"
+          params={{ id }}
+          className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border bg-surface-2 px-4 text-sm font-medium"
+        >
+          {t('overview:showHowToJoin')} <ArrowRight className="size-4" aria-hidden />
+        </Link>
+      </Card>
 
       <Card>
         <CardTitle>{t('overview:resources')}</CardTitle>

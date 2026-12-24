@@ -27,7 +27,6 @@
   "thePanelForgetsTheToken": "The panel forgets the token and stops updating {{name}}.duckdns.org. Friends who use the name can't join any more once your address changes. The name itself stays yours on duckdns.org.",
   "turnOffDuckdns": "Turn off DuckDNS?",
   "loadingNetworkDetails": "Loading network details",
-  "addressesForPlayers": "Addresses for players",
   "yourRouter": "Your router",
   "nothingToOpen": "Nothing to open.",
   "friendsOutsideYourHomeCan": "Friends outside your home can only join when your router lets them through to this machine.",

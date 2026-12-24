@@ -141,6 +141,22 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
     })
   }
 
+  const main = visible.filter((s) => !s.advanced)
+  const others = visible.filter((s) => s.advanced)
+  const control = (s: Setting) => (
+    <div key={s.key} data-setting={s.key} className="scroll-mt-24">
+      <SettingControl
+        instanceId={id}
+        values={values}
+        setting={s}
+        value={values[s.key]}
+        onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
+        error={fieldErr(s.key)}
+        extraHint={s.reinstall ? t('settings:takesEffectWhenYouUpdate') : undefined}
+      />
+    </div>
+  )
+
   const fileErrors = Object.entries(settings.data.fileErrors ?? {})
   return (
     <div className="flex flex-col gap-4">
@@ -164,53 +180,36 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
             />
           </Card>
         ))}
-      {groupSettings(visible).map(([group, items]) => {
-        const basic = items.filter((s) => !s.advanced)
-        const adv = items.filter((s) => s.advanced)
-        return (
-          <Card key={group}>
-            <CardTitle>{groupTitle(group)}</CardTitle>
-            <div className="flex flex-col gap-4">
-              {basic.map((s) => (
-                <div key={s.key} data-setting={s.key} className="scroll-mt-24">
-                  <SettingControl
-                    instanceId={id}
-                    values={values}
-                    setting={s}
-                    value={values[s.key]}
-                    onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
-                    error={fieldErr(s.key)}
-                    extraHint={s.reinstall ? t('settings:takesEffectWhenYouUpdate') : undefined}
-                  />
-                </div>
+      {main.length > 0 && (
+        <Card>
+          <CardTitle>{t('settings:mostUsed')}</CardTitle>
+          <div className="flex flex-col gap-4">{main.map(control)}</div>
+        </Card>
+      )}
+      {others.length > 0 && (
+        <Card>
+          <details>
+            <summary className="flex min-h-11 cursor-pointer items-center text-base font-semibold">
+              {t('settings:moreSettings', { count: others.length })}
+            </summary>
+            <div className="flex flex-col gap-8 pt-3">
+              {groupSettings(others).map(([group, items]) => (
+                <section key={group} className="flex flex-col gap-4">
+                  <h3 className="border-b border-border pb-1 text-sm font-semibold">{groupTitle(group)}</h3>
+                  {items.map(control)}
+                </section>
               ))}
-              {adv.length > 0 && (
-                <details>
-                  <summary className="flex min-h-11 cursor-pointer items-center text-sm font-medium text-muted">
-                    {t('settings:advanced')}
-                  </summary>
-                  <div className="flex flex-col gap-4 pt-2">
-                    {adv.map((s) => (
-                      <div key={s.key} data-setting={s.key} className="scroll-mt-24">
-                        <SettingControl
-                          instanceId={id}
-                          values={values}
-                          setting={s}
-                          value={values[s.key]}
-                          onChange={(v) => setEdits((e) => ({ ...e, [s.key]: v }))}
-                          error={fieldErr(s.key)}
-                          extraHint={s.reinstall ? t('settings:takesEffectWhenYouUpdate') : undefined}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </details>
-              )}
             </div>
-          </Card>
-        )
-      })}
-      <div className="sticky bottom-0 z-10 -mx-3 flex flex-col gap-2 border-t border-border bg-bg/95 px-3 py-3 backdrop-blur sm:mx-0 sm:rounded-xl sm:border sm:px-4">
+          </details>
+        </Card>
+      )}
+      <div
+        className={clsx(
+          '-mx-3 flex flex-col gap-2 border-t border-border px-3 py-3 sm:mx-0 sm:rounded-xl sm:border sm:px-4',
+          // It only covers the page when there is something to save or say.
+          (changed.length > 0 || !!result || !!save.error) && 'sticky bottom-0 z-10 bg-bg/95 backdrop-blur',
+        )}
+      >
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
         {result && (
           <Alert tone={result.restart || result.update ? 'warning' : 'info'}>

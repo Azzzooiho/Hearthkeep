@@ -61,5 +61,6 @@
   "aboutMinutes_one": "about a minute",
   "aboutMinutes_other": "about {{count}} minutes",
   "aLittleLonger": "a little longer than usual",
-  "basedOnEarlierStarts": "Based on its earlier starts."
+  "basedOnEarlierStarts": "Based on its earlier starts.",
+  "technicalDetails": "Technical details"
 }

@@ -12,7 +12,6 @@
   "notYet": "Not yet",
   "theServerRanOutOf": "The server ran out of memory and stopped. The newest changes in the world may be lost. Give it more memory in Settings, or use fewer mods.",
   "howToJoin": "How to join",
-  "stepsForFriends": "Steps for friends",
   "resources": "Resources",
   "serverFilesToUpload": "Server files to upload",
   "theServerCantStartUntil": "The server can't start until these are there: <1>{{value}}</1>",
@@ -37,5 +36,7 @@
   "deleteServer": "Delete server?",
   "deleteForever": "Delete forever",
   "thisDeletesWithAllIts": "This deletes <1>{{name}}</1> with all its files, worlds, backups, past seasons and memories. It cannot be undone. To keep a backup, download it first.",
-  "typeTheServersNameTo": "Type the server's name to confirm"
+  "typeTheServersNameTo": "Type the server's name to confirm",
+  "theAddressAndTheSteps": "The address of this server, the steps for every device, and a link to send to friends.",
+  "showHowToJoin": "Show how to join"
 }

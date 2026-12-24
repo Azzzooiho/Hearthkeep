@@ -33,19 +33,78 @@ test('an operator sees only what they may use', async () => {
   })
   renderAt('/instances/abc123')
   const tabs = await screen.findByRole('navigation', { name: 'Server sections' })
-  for (const t of ['Overview', 'Console', 'Files', 'Backups', 'Activity charts', 'Network']) {
-    expect(within(tabs).getByRole('link', { name: t })).toBeInTheDocument()
-  }
-  expect(within(tabs).queryByRole('link', { name: 'Settings' })).toBeNull()
-  expect(within(tabs).queryByRole('link', { name: 'Access' })).toBeNull()
+  // A group with one page has the name of that page.
+  expect(
+    within(tabs)
+      .getAllByRole('link')
+      .map((a) => a.textContent?.trim()),
+  ).toEqual(['Overview', 'Players', 'Network', 'Backups', 'Tools'])
   expect(screen.getByRole('button', { name: 'Start' })).toBeEnabled()
   expect(screen.queryByRole('button', { name: 'Update' })).toBeNull()
   expect(screen.queryByText('Manage')).toBeNull()
   // No admin pages, no new servers.
   const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]!
-  expect(within(nav).queryByRole('link', { name: 'Users' })).toBeNull()
+  expect(within(nav).queryByRole('link', { name: 'People' })).toBeNull()
+  expect(within(nav).queryByRole('link', { name: 'Panel settings' })).toBeNull()
   expect(within(nav).getByRole('link', { name: 'Your account' })).toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'New server' })).toBeNull()
+})
+
+test('the pages of a server are in groups, and the picture is on the first page only', async () => {
+  vi.stubGlobal('WebSocket', FakeSocket)
+  mockApi({
+    'GET /api/v1/status': () => json(200, { setupRequired: false }),
+    'GET /api/v1/auth/session': () => json(200, sam),
+    'GET /api/v1/instances/abc123': () => json(200, server(operator)),
+  })
+  const user = userEvent.setup()
+  renderAt('/instances/abc123')
+  await user.click(await screen.findByRole('link', { name: 'Tools' }))
+  const tools = await screen.findByRole('list', { name: 'Tools' })
+  expect(within(tools).getByRole('link', { name: 'Console' })).toHaveAttribute('aria-current', 'page')
+  await waitFor(() => expect(document.querySelector('.warmth-picture')).toBeNull())
+  for (const t of ['Files', 'Activity charts']) expect(within(tools).getByRole('link', { name: t })).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Overview' }))
+  await waitFor(() => expect(document.querySelector('.warmth-picture')).not.toBeNull())
+  FakeSocket.last = null
+})
+
+test('an admin finds the things to set up once under Panel settings', async () => {
+  mockApi({
+    'GET /api/v1/status': () => json(200, { setupRequired: false }),
+    'GET /api/v1/auth/session': () => json(200, admin),
+  })
+  const user = userEvent.setup()
+  renderAt('/settings')
+  expect(await screen.findByRole('heading', { name: 'Panel settings' })).toBeVisible()
+  const nav = screen.getAllByRole('navigation', { name: 'Main' })[0]!
+  expect(within(nav).getAllByRole('link')).toHaveLength(6)
+  await user.click(screen.getByRole('link', { name: /^Mod sites/ }))
+  expect(await screen.findByRole('heading', { name: 'Mod sites' })).toBeVisible()
+  const back = within(screen.getByRole('main')).getByRole('link', { name: 'Panel settings' })
+  expect(back).toHaveAttribute('href', '/settings')
+})
+
+test('a failed setup says what to do, with the technical part behind a click', async () => {
+  mockApi({
+    'GET /api/v1/status': () => json(200, { setupRequired: false }),
+    'GET /api/v1/auth/session': () => json(200, sam),
+    'GET /api/v1/instances/abc123': () =>
+      json(
+        200,
+        server(operator, {
+          state: 'install_failed',
+          message: 'Hearthkeep could not reach example.org.\nGet "https://example.org/": dial tcp',
+        }),
+      ),
+  })
+  renderAt('/instances/abc123')
+  expect(await screen.findByText('Hearthkeep could not reach example.org.')).toBeVisible()
+  expect(screen.getByText('Setting up the server did not work')).toBeVisible()
+  const raw = screen.getByText(/dial tcp/)
+  expect(raw).not.toBeVisible()
+  await userEvent.click(screen.getByText('Technical details'))
+  expect(raw).toBeVisible()
 })
 
 test('a viewer can read the console but not type in it', async () => {

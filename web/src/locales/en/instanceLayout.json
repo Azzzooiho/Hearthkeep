@@ -10,9 +10,11 @@
   "maintenanceModeIsOn": "Maintenance mode is on",
   "theServerDidNotStart": "The server did not start",
   "serverSections": "Server sections",
-  "gameServers": "Game servers",
+  "gameServers": "Servers",
   "updates_one": "update",
   "updates_other": "updates",
   "requests_one": "person wants to join",
-  "requests_other": "people want to join"
+  "requests_other": "people want to join",
+  "settingUpDidNotWork": "Setting up the server did not work",
+  "somethingWentWrong": "Something went wrong"
 }

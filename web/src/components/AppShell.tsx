@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { Link, Outlet, useNavigate, useRouteContext } from '@tanstack/react-router'
+import { Link, Outlet, useLocation, useNavigate, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
-import { LogOut, Menu, Search, X } from 'lucide-react'
+import { ArrowLeft, LogOut, Menu, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
-import { pages } from '../lib/nav'
+import { isSettingsPage, menu } from '../lib/nav'
 import { MaintenanceBanner } from './Maintenance'
 import { QuickSearch } from './QuickSearch'
 import { SoundWatcher } from './SoundWatcher'
@@ -22,7 +22,8 @@ export function AppShell() {
   const closeSearch = useCallback(() => setSearching(false), [])
   const logout = useLogout()
   const navigate = useNavigate()
-  const items = pages.filter((n) => !n.adminOnly || session.user.isAdmin)
+  const inSettings = useLocation({ select: (l) => isSettingsPage(l.pathname) })
+  const items = menu.filter((n) => !n.adminOnly || session.user.isAdmin)
 
   useEffect(() => {
     if (!open) return
@@ -51,7 +52,10 @@ export function AppShell() {
           to={to}
           onClick={() => setOpen(false)}
           activeOptions={{ exact: to === '/' }}
-          className="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-fg"
+          className={clsx(
+            'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-fg',
+            to === '/settings' && inSettings && '!bg-surface-2 !text-fg',
+          )}
           activeProps={{ className: '!bg-surface-2 !text-fg' }}
         >
           <Icon className="size-4" aria-hidden />
@@ -176,6 +180,14 @@ export function AppShell() {
         <MaintenanceBanner />
         <TourBar />
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">
+          {inSettings && (
+            <Link
+              to="/settings"
+              className="-mt-3 mb-1 inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg"
+            >
+              <ArrowLeft className="size-4" aria-hidden /> {t('nav:panelSettings')}
+            </Link>
+          )}
           <Outlet />
         </main>
       </div>
