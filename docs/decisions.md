@@ -939,3 +939,43 @@ version and leave plugins behind that do not work with it.
 - The public join page answers `/` and `/join` with a page saying that the end of the link is missing. The owner took the bare
   "404 page not found" for a fault. It still answers with status 404, asks nothing and names no server. A stranger can now
   tell from the front page that this is Hearthkeep, which its files already showed.
+
+## D85. A second copy of every backup, on a USB disk
+- **The owner chose a USB disk** over another computer or online storage. The copying code only knows a folder, so another
+  place can be added later.
+- **Preparing the disk is a command for root, not a button.** Erasing a disk is the most dangerous thing in Hearthkeep, so
+  the root helper gets no job for it. The command shows only disks that nothing uses (lsblk, and the kernel must agree to
+  open them exclusively), asks for the words `erase sdb`, and looks again before it starts. A disk it prepared before is
+  connected without erasing.
+- **Nothing is ever written to the system disk by mistake.** The mount point belongs to root, and the panel copies only when
+  it is really another file system than the folder above it.
+- **systemd mounts the disk when it appears.** The mount unit is wanted by the device, not by the start of the machine, so a
+  missing disk delays nothing. The service's sandbox allows the path if it exists; mounts reach the running service, so it
+  needs no restart (tested on Debian 12 and 13).
+- **A copy counts when it was read back.** The checksum of the backup is compared before and after, past the page cache, and
+  the file gets its name only then. A power cut leaves a `.part` file, which is never taken for a copy and which
+  the next try replaces.
+- **A full disk stops copying** instead of deleting more than the rule says. Problems are told once, after 10 minutes for a
+  missing disk, so that unplugging it for a moment is no alarm.
+- **The disk is not encrypted.** A password that someone needs in the worst moment, and may have lost by then, is the bigger
+  risk here. The page and the guide say that whoever holds the disk can read it.
+
+## D86. Bringing servers back from the disk
+- Next to each copy is a small file with the server's name, game, settings, ports and version. Settings can
+  include a password that players need, as the backup itself does. A new panel makes the server again from it, under the same
+  ID, so that its copies belong to it again.
+- **The files are unpacked before the game is installed,** and a failed try can be repeated: until it worked, the server
+  remembers which copy it comes from and never becomes an empty one.
+- **What the disk says is not trusted.** IDs and settings are checked like those of a new server, links on the disk are not
+  listed as copies, and archives go through the same safe unpacking as restores.
+- People, access, schedules and statistics are not on the disk. The panel's database holds password hashes and secrets that
+  only its own key can read.
+
+## D87. Messages go to Discord through a webhook
+- **A webhook needs no bot and no account,** and it can only write. The link is a secret: stored encrypted, never returned
+  or logged, and only accepted for Discord's own addresses, so it cannot make the panel call something on the home network.
+- **Three kinds,** each with a switch: join requests, crashes, and backups that go wrong. They come from the audit log, so
+  there is one place that says what happened. Messages of the same few seconds become one.
+- **Player names are shown as plain text** and can mention nobody. Join links and addresses are never in a message, because
+  everyone in the channel can read it.
+- When Discord cannot be reached, a message is tried a few times and then dropped; the page says so.

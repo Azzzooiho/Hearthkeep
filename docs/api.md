@@ -183,13 +183,40 @@ Needs the `backups` permission. Archives are `.tar.zst`.
 
 | Method and path | What it does |
 |---|---|
-| `GET /instances/{id}/backups` | Backups (newest first) and the retention settings |
+| `GET /instances/{id}/backups` | Backups (newest first, `copied` when also on the backup disk), `onlyOnDisk` and the retention settings |
 | `POST /instances/{id}/backups` | Start a backup, `{"note": "…"}`; returns `202` and the server, which shows `busy: "backing up"` |
 | `PUT /instances/{id}/backups/retention` | `{"keepLast": 7, "keepDaily": 7}` |
 | `PATCH /instances/{id}/backups/{backupId}` | `{"pinned": true}` keeps a backup out of retention |
 | `DELETE /instances/{id}/backups/{backupId}` | Delete one backup |
 | `POST /instances/{id}/backups/{backupId}/restore` | Restore (server stopped); `{"safetyBackup": true}` backs up the current files first |
 | `GET /instances/{id}/backups/{backupId}/download` | Download the archive |
+| `POST /instances/{id}/backup-copies/{backupId}/restore` | The same as restore, from the backup disk |
+| `GET /instances/{id}/backup-copies/{backupId}/download` | Download from the backup disk |
+| `DELETE /instances/{id}/backup-copies/{backupId}` | Admin: delete a copy whose backup is gone |
+
+### Backup disk
+
+Administrators only. See [backup-disk.md](backup-disk.md).
+
+| Method and path | What it does |
+|---|---|
+| `GET /backup-disk` | State, space, problem, what is being copied, and the servers with copies |
+| `PUT /backup-disk` | `{"enabled": true, "retention": {"keepLast": 10, "keepDaily": 30}}` |
+| `POST /backup-disk/check` | Look at the disk now and copy what is missing |
+| `POST /backup-disk/servers/{id}` | Make a server again from its newest copy, `{"acceptEula": true}` when the game has a licence; returns `202` |
+| `DELETE /backup-disk/servers/{id}` | Delete all copies of a server the panel no longer has |
+
+### Messages to Discord
+
+Administrators only. The webhook link is a secret and is never returned.
+
+| Method and path | What it does |
+|---|---|
+| `GET /messages/discord` | Whether a channel is connected, which messages are sent, and why the last one failed |
+| `PUT /messages/discord/link` | `{"link": "https://discord.com/api/webhooks/…"}`; sends a first message and saves the link only when that worked |
+| `DELETE /messages/discord/link` | Forget the link |
+| `PUT /messages/discord` | `{"joinRequests": true, "crashes": true, "backups": true}` |
+| `POST /messages/discord/test` | Send a test message |
 
 ### Scheduled tasks
 

@@ -10,6 +10,8 @@ Create a Debian 12 or 13 VM:
   Turn off ballooning, or set its minimum to what your servers need. The panel warns when the
   RAM you allocate to servers exceeds the host's.
 - **Disk:** use VirtIO SCSI with `discard=on`. Game installs take 1–15 GiB each, plus backups.
+- **Second disk for backups:** hand a USB disk to the VM with **Hardware → Add → USB Device**; see
+  [backup-disk.md](backup-disk.md).
 - **Network:** VirtIO. If the Proxmox firewall is enabled for the VM, allow the panel port
   (8420/tcp) and the game ports the panel lists for each server.
 

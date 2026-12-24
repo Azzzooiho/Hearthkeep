@@ -11,7 +11,7 @@ summarised here. The code is the truth when the two disagree.
 - One release at the end: 2.0.0. The owner publishes it (Actions → Release → Run workflow).
 - Still ask before anything that could destroy worlds, data or settings on a real install, weaken
   security, or cost money.
-- Out of scope: backup features, notifications, new ARK features, multi-node, Velocity.
+- Out of scope for v3: backup features, notifications, new ARK features, multi-node, Velocity. The first two came in 2.1.
 
 ## Approvals given
 
@@ -38,7 +38,17 @@ summarised here. The code is the truth when the two disagree.
 | 8 | Offline crop growth plugin | Merged (#26), decisions D79 and D80 |
 | 9 | Hearth animations and sounds, first-run tour, 2.0.0 release notes | Merged (#27), decisions D81 and D82 |
 
+## After v3
+
+| Version | Content | Status |
+|---|---|---|
+| 2.0.1, 2.0.2 | New signing key, clearer join page | Published, decisions D83 and D84 |
+| 2.1.0 | Backup disk (USB), messages to Discord | Decisions D85 to D87. The owner chose USB disk and Discord; no better router help |
+
 ## Known problems
+
+- The backup disk was tested with virtual disks on Debian 12 and 13. No real USB disk was pulled out while copying, and
+  the steps in Proxmox and Discord come from their documentation, not from trying them.
 
 - The DuckDNS name in a join link reveals the home's internet address. The owner knows; the
   whitelist is what keeps strangers out.
