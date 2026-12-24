@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { keepPreviousData, queryOptions, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { gameWords } from '../lib/games'
 import { api, ApiError, csrfHeader, type Problem, unwrap, type Schemas } from './client'
 
@@ -87,6 +87,24 @@ export const instanceQuery = (id: string) =>
     queryFn: async () => gameWords(unwrap(await api.GET('/instances/{id}', { params: { path: { id } } }))),
     refetchInterval: 5_000,
   })
+
+const liveUsageQuery = queryOptions({
+  queryKey: ['usage'],
+  queryFn: async () => unwrap(await api.GET('/usage')).servers,
+  refetchInterval: 1_000,
+  retry: false,
+})
+
+/**
+ * What a server uses this second. All parts of a page share one small request, and it pauses while the
+ * page is in the background. Without an answer, the last known numbers are given with `live: false`.
+ */
+export function useLiveUsage(inst: Instance) {
+  const on = ['starting', 'running', 'stopping'].includes(inst.state)
+  const { data, isError } = useQuery({ ...liveUsageQuery, enabled: on })
+  const now = on ? data?.[inst.id] : undefined
+  return { usage: now ?? (on ? inst.usage : undefined), live: !!now && !isError }
+}
 
 export const settingsQuery = (id: string) =>
   queryOptions({

@@ -7,6 +7,13 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
+### Added
+- **Live memory and CPU.** The numbers on a server's page and on the server cards change every second, and you see them
+  while a server starts too. A green dot shows that they are live.
+- A short explanation for Minecraft: Java Edition of why its memory climbs and then stays high.
+
 ## [2.2.0] - 2026-12-24
 
 The same panel, easier to find your way in. Old links and bookmarks keep working.

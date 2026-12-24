@@ -87,6 +87,11 @@ func TestPerServerPermissions(t *testing.T) {
 	if len(list) != 1 || list[0].(map[string]any)["id"] != a {
 		t.Fatalf("sam's list: %v", list)
 	}
+	// Live numbers need a sign-in, and are for those who may see the server.
+	if n := len(friend.mustDo(200, "GET", "/api/v1/usage", nil)["servers"].(map[string]any)); n != 0 {
+		t.Errorf("usage of %d servers, but none runs", n)
+	}
+	admin.guest().mustDo(401, "GET", "/api/v1/usage", nil)
 	perms := strs(list[0].(map[string]any)["permissions"])
 	if !slices.Contains(perms, "power") || slices.Contains(perms, "files.write") {
 		t.Fatalf("operator permissions: %v", perms)

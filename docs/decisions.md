@@ -990,3 +990,12 @@ version and leave plugins behind that do not work with it.
 - **Words for technical errors** come from `internal/trouble`, by reading the text: errors of the agent arrive as text. It
   only knows what people meet often (a website that cannot be reached or has trouble, a full disk). Everything else is
   shown as before, so no detail gets lost.
+
+## D89. Memory and CPU every second
+- **Docker already measured every second;** the panel read it every 5 seconds and the page asked every 5 seconds. The panel
+  now reads every second. The graphs still get a point every 5 seconds (D24), so nothing more is stored.
+- **One small request for all servers,** `GET /usage`, instead of loading whole servers more often. It reads only memory,
+  apart from checking who is asking, and pauses while the page is in the background.
+- **Old numbers never look live.** A reading older than 10 seconds is left out, and the page then says so.
+- **Minecraft's number hardly falls, and the page says why.** Java gets its full memory from the start (`-Xms` equals
+  `-Xmx`) and keeps what it has used. What the world really needs inside that would take a tool in the game.

@@ -14,6 +14,11 @@ export function formatBytes(n: number, digits = 1): string {
   return `${i === 0 ? v : v.toFixed(digits)} ${units[i]}`
 }
 
+/** Memory that is shown live: fine enough steps to see it move, e.g. 1.52 GiB. */
+export function formatLiveBytes(n: number): string {
+  return formatBytes(n, n >= 1024 ** 3 ? 2 : 0)
+}
+
 /** Memory the way people say it: 4096 is "4 GB". */
 export function formatMiB(mib: number): string {
   return mib < 1024 ? `${mib} MB` : `${Math.round((mib / 1024) * 10) / 10} GB`

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
+import clsx from 'clsx'
 import {
   type Instance,
   type MemoryShortage,
@@ -7,10 +8,11 @@ import {
   useCancelCountdown,
   useCountdown,
   useInstanceAction,
+  useLiveUsage,
   usePatchInstance,
 } from '../api/instances'
 import { useInstanceTemplate } from '../api/games'
-import { formatBytes } from '../lib/format'
+import { formatBytes, formatLiveBytes } from '../lib/format'
 import { formatDuration, timeLeft } from '../lib/instances'
 import { can } from '../lib/permissions'
 import { useNow } from '../lib/useNow'
@@ -365,22 +367,30 @@ export function SleepSettings({ inst }: { inst: Instance }) {
 export function ResourcesBody({ inst }: { inst: Instance }) {
   const { data } = useQuery(resourcesQuery(inst.id))
   const running = inst.state === 'running'
-  const limit = inst.usage?.memoryLimitBytes || data?.memoryLimitBytes || 0
+  const { usage, live } = useLiveUsage(inst)
+  const limit = usage?.memoryLimitBytes || data?.memoryLimitBytes || 0
   const run = data?.run
   return (
     <div className="flex flex-col gap-4">
-      {running && inst.usage && (
+      {usage && (
         <>
           <Meter
             label={t('running:memory')}
-            value={limit ? (inst.usage.memoryBytes / limit) * 100 : 0}
-            detail={`${formatBytes(inst.usage.memoryBytes)}${limit ? ` / ${formatBytes(limit)}` : ''}`}
+            value={limit ? (usage.memoryBytes / limit) * 100 : 0}
+            detail={`${formatLiveBytes(usage.memoryBytes)}${limit ? ` / ${formatBytes(limit)}` : ''}`}
           />
           <Meter
             label={t('running:cpu')}
-            value={Math.min(100, inst.usage.cpuPercent)}
-            detail={t('running:ofOneCore', { value: inst.usage.cpuPercent.toFixed(0) })}
+            value={Math.min(100, usage.cpuPercent)}
+            detail={t('running:ofOneCore', { value: usage.cpuPercent.toFixed(0) })}
           />
+          <p className="flex items-center gap-2 text-xs text-muted">
+            <span className={clsx('size-2 shrink-0 rounded-full', live ? 'bg-ok' : 'bg-muted')} aria-hidden />
+            {live ? t('running:live') : t('running:notLive')}
+          </p>
+          {inst.templateId === 'minecraft-java' && (
+            <p className="text-xs text-muted">{t('running:minecraftKeepsMemory')}</p>
+          )}
         </>
       )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
