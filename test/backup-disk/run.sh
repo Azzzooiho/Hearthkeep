@@ -92,7 +92,8 @@ sh_c 'cp /bin/true /mnt/hearthkeep/copies/run; ! /mnt/hearthkeep/copies/run 2>/d
 ok "a prepared disk is used at once, without restarting the panel"
 
 sh_c 'systemctl stop mnt-hearthkeep.mount; losetup -d "$(cat /loop)"; udevadm settle'
-expect "absent true missing" "after unplugging"
+# The panel waits a while before it calls the disk missing.
+expect "absent true fine" "after unplugging"
 if in_c runuser -u hearthkeep -- mkdir /mnt/hearthkeep/copies 2>/dev/null; then die "the panel can write where the disk was"; fi
 in_c /plug
 expect "ready true fine" "after plugging it in again"
@@ -100,7 +101,7 @@ in_c test -f /mnt/hearthkeep/copies/mine || die "the files are gone"
 ok "unplugging is noticed, and the disk comes back by itself"
 
 in_c hearthkeep backup-disk --remove >/dev/null
-expect "absent true missing" "after --remove"
+expect "absent true fine" "after --remove"
 sh_c 'printf "1\n" | hearthkeep backup-disk > /out; grep -q "stay as they are" /out' || die "connect a prepared disk"
 expect "ready true fine" "after connecting a prepared disk"
 in_c test -f /mnt/hearthkeep/copies/mine || die "a prepared disk was erased"

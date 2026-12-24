@@ -54,7 +54,7 @@ func newE2EPanel(t *testing.T, gate string) *testPanel {
 
 // newE2EPanelWith is newE2EPanel with a hook that can change the
 // configuration or write files before the panel starts.
-func newE2EPanelWith(t *testing.T, gate string, prepare func(cfg *config.Config)) *testPanel {
+func newE2EPanelWith(t *testing.T, gate string, prepare func(cfg *config.Config), opts ...func(*Options)) *testPanel {
 	t.Helper()
 	if os.Getenv(gate) == "" {
 		t.Skip("set " + gate + "=1 to run")
@@ -79,7 +79,11 @@ func newE2EPanelWith(t *testing.T, gate string, prepare func(cfg *config.Config)
 	log := slog.New(slog.NewTextHandler(logOut, &slog.HandlerOptions{Level: slog.LevelDebug}))
 	cheap := auth.NewHasher(auth.Argon2Params{MemoryKiB: 1024, Iterations: 1, Parallelism: 1, SaltLen: 16, KeyLen: 32}, 4)
 	ctx, cancel := context.WithCancel(context.Background())
-	a, err := New(ctx, cfg, log, Options{Hasher: cheap})
+	o := Options{Hasher: cheap}
+	for _, f := range opts {
+		f(&o)
+	}
+	a, err := New(ctx, cfg, log, o)
 	if err != nil {
 		cancel()
 		t.Fatal(err)
