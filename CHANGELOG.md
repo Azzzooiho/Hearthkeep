@@ -7,6 +7,12 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-24
+
+### Security
+- Releases are signed with the new key from now on, and the old one is no longer trusted. Install 2.0.1 before this version;
+  coming from anything older, run the install command once instead.
+
 ## [2.0.1] - 2026-12-23
 
 ### Changed

@@ -23,7 +23,7 @@ set -euo pipefail
 REPO="azzzooiho/hearthkeep"
 # Releases are signed with one of these minisign keys (the keys in
 # internal/release/signing.pub, separated by spaces; a test keeps them equal).
-SIGNING_KEYS="RWRICMlRSPQGaGRUjOhj+T0NW/5dodyIG47JV1s5WynjnJfpZe6QIXJk RWQ+Q9FjyBB+dg0mrVYh1+OxgLuGgjrKigD4oUVyTRIwC+mDnZs7h5GV"
+SIGNING_KEYS="RWQ+Q9FjyBB+dg0mrVYh1+OxgLuGgjrKigD4oUVyTRIwC+mDnZs7h5GV"
 HELPER_DIR="/var/lib/hearthkeep-helper"
 DEB_FILE=""
 HK_VERSION=""
