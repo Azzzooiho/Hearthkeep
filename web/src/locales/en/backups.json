@@ -47,5 +47,10 @@
   "theServersFilesWillBe": "The server’s files will be replaced with the backup from <1>{{createdAt}}</1>. Anything changed since then is lost.",
   "stopTheServerFirstA": "Stop the server first. A running server can’t be restored.",
   "backUpTheCurrentFiles": "Back up the current files first",
-  "letsYouUndoTheRestore": "Lets you undo the restore. Recommended."
+  "letsYouUndoTheRestore": "Lets you undo the restore. Recommended.",
+  "alsoOnTheDisk": "Also on the backup disk",
+  "onlyOnTheDisk": "Only on the backup disk",
+  "onlyOnTheDiskHint": "These backups are gone from this machine, but their copies are still there.",
+  "deleteCopy": "Delete copy?",
+  "theCopyFromWillBe": "The copy from {{when}} on the backup disk will be deleted. It is the last one of this backup, and this cannot be undone."
 }

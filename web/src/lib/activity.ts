@@ -66,6 +66,7 @@ const did: Record<string, Say> = {
   'championship.delete': (d, s) => t('activity:deletedChampionship', { name: text(d.name), s }),
   'backup.create': (_, s) => t('activity:backedUp', { s }),
   'backup.restore': (_, s) => t('activity:putBackABackupOf', { s }),
+  'backup.bring_back': (_, s) => t('activity:broughtBack', { s }),
   'backup.delete': (_, s) => t('activity:deletedABackupOf', { s }),
   'file.write': (d, s) => t('activity:editedOn', { path: text(d.path), s }),
   'file.upload': (d, s) => t('activity:uploadedTo', { path: text(d.path), s }),

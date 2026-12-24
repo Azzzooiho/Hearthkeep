@@ -83,5 +83,6 @@
   "startedSeason": "ended {{name}} on {{s}} and started a fresh world",
   "renamedSeason": "renamed a season of {{s}} to {{name}}",
   "deletedSeasonWorld": "deleted the packed world of {{name}} on {{s}}",
-  "addedMemory": "added the memory “{{title}}” to {{s}}"
+  "addedMemory": "added the memory “{{title}}” to {{s}}",
+  "broughtBack": "brought {{s}} back from the backup disk"
 }

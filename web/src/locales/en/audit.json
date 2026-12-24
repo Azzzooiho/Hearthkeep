@@ -98,5 +98,15 @@
   "addedAMemory": "Added a memory",
   "changedAMemory": "Changed a memory",
   "deletedAMemory": "Deleted a memory",
-  "changedAMemoryPhoto": "Changed a memory's photo"
+  "changedAMemoryPhoto": "Changed a memory's photo",
+  "messages": "Messages",
+  "changedTheBackupDisk": "Changed the backup disk settings",
+  "backupDiskProblem": "Problem with the backup disk",
+  "backupDiskOkAgain": "Backup disk works again",
+  "broughtAServerBack": "Brought a server back from the backup disk",
+  "deletedACopy": "Deleted a copy on the backup disk",
+  "deletedAServersCopies": "Deleted a server’s copies on the backup disk",
+  "connectedDiscord": "Connected a Discord channel",
+  "disconnectedDiscord": "Disconnected Discord",
+  "changedDiscordMessages": "Changed which messages go to Discord"
 }

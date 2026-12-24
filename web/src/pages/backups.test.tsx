@@ -34,7 +34,11 @@ const backup = (over: Record<string, unknown> = {}) => ({
   ...over,
 })
 
-const list = (backups: unknown[]) => ({ backups, retention: { keepLast: 7, keepDaily: 7 } })
+const list = (backups: unknown[], onlyOnDisk: unknown[] = []) => ({
+  backups,
+  onlyOnDisk,
+  retention: { keepLast: 7, keepDaily: 7 },
+})
 
 test('lists backups and restores one after a safety backup', async () => {
   let restoreBody: unknown
@@ -97,4 +101,33 @@ test('a running server warns before a restore and starts a backup with a note', 
   await user.type(screen.getByLabelText('Note (optional)'), ' weekly ')
   await user.click(screen.getByRole('button', { name: 'Start backup' }))
   await waitFor(() => expect(created).toEqual({ note: 'weekly' }))
+})
+
+test('restores a backup that is only on the backup disk', async () => {
+  let restored = ''
+  const session = { ...admin }
+  mockApi({
+    'GET /api/v1/status': () => json(200, { setupRequired: false }),
+    'GET /api/v1/auth/session': () => json(200, session),
+    'GET /api/v1/instances/abc123': () => json(200, server()),
+    'GET /api/v1/instances/abc123/backups': () =>
+      json(200, list([backup({ copied: true })], [backup({ id: 'b9', note: 'long gone' })])),
+    'POST /api/v1/instances/abc123/backup-copies/b9/restore': () => {
+      restored = 'b9'
+      return json(202, server({ busy: 'restoring' }))
+    },
+  })
+  renderAt('/instances/abc123/backups')
+  const user = userEvent.setup()
+  expect(await screen.findByText('Also on the backup disk')).toBeInTheDocument()
+  const gone = within(screen.getByRole('list', { name: 'Only on the backup disk' }))
+  expect(gone.getByRole('link', { name: 'Download' })).toHaveAttribute(
+    'href',
+    '/api/v1/instances/abc123/backup-copies/b9/download',
+  )
+  expect(gone.queryByRole('button', { name: 'Pin' })).not.toBeInTheDocument()
+  expect(gone.getByRole('button', { name: /Delete/ })).toBeInTheDocument()
+  await user.click(gone.getByRole('button', { name: 'Restore' }))
+  await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restore' }))
+  await waitFor(() => expect(restored).toBe('b9'))
 })
