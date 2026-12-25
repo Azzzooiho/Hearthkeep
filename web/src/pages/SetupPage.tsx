@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ArrowLeft, ArrowRight, Check, KeyRound, Terminal } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
-import { useSetup } from '../api/hooks'
+import { statusQuery, useSetup } from '../api/hooks'
 import { AuthLayout } from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
 import { t } from '../lib/i18n'
@@ -47,6 +48,7 @@ export function SetupPage() {
     )
   }
 
+  const container = useQuery(statusQuery).data?.container
   const tokenRejected = setup.error instanceof ApiError && setup.error.status === 401
 
   return (
@@ -60,8 +62,9 @@ export function SetupPage() {
           <p className="text-sm text-muted">{t('setup:toMakeSureNobodyElse')}</p>
           <div className="flex items-center gap-2 overflow-x-auto rounded-lg bg-surface-2 px-3 py-2.5 font-mono text-sm">
             <Terminal className="size-4 shrink-0 text-muted" aria-hidden />
-            <code>{t('setup:sudoHearthkeepSetupToken')}</code>
+            <code>{t(container ? 'setup:dockerSetupToken' : 'setup:sudoHearthkeepSetupToken')}</code>
           </div>
+          {container && <p className="-mt-3 text-sm text-muted">{t('setup:dockerFolder')}</p>}
           <Field
             label={t('setup:setupToken')}
             name="token"

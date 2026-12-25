@@ -77,7 +77,9 @@ type Deps struct {
 	// Tailscale reads the Tailscale service, TailscaleHelper changes it.
 	Tailscale       *tailscale.Client
 	TailscaleHelper TailscaleHelper
-	Log             *slog.Logger
+	// Container says that the panel runs from the container image.
+	Container bool
+	Log       *slog.Logger
 }
 
 func init() {

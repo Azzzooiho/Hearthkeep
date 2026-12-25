@@ -11,6 +11,8 @@
   "published": ", published {{value}}",
   "versionIsAvailable": "Version <1>{{latest}}</1> is available{{latestBeta}}{{publishedAt}}.",
   "whatsNew": "What's new",
+  "dockerReason": "Reason: {{reason}}. In Docker, you can always update with this command, in the folder with compose.yaml:",
+  "dockerCommand": "docker compose pull && docker compose up -d",
   "reasonYouCanStillUpdate": "Reason: {{reason}}. You can still <1>update with the install command</1>.",
   "thePanelCannotInstallIt": "The panel cannot install it by itself",
   "youHaveTheNewestVersion": "You have the newest version.",

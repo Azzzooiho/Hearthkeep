@@ -87,6 +87,16 @@ Lost your phone with two-step login on it, and the recovery codes too? From a sh
 sudo -u hearthkeep hearthkeep reset-2fa admin
 ```
 
+### In Docker instead
+
+The same panel also comes as a container image, for a Linux machine that already runs Docker:
+
+```bash
+mkdir -p hearthkeep && cd hearthkeep && curl -fsSLO https://raw.githubusercontent.com/azzzooiho/hearthkeep/main/packaging/docker/compose.yaml && docker compose up -d
+```
+
+**Update now** works there too. What is different, and how to move an existing installation: [Hearthkeep in Docker](docs/docker.md).
+
 ### Updating
 
 When a new release is out, admins see "Update available" in the panel. Open **About**, read
@@ -118,6 +128,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 ## Documentation
 
 - **[Getting started](docs/getting-started.md): from an empty Proxmox to friends playing, no experience needed**
+- [Hearthkeep in Docker](docs/docker.md)
 - [Configuration](docs/configuration.md)
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)

@@ -11,7 +11,7 @@ import (
 
 func codes(h hostinfo.Info, d dockerx.Info) map[string]bool {
 	out := map[string]bool{}
-	for _, w := range Warnings(h, d) {
+	for _, w := range Warnings(h, d, false) {
 		out[w.Code] = true
 	}
 	return out

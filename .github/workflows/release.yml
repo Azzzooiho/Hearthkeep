@@ -96,10 +96,54 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The container image. It is pushed under its version only; "latest" moves
+  # once the release is out. Panels in Docker install the exact image whose
+  # digest is in the signed checksums.txt.
+  image:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+      IMAGE: ghcr.io/azzzooiho/hearthkeep
+    outputs:
+      ref: ${{ steps.push.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: dist
+      - name: Build
+        run: |
+          (cd dist && sha256sum -c checksums.txt)
+          install -D -m 755 "dist/hearthkeep_${VERSION}_linux_amd64" bin/hearthkeep
+          make image VERSION="$VERSION" IMAGE="$IMAGE:$VERSION" BUILD_ARGS=--provenance=false
+          docker run --rm "$IMAGE:$VERSION" version | grep -F "$VERSION"
+      - name: Push
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$VERSION"
+          ref="$(docker image inspect -f '{{range .RepoDigests}}{{println .}}{{end}}' "$IMAGE:$VERSION" | grep -m1 "^$IMAGE@sha256:")"
+          mkdir -p out
+          echo "$ref" | tee "out/hearthkeep_${VERSION}_image.txt"
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: image
+          path: out/*
+          if-no-files-found: error
+          retention-days: 7
+
   # Its own job, so that no build tool or npm package ever runs on a machine
   # that has the signing key or may write to the repository.
   publish:
-    needs: build
+    needs: [build, image]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -114,13 +158,17 @@ jobs:
         with:
           name: release
           path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: image
+          path: dist
       - name: Sign
         env:
           MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
         run: |
           [ -n "$MINISIGN_SECRET_KEY" ] || { echo "the repository secret MINISIGN_SECRET_KEY is missing (see CONTRIBUTING.md)"; exit 1; }
           [ -n "$(sed -n 2p internal/release/signing.pub)" ] || { echo "internal/release/signing.pub has no public key (see CONTRIBUTING.md)"; exit 1; }
-          (cd dist && sha256sum -c checksums.txt)
+          (cd dist && sha256sum -c checksums.txt && sha256sum "hearthkeep_${VERSION}_image.txt" >> checksums.txt)
           sudo apt-get update -qq && sudo apt-get install -y -qq minisign
           key="$(mktemp)"
           trap 'rm -f "$key"' EXIT
@@ -159,4 +207,31 @@ jobs:
           args=(--title "Hearthkeep $TAG" --target "$GITHUB_SHA")
           case "$VERSION" in *-*) args+=(--prerelease) ;; esac
           if [ -s dist/notes.md ]; then args+=(--notes-file dist/notes.md); else args+=(--generate-notes); fi
-          gh release create "$TAG" dist/*.deb dist/hearthkeep_*_linux_amd64 dist/checksums.txt dist/checksums.txt.minisig "${args[@]}"
+          gh release create "$TAG" dist/*.deb dist/hearthkeep_*_linux_amd64 "dist/hearthkeep_${VERSION}_image.txt" dist/checksums.txt dist/checksums.txt.minisig "${args[@]}"
+
+  latest:
+    name: Offer the image to everyone
+    needs: [build, image, publish]
+    if: ${{ !contains(needs.build.outputs.version, '-') }}
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+    env:
+      IMAGE: ghcr.io/azzzooiho/hearthkeep
+      REF: ${{ needs.image.outputs.ref }}
+    steps:
+      - name: Move "latest"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker pull -q "$REF"
+          docker tag "$REF" "$IMAGE:latest"
+          docker push -q "$IMAGE:latest"
+          docker logout ghcr.io
+      - name: Anyone can download it
+        run: |
+          docker manifest inspect "$IMAGE:latest" >/dev/null || {
+            echo "::error::The release is published, but the container image is still private. Open https://github.com/users/Azzzooiho/packages/container/hearthkeep/settings, click Change visibility at the bottom and choose Public. This is needed once."
+            exit 1
+          }

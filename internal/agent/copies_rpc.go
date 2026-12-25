@@ -67,6 +67,10 @@ func (a *Agent) copyDisk() (agentv1.CopyDiskState, error) {
 		if at.Dev == above.Dev {
 			return absent, nil
 		}
+		// In a container every folder of the host looks like a disk.
+		if a.opts.OwnDisk != nil && !a.opts.OwnDisk(mount) {
+			return absent, nil
+		}
 	}
 	fi, err := os.Lstat(a.opts.CopiesDir)
 	switch {

@@ -24,7 +24,6 @@ import (
 
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
-	"github.com/moby/moby/api/types/mount"
 	"github.com/moby/moby/client"
 
 	"github.com/azzzooiho/hearthkeep/internal/agent/console"
@@ -156,14 +155,22 @@ func (rt *Runtime) RunTask(ctx context.Context, t TaskSpec, out func([]console.L
 		workdir = dataMount
 	}
 	name := fmt.Sprintf("%s-task-%s", containerName(t.InstanceID), rand.Text()[:8])
-	hc := rt.hardenedHost(t.InstanceID, dataDir, t.Memory, 0, 0)
+	data, err := rt.bind(ctx, dataDir, dataMount)
+	if err != nil {
+		return 0, err
+	}
+	hc := rt.hardenedHost(t.InstanceID, data, t.Memory, 0, 0)
 	home := dataMount
 	if t.SteamProfile != "" {
 		sdir, err := rt.steamProfileDir(t.SteamProfile)
 		if err != nil {
 			return 0, err
 		}
-		hc.Mounts = append(hc.Mounts, mount.Mount{Type: mount.TypeBind, Source: sdir, Target: steamMount})
+		m, err := rt.bind(ctx, sdir, steamMount)
+		if err != nil {
+			return 0, err
+		}
+		hc.Mounts = append(hc.Mounts, m)
 		hc.SecurityOpt = append(hc.SecurityOpt, "seccomp="+steamcmdSeccomp)
 		home = steamMount
 	}

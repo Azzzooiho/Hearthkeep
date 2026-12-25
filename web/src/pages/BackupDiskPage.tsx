@@ -5,6 +5,7 @@ import clsx from 'clsx'
 import { ArchiveRestore, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { backupDiskQuery, useBackupDisk, type BackupDisk, type CopiedServer } from '../api/backupDisk'
+import { statusQuery } from '../api/hooks'
 import { BackupDiskProblem } from '../components/BackupDiskWarning'
 import { CopyLine } from '../components/CopyLine'
 import { ConfirmDialog } from '../components/Dialog'
@@ -15,6 +16,7 @@ import { formatBytes, usedPercent } from '../lib/format'
 import { t } from '../lib/i18n'
 
 const guideURL = 'https://github.com/Azzzooiho/hearthkeep/blob/main/docs/backup-disk.md'
+const dockerGuideURL = 'https://github.com/Azzzooiho/hearthkeep/blob/main/docs/docker.md#backup-disk'
 const command = 'hearthkeep backup-disk'
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -62,6 +64,20 @@ function LookAgain() {
 
 function SetUpCard() {
   const b = { 1: <strong /> }
+  const container = useQuery(statusQuery).data?.container
+  if (container)
+    return (
+      <Card>
+        <CardTitle>{t('backupDisk:setUp')}</CardTitle>
+        <div className="flex flex-col gap-4">
+          <p>{t('backupDisk:docker')}</p>
+          <a href={dockerGuideURL} target="_blank" rel="noreferrer" className="text-sm font-medium text-accent">
+            {t('backupDisk:dockerGuide')}
+          </a>
+          <LookAgain />
+        </div>
+      </Card>
+    )
   return (
     <Card>
       <CardTitle>{t('backupDisk:setUp')}</CardTitle>

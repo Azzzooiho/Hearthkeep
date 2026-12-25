@@ -69,6 +69,8 @@ type Installer struct {
 	DataDir string
 	Keys    release.Keys
 	KeyErr  error
+	// File names the release file to install, for a version.
+	File func(v string) string
 	// DownloadURL is where release files are: <DownloadURL>/v<version>/<file>.
 	DownloadURL string
 	// Downloads has no overall timeout; a stalled download ends with ctx.
@@ -89,7 +91,7 @@ type Installer struct {
 func NewInstaller(c *Checker, st Store, h Helper, dataDir string) *Installer {
 	keys, err := release.TrustedKeys()
 	i := &Installer{
-		Checker: c, Store: st, Helper: h, DataDir: dataDir, Keys: keys, KeyErr: err,
+		Checker: c, Store: st, Helper: h, DataDir: dataDir, Keys: keys, KeyErr: err, File: release.PackageFile,
 		DownloadURL: "https://github.com/" + version.Repo + "/releases/download",
 		Downloads:   &http.Client{Timeout: 30 * time.Minute},
 		Now:         time.Now,
@@ -132,8 +134,11 @@ func (i *Installer) State(ctx context.Context) (s helper.State, reason string) {
 		return local, i.KeyErr.Error()
 	}
 	st, err := i.Helper.UpdateStatus(ctx)
-	if err != nil {
+	if errors.Is(err, helper.ErrUnavailable) {
 		return local, helper.ErrUnavailable.Error()
+	}
+	if err != nil {
+		return local, err.Error()
 	}
 	if local.Phase == PhaseDownloading || local.StartedAt.After(st.State.StartedAt) {
 		return local, ""
@@ -247,7 +252,7 @@ func (i *Installer) download(ctx context.Context, base, v string) error {
 	for _, f := range []struct {
 		name string
 		max  int64
-	}{{release.SumsFile, release.MaxSmallBytes}, {release.SignatureFile, release.MaxSmallBytes}, {release.PackageFile(v), release.MaxPackageBytes}} {
+	}{{release.SumsFile, release.MaxSmallBytes}, {release.SignatureFile, release.MaxSmallBytes}, {i.File(v), release.MaxPackageBytes}} {
 		err := i.fetchFile(ctx, i.DownloadURL+"/v"+v+"/"+f.name, filepath.Join(dir, f.name), f.max)
 		if errors.Is(err, errMissing) && f.name == release.SignatureFile {
 			return say.Errorf("version %s is not signed", v)
@@ -264,11 +269,11 @@ func (i *Installer) download(ctx context.Context, base, v string) error {
 	if err != nil {
 		return err
 	}
-	want, err := release.VerifySums(i.Keys, v, sums, sig)
+	want, err := release.VerifySums(i.Keys, v, i.File(v), sums, sig)
 	if err != nil {
 		return err
 	}
-	deb, err := os.Open(filepath.Join(dir, release.PackageFile(v))) //nolint:gosec // validated version
+	deb, err := os.Open(filepath.Join(dir, i.File(v))) //nolint:gosec // validated version
 	if err != nil {
 		return err
 	}

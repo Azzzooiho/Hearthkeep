@@ -65,6 +65,7 @@ type updatePrefsInput struct {
 // StatusBody is the public panel status.
 type StatusBody struct {
 	SetupRequired bool `json:"setupRequired" doc:"True until the first admin account has been created."`
+	Container     bool `json:"container" doc:"The panel runs in a Docker container, not as a Debian package."`
 }
 
 type statusOutput struct {
@@ -84,7 +85,7 @@ func (s *Server) registerSystem(api huma.API) {
 		if err != nil {
 			return nil, err
 		}
-		return &statusOutput{Body: StatusBody{SetupRequired: n == 0}}, nil
+		return &statusOutput{Body: StatusBody{SetupRequired: n == 0, Container: s.d.Container}}, nil
 	})
 
 	huma.Register(api, huma.Operation{

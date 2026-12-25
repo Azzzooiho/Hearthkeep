@@ -999,3 +999,24 @@ version and leave plugins behind that do not work with it.
 - **Old numbers never look live.** A reading older than 10 seconds is left out, and the page then says so.
 - **Minecraft's number hardly falls, and the page says why.** Java gets its full memory from the start (`-Xms` equals
   `-Xmx`) and keeps what it has used. What the world really needs inside that would take a tool in the game.
+
+## D90. The panel in a container
+- **One program, two ways to install it.** The image holds the same binary as the package, so there is no second version to
+  look after. `HEARTHKEEP_CONTAINER=1` in the image switches on what differs (`internal/container`).
+- **It starts as root for a moment.** It hands new folders to the panel's user, joins the group of the Docker socket, and
+  starts itself again as that user, with only the right to use ports below 1024. `docker compose exec` goes the same way.
+  The user is the owner of the data folder, so an existing `/var/lib/hearthkeep` can be used as it is.
+- **Host networking is required.** The panel talks to servers by their container address, to the router and to the home
+  network, and Bedrock and sleeping servers use the host's ports. So Docker Desktop is not supported.
+- **Game folders are given to Docker by their path on the host.** The panel looks up its own mounts for that. Without a
+  folder for the data it refuses to start: the worlds would vanish with the container.
+- **"Update now" uses the same steps as the package** (`internal/helper`), with another idea of "install". The signed
+  `checksums.txt` covers a small file with the image's digest. A second container, of the version that runs now, stops the
+  panel, copies the database, puts a container of the new image in its place with the same settings, and watches it. The old
+  container is kept until then and comes back when something is wrong. After a power cut Docker starts the updater again,
+  and it goes back.
+- **`docker compose pull` does not check our signature,** only GitHub's registry. "Update now" does.
+- **Nothing in the container can change the host's firewall, Tailscale or disks.** That would take `--privileged`. The pages
+  show commands instead.
+- **The Docker socket gives full control of the machine,** exactly as with the package. A container is not a wall here, and
+  the guide says so.

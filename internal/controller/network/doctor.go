@@ -228,6 +228,14 @@ func (s *Service) checkFirewall(ctx context.Context, t *target) Step {
 	for _, p := range t.ports {
 		res, err := s.d.Firewall.Firewall(ctx, helper.FirewallRequest{Action: helper.FirewallCheck, Protocol: p.Protocol, Port: p.Port, Direct: t.direct})
 		switch {
+		case errors.Is(err, helper.ErrContainer):
+			st := Step{Status: StepUnsure, Detail: "Hearthkeep runs in a container here, so it cannot look at this machine's firewall."}
+			if t.direct {
+				// Ports that Docker opens itself get past ufw.
+				st.Fixes = []string{"If friends cannot connect and this machine uses ufw, this command opens the port:"}
+				st.Command = fmt.Sprintf("sudo ufw allow %d/%s", p.Port, p.Protocol)
+			}
+			return st
 		case errors.Is(err, helper.ErrUnavailable):
 			return Step{Status: StepUnsure, Detail: "The panel could not look at the firewall, because its helper service is not running."}
 		case err != nil:

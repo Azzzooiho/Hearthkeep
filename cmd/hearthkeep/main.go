@@ -21,10 +21,12 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/app"
 	"github.com/azzzooiho/hearthkeep/internal/backupdisk"
 	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/container"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/db"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/logging"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
@@ -42,6 +44,7 @@ Commands:
   backup-disk    Prepare a second disk for copies of backups (run with sudo)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
+  healthcheck    Exit with an error unless the panel is up and ready
   openapi        Print the REST API's OpenAPI 3.1 document (JSON)
 
 Run 'hearthkeep <command> -h' for the flags of a command.
@@ -60,9 +63,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return errors.New("no command given")
 	}
 	cmd, rest := args[0], args[1:]
+	if container.Active() {
+		switch cmd {
+		case "version", "--version", "-v", "openapi", "help", "-h", "--help":
+		case "backup-disk":
+			return errors.New("this does not work in a container; docs/docker.md explains how to connect a backup disk")
+		default:
+			if err := container.Enter(); err != nil {
+				return err
+			}
+		}
+	}
 	switch cmd {
 	case "serve":
 		return serve(rest, stderr)
+	case "healthcheck":
+		return helper.CheckReady(context.Background(), configPath())
+	case container.UpdateCommand:
+		return containerUpdate()
 	case "setup-token":
 		return setupToken(rest, stdout, stderr)
 	case "reset-password":
@@ -92,12 +110,30 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	}
 }
 
-func configFlag(fs *flag.FlagSet) *string {
-	def := config.DefaultPath
+func configPath() string {
 	if v := os.Getenv("HEARTHKEEP_CONFIG"); v != "" {
-		def = v
+		return v
 	}
-	return fs.String("config", def, "path to config.yaml (env HEARTHKEEP_CONFIG)")
+	return config.DefaultPath
+}
+
+// containerUpdate replaces the panel's container; see internal/container.
+func containerUpdate() error {
+	cfg, err := config.Load(configPath())
+	if err != nil {
+		return err
+	}
+	dc, err := dockerx.New(cfg.Docker.Host)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dc.Close() }()
+	// Not tied to a signal: stopping half-way is worse than finishing.
+	return container.Apply(context.Background(), dc.API(), cfg, configPath(), logging.Setup(cfg.Log.Format, cfg.Log.Level))
+}
+
+func configFlag(fs *flag.FlagSet) *string {
+	return fs.String("config", configPath(), "path to config.yaml (env HEARTHKEEP_CONFIG)")
 }
 
 func serve(args []string, stderr io.Writer) error {
@@ -140,7 +176,7 @@ func setupToken(args []string, stdout, stderr io.Writer) error {
 		fmt.Fprintln(stdout, tok)
 		return nil
 	case errors.Is(err, os.ErrNotExist):
-		return errors.New("no setup token: first-run setup is already complete, or the panel has not started yet (systemctl status hearthkeep)")
+		return errors.New("no setup token: first-run setup is already complete, or the panel has not started yet (" + inPackage("systemctl status hearthkeep", "docker compose logs") + ")")
 	case errors.Is(err, os.ErrPermission):
 		return fmt.Errorf("cannot read %s: run this command with sudo", cfg.SetupTokenPath())
 	default:
@@ -175,6 +211,14 @@ func backupDisk(args []string, stdin io.Reader, stdout, stderr io.Writer) error 
 		return s.Remove(ctx)
 	}
 	return s.Prepare(ctx)
+}
+
+// inPackage picks the words for how the panel was installed.
+func inPackage(pkg, docker string) string {
+	if container.Active() {
+		return docker
+	}
+	return pkg
 }
 
 const deleteConfirmation = "delete my game data"
@@ -231,7 +275,7 @@ func uninstall(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		}
 		fmt.Fprintf(stdout, "Deleted %s.\n", cfg.DataDir)
 	}
-	fmt.Fprintln(stdout, "Now remove the package with: sudo apt remove hearthkeep")
+	fmt.Fprintln(stdout, "Now remove the "+inPackage("package with: sudo apt remove hearthkeep", "panel with: docker compose down"))
 	return nil
 }
 
@@ -245,7 +289,15 @@ func removeDataDir(dir string) error {
 	if !filepath.IsAbs(clean) || strings.Count(clean, "/") < 2 {
 		return fmt.Errorf("refusing to delete %s", clean)
 	}
-	return os.RemoveAll(clean)
+	if !container.Active() {
+		return os.RemoveAll(clean)
+	}
+	// In a container the folder itself is a mount and has to stay.
+	es, err := os.ReadDir(clean)
+	for _, e := range es {
+		err = errors.Join(err, os.RemoveAll(filepath.Join(clean, e.Name())))
+	}
+	return err
 }
 
 func resetPassword(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
@@ -316,7 +368,7 @@ func resetPassword(args []string, stdin io.Reader, stdout, stderr io.Writer) err
 	uid := u.ID
 	_ = st.Audit(ctx, store.AuditEntry{UserID: &uid, Username: u.Username, Action: "user.password_reset_cli", Target: "user:" + strconv.FormatInt(u.ID, 10)})
 	fmt.Fprintf(stdout, "Password for %s changed; existing sessions were signed out.\n", u.Username)
-	fmt.Fprintln(stdout, "If the account is locked out after failed logins, restart the panel: sudo systemctl restart hearthkeep")
+	fmt.Fprintln(stdout, "If the account is locked out after failed logins, restart the panel: "+inPackage("sudo systemctl restart hearthkeep", "docker compose restart"))
 	return nil
 }
 

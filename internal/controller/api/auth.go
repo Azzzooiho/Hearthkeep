@@ -163,6 +163,9 @@ func (s *Server) completeSetup(ctx context.Context, in *setupInput) (*sessionOut
 	if !s.d.SetupToken.Check(in.Body.Token) {
 		s.d.Limiter.Failure(limiterKey)
 		s.audit(ctx, "setup.token_rejected", "", nil)
+		if s.d.Container {
+			return nil, huma.Error401Unauthorized("The setup token is not correct. Run 'docker compose exec hearthkeep hearthkeep setup-token' in the folder with compose.yaml to see it.")
+		}
 		return nil, huma.Error401Unauthorized("the setup token is not correct; run 'sudo hearthkeep setup-token' on the server to see it")
 	}
 	if err := auth.ValidatePassword(in.Body.Password); err != nil {

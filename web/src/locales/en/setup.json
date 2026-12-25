@@ -8,6 +8,8 @@
   "thatSetupTokenIsNot": "That setup code is not right. Copy it again from the server.",
   "toMakeSureNobodyElse": "First, a quick check that this is your machine: nobody else on your network should be able to claim it. Run this on the server and enter the code it shows:",
   "sudoHearthkeepSetupToken": "sudo hearthkeep setup-token",
+  "dockerSetupToken": "docker compose exec hearthkeep hearthkeep setup-token",
+  "dockerFolder": "Run it in the folder with compose.yaml.",
   "setupToken": "Setup token",
   "continue": "Continue",
   "username": "Username",

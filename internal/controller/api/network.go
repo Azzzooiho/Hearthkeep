@@ -148,6 +148,8 @@ func (s *Server) netErr(err error) error {
 	switch {
 	case errors.Is(err, network.ErrInvalid):
 		return problem(422, err)
+	case errors.Is(err, helper.ErrContainer):
+		return huma.Error409Conflict("Hearthkeep runs in a container here, so it cannot change this machine's firewall. The connection check shows the command to use.")
 	case errors.Is(err, helper.ErrUnavailable):
 		return huma.Error409Conflict("The firewall cannot be changed from here, because the helper service is not running on this machine.")
 	case errors.As(err, &ce):

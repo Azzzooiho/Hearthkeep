@@ -18,7 +18,9 @@ const MinDockerMajor = 24
 const gib = 1 << 30
 
 // Warnings turns host facts into actionable messages for the admin.
-func Warnings(h hostinfo.Info, d dockerx.Info) []*agentv1.HostWarning {
+//
+// ownImage says that the panel runs from Hearthkeep's own container image.
+func Warnings(h hostinfo.Info, d dockerx.Info, ownImage bool) []*agentv1.HostWarning {
 	var w []*agentv1.HostWarning
 	add := func(code string, sev agentv1.WarningSeverity, msg string) {
 		w = append(w, &agentv1.HostWarning{Code: code, Severity: sev, Message: msg})
@@ -56,7 +58,11 @@ func Warnings(h hostinfo.Info, d dockerx.Info) []*agentv1.HostWarning {
 	if h.Arch != "amd64" {
 		add("arch_unsupported", warn, "Hearthkeep v1 supports x86_64 (amd64) hosts only; "+h.Arch+" is untested and the Wine/Proton games will not run.")
 	}
-	if h.OSID != "debian" || (h.OSVersionID != "12" && h.OSVersionID != "13") {
+	if ownImage {
+		if strings.Contains(d.OSName, "Docker Desktop") {
+			add("docker_desktop", crit, "This is Docker Desktop. Hearthkeep needs Docker on Linux: with Docker Desktop, players cannot reach the game servers.")
+		}
+	} else if h.OSID != "debian" || (h.OSVersionID != "12" && h.OSVersionID != "13") {
 		name := h.OSName
 		if name == "" {
 			name = "this OS"
