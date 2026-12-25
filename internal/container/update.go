@@ -295,17 +295,30 @@ func (s *system) Install(ctx context.Context, file string) error {
 		Env: was.Config.Env, Labels: was.Config.Labels, Entrypoint: was.Config.Entrypoint, Cmd: was.Config.Cmd,
 		WorkingDir: was.Config.WorkingDir, User: was.Config.User, StopSignal: was.Config.StopSignal,
 	})
-	if _, ok := cfg.Labels[composeImageLabel]; ok {
-		cfg.Labels[composeImageLabel] = s.composeID(ctx, ref, img.ID)
+	if label, ok := cfg.Labels[composeImageLabel]; ok {
+		cfg.Labels[composeImageLabel] = composeID(label,
+			imageIDs{was.ID, s.machineID(ctx, old.Image, was.ID)}, imageIDs{img.ID, s.machineID(ctx, ref, img.ID)})
 	}
 	_, err = s.api.ContainerCreate(ctx, client.ContainerCreateOptions{Name: s.panel, Config: &cfg, HostConfig: old.HostConfig})
 	return err
 }
 
-// composeID is what Docker Compose calls the image. When an image comes with
-// more than the program (such as its build record), it is the ID of only
-// the part for this kind of machine.
-func (s *system) composeID(ctx context.Context, ref, id string) string {
+// imageIDs are the two names Docker has for an image that comes with more than
+// the program (such as its build record): one for all of it, and one for only
+// the part for this kind of machine. Otherwise both are the same.
+type imageIDs struct{ all, machine string }
+
+// composeID is what this machine's Docker Compose calls the new image. Compose
+// 2 uses the ID of all of it and Compose 5 that of the machine's part, so the
+// label on the old container shows which one is wanted.
+func composeID(label string, was, now imageIDs) string {
+	if label == was.all && was.all != was.machine {
+		return now.all
+	}
+	return now.machine
+}
+
+func (s *system) machineID(ctx context.Context, ref, id string) string {
 	one, err := s.api.ImageInspect(ctx, ref, client.ImageInspectWithPlatform(&ocispec.Platform{OS: "linux", Architecture: release.Arch}))
 	if err != nil {
 		return id // an older Docker, which has only one ID

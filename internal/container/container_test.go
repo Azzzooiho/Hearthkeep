@@ -118,3 +118,21 @@ func TestReadRef(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeID(t *testing.T) {
+	was, now := imageIDs{"old-all", "old-machine"}, imageIDs{"new-all", "new-machine"}
+	for name, c := range map[string]struct {
+		label    string
+		was, now imageIDs
+		want     string
+	}{
+		"Compose 2":      {"old-all", was, now, "new-all"},
+		"Compose 5":      {"old-machine", was, now, "new-machine"},
+		"only one ID":    {"old", imageIDs{"old", "old"}, imageIDs{"new", "new"}, "new"},
+		"an older label": {"older", was, now, "new-machine"},
+	} {
+		if got := composeID(c.label, c.was, c.now); got != c.want {
+			t.Errorf("%s: got %s, want %s", name, got, c.want)
+		}
+	}
+}
