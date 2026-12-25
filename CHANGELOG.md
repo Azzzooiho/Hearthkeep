@@ -7,6 +7,16 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-25
+
+### Added
+- **Hearthkeep in Docker.** The same panel as a container image, for a Linux machine that already runs Docker. One
+  command installs it, and **Update now** works as usual: when a new version does not start, the old one comes back
+  with its database, and your servers keep running meanwhile. The guide also shows how to move an existing installation.
+
+Nothing changes for the normal installation. In Docker the panel cannot change the machine's firewall, install Tailscale
+or prepare a backup disk; it shows the commands for these instead.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added
