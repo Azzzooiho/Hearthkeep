@@ -6377,6 +6377,8 @@ export interface components {
             updatedAt?: string;
         };
         StatusBody: {
+            /** @description The panel runs in a Docker container, not as a Debian package. */
+            container: boolean;
             /** @description True until the first admin account has been created. */
             setupRequired: boolean;
         };

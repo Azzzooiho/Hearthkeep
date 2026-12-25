@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { useCallback, useState, type ReactNode } from 'react'
+import { statusQuery } from '../api/hooks'
 import { remoteQuery, useRemoteAction, type RemoteView } from '../api/remote'
 import { CopyLine } from '../components/CopyLine'
 import { ConfirmDialog } from '../components/Dialog'
@@ -74,6 +75,7 @@ const questions = {
 
 function TailscaleCard({ v }: { v: RemoteView }) {
   const act = useRemoteAction()
+  const container = useQuery(statusQuery).data?.container
   const [ask, setAsk] = useState<keyof typeof questions | null>(null)
   const close = useCallback(() => setAsk(null), [])
   const [color, text] = light(v)
@@ -92,14 +94,23 @@ function TailscaleCard({ v }: { v: RemoteView }) {
           <span className={clsx('size-3 shrink-0 rounded-full', colors[color])} aria-hidden />
           {text}
         </p>
-        {!v.canChange && <Alert tone="warning">{t('remote:thePanelsHelperServiceIs')}</Alert>}
+        {!v.canChange && !container && <Alert tone="warning">{t('remote:thePanelsHelperServiceIs')}</Alert>}
+        {container && v.state !== 'missing' && <p className="text-sm text-muted">{t('remote:dockerControl')}</p>}
         {v.installError && (
           <Alert tone="critical" title={t('remote:theInstallationDidNotWork')}>
             {v.installError}
           </Alert>
         )}
 
-        {v.state === 'missing' && (
+        {v.state === 'missing' && container && (
+          <>
+            <p>{t('remote:dockerIntro')}</p>
+            <CopyLine text={t('remote:dockerInstall')} />
+            <CopyLine text={t('remote:dockerUp')} />
+            <p className="text-sm text-muted">{t('remote:dockerAfter')}</p>
+          </>
+        )}
+        {v.state === 'missing' && !container && (
           <>
             <p>{t('remote:thisInstallsTailscaleFromIts')}</p>
             <div>{button('install', t('remote:installTailscale'))}</div>

@@ -87,8 +87,10 @@ type Runtime struct {
 	clusterDir string
 	nodeID     string
 	runAs      string
-	isRoot     bool
-	log        *slog.Logger
+	// hostPath: see Options.HostPath.
+	hostPath func(ctx context.Context, path string) (string, error)
+	isRoot   bool
+	log      *slog.Logger
 
 	mu       sync.Mutex
 	insts    map[string]*instance
@@ -479,16 +481,27 @@ func protoName(p agentv1.Protocol) string {
 	return "tcp"
 }
 
+// bind gives a folder of the panel to a container.
+func (rt *Runtime) bind(ctx context.Context, dir, target string) (mount.Mount, error) {
+	if rt.hostPath != nil {
+		var err error
+		if dir, err = rt.hostPath(ctx, dir); err != nil {
+			return mount.Mount{}, err
+		}
+	}
+	return mount.Mount{Type: mount.TypeBind, Source: dir, Target: target}, nil
+}
+
 // hardenedHost is the host configuration shared by game and task
 // containers: no capabilities, no privilege escalation, read-only root
 // file system, the data directory as the only writable mount.
-func (rt *Runtime) hardenedHost(id, dataDir string, memory, nanoCPUs, pids int64) *container.HostConfig {
+func (rt *Runtime) hardenedHost(id string, data mount.Mount, memory, nanoCPUs, pids int64) *container.HostConfig {
 	if pids <= 0 {
 		pids = defaultPidsLimit
 	}
 	init := true
 	hc := &container.HostConfig{
-		Mounts: []mount.Mount{{Type: mount.TypeBind, Source: dataDir, Target: dataMount}},
+		Mounts: []mount.Mount{data},
 		Resources: container.Resources{
 			Memory:    memory,
 			NanoCPUs:  nanoCPUs,
@@ -574,13 +587,21 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 	if workdir == "" {
 		workdir = dataMount
 	}
-	hc := rt.hardenedHost(id, dataDir, spec.GetMemoryBytes(), spec.GetNanoCpus(), spec.GetPidsLimit())
+	data, err := rt.bind(ctx, dataDir, dataMount)
+	if err != nil {
+		return nil, err
+	}
+	hc := rt.hardenedHost(id, data, spec.GetMemoryBytes(), spec.GetNanoCpus(), spec.GetPidsLimit())
 	if c := spec.GetCluster(); c != "" {
 		cdir, err := rt.clusterFolder(c)
 		if err != nil {
 			return nil, err
 		}
-		hc.Mounts = append(hc.Mounts, mount.Mount{Type: mount.TypeBind, Source: cdir, Target: clusterMount})
+		m, err := rt.bind(ctx, cdir, clusterMount)
+		if err != nil {
+			return nil, err
+		}
+		hc.Mounts = append(hc.Mounts, m)
 	}
 	hc.PortBindings = bindings
 	if host {

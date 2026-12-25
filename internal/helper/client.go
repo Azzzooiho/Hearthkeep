@@ -17,6 +17,28 @@ import (
 // ErrUnavailable means the helper is not installed or does not answer.
 var ErrUnavailable = errors.New("the helper service is not running on this machine")
 
+// ErrContainer means the panel runs in a container, where there is no
+// helper: nothing in it may change the machine.
+var ErrContainer = fmt.Errorf("the panel runs in a container: %w", ErrUnavailable)
+
+// NoHost answers for the helper when the panel runs in a container.
+type NoHost struct{}
+
+// Firewall returns ErrContainer.
+func (NoHost) Firewall(context.Context, FirewallRequest) (FirewallResult, error) {
+	return FirewallResult{}, ErrContainer
+}
+
+// TailscaleInstall returns ErrContainer.
+func (NoHost) TailscaleInstall(context.Context) (TailscaleState, error) {
+	return TailscaleState{}, ErrContainer
+}
+
+// Tailscale returns ErrContainer.
+func (NoHost) Tailscale(context.Context, string) (TailscaleState, error) {
+	return TailscaleState{}, ErrContainer
+}
+
 // Client talks to the helper; the panel uses it.
 type Client struct{ hc *http.Client }
 

@@ -58,6 +58,15 @@ type System interface {
 	Command(ctx context.Context, name string, args ...string) (string, error)
 }
 
+// Undoer is a System that keeps the previous version by itself, so going
+// back needs no package of it.
+type Undoer interface {
+	// Undo puts the previous version back, stopped.
+	Undo(ctx context.Context) error
+	// Commit forgets the previous version: the new one works.
+	Commit(ctx context.Context) error
+}
+
 // Debian is the real System.
 type Debian struct{ ConfigPath string }
 
@@ -184,7 +193,12 @@ func (d Debian) Healthy(ctx context.Context) error {
 	if _, err := run(ctx, "systemctl", "is-active", "--quiet", panelUnit); err != nil {
 		return fmt.Errorf("the panel is not running")
 	}
-	cfg, err := config.Load(d.ConfigPath)
+	return CheckReady(ctx, d.ConfigPath)
+}
+
+// CheckReady asks the panel of this machine whether it is ready.
+func CheckReady(ctx context.Context, configPath string) error {
+	cfg, err := config.Load(configPath)
 	if err != nil {
 		return err
 	}

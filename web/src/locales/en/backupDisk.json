@@ -5,6 +5,8 @@
   "step1": "Plug the USB disk into your Proxmox machine, the computer Hearthkeep’s virtual machine runs on.",
   "step2": "Open Proxmox, click Hearthkeep’s virtual machine, then <1>Hardware</1>, <1>Add</1>, <1>USB Device</1>. Choose <1>Use USB Vendor/Device ID</1>, pick your disk and click <1>Add</1>.",
   "step3": "Open the virtual machine’s console, sign in as root and run this command. It shows the disks it finds, and erases one only after you type a confirmation.",
+  "docker": "Hearthkeep runs in a Docker container here, so it cannot prepare a disk for you. The guide shows how to connect one: a few commands on the machine, and one line in compose.yaml.",
+  "dockerGuide": "Open the guide",
   "step4": "Come back here and look again.",
   "erases": "Preparing a disk erases everything on it, so use one you don’t need for anything else.",
   "notFound": "If the command does not find the disk, shut the virtual machine down in Proxmox, start it, and run the command again.",

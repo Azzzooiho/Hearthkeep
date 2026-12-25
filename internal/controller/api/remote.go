@@ -43,6 +43,15 @@ func (s *Server) remoteView(ctx context.Context) (RemoteView, error) {
 	v := RemoteView{Problems: []string{}}
 	inst, herr := s.d.TailscaleHelper.TailscaleInstall(ctx)
 	v.CanChange, v.InstallError = herr == nil, inst.Error
+	if s.d.Container {
+		// Tailscale runs on the host, out of sight; its address is not.
+		v.State = "missing"
+		if ip := s.d.Network.Addresses(ctx).Tailscale; ip != "" {
+			v.State, v.Online, v.Address = "connected", true, ip
+			v.PanelURL = panelURL(s.d.Listen, s.d.ListenTLS, ip)
+		}
+		return v, nil
+	}
 	st, err := s.d.Tailscale.Status(ctx)
 	if err != nil {
 		return v, err
@@ -128,6 +137,8 @@ func (s *Server) registerRemote(api huma.API) {
 			switch {
 			case errors.As(err, &he):
 				return nil, huma.Error409Conflict(sentence(he.HelperMessage()))
+			case errors.Is(err, helper.ErrContainer):
+				return nil, huma.Error409Conflict("Tailscale is outside Hearthkeep's container, so the panel cannot control it. Use the tailscale command on the machine itself.")
 			case errors.Is(err, helper.ErrUnavailable):
 				return nil, huma.Error503ServiceUnavailable("The helper service is not running on this machine, so the panel cannot do this.")
 			}

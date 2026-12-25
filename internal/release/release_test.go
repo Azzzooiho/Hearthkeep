@@ -28,7 +28,7 @@ func TestRealMinisign(t *testing.T) {
 		t.Fatal(err)
 	}
 	sums, sig := read(t, "checksums.txt"), read(t, "checksums.txt.minisig")
-	want, err := release.VerifySums(release.Keys{key}, "1.2.3", sums, sig)
+	want, err := release.VerifySums(release.Keys{key}, "1.2.3", release.PackageFile("1.2.3"), sums, sig)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestRealMinisign(t *testing.T) {
 		t.Fatal("changed package accepted")
 	}
 	// The same signature must not work for another version.
-	if _, err := release.VerifySums(release.Keys{key}, "1.2.4", sums, sig); err == nil {
+	if _, err := release.VerifySums(release.Keys{key}, "1.2.4", release.PackageFile("1.2.4"), sums, sig); err == nil {
 		t.Fatal("signature of 1.2.3 accepted for 1.2.4")
 	}
 }
@@ -48,7 +48,7 @@ func TestVerifyRefuses(t *testing.T) {
 	k, other := releasetest.NewKey(t), releasetest.NewKey(t)
 	f := k.Files("2.0.0", []byte("deb"))
 	sums, sig := f[release.SumsFile], f[release.SignatureFile]
-	if _, err := release.VerifySums(k.Pub, "2.0.0", sums, sig); err != nil {
+	if _, err := release.VerifySums(k.Pub, "2.0.0", release.PackageFile("2.0.0"), sums, sig); err != nil {
 		t.Fatal(err)
 	}
 	for name, c := range map[string]struct {
@@ -67,7 +67,7 @@ func TestVerifyRefuses(t *testing.T) {
 		"other comment":    {k.Pub, sums, k.Sign(sums, "hearthkeep 1.9.0")},
 		"package missing":  {k.Pub, []byte("x  y\n"), k.Sign([]byte("x  y\n"), "hearthkeep 2.0.0")},
 	} {
-		if _, err := release.VerifySums(c.key, "2.0.0", c.sums, c.sig); err == nil {
+		if _, err := release.VerifySums(c.key, "2.0.0", release.PackageFile("2.0.0"), c.sums, c.sig); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
@@ -79,7 +79,7 @@ func TestVerifyWithTwoKeys(t *testing.T) {
 	for _, by := range []releasetest.Key{old, next} {
 		f := by.Files("2.0.1", []byte("deb"))
 		for _, ks := range []release.Keys{{old.Pub[0], next.Pub[0]}, {next.Pub[0], old.Pub[0]}} {
-			if _, err := release.VerifySums(ks, "2.0.1", f[release.SumsFile], f[release.SignatureFile]); err != nil {
+			if _, err := release.VerifySums(ks, "2.0.1", release.PackageFile("2.0.1"), f[release.SumsFile], f[release.SignatureFile]); err != nil {
 				t.Error(err)
 			}
 		}

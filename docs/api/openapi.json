@@ -8580,13 +8580,18 @@
       "StatusBody": {
         "additionalProperties": false,
         "properties": {
+          "container": {
+            "description": "The panel runs in a Docker container, not as a Debian package.",
+            "type": "boolean"
+          },
           "setupRequired": {
             "description": "True until the first admin account has been created.",
             "type": "boolean"
           }
         },
         "required": [
-          "setupRequired"
+          "setupRequired",
+          "container"
         ],
         "type": "object"
       },

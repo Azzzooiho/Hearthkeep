@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { useCallback, useState } from 'react'
+import { statusQuery } from '../api/hooks'
 import { updateQuery, updating, useUpdateOps, type UpdateInfo } from '../api/updates'
+import { CopyLine } from '../components/CopyLine'
 import { Dialog } from '../components/Dialog'
 import { Toggle } from '../components/forms'
 import { Markdown } from '../components/Markdown'
@@ -70,6 +72,7 @@ function LastUpdate({ info }: { info: UpdateInfo }) {
 
 function VersionCard({ info }: { info: UpdateInfo }) {
   const { check, install } = useUpdateOps()
+  const container = useQuery(statusQuery).data?.container
   const [confirm, setConfirm] = useState(false)
   const close = useCallback(() => setConfirm(false), [])
   return (
@@ -101,11 +104,20 @@ function VersionCard({ info }: { info: UpdateInfo }) {
             )}
             {!info.canInstall && (
               <Alert tone="warning" title={t('about:thePanelCannotInstallIt')}>
-                <Trans
-                  i18nKey="about:reasonYouCanStillUpdate"
-                  values={{ reason: info.reason }}
-                  components={{ 1: <a className="underline" href={updateGuideURL} target="_blank" rel="noreferrer" /> }}
-                />
+                {container ? (
+                  <div className="flex flex-col gap-3">
+                    <p>{t('about:dockerReason', { reason: info.reason })}</p>
+                    <CopyLine text={t('about:dockerCommand')} />
+                  </div>
+                ) : (
+                  <Trans
+                    i18nKey="about:reasonYouCanStillUpdate"
+                    values={{ reason: info.reason }}
+                    components={{
+                      1: <a className="underline" href={updateGuideURL} target="_blank" rel="noreferrer" />,
+                    }}
+                  />
+                )}
               </Alert>
             )}
           </>

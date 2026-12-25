@@ -28,6 +28,7 @@ type Info struct {
 	CgroupVersion     string
 	Rootless          bool
 	ContainersRunning int
+	OSName            string // the operating system Docker runs on
 }
 
 // New connects to host (empty means DOCKER_HOST or the default socket).
@@ -63,6 +64,7 @@ func (c *Client) Info(ctx context.Context) Info {
 	out := Info{
 		Reachable:         true,
 		ServerVersion:     in.ServerVersion,
+		OSName:            in.OperatingSystem,
 		StorageDriver:     in.Driver,
 		CgroupDriver:      in.CgroupDriver,
 		CgroupVersion:     in.CgroupVersion,

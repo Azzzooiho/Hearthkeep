@@ -33,7 +33,11 @@ type Helper struct {
 	Keys    release.Keys
 	KeyErr  error
 	Sys     System
-	Log     *slog.Logger
+	// File names the release file to install, for a version.
+	File func(v string) string
+	// RepairHint says what helps when going back failed too.
+	RepairHint string
+	Log        *slog.Logger
 	// OwnPorts are the panel's TCP ports, which are never opened in the
 	// firewall.
 	OwnPorts []int
@@ -54,6 +58,7 @@ func New(dir, dataDir string, sys System, log *slog.Logger) *Helper {
 	keys, err := release.TrustedKeys()
 	return &Helper{
 		Dir: dir, DataDir: dataDir, Keys: keys, KeyErr: err, Sys: sys, Log: log,
+		File: release.PackageFile, RepairHint: "Run the install command again on the machine to repair the panel.",
 		HealthTimeout: 2 * time.Minute, HealthEvery: time.Second, Settle: 10 * time.Second,
 		Tailscale: tailscale.New("", ""), TailscaleWait: 30 * time.Second,
 	}
@@ -75,6 +80,9 @@ func (h *Helper) dbCopy() string       { return filepath.Join(h.Dir, "db") }
 
 // rollbackReady reports whether installed.deb is the installed version.
 func (h *Helper) rollbackReady(ctx context.Context) bool {
+	if _, ok := h.Sys.(Undoer); ok {
+		return true
+	}
 	if _, err := os.Stat(h.installedDeb()); err != nil {
 		return false
 	}
@@ -163,14 +171,14 @@ func (h *Helper) take(ctx context.Context, v, dst string) error {
 	if err != nil {
 		return userErrorf("version %s is not signed, so it was not installed", v)
 	}
-	want, err := release.VerifySums(h.Keys, v, sums, sig)
+	want, err := release.VerifySums(h.Keys, v, h.File(v), sums, sig)
 	if err != nil {
 		return userErrorf("version %s was refused: %v", v, err)
 	}
 
 	tmp := dst + ".part"
 	defer func() { _ = os.Remove(tmp) }()
-	if err := copyIn(root, path.Join(dir, release.PackageFile(v)), tmp, release.MaxPackageBytes); err != nil {
+	if err := copyIn(root, path.Join(dir, h.File(v)), tmp, release.MaxPackageBytes); err != nil {
 		return userErrorf("the downloaded package could not be read: %v", err)
 	}
 	f, err := os.Open(tmp) //nolint:gosec // the helper's own folder
@@ -293,6 +301,11 @@ func (h *Helper) Apply(ctx context.Context) error {
 		return h.rollBack(ctx, s, fmt.Errorf("it did not start properly: %w", err))
 	}
 	// The new version is good: it is what a later update goes back to.
+	if u, ok := h.Sys.(Undoer); ok {
+		if err := u.Commit(ctx); err != nil {
+			h.Log.Error("remove the previous version", "err", err)
+		}
+	}
 	if err := os.Rename(h.newDeb(), h.installedDeb()); err != nil {
 		h.Log.Error("keep package", "err", err)
 	}
@@ -308,7 +321,7 @@ func (h *Helper) rollBack(ctx context.Context, s State, cause error) error {
 	reason := fmt.Sprintf("Version %s was not kept: %v.", s.To, cause)
 	fail := func(step string, err error) error {
 		return h.finish(s, PhaseFailed, reason+" Going back also failed while "+step+
-			". Run the install command again on the machine to repair the panel. Your game servers and their files are not affected.", err)
+			". "+h.RepairHint+" Your game servers and their files are not affected.", err)
 	}
 	// Installing starts the old version, so its database must be back first:
 	// it must never see the new version's.
@@ -318,6 +331,9 @@ func (h *Helper) rollBack(ctx context.Context, s State, cause error) error {
 		}
 		if err := h.restoreDB(); err != nil {
 			return "restoring the panel's database", err
+		}
+		if u, ok := h.Sys.(Undoer); ok {
+			return "putting the previous version back", u.Undo(ctx)
 		}
 		return "reinstalling the previous version", h.Sys.Install(ctx, h.installedDeb())
 	}

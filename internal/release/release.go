@@ -77,13 +77,17 @@ func DebVersion(v string) string { return strings.Replace(v, "-", "~", 1) }
 // PackageFile is the name of the .deb of version v.
 func PackageFile(v string) string { return "hearthkeep_" + v + "_" + Arch + ".deb" }
 
+// ImageFile is the name of the file that says which container image is
+// version v: one line, name@sha256:digest.
+func ImageFile(v string) string { return "hearthkeep_" + v + "_image.txt" }
+
 // Comment is the signed ("trusted") comment of version v. It ties the
 // signature to one version, so an old release cannot be passed off as new.
 func Comment(v string) string { return "hearthkeep " + v }
 
 // VerifySums checks the signature over checksums.txt and that it was made
-// for version v, and returns the SHA-256 of v's package.
-func VerifySums(keys Keys, v string, sums, sig []byte) (string, error) {
+// for version v, and returns the SHA-256 of one of v's files.
+func VerifySums(keys Keys, v, file string, sums, sig []byte) (string, error) {
 	if !ValidVersion(v) {
 		return "", fmt.Errorf("invalid version %q", v)
 	}
@@ -94,7 +98,7 @@ func VerifySums(keys Keys, v string, sums, sig []byte) (string, error) {
 	if comment != Comment(v) {
 		return "", fmt.Errorf("the signature is for %q, not for version %s", comment, v)
 	}
-	want := PackageFile(v)
+	want := file
 	sc := bufio.NewScanner(bytes.NewReader(sums))
 	for sc.Scan() {
 		f := strings.Fields(sc.Text())

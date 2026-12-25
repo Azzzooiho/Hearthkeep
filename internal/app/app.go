@@ -29,6 +29,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
 	"github.com/azzzooiho/hearthkeep/internal/agentlink"
 	"github.com/azzzooiho/hearthkeep/internal/config"
+	"github.com/azzzooiho/hearthkeep/internal/container"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
@@ -51,6 +52,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/release"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
 	"github.com/azzzooiho/hearthkeep/internal/tailscale"
 	"github.com/azzzooiho/hearthkeep/internal/version"
@@ -85,6 +87,7 @@ type App struct {
 	ui         fs.FS
 	setupToken auth.SetupToken
 	docker     *dockerx.Client
+	container  *container.Updates // nil unless the panel runs in a container
 	handler    http.Handler
 	bgOnce     sync.Once
 }
@@ -162,9 +165,27 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if copies == "" {
 		copies = config.CopiesDir
 	}
+	var fw network.Firewall = helper.NewClient(helper.SocketPath)
+	var updater updates.Helper = helper.NewClient(helper.SocketPath)
+	var hostPath func(context.Context, string) (string, error)
+	var ownDisk func(string) bool
+	inContainer := container.Active() && a.docker != nil
+	if inContainer {
+		self := container.NewSelf(a.docker.API())
+		if err := self.Check(ctx, cfg.DataDir); err != nil {
+			a.Close()
+			return nil, err
+		}
+		hostPath, ownDisk, fw = self.HostPath, self.OwnDisk, helper.NoHost{}
+		a.container = container.NewUpdates(self, cfg, log.With("component", "updates"))
+		updater = a.container
+		if opts.TailscaleHelper == nil {
+			opts.TailscaleHelper = helper.NoHost{}
+		}
+	}
 	a.agent = agent.New(agent.Options{
 		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), BackupsDir: cfg.BackupsDir(), Docker: a.docker,
-		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "",
+		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "", HostPath: hostPath, OwnDisk: ownDisk,
 		Log: log.With("component", "agent"),
 	})
 	a.Link = agentlink.InProcess(a.agent)
@@ -217,7 +238,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		Log:          log.With("component", "instances"),
 	})
 	nd := network.Deps{
-		Store: a.Store, Box: box, Instances: a.Instances, Firewall: helper.NewClient(helper.SocketPath), OwnPorts: cfg.OwnPorts(),
+		Store: a.Store, Box: box, Instances: a.Instances, Firewall: fw, OwnPorts: cfg.OwnPorts(),
 		Log: log.With("component", "network"),
 		Audit: func(ctx context.Context, action, target string, details map[string]any) {
 			if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Target: target, Details: details}); err != nil {
@@ -256,7 +277,10 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		}
 		sftpInfo = &api.SFTPInfo{Port: cfg.SFTPPort(), Fingerprint: a.sftp.Fingerprint()}
 	}
-	a.Updates = updates.NewInstaller(updates.New(log.With("component", "updates")), a.Store, helper.NewClient(helper.SocketPath), cfg.DataDir)
+	a.Updates = updates.NewInstaller(updates.New(log.With("component", "updates")), a.Store, updater, cfg.DataDir)
+	if inContainer {
+		a.Updates.File = release.ImageFile
+	}
 	a.Updates.Busy = a.Instances.Busy
 	a.Updates.Audit = func(ctx context.Context, action string, details map[string]any) {
 		if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Details: details}); err != nil {
@@ -287,7 +311,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	apiDeps := api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
 		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
-		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper,
+		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, Container: inContainer,
 		JoinLimits: a.joinLimits, Discord: a.Discord, Log: log.With("component", "api"),
 	}
 	jd := joinsite.Deps{
@@ -438,6 +462,16 @@ func (a *App) Serve(ctx context.Context) error {
 
 	go a.housekeeping(ctx)
 	a.StartBackground(ctx)
+	if a.container != nil {
+		go func() {
+			// The updater, which uses the old image, is gone by then.
+			select {
+			case <-ctx.Done():
+			case <-time.After(5 * time.Minute):
+				a.container.Clean(ctx)
+			}
+		}()
+	}
 	if a.sftp != nil {
 		a.serveSFTP(ctx)
 	}

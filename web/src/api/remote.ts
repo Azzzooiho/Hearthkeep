@@ -11,6 +11,8 @@ export const remoteQuery = queryOptions({
   // Quick while something is going on, for example a sign-in in another tab.
   refetchInterval: (q) => {
     const v = q.state.data
+    // Commands typed on the machine itself, when the panel runs in Docker.
+    if (v?.state === 'missing' && !v.canChange) return 5000
     return v && (v.state === 'installing' || v.state === 'starting' || v.state === 'approval' || v.signInUrl)
       ? 3000
       : 30_000
