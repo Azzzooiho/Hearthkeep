@@ -14,7 +14,7 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web plugin build dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web plugin build image dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
 
 all: web plugin build
 
@@ -49,6 +49,11 @@ plugin:
 build:
 	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep ./cmd/hearthkeep
 	CGO_ENABLED=0 go build -trimpath -ldflags '$(LDFLAGS)' -o bin/hearthkeep-helper ./cmd/hearthkeep-helper
+
+## image: the container image, from an already built bin/hearthkeep
+IMAGE ?= hearthkeep:latest
+image:
+	docker build $(BUILD_ARGS) -f packaging/docker/Dockerfile --build-arg VERSION=$(VERSION) -t $(IMAGE) .
 
 ## dev: run the panel against ./dev-data on http://127.0.0.1:8420
 dev: build

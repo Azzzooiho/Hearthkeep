@@ -289,6 +289,32 @@ jobs:
       - run: test/update/build.sh /tmp/releases
       - run: test/update/run.sh debian:${{ matrix.debian }} /tmp/releases
 
+  docker-install:
+    name: Run and update in Docker
+    needs: [web, go]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      registry:
+        image: registry:2
+        ports: ["5000:5000"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          name: web-dist
+          path: web/dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: crop-plugin
+          path: plugins/crop-growth/dist
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+      - run: test/docker/build.sh /tmp/releases 127.0.0.1:5000
+      - run: test/docker/run.sh /tmp/releases 127.0.0.1:5000
+
   pr-title:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
