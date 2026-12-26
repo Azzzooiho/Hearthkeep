@@ -9,7 +9,7 @@ The original ARK from 2015. Its server runs on Linux by itself, without Proton, 
 
 - **Memory:** 8 GiB is enough for most maps with a few friends. Genesis Part 2 needs about 12 GiB before anyone joins.
   Every player adds 50 to 150 MiB.
-- **Disk:** about 20 GB per server.
+- **Disk:** about 25 GB per server.
 - **First start:** the download takes a while, and so does the first start of a map.
 - **Ports:** forward the game port, the number after it, and the server list port on your router, all UDP: 7777, 7778 and
   27015 when you keep the defaults. The game always uses the number after the game port, so the panel moves the two

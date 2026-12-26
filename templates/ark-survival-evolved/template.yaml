@@ -15,14 +15,31 @@
 # - GameServerManagers/LinuxGSM, arkserver/_default.cfg: the start line
 #   "Map?listen?MaxPlayers=…?QueryPort=…?RCONPort=…?Port=… -server -log".
 # - pelican-eggs, egg-ark--survival-evolved.json: SaveWorld, then DoExit.
-#@TRIAL@
+# - A real server, version 361.7, on GitHub's machines (2026-12-26): the
+#   start lines in "stages", the replies to ListPlayers without players,
+#   SaveWorld, ServerChat, KickPlayer, BanPlayer, UnbanPlayer and DoExit;
+#   5.2 to 5.9 GiB of memory for an empty Island; 22 GB of disk; every map
+#   below is part of the download. After DoExit the world is saved, and the
+#   program then takes about a minute to end with a crash (signal 11).
+# - The game throws GameUserSettings.ini away and writes a new one when the
+#   file has no Version=5 in [/Script/ShooterGame.ShooterGameUserSettings]
+#   (seen in that run; same cause in Shakes63/palisade pull request 184 and
+#   the default file of GameServerManagers/Game-Server-Configs).
+#
+# UNVERIFIED:
+# - What a line of ListPlayers looks like with players: "0. Name, ID".
+# - Joining with the game itself, and travelling between servers.
+#
+# Mods are not offered: the game downloads them with a 32-bit SteamCMD
+# inside its own container, which needs a system call that Hearthkeep
+# blocks for games.
 apiVersion: hearthkeep/v1
 id: ark-survival-evolved
 name: "ARK: Survival Evolved"
 summary: The original ARK from 2015, for PC players on Steam. Needs far less memory than Ascended.
 description: |
   The ARK: Survival Evolved dedicated server. It runs on Linux without
-  tricks and needs about 6 GiB of memory for most maps and about 20 GB of
+  tricks and needs about 6 GiB of memory for most maps and about 25 GB of
   disk. The download needs no Steam account. Players need Survival
   Evolved: the newer Survival Ascended cannot join.
 category: Survival
@@ -46,9 +63,9 @@ runtime:
     setting: memory
     overheadPercent: 0
     overheadMiB: 0
-    # A new Island world without players uses 3.5 to 4.5 GiB (wiki, see
-    # above), and each player 50 to 150 MiB more.
-    typicalMiB: 5120
+    # Measured for an empty Island (see above). Each player adds 50 to
+    # 150 MiB.
+    typicalMiB: 6144
     # UNVERIFIED: how much of ARK's memory compresses well, and whether
     # players notice. The switch is off unless the owner turns it on.
     compress: true
@@ -95,6 +112,8 @@ configFiles:
     # allowed while it is stopped.
     lockedWhileRunning: true
     managed:
+      # Without it the game throws this file away (see the sources above).
+      /Script/ShooterGame.ShooterGameUserSettings.Version: "5"
       ServerSettings.RCONEnabled: "True"
       ServerSettings.RCONPort: "{{ .Ports.rcon }}"
       ServerSettings.ServerAdminPassword: "{{ .Secrets.admin }}"
@@ -108,7 +127,7 @@ settings:
     group: Server
     type: int
     default: 8192
-    min: 4096
+    min: 6144
     max: 262144
     help: "Most maps run well with 8 GiB. Genesis Part 2 needs about 12 GiB before anyone joins."
     recommended: 8192
@@ -218,15 +237,15 @@ settings:
 
 start:
   command: >-
-    ./ShooterGameServer
+    @RUN@ ./ShooterGameServer
     "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?QueryPort={{ .Ports.query }}?MaxPlayers={{ .Settings.max_players }}"
-    -server -log
+    -server -log @LOGOPT@
     {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster -NoTransferFromFiltering{{ end }}
   requires:
     - ShooterGame/Binaries/Linux/ShooterGameServer
 
 lifecycle:
-  ready: '@READY@'
+  ready: '\]Full Startup: [0-9.]+ seconds'
   stop:
     before:
       - SaveWorld
@@ -235,7 +254,14 @@ lifecycle:
   save:
     flush: SaveWorld
   broadcast: 'ServerChat {{ .Message }}'
-@STAGES@
+  stages:
+    - label: Starting the game
+      pattern: 'ARK Version: '
+    - label: Loading the world
+      pattern: 'Primal Game Data Took [0-9.]+ seconds'
+    - label: Almost ready
+      pattern: 'Server: ".*" has successfully started!'
+
 backup:
   exclude:
     - .steam/

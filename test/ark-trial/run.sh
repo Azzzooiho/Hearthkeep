@@ -43,30 +43,15 @@ up() { # waits for Steam's query, then says whether the settings were used
 }
 U="?listen?Port=7777?QueryPort=27015?MaxPlayers=23"
 
-sec "A: settings written before the first start"
-ini; start ./ShooterGameServer "TheIsland$U" -server -log; up; find "$D/ShooterGame/Saved/Config" | head -30
-docker kill -s INT ark; timeout 60 docker wait ark; echo "log after stop: $(stat -c %s "$L")"
-sec "B: the same settings, second start, with -servergamelog"
-ini; start ./ShooterGameServer "TheIsland$U" -server -log -servergamelog; up
-docker kill ark >/dev/null
-sec "C: RCON in the start line, the rest in the file, -stdout"
-ini; start ./ShooterGameServer "TheIsland$U?RCONEnabled=True?RCONPort=27020" -server -log -stdout; up
-docker kill ark >/dev/null
-sec "D: all in the start line, both log options"
-start ./ShooterGameServer "TheIsland$U?RCONEnabled=True?RCONPort=27020?ServerAdminPassword=trialpass?ServerPassword=secret?SessionName=Trial" -server -log -stdout -servergamelog; up
-python3 "$here/ask.py" rcon listplayers "ServerChat hello there" "broadcast hi" SaveWorld "KickPlayer 76561197960287930" "BanPlayer 76561197960287930" "UnbanPlayer 76561197960287930" nonsense GetGameLog 2>&1 | cut -c1-300
-docker stats --no-stream ark
-t=$(date +%s); python3 "$here/ask.py" rcon DoExit 2>&1 | tail -2; timeout 100 docker wait ark; echo "DoExit stopped after $(( $(date +%s) - t ))s"
-docker logs ark 2>&1 | tail -20; cat "$L" | cut -c1-260 | head -60
-sec "ini after DoExit"; grep -nE "^\[|RCON|Password|SessionName|XPMult|MaxPlayers" "$C/GameUserSettings.ini"; ls -la "$D/ShooterGame/Saved/SavedArks"
-sec "E: settings written after a clean stop"
-ini; start ./ShooterGameServer "TheIsland$U" -server -log -servergamelog; up
-docker kill ark >/dev/null
-sec "F: mod, with the download folder where ARK looks"
-B="$D/Engine/Binaries/ThirdParty/SteamCMD/Linux"; mkdir -p "$B" "$D/Steam/steamapps"
-docker run --rm --user "$u" --entrypoint sh -v "$D:/data" steamcmd -c 'cp -a /opt/steamcmd/. /data/Engine/Binaries/ThirdParty/SteamCMD/Linux/'
-ln -sfn /data/Steam/steamapps "$B/steamapps"
-printf '[ModInstaller]\nModIDS=1404697612\n' > "$C/Game.ini"; ini "ActiveMods=1404697612"
-I=steamcmd O="--entrypoint= --security-opt seccomp=$root/internal/agent/seccomp_steamcmd.json" start ./ShooterGameServer "TheIsland$U?RCONEnabled=True" -server -log -servergamelog -automanagedmods
-up 300; ls "$D/ShooterGame/Content/Mods"; docker logs ark 2>&1 | grep -v "update\|package" | tail -15; cut -c1-260 "$L" | head -40
-exit 0
+T="$root/templates/ark-survival-evolved/template.yaml"
+sec "which log can be read while the game runs?"
+start stdbuf -oL ./ShooterGameServer "TheIsland$U" -server -log -stdout -FORCELOGFLUSH; up
+docker logs ark 2>&1 | cut -c1-200 | tail -20; echo "---- file"; cut -c1-200 "$L" | head -20
+if docker logs ark 2>&1 | grep -q "Full Startup"; then echo "CHOICE stdout"; run="stdbuf -oL" opt="-stdout"
+elif grep -q "Full Startup" "$L"; then echo "CHOICE file"; opt="-FORCELOGFLUSH"
+  run="sh -c 'log=/data/ShooterGame/Saved/Logs/ShooterGame.log; mkdir -p \"\${log%/*}\"; : > \"\$log\"; tail -n 0 -F \"\$log\" \& exec \"\$@\"' ark"
+else echo "CHOICE none"; docker rm -f ark; exit 1; fi
+docker rm -f ark >/dev/null; rm -rf "$D"
+sed -i "s|@RUN@|$run|; s|@LOGOPT@|$opt|" "$T"; grep -n -A6 "^start:" "$T"
+sec "the real panel"
+make -C "$root" test-e2e-ark 2>&1 | grep -v "level=DEBUG" | cut -c1-400 | tail -150
