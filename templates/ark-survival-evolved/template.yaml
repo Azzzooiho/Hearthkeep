@@ -236,10 +236,13 @@ settings:
     target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.serverPVE}
 
 start:
+  # The game writes its log only to this file, and holds it back until it
+  # stops without -FORCELOGFLUSH. The panel reads the console, so copy it.
   command: >-
-    @RUN@ ./ShooterGameServer
+    sh -c 'log=/data/ShooterGame/Saved/Logs/ShooterGame.log; mkdir -p "${log%/*}"; : > "$log"; tail -n 0 -F "$log" & exec "$@"'
+    ark ./ShooterGameServer
     "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?QueryPort={{ .Ports.query }}?MaxPlayers={{ .Settings.max_players }}"
-    -server -log @LOGOPT@
+    -server -log -FORCELOGFLUSH
     {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster -NoTransferFromFiltering{{ end }}
   requires:
     - ShooterGame/Binaries/Linux/ShooterGameServer

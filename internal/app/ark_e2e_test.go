@@ -77,12 +77,22 @@ func TestARKSurvivalEvolvedEndToEnd(t *testing.T) {
 		waitFor(t, p, base, "ready", 6*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })
 		t.Logf("round %d: ready after %s", round, time.Since(began).Round(time.Second))
 
-		if name, most, password := steamInfo(t, query); !strings.HasPrefix(name, "Hearthkeep trial") || most != 12 || !password {
-			t.Fatalf("Steam sees %q, %d players, password %v", name, most, password)
+		// The game fills in the player limit a moment after it is ready.
+		for end := time.Now().Add(time.Minute); ; time.Sleep(2 * time.Second) {
+			name, most, password := steamInfo(t, query)
+			if strings.HasPrefix(name, "Hearthkeep trial") && most == 12 {
+				t.Logf("Steam sees %q after %s, password %v", name, time.Since(began).Round(time.Second), password)
+				break
+			}
+			if time.Now().After(end) {
+				t.Fatalf("Steam sees %q, %d players", name, most)
+			}
 		}
 		text := p.mustDo(200, "GET", ini, nil)["content"].(string)
-		if !strings.Contains(text, "XPMultiplier=2.5") {
-			t.Fatalf("the game threw the settings away:\n%.1500s", text)
+		for _, want := range []string{"XPMultiplier=2.5", "ServerPassword=let me in"} {
+			if !strings.Contains(text, want) {
+				t.Fatalf("the game threw %s away:\n%.1500s", want, text)
+			}
 		}
 		for end := time.Now().Add(time.Minute); ; time.Sleep(2 * time.Second) {
 			_, body, _ = p.do("GET", base+"/players", nil, nil)
