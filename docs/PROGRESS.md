@@ -43,6 +43,7 @@ summarised here. The code is the truth when the two disagree.
 | Version | Content | Status |
 |---|---|---|
 | 2.0.1, 2.0.2 | New signing key, clearer join page | Published, decisions D83 and D84 |
+| 2.6.0 | Compressed memory as a switch in Panel settings | Decision D92: the root helper gets this one extra job, asked for by the owner |
 | 2.5.0 | Compressed memory for ARK, off by default | Decision D91 |
 | 2.4.0 | A second way to install it: a Docker container | Published. Decision D90 |
 | 2.3.0 | Live memory and CPU, every second | Published. Decision D89 |

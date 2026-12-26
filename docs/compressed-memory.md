@@ -8,15 +8,12 @@ squeezed memory back. How much it saves with ARK has not been measured yet. If A
 
 ## Turn it on
 
-1. In Proxmox, click your VM, then **Console**, and sign in as `root`.
-2. Run this once. It stays on after a restart:
+1. In the panel, open **Panel settings**, then **Compressed memory**, and switch it on. It stays on after a restart of the
+   machine.
+2. Open your ARK server. On **Overview**, switch on **Compressed memory**.
+3. Restart the ARK server.
 
-   ```bash
-   hearthkeep compressed-memory
-   ```
-
-3. In the panel, open your ARK server. On **Overview**, switch on **Compressed memory**.
-4. Restart the ARK server.
+You can also start with step 2: the page then offers a button for step 1. Only administrators can change the machine.
 
 Below the switch you see how much is squeezed right now. "Ready" means that the machine has enough free memory and does not
 need it.
@@ -32,7 +29,15 @@ Play for an hour, then look at the line below the switch:
 ## Turn it off
 
 Switch it off on the **Overview** page and restart the server. To turn it off for the whole machine too, stop your ARK server
-and run:
+and switch it off under **Panel settings**, **Compressed memory**.
+
+## With a command instead
+
+The switch does the same as these commands, run as `root` on the machine:
+
+```bash
+hearthkeep compressed-memory
+```
 
 ```bash
 hearthkeep compressed-memory --remove
@@ -40,7 +45,7 @@ hearthkeep compressed-memory --remove
 
 ## With Hearthkeep in Docker
 
-The container cannot change the machine. On Debian or Ubuntu, run these on the machine itself instead of step 2:
+The container cannot change the machine. On Debian or Ubuntu, run these on the machine itself instead of step 1:
 
 ```bash
 sudo apt install -y systemd-zram-generator

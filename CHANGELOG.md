@@ -7,6 +7,14 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-26
+
+### Added
+- **Compressed memory is now a setting.** Switch it on under **Panel settings**, **Compressed memory**. No Proxmox console and
+  no command needed. The ARK server's **Overview** page also has a button for it when the machine is not ready yet.
+
+If you already ran the command from 2.5.0, nothing changes: the switch is simply on.
+
 ## [2.5.0] - 2026-12-26
 
 ### Added
