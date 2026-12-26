@@ -264,6 +264,10 @@ jobs:
         run: test/backup-disk/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Compress memory
         run: |
+          # GitHub's machine may come with swap of its own, compressed or on disk.
+          cat /proc/swaps
+          sudo swapoff -a
+          for d in $(grep -o '^/dev/zram[0-9]*' /proc/swaps || true); do sudo swapoff "$d"; done
           sudo modprobe zram || { sudo apt-get update -qq && sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe zram; }
           test/compressed-memory/run.sh debian:${{ matrix.debian }} dist/*.deb
 
