@@ -211,6 +211,9 @@ type Resources struct {
 	// DiskBytes is the size of the server's files, or -1 when it could not
 	// be read.
 	DiskBytes int64
+	// Compressed is the machine's compressed memory, or nil for games that
+	// do not offer it.
+	Compressed *CompressedMemory
 }
 
 type diskUse struct {
@@ -228,6 +231,10 @@ func (m *Manager) Resources(ctx context.Context, id string) (Resources, error) {
 		return Resources{}, err
 	}
 	out := Resources{MemoryLimit: t.MemoryLimitBytes(t.WithDefaults(in.Settings)), DiskBytes: -1}
+	if t.Runtime.Memory.Compress {
+		c := m.compressedMemory(ctx)
+		out.Compressed = &c
+	}
 	switch r, err := m.d.Store.LastRun(ctx, id); {
 	case err == nil:
 		out.Run = &r

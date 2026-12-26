@@ -133,6 +133,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Backup disk](docs/backup-disk.md)
+- [Compressed memory](docs/compressed-memory.md)
 - [Proxmox notes](docs/proxmox.md)
 - [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)
 - [Assetto Corsa Competizione (Steam download, Wine)](docs/games/assetto-corsa-competizione.md)

@@ -7,6 +7,16 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-26
+
+### Added
+- **Compressed memory for ARK.** Linux can squeeze the memory ARK is not using, so a map has a better chance on a machine
+  with 16 GB. It is a switch on the server's **Overview** page, off at first. The machine needs one command, once:
+  `hearthkeep compressed-memory`. The page shows it, and then how much is squeezed.
+
+This is an experiment: how much it saves with ARK, and whether players notice short stutters, is not measured yet. More
+memory in the machine is still better.
+
 ## [2.4.0] - 2026-12-25
 
 ### Added

@@ -167,6 +167,10 @@ type MemoryRule struct {
 	// it, that is the value of the setting. The panel does not start a
 	// server when less is free.
 	TypicalMiB int `yaml:"typicalMiB"`
+	// Compress offers the switch for compressed memory. It is for games
+	// that keep much in memory they rarely touch. Java reads all of its
+	// memory again and again, so there it would only cost time.
+	Compress bool `yaml:"compress"`
 }
 
 // Console says how commands reach the game.

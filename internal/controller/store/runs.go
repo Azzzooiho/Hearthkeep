@@ -158,6 +158,11 @@ func (s *Store) SetSleep(ctx context.Context, id string, minutes int, wake bool)
 	return s.update(ctx, id, `stop_when_empty = ?, wake_on_join = ?`, minutes, b2i(wake))
 }
 
+// SetCompressedMemory changes whether the server's memory may be compressed.
+func (s *Store) SetCompressedMemory(ctx context.Context, id string, on bool) error {
+	return s.update(ctx, id, `compressed_memory = ?`, b2i(on))
+}
+
 // SetAsleep records whether the panel waits for players on the server's port.
 func (s *Store) SetAsleep(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `asleep = ?`, b2i(on))

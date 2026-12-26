@@ -43,13 +43,16 @@ summarised here. The code is the truth when the two disagree.
 | Version | Content | Status |
 |---|---|---|
 | 2.0.1, 2.0.2 | New signing key, clearer join page | Published, decisions D83 and D84 |
-| 2.4.0 | A second way to install it: a Docker container | Decision D90 |
-| 2.3.0 | Live memory and CPU, every second | Decision D89 |
+| 2.5.0 | Compressed memory for ARK, off by default | Decision D91 |
+| 2.4.0 | A second way to install it: a Docker container | Published. Decision D90 |
+| 2.3.0 | Live memory and CPU, every second | Published. Decision D89 |
 | 2.2.0 | Simpler: grouped server pages, Panel settings, one place for the address, clearer errors | Published. Decision D88. The owner chose list A of a longer list; B (automatic daily backups, saving the panel itself, safety check, undo for deleted files), C and D are not planned yet |
 | 2.1.0 | Backup disk (USB), messages to Discord | Published. Decisions D85 to D87. The owner chose USB disk and Discord; no better router help |
 
 ## Known problems
 
+- Compressed memory is UNVERIFIED with ARK: the switch, the command and the limits are tested, but not how much ARK's
+  memory shrinks or whether it stutters. The owner (16 GB machine, December 2026) will try it.
 - The container version was run with Docker 29 on Linux, with a real Minecraft server, an update, a broken update and a
   power cut. Not tried: NAS systems, Podman, Docker without root, machines with SELinux, a real USB disk, and the
   Windows games (ACC, ARK) inside it.

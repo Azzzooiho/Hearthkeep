@@ -1,0 +1,27 @@
+[Unit]
+Description=Compressed memory for game servers
+Documentation=https://github.com/azzzooiho/hearthkeep
+# Off unless the owner runs "sudo hearthkeep compressed-memory".
+Before=hearthkeep.service docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/hearthkeep compressed-memory --start
+ExecStop=/usr/bin/hearthkeep compressed-memory --stop
+TimeoutStopSec=300s
+
+NoNewPrivileges=yes
+CapabilityBoundingSet=CAP_SYS_ADMIN CAP_SYS_MODULE CAP_DAC_OVERRIDE
+# Nothing here that gives the service its own view of the disks (PrivateTmp,
+# ProtectHome, PrivateNetwork): that view ends with the service, and Linux
+# would then list the device as /zram1 instead of /dev/zram1.
+RestrictAddressFamilies=AF_UNIX
+IPAddressDeny=any
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

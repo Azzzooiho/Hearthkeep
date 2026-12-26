@@ -535,3 +535,37 @@ func TestHoldPortRefusesLowPorts(t *testing.T) {
 		t.Errorf("%v", err)
 	}
 }
+
+func TestCompressedMemoryMakesRoom(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	id := h.installed(t, "A")
+	if err := h.m.SetCompressedMemory(ctx, id, true); !errors.Is(err, ErrInvalid) {
+		t.Errorf("Minecraft: %v", err)
+	}
+	ark := builtinTemplate(t, "ark-survival-ascended")
+	in := store.Instance{ID: "ark", Settings: map[string]any{"memory": int64(12288)}}
+	set := func(free, size, stored uint64) {
+		h.agent.mu.Lock()
+		h.agent.memTotal, h.agent.memFree = 13500, free
+		h.agent.compressed = &agentv1.CompressedMemory{SizeBytes: size << 20, StoredBytes: stored << 20}
+		h.agent.mu.Unlock()
+	}
+	for _, c := range []struct {
+		on                 bool
+		free, size, stored uint64
+		fits               bool
+	}{
+		{false, 11000, 6000, 0, false},
+		{true, 11000, 6000, 0, true},
+		{true, 11000, 0, 0, false},       // the machine is not set up
+		{true, 11000, 6000, 5500, false}, // it is full
+		{true, 8000, 60000, 0, false},    // never more than a quarter
+	} {
+		in.CompressedMemory = c.on
+		set(c.free, c.size, c.stored)
+		if err := h.m.checkMemory(ctx, in, ark); (err == nil) != c.fits {
+			t.Errorf("%+v: %v", c, err)
+		}
+	}
+}

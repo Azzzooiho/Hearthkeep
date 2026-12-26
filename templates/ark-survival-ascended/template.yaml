@@ -75,6 +75,9 @@ runtime:
     # Servers print their use when they are ready: "(10.10GB Mem)" and
     # "(10.22GB Mem)" for The Island (see the start lines above).
     typicalMiB: 11264
+    # UNVERIFIED: how much of ARK's memory compresses well, and whether
+    # players notice. The switch is off unless the owner turns it on.
+    compress: true
 
 console:
   input: rcon

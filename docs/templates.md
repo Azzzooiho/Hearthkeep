@@ -424,6 +424,9 @@ problems:
 
 What a server normally uses, for the check before a start. Without it, the memory `setting` counts.
 
+`compress: true` offers the switch for [compressed memory](compressed-memory.md). Use it only for games that keep much in
+memory they rarely touch, not for Java.
+
 ### Waking up: `lifecycle.sleep`
 
 Lets a stopped server start when someone joins. Works only for Minecraft Java's protocol: `port`

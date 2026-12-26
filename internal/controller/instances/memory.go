@@ -13,6 +13,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 )
 
 // memoryReserve is kept free for the system and the panel.
@@ -125,6 +126,37 @@ func (m *Manager) expectedFree(ctx context.Context, except string, runs map[stri
 	return free, total, others, nil
 }
 
+// CompressedMemory is the machine's compressed memory in bytes: how much
+// fits, how much is put away now and the memory that takes.
+type CompressedMemory struct{ Size, Stored, Used int64 }
+
+func (m *Manager) compressedMemory(ctx context.Context) CompressedMemory {
+	res, err := m.d.Agent.GetHostInfo(ctx, connect.NewRequest(&agentv1.GetHostInfoRequest{}))
+	if err != nil {
+		m.d.Log.Warn("read compressed memory", "err", err)
+		return CompressedMemory{}
+	}
+	c := res.Msg.GetHost().GetCompressedMemory()
+	return CompressedMemory{Size: int64(c.GetSizeBytes()), Stored: int64(c.GetStoredBytes()), Used: int64(c.GetUsedBytes())} //nolint:gosec // memory sizes fit int64
+}
+
+// saves is what compressing can still free, on the careful guess that
+// memory shrinks to half.
+func (c CompressedMemory) saves() int64 { return max(c.Size-c.Stored, 0) / 2 }
+
+// SetCompressedMemory changes whether the system may compress memory this
+// server does not use. It counts from the next start.
+func (m *Manager) SetCompressedMemory(ctx context.Context, id string, on bool) error {
+	_, t, err := m.getWithTemplate(ctx, id)
+	if err != nil {
+		return err
+	}
+	if on && !t.Runtime.Memory.Compress {
+		return say.Errorf("%w: compressed memory does not help this game", ErrInvalid)
+	}
+	return m.d.Store.SetCompressedMemory(ctx, id, on)
+}
+
 // SuggestMemory picks the memory for a new server of a game. want is what
 // its content needs, or 0. The second result is false when the game has no
 // memory setting.
@@ -162,6 +194,9 @@ func (m *Manager) checkMemory(ctx context.Context, in store.Instance, t *templat
 		return err
 	}
 	need := memoryNeed(t, in, runs[in.ID].PeakMemory)
+	if in.CompressedMemory && t.Runtime.Memory.Compress {
+		free += min(m.compressedMemory(ctx).saves(), need/4)
+	}
 	if need <= free {
 		return nil
 	}

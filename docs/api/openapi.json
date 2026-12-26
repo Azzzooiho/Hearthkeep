@@ -1454,6 +1454,32 @@
         ],
         "type": "object"
       },
+      "CompressedView": {
+        "additionalProperties": false,
+        "properties": {
+          "sizeBytes": {
+            "description": "How much can be put away; 0 when the machine is not set up for it",
+            "format": "int64",
+            "type": "integer"
+          },
+          "storedBytes": {
+            "description": "How much is put away now",
+            "format": "int64",
+            "type": "integer"
+          },
+          "usedBytes": {
+            "description": "The memory that takes",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sizeBytes",
+          "storedBytes",
+          "usedBytes"
+        ],
+        "type": "object"
+      },
       "ConfigFileView": {
         "additionalProperties": false,
         "properties": {
@@ -2136,6 +2162,10 @@
             "description": "Can let players of another edition in (/bridge), for some server types",
             "type": "boolean"
           },
+          "compressedMemory": {
+            "description": "The system may compress memory this game does not use",
+            "type": "boolean"
+          },
           "content": {
             "description": "Car and track upload (/content)",
             "type": "boolean"
@@ -2218,7 +2248,8 @@
           "performance",
           "racing",
           "seasons",
-          "countdown"
+          "countdown",
+          "compressedMemory"
         ],
         "type": "object"
       },
@@ -3029,6 +3060,10 @@
             "description": "The operation in progress, if any",
             "type": "string"
           },
+          "compressedMemory": {
+            "description": "The system may compress memory this server does not use, from its next start",
+            "type": "boolean"
+          },
           "countdownAt": {
             "description": "When a restart that is counting down happens",
             "format": "date-time",
@@ -3191,6 +3226,7 @@
           "stopWhenEmpty",
           "wakeOnJoin",
           "maintenance",
+          "compressedMemory",
           "map"
         ],
         "type": "object"
@@ -5170,6 +5206,10 @@
         "additionalProperties": false,
         "properties": {
           "autostart": {
+            "type": "boolean"
+          },
+          "compressedMemory": {
+            "description": "Let the system compress memory this server does not use, from its next start (ARK)",
             "type": "boolean"
           },
           "name": {
@@ -7180,6 +7220,10 @@
       "ResourcesView": {
         "additionalProperties": false,
         "properties": {
+          "compressed": {
+            "$ref": "#/components/schemas/CompressedView",
+            "description": "The machine's compressed memory, for games that can use it"
+          },
           "diskBytes": {
             "description": "Size of the server's files, measured at most a minute ago",
             "format": "int64",

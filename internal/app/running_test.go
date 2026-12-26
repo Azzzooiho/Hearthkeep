@@ -21,6 +21,8 @@ func TestSleepSettingsAPI(t *testing.T) {
 	p.mustDo(422, "PATCH", base, map[string]any{"stopWhenEmpty": 1441})
 	p.mustDo(200, "PATCH", base, map[string]any{"stopWhenEmpty": 0, "wakeOnJoin": false})
 
+	p.mustDo(422, "PATCH", base, map[string]any{"compressedMemory": true}) // Minecraft does not offer it
+
 	r := p.mustDo(200, "GET", base+"/resources", nil)
 	if r["memoryLimitBytes"].(float64) < 1<<30 || r["run"] != nil {
 		t.Errorf("resources: %v", r)

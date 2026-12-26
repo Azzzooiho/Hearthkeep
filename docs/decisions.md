@@ -1020,3 +1020,14 @@ version and leave plugins behind that do not work with it.
   show commands instead.
 - **The Docker socket gives full control of the machine,** exactly as with the package. A container is not a wall here, and
   the guide says so.
+
+## D91. Compressed memory
+- **Swap space that stays in memory (zram).** Games had no swap at all, and still have none unless this is on: swap on a
+  disk makes a game freeze. zram only costs processor time.
+- **Two steps, both by the owner.** The machine is set up in the terminal, like the backup disk (D85). The root helper gets no new
+  job. Then each server has its own switch, off by default.
+- **Only for ARK.** Java reads through all of its memory when it cleans up, so for Minecraft it would only cost time.
+- **How much.** The space is half the machine's memory. A server may put away up to half of its limit on top of it. The check
+  before a start counts on memory shrinking to half, and on no more than a quarter of what the server needs.
+- **Someone else's zram is used and left alone.** `--remove` only turns off what our command made.
+- **UNVERIFIED with ARK.** Nobody has measured how well its memory compresses. The page shows it for the machine.
