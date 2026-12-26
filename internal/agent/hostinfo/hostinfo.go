@@ -17,6 +17,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/unix"
+
+	"github.com/azzzooiho/hearthkeep/internal/zram"
 )
 
 // Info describes the host.
@@ -57,19 +59,11 @@ func compressed(fsys FS) Compressed {
 	if err != nil {
 		return c
 	}
-	for line := range strings.Lines(string(b)) {
-		f := strings.Fields(line)
-		if len(f) < 3 || !strings.HasPrefix(f[0], "/dev/zram") {
-			continue
-		}
-		kb, err := strconv.ParseUint(f[2], 10, 64)
-		if err != nil {
-			continue
-		}
-		c.Size += kb * 1024
+	for name, size := range zram.Active(string(b)) {
+		c.Size += size
 		// The first three numbers: what is stored, compressed, and with
 		// everything around it.
-		st, err := fsys.ReadFile("/sys/block/" + strings.TrimPrefix(f[0], "/dev/") + "/mm_stat")
+		st, err := fsys.ReadFile("/sys/block/" + name + "/mm_stat")
 		if n := strings.Fields(string(st)); err == nil && len(n) >= 3 {
 			stored, err1 := strconv.ParseUint(n[0], 10, 64)
 			used, err2 := strconv.ParseUint(n[2], 10, 64)

@@ -118,3 +118,10 @@ func TestStopWaitsForABusyDevice(t *testing.T) {
 		t.Fatalf("%v, busy %d", err, busy)
 	}
 }
+
+func TestActive(t *testing.T) {
+	got := Active(noSwap + "/dev/zram1 partition 4 0 100\n/zram12\tpartition\t8\t0\t100\n/swapfile file 9 0 -1\n/zram2 file 9 0 -1\n/dev/zramx partition 9 0 -1\n")
+	if len(got) != 2 || got["zram1"] != 4096 || got["zram12"] != 8192 {
+		t.Fatal(got)
+	}
+}

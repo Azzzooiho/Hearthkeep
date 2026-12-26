@@ -13,6 +13,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -106,7 +107,7 @@ func (s *Setup) Start(ctx context.Context) (err error) {
 	if err != nil {
 		return err
 	}
-	if strings.Contains(swaps, "/dev/zram") {
+	if len(Active(swaps)) > 0 {
 		fmt.Fprintln(s.out, "Compressed memory is on.")
 		return nil
 	}
@@ -170,7 +171,7 @@ func (s *Setup) Stop(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if strings.Contains(swaps+" ", "/dev/zram"+id+" ") || strings.Contains(swaps, "/dev/zram"+id+"\t") {
+	if _, on := Active(swaps)["zram"+id]; on {
 		if err := s.run(ctx, "swapoff", "/dev/zram"+id); err != nil {
 			return fmt.Errorf("there is not enough free memory to turn it off. Stop a game server and try again (%w)", err)
 		}
@@ -195,6 +196,28 @@ func (s *Setup) drop(id string) error {
 		time.Sleep(s.wait)
 	}
 	return err
+}
+
+// Active reads /proc/swaps: the size in bytes of each compressed device in use,
+// by name (zram1). Linux leaves out /dev when the program that turned a device
+// on had its own view of the disks, so only the last part of the path counts.
+func Active(swaps string) map[string]uint64 {
+	on := map[string]uint64{}
+	for line := range strings.Lines(swaps) {
+		f := strings.Fields(line)
+		if len(f) < 3 || f[1] != "partition" {
+			continue
+		}
+		name := path.Base(f[0])
+		n, ok := strings.CutPrefix(name, "zram")
+		if _, err := strconv.ParseUint(n, 10, 16); !ok || err != nil {
+			continue
+		}
+		if kb, err := strconv.ParseUint(f[2], 10, 64); err == nil {
+			on[name] = kb * 1024
+		}
+	}
+	return on
 }
 
 func halfMemory(meminfo string) (int64, error) {
