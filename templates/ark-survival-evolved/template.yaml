@@ -1,0 +1,274 @@
+apiVersion: hearthkeep/v1
+id: ark-survival-evolved
+name: "ARK: Survival Evolved"
+summary: The original ARK from 2015, for PC players on Steam. Needs far less memory than Ascended.
+description: |
+  The ARK: Survival Evolved dedicated server. It runs on Linux without
+  tricks and needs about 6 GiB of memory for most maps and about 20 GB of
+  disk. The download needs no Steam account. Players need Survival
+  Evolved: the newer Survival Ascended cannot join.
+category: Survival
+icon: dinosaur
+look: {accent: "#8a5a14", banner: islands, icon: paw}
+requirements:
+  minMemoryMiB: 6144
+  recommendedMemoryMiB: 8192
+
+installer: steamcmd
+steam:
+  app: 376030
+
+runtime:
+  image: "debian:bookworm-slim"
+  workdir: ShooterGame/Binaries/Linux
+  # Servers with the same cluster ID share a folder, so players can move
+  # their characters and dinosaurs between them.
+  cluster: "{{ .Settings.cluster_id }}"
+  memory:
+    setting: memory
+    overheadPercent: 0
+    overheadMiB: 0
+    # A new Island world without players uses 3.5 to 4.5 GiB (wiki, see
+    # above), and each player 50 to 150 MiB more.
+    typicalMiB: 5120
+    # UNVERIFIED: how much of ARK's memory compresses well, and whether
+    # players notice. The switch is off unless the owner turns it on.
+    compress: true
+
+console:
+  input: rcon
+
+ports:
+  - name: game
+    label: Game
+    protocol: udp
+    default: 7777
+    public: true
+    description: Players connect here. Forward it on your router.
+  - name: peer
+    label: Second game port
+    protocol: udp
+    default: 7778
+    public: true
+    # The game always uses the number after the game port.
+    follows: game
+    description: The game needs this one too. Forward it as well.
+  - name: query
+    label: Server list
+    protocol: udp
+    default: 27015
+    public: true
+    description: Steam asks here for the server's name and players. Forward it, or the server is missing from the list.
+  - name: rcon
+    label: RCON
+    protocol: tcp
+    default: 27020
+    public: false
+    description: Only the panel uses it; it is not opened to the internet.
+
+secrets:
+  - name: admin
+    length: 20
+
+configFiles:
+  - path: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini
+    format: ini
+    # The server rewrites this file when it stops, so edits are only
+    # allowed while it is stopped.
+    lockedWhileRunning: true
+    managed:
+      ServerSettings.RCONEnabled: "True"
+      ServerSettings.RCONPort: "{{ .Ports.rcon }}"
+      ServerSettings.ServerAdminPassword: "{{ .Secrets.admin }}"
+  - path: ShooterGame/Saved/Config/LinuxServer/Game.ini
+    format: ini
+    lockedWhileRunning: true
+
+settings:
+  - key: memory
+    label: Memory limit (MiB)
+    group: Server
+    type: int
+    default: 8192
+    min: 4096
+    max: 262144
+    help: "Most maps run well with 8 GiB. Genesis Part 2 needs about 12 GiB before anyone joins."
+    recommended: 8192
+  - key: map
+    label: Map
+    group: Server
+    type: enum
+    default: TheIsland
+    options:
+      - {value: TheIsland, label: The Island}
+      - {value: TheCenter, label: The Center}
+      - {value: ScorchedEarth_P, label: Scorched Earth}
+      - {value: Ragnarok, label: Ragnarok}
+      - {value: Aberration_P, label: Aberration}
+      - {value: Extinction, label: Extinction}
+      - {value: Valguero_P, label: Valguero}
+      - {value: Genesis, label: "Genesis: Part 1"}
+      - {value: CrystalIsles, label: Crystal Isles}
+      - {value: Gen2, label: "Genesis: Part 2"}
+      - {value: LostIsland, label: Lost Island}
+      - {value: Fjordur, label: Fjordur}
+    help: "The world players explore. Each map keeps its own save, so you can switch back later."
+  - key: session_name
+    label: Server name
+    group: Server
+    type: string
+    default: A Hearthkeep ARK server
+    help: "The name players look for in the server list."
+    perServer: true
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: SessionSettings.SessionName}
+  - key: password
+    label: Join password
+    group: Server
+    type: string
+    default: ""
+    help: Empty lets anyone join.
+    perServer: true
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.ServerPassword}
+  - key: max_players
+    label: Most players
+    group: Server
+    type: int
+    default: 20
+    min: 1
+    max: 200
+    help: "How many can play at once. More players need more memory."
+  - key: cluster_id
+    advanced: true
+    label: Cluster ID
+    group: Cluster
+    type: string
+    default: ""
+    pattern: '^([A-Za-z0-9][A-Za-z0-9_-]{0,39})?$'
+    help: Give servers the same ID to let players travel between them. Use a hard-to-guess ID; empty means no cluster.
+    perServer: true
+  - key: difficulty
+    label: Difficulty (creature levels)
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 10
+    help: 1.0 gives wild creatures up to level 30; 5.0 up to level 150.
+    recommended: 5.0
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.DifficultyOffset}
+  - key: xp_multiplier
+    advanced: true
+    label: Experience multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    help: "How fast players level up. 1 is the official speed, which is slow for a small group."
+    recommended: 2.0
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.XPMultiplier}
+  - key: taming_speed
+    advanced: true
+    label: Taming speed multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    help: "How fast creatures are tamed. 1 is the official speed; at 1, some creatures take hours."
+    recommended: 3.0
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.TamingSpeedMultiplier}
+  - key: harvest_amount
+    advanced: true
+    label: Harvest amount multiplier
+    group: Gameplay
+    type: float
+    default: 1.0
+    min: 0
+    max: 100
+    help: "How much wood, stone and so on each hit gives. 1 is the official amount."
+    recommended: 2.0
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.HarvestAmountMultiplier}
+  - key: pve
+    advanced: true
+    label: Players cannot hurt each other (PvE)
+    group: Gameplay
+    type: bool
+    default: false
+    help: "On: players and their creatures cannot attack other players. Good for playing with friends. Off: they can."
+    target: {file: ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini, key: ServerSettings.serverPVE}
+
+start:
+  command: >-
+    ArkAscendedServer.exe
+    "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?RCONPort={{ .Ports.rcon }}?RCONEnabled=True"
+    -WinLiveMaxPlayers={{ .Settings.max_players }}
+    {{ with .Settings.platforms }}-ServerPlatform={{ join "+" . }}{{ end }}
+    {{ with .Settings.mods }}-mods={{ . }}{{ end }}
+    {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster{{ end }}
+  requires:
+    - ShooterGame/Binaries/Win64/ArkAscendedServer.exe
+
+lifecycle:
+  ready: 'Server has completed startup and is now advertising for join'
+  stop:
+    before:
+      - SaveWorld
+    command: DoExit
+    timeoutSeconds: 180
+  save:
+    flush: SaveWorld
+  broadcast: 'ServerChat {{ .Message }}'
+  stages:
+    - label: Starting the game
+      pattern: 'ARK Version: '
+    - label: Loading mods
+      pattern: 'LoadGameMods with (?P<total>\d+) mods'
+      count: '\bLoading Mod\b'
+    - label: Loading the world
+      pattern: 'Server: ".*" has successfully started!'
+    - label: Almost ready
+      pattern: '\]Full Startup: [0-9.]+ seconds'
+
+backup:
+  exclude:
+    - .proton/
+    - .steam/
+    - .cache/
+    - ShooterGame/Saved/Logs/
+  # The game's own files: SteamCMD downloads them again.
+  program:
+    - Engine/
+    - ShooterGame/Binaries/
+    - ShooterGame/Content/
+    - ShooterGame/Plugins/
+    - steamapps/
+
+rcon:
+  port: rcon
+  secret: admin
+
+players:
+  command: ListPlayers
+  each: '^\d+\.\s*(?P<name>.+?),\s*(?P<id>\S+)$'
+  maxSetting: max_players
+  # The IDs ListPlayers shows. UNVERIFIED against a real player:
+  # https://ark.wiki.gg/wiki/Console_commands describes KickPlayer,
+  # BanPlayer and UnbanPlayer with one ID, but calls it a Steam ID.
+  idPattern: '^[0-9A-Za-z]{8,64}$'
+  actions:
+    kick: 'KickPlayer {{ .Player.ID }}'
+    ban: 'BanPlayer {{ .Player.ID }}'
+    unban: 'UnbanPlayer {{ .Player.ID }}'
+
+join:
+  passwordSetting: password
+  guides:
+    - title: PC (Steam), Xbox or PlayStation
+      port: game
+      address: none
+      steps:
+        - Open ARK Survival Ascended and choose Join Game.
+        - 'Search the unofficial servers for: {{ .Settings.session_name }}'
+        - Select the server and join. A new server can take some minutes to show up in the list.
+        - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'
