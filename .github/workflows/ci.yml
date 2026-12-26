@@ -262,6 +262,10 @@ jobs:
         run: test/tailscale/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Prepare, unplug and plug in a backup disk
         run: test/backup-disk/run.sh debian:${{ matrix.debian }} dist/*.deb
+      - name: Compress memory
+        run: |
+          sudo modprobe zram || { sudo apt-get update -qq && sudo apt-get install -y -qq "linux-modules-extra-$(uname -r)" && sudo modprobe zram; }
+          test/compressed-memory/run.sh debian:${{ matrix.debian }} dist/*.deb
 
   update-test:
     name: Update and roll back on Debian ${{ matrix.debian }}
