@@ -33,7 +33,7 @@ export function UsersPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('users:users')}</h1>
+          <h1 className="text-3xl leading-tight">{t('users:users')}</h1>
           <p className="text-sm text-muted">{t('users:whoCanSignInAnd')}</p>
         </div>
         <Button icon={<Link2 className="size-4" />} onClick={() => setInviting(true)}>

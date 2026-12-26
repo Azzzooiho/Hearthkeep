@@ -42,7 +42,7 @@ export function AccountPage() {
   return (
     <div className="flex max-w-xl flex-col gap-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('account:yourAccount')}</h1>
+        <h1 className="text-3xl leading-tight">{t('account:yourAccount')}</h1>
         <p className="text-sm text-muted">
           {t('account:signedInAs', {
             username: session.user.username,

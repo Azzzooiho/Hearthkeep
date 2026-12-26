@@ -144,7 +144,7 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
   const main = visible.filter((s) => !s.advanced)
   const others = visible.filter((s) => s.advanced)
   const control = (s: Setting) => (
-    <div key={s.key} data-setting={s.key} className="scroll-mt-24">
+    <div key={s.key} data-setting={s.key} className="scroll-mt-24 py-4 first:pt-1 last:pb-0">
       <SettingControl
         instanceId={id}
         values={values}
@@ -183,7 +183,7 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
       {main.length > 0 && (
         <Card>
           <CardTitle>{t('settings:mostUsed')}</CardTitle>
-          <div className="flex flex-col gap-4">{main.map(control)}</div>
+          <div className="rows flex flex-col divide-y divide-border">{main.map(control)}</div>
         </Card>
       )}
       {others.length > 0 && (
@@ -194,9 +194,9 @@ function SettingsForm({ inst, template: item }: { inst: Instance; template: Temp
             </summary>
             <div className="flex flex-col gap-8 pt-3">
               {groupSettings(others).map(([group, items]) => (
-                <section key={group} className="flex flex-col gap-4">
-                  <h3 className="border-b border-border pb-1 text-sm font-semibold">{groupTitle(group)}</h3>
-                  {items.map(control)}
+                <section key={group}>
+                  <h3 className="mb-2 font-display text-lg">{groupTitle(group)}</h3>
+                  <div className="rows flex flex-col divide-y divide-border">{items.map(control)}</div>
                 </section>
               ))}
             </div>

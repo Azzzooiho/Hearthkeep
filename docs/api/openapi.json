@@ -8838,6 +8838,29 @@
         ],
         "type": "object"
       },
+      "TemplateLookView": {
+        "additionalProperties": false,
+        "properties": {
+          "accent": {
+            "description": "A color as #rrggbb",
+            "type": "string"
+          },
+          "banner": {
+            "description": "A drawn scene",
+            "type": "string"
+          },
+          "icon": {
+            "description": "A drawn icon",
+            "type": "string"
+          }
+        },
+        "required": [
+          "accent",
+          "banner",
+          "icon"
+        ],
+        "type": "object"
+      },
       "TemplateView": {
         "additionalProperties": false,
         "properties": {
@@ -8870,6 +8893,9 @@
           },
           "id": {
             "type": "string"
+          },
+          "look": {
+            "$ref": "#/components/schemas/TemplateLookView"
           },
           "name": {
             "type": "string"
@@ -8917,7 +8943,8 @@
           "configFiles",
           "settings",
           "hasVersions",
-          "features"
+          "features",
+          "look"
         ],
         "type": "object"
       },

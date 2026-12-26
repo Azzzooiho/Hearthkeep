@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.lantern {
+  color: color-mix(in srgb, var(--color-fg) 72%, var(--color-surface));
+  overflow: visible;
+}
+.lantern .pane {
+  fill: color-mix(in srgb, var(--color-fg) 16%, transparent);
+  transition: fill 0.9s;
+}
+.lantern .wick {
+  fill: #e4782b;
+  opacity: 0;
+  transition: opacity 0.9s;
+}
+.lantern[data-tone='ok'] .pane {
+  fill: #ffd27a;
+}
+.lantern[data-tone='ok'] .wick {
+  opacity: 1;
+}
+.lantern[data-tone='ok'] {
+  filter: drop-shadow(0 0 5px rgb(255 170 60 / 0.75));
+}
+.lantern[data-tone='busy'] .pane {
+  fill: rgb(255 210 122 / 0.45);
+}
+.lantern[data-tone='busy'] .wick {
+  opacity: 1;
+  animation: lantern-catch 1.8s infinite ease-in-out;
+}
+.lantern[data-tone='bad'] {
+  color: var(--color-danger);
+}
+@keyframes lantern-catch {
+  50% {
+    opacity: 0.25;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lantern * {
+    animation: none !important;
+    transition: none;
+  }
+}

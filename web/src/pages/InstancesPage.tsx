@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
-import { Boxes, ChevronRight, Cpu, MemoryStick, Plus, Users, Wrench } from 'lucide-react'
+import { Boxes, Cpu, MemoryStick, Plus, Users, Wrench } from 'lucide-react'
 import { instancesQuery, useLiveUsage, type Instance } from '../api/instances'
 import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
@@ -17,7 +17,7 @@ export function InstancesPage() {
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('instances:gameServers')}</h1>
+          <h1 className="text-3xl leading-tight">{t('instances:gameServers')}</h1>
           <p className="text-sm text-muted">{t('instances:eachServerRunsInIts')}</p>
         </div>
         <NewServerLink />
@@ -67,7 +67,7 @@ export function InstanceList() {
     )
   }
   return (
-    <ul className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+    <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       {data.map((inst) => (
         <li key={inst.id}>
           <InstanceCard inst={inst} />
@@ -87,35 +87,35 @@ function InstanceCard({ inst }: { inst: Instance }) {
       params={{ id: inst.id }}
       style={accent}
       data-warmth={warmthOf(inst.state)}
-      className="warmth block overflow-hidden rounded-xl border border-border bg-surface hover:border-accent"
+      className="warmth flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface hover:border-accent"
     >
       <div className="warmth-picture">
-        <Banner look={inst.look} base={base} className="h-20" />
+        <Banner look={inst.look} base={base} className="h-32" />
       </div>
-      <div className="flex items-center gap-3 p-4">
-        <ServerIcon look={inst.look} base={base} />
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate font-medium">{inst.name}</span>
-            <StateBadge inst={inst} />
+      <div className="flex flex-1 flex-col px-4 pb-4">
+        <div className="flex items-end justify-between gap-3">
+          <ServerIcon look={inst.look} base={base} className="relative -mt-7 size-14 rounded-xl ring-4 ring-surface" />
+          <span className="flex items-center gap-3 pt-2">
             {inst.maintenance && (
               <Wrench className="size-4 text-warn" role="img" aria-label={t('instances:maintenanceMode')} />
             )}
-          </div>
-          {!!inst.joinRequests && (
-            <p className="mt-0.5 text-sm font-medium text-accent">
-              {t('instances:wantToJoin', { count: inst.joinRequests })}
-            </p>
-          )}
-          <p className="mt-0.5 text-sm break-words">{taglineOf(inst.look)}</p>
-          <p className="text-sm break-words text-muted">
+            <StateBadge inst={inst} />
+          </span>
+        </div>
+        <p className="mt-3 truncate font-display text-xl leading-snug">{inst.name}</p>
+        <p className="break-words text-muted">{taglineOf(inst.look)}</p>
+        {!!inst.joinRequests && (
+          <p className="mt-2 font-medium text-accent">{t('instances:wantToJoin', { count: inst.joinRequests })}</p>
+        )}
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm text-muted">
+          <p className="break-words">
             {inst.templateName}
-            {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
+            {inst.installed?.flavor && `, ${inst.installed.flavor}`}
             {inst.installed?.version && ` ${inst.installed.version}`}
-            {game && ' ' + t('instances:port', { port: game.port })}
+            {game && `, ${t('instances:port', { port: game.port })}`}
           </p>
           {(inst.state === 'running' || inst.state === 'starting') && (
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted tabular-nums">
+            <div className="flex flex-wrap gap-x-4 gap-y-1 tabular-nums">
               {inst.players && (
                 <span className="inline-flex items-center gap-1">
                   <Users className="size-3.5" aria-hidden /> {inst.players.online}/{inst.players.max}
@@ -125,7 +125,6 @@ function InstanceCard({ inst }: { inst: Instance }) {
             </div>
           )}
         </div>
-        <ChevronRight className="size-5 shrink-0 text-muted" aria-hidden />
       </div>
     </Link>
   )

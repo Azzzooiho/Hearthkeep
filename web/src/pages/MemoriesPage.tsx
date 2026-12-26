@@ -21,7 +21,7 @@ export function MemoriesPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('memories:memories')}</h1>
+          <h1 className="text-3xl leading-tight">{t('memories:memories')}</h1>
           <p className="text-sm text-muted">{t('memories:whatThisIs')}</p>
         </div>
         <Link

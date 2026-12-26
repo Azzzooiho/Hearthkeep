@@ -54,7 +54,7 @@ export function OverviewTab() {
                   value: Object.entries(inst.installed ?? {})
                     .filter(([k]) => ['flavor', 'version', 'loader', 'java'].includes(k))
                     .map(([k, v]) => (k === 'java' ? t('overview:java', { v }) : v))
-                    .join(' · '),
+                    .join(' '),
                   value2: new Date(inst.installedAt).toLocaleDateString(),
                 })
               : t('overview:notYet')}
@@ -143,7 +143,7 @@ function ManageCard() {
   return (
     <Card className="lg:col-span-2">
       <CardTitle>{t('overview:manage')}</CardTitle>
-      <div className="flex flex-col gap-4">
+      <div className="rows flex flex-col gap-5">
         <Toggle
           label={t('overview:startWithThePanel')}
           hint={t('overview:startThisServerWhenThe')}

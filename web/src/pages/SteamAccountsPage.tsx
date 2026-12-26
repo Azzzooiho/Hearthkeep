@@ -22,7 +22,7 @@ export function SteamAccountsPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('steamAccounts:steamAccounts')}</h1>
+        <h1 className="text-3xl leading-tight">{t('steamAccounts:steamAccounts')}</h1>
         <Button onClick={() => setAdding(true)} icon={<Plus className="size-4" />}>
           {t('steamAccounts:addAccount')}
         </Button>
