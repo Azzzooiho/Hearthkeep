@@ -227,14 +227,21 @@ test('without live numbers the page shows the last known ones and says so', asyn
 
 test('compressed memory is offered for games that can use it, with the missing step', async () => {
   const bodies: unknown[] = []
-  const compressed = { sizeBytes: 0, storedBytes: 0, usedBytes: 0 }
+  let compressed = { sizeBytes: 0, storedBytes: 0, usedBytes: 0 }
   let on = false
+  const machine = () => json(200, { on: compressed.sizeBytes > 0, canChange: true, running: [], compressed })
   const ark = () => ({ ...instance({}), compressedMemory: on })
   open(instance({}), {
     'GET /api/v1/templates': () =>
       json(200, { templates: [{ ...template, features: { ...template.features, compressedMemory: true } }] }),
     'GET /api/v1/instances/abc123': () => json(200, ark()),
     'GET /api/v1/instances/abc123/resources': () => json(200, { memoryLimitBytes: 12 * GB, compressed }),
+    'GET /api/v1/system/compressed-memory': machine,
+    'PUT /api/v1/system/compressed-memory': async (req: Request) => {
+      bodies.push(await req.json())
+      compressed = { sizeBytes: 7 * GB, storedBytes: 0, usedBytes: 0 }
+      return machine()
+    },
     'PATCH /api/v1/instances/abc123': async (req: Request) => {
       bodies.push(await req.json())
       on = true
@@ -242,8 +249,11 @@ test('compressed memory is offered for games that can use it, with the missing s
     },
   })
   const toggle = await screen.findByRole('switch', { name: /compressed memory/i })
-  expect(screen.queryByText('hearthkeep compressed-memory')).toBeNull()
+  expect(screen.queryByText('One step is missing')).toBeNull()
   await userEvent.click(toggle)
-  expect(await screen.findByText('hearthkeep compressed-memory')).toBeTruthy()
+  const button = await screen.findByRole('button', { name: 'Turn on for this machine' })
   expect(bodies).toEqual([{ compressedMemory: true }])
+  await userEvent.click(button)
+  await waitFor(() => expect(screen.queryByText('One step is missing')).toBeNull())
+  expect(bodies).toEqual([{ compressedMemory: true }, { on: true }])
 })

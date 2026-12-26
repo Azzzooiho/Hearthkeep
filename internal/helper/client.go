@@ -39,6 +39,14 @@ func (NoHost) Tailscale(context.Context, string) (TailscaleState, error) {
 	return TailscaleState{}, ErrContainer
 }
 
+// Memory returns ErrContainer.
+func (NoHost) Memory(context.Context) (MemoryState, error) { return MemoryState{}, ErrContainer }
+
+// SetMemory returns ErrContainer.
+func (NoHost) SetMemory(context.Context, bool) (MemoryState, error) {
+	return MemoryState{}, ErrContainer
+}
+
 // Client talks to the helper; the panel uses it.
 type Client struct{ hc *http.Client }
 
@@ -83,6 +91,18 @@ func (c *Client) TailscaleInstall(ctx context.Context) (TailscaleState, error) {
 func (c *Client) Tailscale(ctx context.Context, action string) (TailscaleState, error) {
 	var s TailscaleState
 	return s, c.do(ctx, http.MethodPost, "tailscale", TailscaleRequest{Action: action}, &s)
+}
+
+// Memory asks whether the machine compresses memory.
+func (c *Client) Memory(ctx context.Context) (MemoryState, error) {
+	var s MemoryState
+	return s, c.do(ctx, http.MethodGet, "compressed-memory", nil, &s)
+}
+
+// SetMemory turns the machine's compressed memory on or off.
+func (c *Client) SetMemory(ctx context.Context, on bool) (MemoryState, error) {
+	var s MemoryState
+	return s, c.do(ctx, http.MethodPost, "compressed-memory", MemoryRequest{On: on}, &s)
 }
 
 func (c *Client) do(ctx context.Context, method, job string, in, out any) error {

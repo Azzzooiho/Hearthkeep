@@ -3890,6 +3890,44 @@
         ],
         "type": "object"
       },
+      "MachineMemoryView": {
+        "additionalProperties": false,
+        "properties": {
+          "canChange": {
+            "type": "boolean"
+          },
+          "compressed": {
+            "$ref": "#/components/schemas/CompressedView"
+          },
+          "on": {
+            "type": "boolean"
+          },
+          "reason": {
+            "description": "Why the panel cannot change it. docker: it runs in a container; lxc: the machine shares its host's memory settings; other: another program set it up; helper: the helper service is not running",
+            "enum": [
+              "docker",
+              "lxc",
+              "other",
+              "helper"
+            ],
+            "type": "string"
+          },
+          "running": {
+            "description": "Running servers that may have memory put away. Stop them before turning it off",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "on",
+          "canChange",
+          "compressed",
+          "running"
+        ],
+        "type": "object"
+      },
       "MaintenanceBody": {
         "additionalProperties": false,
         "properties": {
@@ -8208,6 +8246,18 @@
           "enabled",
           "port",
           "forward"
+        ],
+        "type": "object"
+      },
+      "SetMachineMemoryRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
         ],
         "type": "object"
       },
@@ -31710,6 +31760,157 @@
         "summary": "Change a saved Steam account's password (admins)",
         "tags": [
           "Steam"
+        ]
+      }
+    },
+    "/system/compressed-memory": {
+      "get": {
+        "operationId": "getMachineMemory",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineMemoryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Whether this machine compresses memory",
+        "tags": [
+          "System"
+        ]
+      },
+      "put": {
+        "description": "Counts at once and after a restart of the machine. Each server also has its own switch, compressedMemory, which counts from its next start.",
+        "operationId": "setMachineMemory",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMachineMemoryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineMemoryView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Turn the machine's compressed memory on or off",
+        "tags": [
+          "System"
         ]
       }
     },

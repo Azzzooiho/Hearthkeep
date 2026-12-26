@@ -55,5 +55,7 @@
   "world": "World",
   "gameSettings": "Game settings",
   "safety": "Safety",
-  "tools": "Tools"
+  "tools": "Tools",
+  "compressedMemory": "Compressed memory",
+  "compressedMemoryHint": "Fit more into this machine, for ARK"
 }

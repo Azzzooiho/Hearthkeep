@@ -9,6 +9,7 @@ import {
   Info,
   KeyRound,
   LayoutDashboard,
+  MemoryStick,
   MessageSquare,
   Network,
   Puzzle,
@@ -64,6 +65,7 @@ export const settingsPages: {
     title: t('nav:thisMachine'),
     pages: [
       { to: '/host', label: t('nav:host'), hint: t('nav:hostHint'), icon: Server },
+      { to: '/memory', label: t('nav:compressedMemory'), hint: t('nav:compressedMemoryHint'), icon: MemoryStick },
       { to: '/about', label: t('nav:about'), hint: t('nav:aboutHint'), icon: Info },
     ],
   },

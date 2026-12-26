@@ -198,6 +198,23 @@ func (s *Setup) drop(id string) error {
 	return err
 }
 
+// State says whether the machine compresses memory, and whether it was us who
+// set that up. root is put before system paths; it is empty outside tests.
+func State(root string) (on, ours bool, err error) {
+	s := &Setup{root: filepath.Join("/", root)}
+	swaps, err := s.read("proc/swaps")
+	if err != nil {
+		return false, false, err
+	}
+	active := Active(swaps)
+	id, err := s.read(state)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return false, false, err
+	}
+	_, ours = active["zram"+id]
+	return len(active) > 0, ours, nil
+}
+
 // Active reads /proc/swaps: the size in bytes of each compressed device in use,
 // by name (zram1). Linux leaves out /dev when the program that turned a device
 // on had its own view of the disks, so only the last part of the path counts.

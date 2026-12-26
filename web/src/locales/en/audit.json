@@ -108,5 +108,6 @@
   "deletedAServersCopies": "Deleted a server’s copies on the backup disk",
   "connectedDiscord": "Connected a Discord channel",
   "disconnectedDiscord": "Disconnected Discord",
-  "changedDiscordMessages": "Changed which messages go to Discord"
+  "changedDiscordMessages": "Changed which messages go to Discord",
+  "changedCompressedMemory": "Changed the machine's compressed memory"
 }

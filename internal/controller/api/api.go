@@ -77,6 +77,8 @@ type Deps struct {
 	// Tailscale reads the Tailscale service, TailscaleHelper changes it.
 	Tailscale       *tailscale.Client
 	TailscaleHelper TailscaleHelper
+	// MemoryHelper turns the machine's compressed memory on and off.
+	MemoryHelper MemoryHelper
 	// Container says that the panel runs from the container image.
 	Container bool
 	Log       *slog.Logger
@@ -169,6 +171,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerAudit(api)
 	s.registerActivity(api)
 	s.registerRemote(api)
+	s.registerMachineMemory(api)
 	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)
