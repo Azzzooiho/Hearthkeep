@@ -226,3 +226,12 @@ test('the service worker never answers for the API', () => {
   expect(handled('https://p.test/assets/x.js', 'no-cors')).toBe(false)
   expect(handled('https://p.test/login', 'navigate', 'POST')).toBe(false)
 })
+
+test('the frame around the pages has the dark colours by day', () => {
+  const css = readFileSync('src/index.css', 'utf8')
+  expect(css).toMatch(/:root\[data-theme='dark'\],\s*\.timber \{/)
+  // Every colour a class can use must be worked out again inside the frame.
+  const names = [...css.matchAll(/^\s+(--color-[a-z0-9-]+): var\(--hk/gm)].map((m) => m[1]!)
+  const twice = new Set(names.filter((n, i) => names.indexOf(n) !== i))
+  expect([...new Set(names)].filter((n) => !twice.has(n))).toEqual([])
+})

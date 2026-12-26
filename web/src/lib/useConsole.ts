@@ -70,7 +70,7 @@ export function useConsole(id: string) {
           return
         }
         if (msg.type === 'lines') {
-          const add = msg.lines.map((l) => ({ ...l, x: stripAnsi(l.x), id: nextId.current++ }))
+          const add = (msg.lines ?? []).map((l) => ({ ...l, x: stripAnsi(l.x), id: nextId.current++ }))
           const reset = fresh
           fresh = false
           setLines((prev) => {

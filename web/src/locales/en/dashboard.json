@@ -4,7 +4,7 @@
   "gameServers": "Your servers",
   "checkingTheHost": "Checking the machine",
   "couldNotReadHostInformation": "The machine’s details could not be read",
-  "host": "Machine · {{hostname}}",
+  "host": "Machine ({{hostname}})",
   "details": "Details",
   "memory": "Memory",
   "dataDisk": "Disk",
@@ -12,7 +12,7 @@
   "system": "System",
   "unknown": "Unknown",
   "cpu": "CPU",
-  "cores": "{{cpuCount}} cores · {{arch}}",
+  "cores": "{{cpuCount}} cores, {{arch}}",
   "docker": "Docker",
   "notReachable": "Not reachable"
 }

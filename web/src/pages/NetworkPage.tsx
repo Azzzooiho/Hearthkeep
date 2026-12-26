@@ -15,7 +15,7 @@ export function NetworkPage() {
   const { lookup } = useNetworkSettings()
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('network:network')}</h1>
+      <h1 className="text-3xl leading-tight">{t('network:network')}</h1>
       {isPending ? (
         <Spinner label={t('network:loadingTheNetworkSettings')} />
       ) : error ? (

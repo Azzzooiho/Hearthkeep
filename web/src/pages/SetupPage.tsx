@@ -6,6 +6,7 @@ import { useState, type FormEvent } from 'react'
 import { ApiError } from '../api/client'
 import { statusQuery, useSetup } from '../api/hooks'
 import { AuthLayout } from '../components/AuthLayout'
+import { Room } from '../hearth/Room'
 import { Alert, Button, Field } from '../components/ui'
 import { t } from '../lib/i18n'
 
@@ -53,6 +54,7 @@ export function SetupPage() {
 
   return (
     <AuthLayout
+      scene={<Room fire={0.12} servers={[]} friends={[]} />}
       title={t('setup:welcomeToHearthkeep')}
       subtitle={<>{t('setup:stepOf2CreateYour', { step, count: step })}</>}
     >

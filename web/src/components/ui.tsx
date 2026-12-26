@@ -30,7 +30,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={clsx(
-        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition',
+        'inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition active:translate-y-px',
         'disabled:cursor-not-allowed',
         variants[variant],
         className,
@@ -92,7 +92,7 @@ export function Card({ className, children }: { className?: string; children: Re
 export function CardTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-base font-semibold">{children}</h2>
+      <h2 className="text-lg leading-snug">{children}</h2>
       {action}
     </div>
   )

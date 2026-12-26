@@ -1042,3 +1042,18 @@ version and leave plugins behind that do not work with it.
   refuses while a server of a game that may use it runs, whatever that server's switch says now.
 - **Off is checked, not assumed.** systemd reports a stopped service even when Linux could not take the memory back. The
   helper reads the machine again and puts the service back in that case.
+
+## D93. The timber frame and the lanterns
+
+- The palette did not change. What changed is where it is used: the dark set of colors, which was only the night theme, now
+  also colors the menu, the phone header and the words under the fireplace by day. A `.timber` class sets the same variables
+  for what is inside it, so no component knows about it. The browser's own bar on a phone has the frame's color in both themes.
+- A server's state is shown by the lantern it already had on the mantelpiece, with the word next to it, so color and light
+  are never the only sign. It stands still when the device asks for less motion.
+- Text is set in Cabin (OFL 1.1, `@fontsource-variable/cabin`), under the headings in Young Serif. Both are served by the
+  panel. The browser only downloads the alphabet a page needs.
+- Rows of settings switch to two columns by the width of their own box (a container query), not of the screen, so the same
+  form also works in a narrow card.
+- `GET /templates` returns each game's default look, so the list of games shows the pictures its servers will have.
+- The sign-in, set-up and invitation pages show the room without servers or friends: nobody who is not signed in learns
+  anything from it. The public join page keeps its own small bundle and does not load the room.

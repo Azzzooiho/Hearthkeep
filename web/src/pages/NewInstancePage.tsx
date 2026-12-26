@@ -14,6 +14,7 @@ import { PresetPicker } from '../components/Presets'
 import { VersionFields } from '../components/VersionPicker'
 import { formatMiB } from '../lib/format'
 import { coerceValue, defaultValues, settingVisible, validateSetting } from '../lib/instances'
+import { Banner } from '../look/Pictures'
 import { Trans } from '../components/Trans'
 import { t } from '../lib/i18n'
 
@@ -35,12 +36,16 @@ export function NewInstancePage() {
         <Link to="/instances" className="inline-flex min-h-11 items-center gap-1 text-sm text-muted hover:text-fg">
           <ArrowLeft className="size-4" aria-hidden /> {t('newInstance:gameServers')}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('newInstance:newGameServer')}</h1>
+        <h1 className="text-3xl leading-tight">{t('newInstance:newGameServer')}</h1>
       </header>
       {data.length > 1 && (
-        <Card>
-          <CardTitle>{t('newInstance:game')}</CardTitle>
-          <div role="radiogroup" aria-label={t('newInstance:game')} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <section>
+          <h2 className="mb-3 text-xl">{t('newInstance:game')}</h2>
+          <div
+            role="radiogroup"
+            aria-label={t('newInstance:game')}
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+          >
             {data.map((item) => (
               <button
                 key={item.id}
@@ -49,16 +54,19 @@ export function NewInstancePage() {
                 aria-checked={template?.id === item.id}
                 onClick={() => setPicked(item.id)}
                 className={clsx(
-                  'rounded-lg border p-3 text-left transition',
-                  template?.id === item.id ? 'border-accent bg-accent/10' : 'border-border hover:border-accent/50',
+                  'flex flex-col overflow-hidden rounded-2xl border bg-surface text-left transition',
+                  template?.id === item.id ? 'border-accent ring-2 ring-accent' : 'border-border hover:border-accent',
                 )}
               >
-                <span className="block font-medium">{item.name}</span>
-                <span className="block text-sm text-muted">{item.summary}</span>
+                <Banner look={{ ...item.look, version: 0 }} base="" className="h-28" />
+                <span className="block p-4">
+                  <span className="block font-display text-lg leading-snug">{item.name}</span>
+                  <span className="mt-1 block text-sm text-muted">{item.summary}</span>
+                </span>
               </button>
             ))}
           </div>
-        </Card>
+        </section>
       )}
       {template?.features.modpacks && (
         <Card>

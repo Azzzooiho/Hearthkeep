@@ -6484,6 +6484,14 @@ export interface components {
         TemplateListOutputBody: {
             templates: components["schemas"]["TemplateView"][];
         };
+        TemplateLookView: {
+            /** @description A color as #rrggbb */
+            accent: string;
+            /** @description A drawn scene */
+            banner: string;
+            /** @description A drawn icon */
+            icon: string;
+        };
         TemplateView: {
             category: string;
             configFiles: components["schemas"]["ConfigFileView"][];
@@ -6494,6 +6502,7 @@ export interface components {
             hasVersions: boolean;
             icon: string;
             id: string;
+            look: components["schemas"]["TemplateLookView"];
             name: string;
             ports: components["schemas"]["Port"][];
             requirements: components["schemas"]["Requirements"];

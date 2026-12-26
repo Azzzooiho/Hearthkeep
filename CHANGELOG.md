@@ -7,6 +7,17 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+### Changed
+- **A warmer look, in the same colors.** The menu is now dark wood by day and by night, and every server has a small lantern:
+  lit when it is awake, flickering while it wakes up, dark when it rests. The word is still next to it.
+- **Pictures get more room.** Servers, the server page and the list of games you can add show their drawing. You sign in
+  next to the fireplace.
+- **Settings are easier to scan.** What a setting does is on the left, its value on the right. Panel settings is one calm list.
+- New lettering for all text. It is part of the panel, so nothing is loaded from other sites.
+
+### Fixed
+- The console page no longer trips over a server that has not said anything yet.
+
 ## [2.6.0] - 2026-12-26
 
 ### Added

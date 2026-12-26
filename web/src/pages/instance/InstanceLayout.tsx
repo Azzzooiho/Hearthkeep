@@ -80,7 +80,7 @@ export function InstanceLayout() {
         {first && (
           <div className="warmth rounded-2xl" data-warmth={warmthOf(inst.state)}>
             <div className="warmth-picture rounded-2xl">
-              <Banner look={inst.look} base={pictureBase(id)} className="h-24 sm:h-36" />
+              <Banner look={inst.look} base={pictureBase(id)} className="h-32 sm:h-48" />
             </div>
           </div>
         )}
@@ -88,13 +88,13 @@ export function InstanceLayout() {
           <ServerIcon
             look={inst.look}
             base={pictureBase(id)}
-            className={first ? 'size-14 rounded-2xl' : 'size-10 rounded-xl'}
+            className={
+              first ? 'relative -mt-12 mr-2 ml-4 size-20 self-start rounded-2xl ring-4 ring-bg' : 'size-10 rounded-xl'
+            }
           />
           <div className="min-w-0 flex-1 basis-52">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className={clsx('truncate font-semibold tracking-tight', first ? 'text-2xl' : 'text-lg')}>
-                {inst.name}
-              </h1>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+              <h1 className={clsx('truncate leading-tight', first ? 'text-3xl' : 'text-xl')}>{inst.name}</h1>
               <StateBadge inst={inst} />
               {inst.maintenance && (
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-warn/15 px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-warn">
@@ -104,10 +104,10 @@ export function InstanceLayout() {
             </div>
             {first && (
               <>
-                <p className="text-sm">{taglineOf(inst.look)}</p>
+                <p className="mt-0.5">{taglineOf(inst.look)}</p>
                 <p className="text-sm text-muted">
                   {inst.templateName}
-                  {inst.installed?.flavor && ` · ${inst.installed.flavor}`}
+                  {inst.installed?.flavor && `, ${inst.installed.flavor}`}
                   {inst.installed?.version && ` ${inst.installed.version}`}
                 </p>
               </>

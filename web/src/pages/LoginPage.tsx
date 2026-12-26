@@ -6,6 +6,7 @@ import { useLogin } from '../api/hooks'
 import { needsCode } from '../api/twoFactor'
 import { AuthLayout } from '../components/AuthLayout'
 import { Alert, Button, Field } from '../components/ui'
+import { Room } from '../hearth/Room'
 import { safeRedirect } from '../router'
 import { t } from '../lib/i18n'
 
@@ -36,7 +37,7 @@ export function LoginPage() {
   const codeMissing = askCode && needsCode(login.error) && login.error?.message.includes('enter the code')
 
   return (
-    <AuthLayout title={t('login:signIn')}>
+    <AuthLayout title={t('login:signIn')} scene={<Room fire={0.3} servers={[]} friends={[]} />}>
       <form onSubmit={submit} className="flex flex-col gap-5">
         {login.error && !codeMissing && <Alert tone="critical">{login.error.message}</Alert>}
         <Field

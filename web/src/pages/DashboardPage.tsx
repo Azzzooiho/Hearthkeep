@@ -18,7 +18,7 @@ export function DashboardPage() {
   const { session } = useRouteContext({ from: '/app' })
   const servers = useQuery(instancesQuery)
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-8">
       <h1 className="sr-only">{t('dashboard:dashboard')}</h1>
       {/* A waiting or failed list is explained below, by the list itself. */}
       <Hearth servers={servers.data ?? []} username={session.user.username} />
@@ -26,15 +26,20 @@ export function DashboardPage() {
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">{t('dashboard:gameServers')}</h2>
+          <h2 className="text-2xl">{t('dashboard:gameServers')}</h2>
           <NewServerLink />
         </div>
         <InstanceList />
       </section>
 
-      <ActivityFeed />
-
-      {session.user.isAdmin && <HostSummary />}
+      <div className={session.user.isAdmin ? 'grid items-start gap-4 lg:grid-cols-[3fr_2fr]' : undefined}>
+        <ActivityFeed />
+        {session.user.isAdmin && (
+          <div className="flex min-w-0 flex-col gap-4">
+            <HostSummary />
+          </div>
+        )}
+      </div>
     </div>
   )
 }
@@ -69,7 +74,7 @@ function HostSummary() {
         >
           {t('dashboard:host', { hostname: host.hostname })}
         </CardTitle>
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-5">
           <div className="flex flex-col gap-4">
             <Meter
               label={t('dashboard:memory')}

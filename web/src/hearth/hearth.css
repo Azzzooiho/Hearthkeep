@@ -113,6 +113,15 @@
   height: clamp(280px, 36vw, 460px);
   background: var(--wall2);
 }
+/* Beside the sign-in form it fills the height, on a phone the top. */
+.doorway .hearth {
+  height: 13rem;
+}
+@media (min-width: 64rem) {
+  .doorway .hearth {
+    height: 100%;
+  }
+}
 .hearth .stage {
   position: absolute;
   transform-origin: 0 0;
