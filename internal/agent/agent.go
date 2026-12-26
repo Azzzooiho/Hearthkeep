@@ -120,6 +120,7 @@ func (a *Agent) GetHostInfo(ctx context.Context, _ *connect.Request[agentv1.GetH
 			IpAddresses:          h.IPAddresses,
 			CpuTicks:             h.CPUTicks,
 			CpuStealTicks:        h.CPUStealTicks,
+			CompressedMemory:     &agentv1.CompressedMemory{SizeBytes: h.Compressed.Size, StoredBytes: h.Compressed.Stored, UsedBytes: h.Compressed.Used},
 		},
 		Docker: &agentv1.DockerInfo{
 			Reachable:         d.Reachable,

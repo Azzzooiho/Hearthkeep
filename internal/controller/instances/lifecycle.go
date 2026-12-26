@@ -650,6 +650,10 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		m.closeDoor(in.ID)
 	}
 	m.panel(ctx, in.ID, "Starting the server…")
+	compress := in.CompressedMemory && t.Runtime.Memory.Compress
+	if compress && m.compressedMemory(ctx).Size == 0 {
+		m.panel(ctx, in.ID, "Compressed memory is switched on for this server, but this machine is not set up for it yet. The server starts without it. The Overview page shows how to set it up.")
+	}
 	res, err := m.d.Agent.StartInstance(ctx, connect.NewRequest(&agentv1.StartInstanceRequest{Spec: &agentv1.InstanceSpec{
 		InstanceId:  in.ID,
 		Image:       image,
@@ -661,6 +665,8 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		PidsLimit:   defaultPidsLimit,
 		HostNetwork: t.Runtime.Network == templates.NetworkHost,
 		Cluster:     cluster,
+
+		CompressedMemory: compress,
 	}}))
 	if err != nil {
 		return err

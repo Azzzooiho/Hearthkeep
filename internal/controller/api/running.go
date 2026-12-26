@@ -50,9 +50,17 @@ func memoryErr(e *instances.MemoryError, set *rbac.Set) error {
 
 // ResourcesView says what a server may use, used and stores.
 type ResourcesView struct {
-	MemoryLimitBytes int64    `json:"memoryLimitBytes" doc:"The most memory the server may use; 0 for no limit"`
-	DiskBytes        *int64   `json:"diskBytes,omitempty" doc:"Size of the server's files, measured at most a minute ago"`
-	Run              *RunView `json:"run,omitempty" doc:"The current or last run"`
+	MemoryLimitBytes int64           `json:"memoryLimitBytes" doc:"The most memory the server may use; 0 for no limit"`
+	DiskBytes        *int64          `json:"diskBytes,omitempty" doc:"Size of the server's files, measured at most a minute ago"`
+	Run              *RunView        `json:"run,omitempty" doc:"The current or last run"`
+	Compressed       *CompressedView `json:"compressed,omitempty" doc:"The machine's compressed memory, for games that can use it"`
+}
+
+// CompressedView is the machine's compressed memory, for all servers together.
+type CompressedView struct {
+	SizeBytes   int64 `json:"sizeBytes" doc:"How much can be put away; 0 when the machine is not set up for it"`
+	StoredBytes int64 `json:"storedBytes" doc:"How much is put away now"`
+	UsedBytes   int64 `json:"usedBytes" doc:"The memory that takes"`
 }
 
 // RunView is a server's current or last run.
@@ -91,6 +99,9 @@ func (s *Server) registerRunning(api huma.API) {
 		out := &resourcesOutput{Body: ResourcesView{MemoryLimitBytes: r.MemoryLimit}}
 		if r.DiskBytes >= 0 {
 			out.Body.DiskBytes = &r.DiskBytes
+		}
+		if c := r.Compressed; c != nil {
+			out.Body.Compressed = &CompressedView{SizeBytes: c.Size, StoredBytes: c.Stored, UsedBytes: c.Used}
 		}
 		if r.Run != nil {
 			out.Body.Run = &RunView{StartedAt: r.Run.StartedAt, EndedAt: r.Run.EndedAt, PeakMemoryBytes: r.Run.PeakMemory, PeakCPUPercent: r.Run.PeakCPU}

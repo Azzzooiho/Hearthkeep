@@ -4081,6 +4081,23 @@ export interface components {
             destination: string;
             paths: string[];
         };
+        CompressedView: {
+            /**
+             * Format: int64
+             * @description How much can be put away; 0 when the machine is not set up for it
+             */
+            sizeBytes: number;
+            /**
+             * Format: int64
+             * @description How much is put away now
+             */
+            storedBytes: number;
+            /**
+             * Format: int64
+             * @description The memory that takes
+             */
+            usedBytes: number;
+        };
         ConfigFileView: {
             format: string;
             /** @description Keys the panel sets before every start; edits to them are overwritten */
@@ -4315,6 +4332,8 @@ export interface components {
         FeaturesView: {
             /** @description Can let players of another edition in (/bridge), for some server types */
             bridge: boolean;
+            /** @description The system may compress memory this game does not use */
+            compressedMemory: boolean;
             /** @description Car and track upload (/content) */
             content: boolean;
             /** @description Players can be warned before a restart (/countdown) */
@@ -4583,6 +4602,8 @@ export interface components {
             autostart: boolean;
             /** @description The operation in progress, if any */
             busy?: string;
+            /** @description The system may compress memory this server does not use, from its next start */
+            compressedMemory: boolean;
             /**
              * Format: date-time
              * @description When a restart that is counting down happens
@@ -5274,6 +5295,8 @@ export interface components {
         };
         PatchInputBody: {
             autostart?: boolean;
+            /** @description Let the system compress memory this server does not use, from its next start (ARK) */
+            compressedMemory?: boolean;
             name?: string;
             /** @description Restart the server after a crash, waiting longer each time. */
             restartOnCrash?: boolean;
@@ -5930,6 +5953,8 @@ export interface components {
             password: string;
         };
         ResourcesView: {
+            /** @description The machine's compressed memory, for games that can use it */
+            compressed?: components["schemas"]["CompressedView"];
             /**
              * Format: int64
              * @description Size of the server's files, measured at most a minute ago

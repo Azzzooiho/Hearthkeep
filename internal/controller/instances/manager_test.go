@@ -76,6 +76,7 @@ type fakeAgent struct {
 	// memFree and memTotal are the machine's memory in MiB; stats is what
 	// GetStats returns.
 	memFree, memTotal uint64
+	compressed        *agentv1.CompressedMemory
 	stats             []*agentv1.InstanceStats
 	// list is the reply to the RCON command "list".
 	list      string
@@ -320,7 +321,7 @@ func (f *fakeAgent) GetHostInfo(context.Context, *connect.Request[agentv1.GetHos
 		all, steal = f.ticks()
 	}
 	return connect.NewResponse(&agentv1.GetHostInfoResponse{Host: &agentv1.HostInfo{
-		MemoryTotalBytes: f.memTotal << 20, MemoryAvailableBytes: f.memFree << 20, DataDiskFreeBytes: f.diskFree, CpuTicks: all, CpuStealTicks: steal,
+		CompressedMemory: f.compressed, MemoryTotalBytes: f.memTotal << 20, MemoryAvailableBytes: f.memFree << 20, DataDiskFreeBytes: f.diskFree, CpuTicks: all, CpuStealTicks: steal,
 	}}), nil
 }
 

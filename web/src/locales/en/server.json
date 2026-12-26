@@ -51,6 +51,7 @@
   "chooseAtLeast": "Choose at least {{v0}}",
   "chooseOneOfThePicturesShown": "Choose one of the pictures shown",
   "chooseTheSteamAccountToDownloadWithIn": "Choose the Steam account to download with in Settings.",
+  "compressedMemoryDoesNotHelpThisGame": "Compressed memory does not help this game",
   "configFormatIsNotSupported": "Config format “{{v0}}” is not supported.",
   "copyFiles": "The files could not be copied. Check that there is enough free disk space, then try again. ({{v0}})",
   "couldNotGetTheVersionList": "The list of versions could not be loaded. Check the internet connection and try again. ({{v0}})",

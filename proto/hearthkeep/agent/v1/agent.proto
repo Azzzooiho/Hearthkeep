@@ -177,6 +177,17 @@ message HostInfo {
   // other virtual machines on the same hardware took from this one.
   uint64 cpu_ticks = 16;
   uint64 cpu_steal_ticks = 17;
+  CompressedMemory compressed_memory = 18;
+}
+
+// CompressedMemory is swap space that the system keeps in memory, made
+// smaller (zram). All zero when the machine has none.
+message CompressedMemory {
+  // How much can be put away.
+  uint64 size_bytes = 1;
+  // How much is put away now, and the memory that takes.
+  uint64 stored_bytes = 2;
+  uint64 used_bytes = 3;
 }
 
 message DockerInfo {
@@ -248,6 +259,9 @@ message InstanceSpec {
   // (ARK's cluster transfers), mounted at /cluster. Letters, digits, "-"
   // and "_". Empty mounts nothing.
   string cluster = 11;
+  // Let the system compress memory the game does not use, when the machine
+  // is set up for it.
+  bool compressed_memory = 12;
 }
 
 message PrepareInstanceRequest {

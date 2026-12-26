@@ -224,3 +224,26 @@ test('without live numbers the page shows the last known ones and says so', asyn
   expect(await screen.findByText('1.00 GiB / 5.0 GiB')).toBeInTheDocument()
   expect(await screen.findByText(/Not live right now/)).toBeInTheDocument()
 })
+
+test('compressed memory is offered for games that can use it, with the missing step', async () => {
+  const bodies: unknown[] = []
+  const compressed = { sizeBytes: 0, storedBytes: 0, usedBytes: 0 }
+  let on = false
+  const ark = () => ({ ...instance({}), compressedMemory: on })
+  open(instance({}), {
+    'GET /api/v1/templates': () =>
+      json(200, { templates: [{ ...template, features: { ...template.features, compressedMemory: true } }] }),
+    'GET /api/v1/instances/abc123': () => json(200, ark()),
+    'GET /api/v1/instances/abc123/resources': () => json(200, { memoryLimitBytes: 12 * GB, compressed }),
+    'PATCH /api/v1/instances/abc123': async (req: Request) => {
+      bodies.push(await req.json())
+      on = true
+      return json(200, ark())
+    },
+  })
+  const toggle = await screen.findByRole('switch', { name: /compressed memory/i })
+  expect(screen.queryByText('hearthkeep compressed-memory')).toBeNull()
+  await userEvent.click(toggle)
+  expect(await screen.findByText('hearthkeep compressed-memory')).toBeTruthy()
+  expect(bodies).toEqual([{ compressedMemory: true }])
+})

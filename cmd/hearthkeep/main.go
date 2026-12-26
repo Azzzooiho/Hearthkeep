@@ -29,6 +29,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/helper"
 	"github.com/azzzooiho/hearthkeep/internal/logging"
 	"github.com/azzzooiho/hearthkeep/internal/version"
+	"github.com/azzzooiho/hearthkeep/internal/zram"
 )
 
 const usage = `Hearthkeep — self-hosted game server panel
@@ -42,6 +43,7 @@ Commands:
   reset-password Set a new password for an account (reads it from stdin)
   reset-2fa      Turn off two-step login for an account that lost its phone
   backup-disk    Prepare a second disk for copies of backups (run with sudo)
+  compressed-memory  Let games keep more in memory by compressing it (run with sudo)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   healthcheck    Exit with an error unless the panel is up and ready
@@ -68,6 +70,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		case "version", "--version", "-v", "openapi", "help", "-h", "--help":
 		case "backup-disk":
 			return errors.New("this does not work in a container; docs/docker.md explains how to connect a backup disk")
+		case "compressed-memory":
+			return errors.New("this does not work in a container; docs/compressed-memory.md has the commands for the machine itself")
 		default:
 			if err := container.Enter(); err != nil {
 				return err
@@ -89,6 +93,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return resetTwoFactor(rest, stdout, stderr)
 	case "backup-disk":
 		return backupDisk(rest, stdin, stdout, stderr)
+	case "compressed-memory":
+		return compressedMemory(rest, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -211,6 +217,41 @@ func backupDisk(args []string, stdin io.Reader, stdout, stderr io.Writer) error 
 		return s.Remove(ctx)
 	}
 	return s.Prepare(ctx)
+}
+
+func compressedMemory(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("compressed-memory", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	remove := fs.Bool("remove", false, "turn compressed memory off again")
+	start := fs.Bool("start", false, "turn it on until the next restart (used by the system service)")
+	stop := fs.Bool("stop", false, "turn it off until the next restart (used by the system service)")
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: sudo hearthkeep compressed-memory [--remove]")
+		fmt.Fprintln(stderr, "Lets the system compress memory that games are not using right now.")
+		fs.PrintDefaults()
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	if fs.NArg() != 0 {
+		fs.Usage()
+		return errors.New("compressed-memory takes no names")
+	}
+	if os.Geteuid() != 0 {
+		return errors.New("this needs administrator rights. Run: sudo hearthkeep compressed-memory")
+	}
+	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer cancel()
+	s := zram.New(stdout)
+	switch {
+	case *start:
+		return s.Start(ctx)
+	case *stop:
+		return s.Stop(ctx)
+	case *remove:
+		return s.Disable(ctx)
+	}
+	return s.Enable(ctx)
 }
 
 // inPackage picks the words for how the panel was installed.

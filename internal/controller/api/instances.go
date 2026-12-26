@@ -51,23 +51,24 @@ type TemplateView struct {
 
 // FeaturesView says which game-specific pages apply.
 type FeaturesView struct {
-	Players       bool `json:"players" doc:"Players page (/people)"`
-	PlayerAccess  bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
-	Bridge        bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
-	Modpacks      bool `json:"modpacks" doc:"A new server can be made from a modpack"`
-	Packs         bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
-	Mods          bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
-	EntryList     bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
-	Worlds        bool `json:"worlds" doc:"World import and download (/worlds)"`
-	Content       bool `json:"content" doc:"Car and track upload (/content)"`
-	StopWhenEmpty bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
-	WakeOnJoin    bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
-	Gamerules     bool `json:"gamerules" doc:"Game rules can be read and changed (/gamerules)"`
-	Stats         bool `json:"stats" doc:"Leaderboards (/stats)"`
-	Performance   bool `json:"performance" doc:"Lag finder, making the world in advance and live map (/lag, /pregen, /map), for some server types"`
-	Racing        bool `json:"racing" doc:"Race weekends, results and championships (/race-weekend, /races, /championships)"`
-	Seasons       bool `json:"seasons" doc:"A season can end and a fresh world begin (/seasons)"`
-	Countdown     bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
+	Players          bool `json:"players" doc:"Players page (/people)"`
+	PlayerAccess     bool `json:"playerAccess" doc:"Bedrock's allow list and permissions (/access)"`
+	Bridge           bool `json:"bridge" doc:"Can let players of another edition in (/bridge), for some server types"`
+	Modpacks         bool `json:"modpacks" doc:"A new server can be made from a modpack"`
+	Packs            bool `json:"packs" doc:"Bedrock add-on packs (/packs)"`
+	Mods             bool `json:"mods" doc:"Mods or plugins (/mods), for some server types"`
+	EntryList        bool `json:"entryList" doc:"Assetto Corsa grid (/entry-list)"`
+	Worlds           bool `json:"worlds" doc:"World import and download (/worlds)"`
+	Content          bool `json:"content" doc:"Car and track upload (/content)"`
+	StopWhenEmpty    bool `json:"stopWhenEmpty" doc:"The server can stop when nobody plays"`
+	WakeOnJoin       bool `json:"wakeOnJoin" doc:"A sleeping server can start when a player joins"`
+	Gamerules        bool `json:"gamerules" doc:"Game rules can be read and changed (/gamerules)"`
+	Stats            bool `json:"stats" doc:"Leaderboards (/stats)"`
+	Performance      bool `json:"performance" doc:"Lag finder, making the world in advance and live map (/lag, /pregen, /map), for some server types"`
+	Racing           bool `json:"racing" doc:"Race weekends, results and championships (/race-weekend, /races, /championships)"`
+	Seasons          bool `json:"seasons" doc:"A season can end and a fresh world begin (/seasons)"`
+	Countdown        bool `json:"countdown" doc:"Players can be warned before a restart (/countdown)"`
+	CompressedMemory bool `json:"compressedMemory" doc:"The system may compress memory this game does not use"`
 }
 
 // EULAView is a licence the user must accept.
@@ -90,7 +91,7 @@ func templateView(t *templates.Template) TemplateView {
 		Ports: slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional }), Settings: t.Settings, ConfigFiles: []ConfigFileView{},
 		HasVersions: instances.HasVersions(t), Upload: t.Upload, Worlds: t.Worlds,
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
-			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t), Seasons: instances.HasSeasons(t), Performance: instances.HasStats(t), Racing: t.Racing != ""},
+			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t), Seasons: instances.HasSeasons(t), Performance: instances.HasStats(t), Racing: t.Racing != "", CompressedMemory: t.Runtime.Memory.Compress},
 	}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
@@ -188,14 +189,15 @@ type InstanceView struct {
 	// Problem explains a crash or failed start, when the cause is known.
 	Problem *ProblemView `json:"problem,omitempty"`
 	// Notices are problems of this run that did not stop the server.
-	Notices       []ProblemView `json:"notices"`
-	StopWhenEmpty int           `json:"stopWhenEmpty" doc:"Minutes without players after which the server stops; 0 for never"`
-	WakeOnJoin    bool          `json:"wakeOnJoin" doc:"After such a stop, a known player who joins starts the server"`
-	EmptyStopAt   *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
-	Maintenance   bool          `json:"maintenance" doc:"Only administrators can start this server"`
-	CountdownAt   *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
-	JoinRequests  int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
-	Map           bool          `json:"map" doc:"The live map is on (/map)"`
+	Notices          []ProblemView `json:"notices"`
+	StopWhenEmpty    int           `json:"stopWhenEmpty" doc:"Minutes without players after which the server stops; 0 for never"`
+	WakeOnJoin       bool          `json:"wakeOnJoin" doc:"After such a stop, a known player who joins starts the server"`
+	EmptyStopAt      *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
+	Maintenance      bool          `json:"maintenance" doc:"Only administrators can start this server"`
+	CompressedMemory bool          `json:"compressedMemory" doc:"The system may compress memory this server does not use, from its next start"`
+	CountdownAt      *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
+	JoinRequests     int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
+	Map              bool          `json:"map" doc:"The live map is on (/map)"`
 }
 
 // ProgressView is how far a start or install is.
@@ -224,7 +226,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
-		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance,
+		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance, CompressedMemory: in.CompressedMemory,
 		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
 	}
 	v.TypicalStart = int(st.TypicalStart / time.Second)
@@ -441,11 +443,12 @@ type createdOutput struct {
 type patchInput struct {
 	ID   string `path:"id" pattern:"^[a-z0-9][a-z0-9-]{0,39}$" doc:"Instance ID"`
 	Body struct {
-		Name           *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
-		Autostart      *bool   `json:"autostart,omitempty"`
-		RestartOnCrash *bool   `json:"restartOnCrash,omitempty" doc:"Restart the server after a crash, waiting longer each time."`
-		StopWhenEmpty  *int    `json:"stopWhenEmpty,omitempty" minimum:"0" maximum:"1440" doc:"Minutes without players after which the server stops; 0 for never"`
-		WakeOnJoin     *bool   `json:"wakeOnJoin,omitempty" doc:"Start the server again when a known player joins (Minecraft Java)"`
+		Name             *string `json:"name,omitempty" minLength:"1" maxLength:"64"`
+		Autostart        *bool   `json:"autostart,omitempty"`
+		RestartOnCrash   *bool   `json:"restartOnCrash,omitempty" doc:"Restart the server after a crash, waiting longer each time."`
+		StopWhenEmpty    *int    `json:"stopWhenEmpty,omitempty" minimum:"0" maximum:"1440" doc:"Minutes without players after which the server stops; 0 for never"`
+		WakeOnJoin       *bool   `json:"wakeOnJoin,omitempty" doc:"Start the server again when a known player joins (Minecraft Java)"`
+		CompressedMemory *bool   `json:"compressedMemory,omitempty" doc:"Let the system compress memory this server does not use, from its next start (ARK)"`
 	}
 }
 
@@ -720,6 +723,11 @@ func (s *Server) registerInstances(api huma.API) {
 				return nil, s.instErr(err)
 			}
 		}
+		if in.Body.CompressedMemory != nil {
+			if err := s.d.Instances.SetCompressedMemory(ctx, in.ID, *in.Body.CompressedMemory); err != nil {
+				return nil, s.instErr(err)
+			}
+		}
 		inst, err := s.d.Instances.Get(ctx, in.ID)
 		if err != nil {
 			return nil, s.instErr(err)
@@ -740,7 +748,7 @@ func (s *Server) registerInstances(api huma.API) {
 			}
 		}
 		s.audit(ctx, "instance.update", "instance:"+in.ID, map[string]any{"name": inst.Name, "autostart": inst.Autostart, "restart_on_crash": inst.RestartOnCrash,
-			"stop_when_empty": inst.StopWhenEmpty, "wake_on_join": inst.WakeOnJoin})
+			"stop_when_empty": inst.StopWhenEmpty, "wake_on_join": inst.WakeOnJoin, "compressed_memory": inst.CompressedMemory})
 		return &instanceOutput{Body: s.instanceView(ctx, inst)}, nil
 	})
 

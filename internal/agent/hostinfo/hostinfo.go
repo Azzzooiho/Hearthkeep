@@ -41,6 +41,45 @@ type Info struct {
 	// IPAddresses of up interfaces, without loopback, link-local and
 	// container bridges.
 	IPAddresses []string
+	Compressed  Compressed
+}
+
+// Compressed is the machine's compressed memory (zram): how much fits, how
+// much is put away and the memory that takes.
+type Compressed struct{ Size, Stored, Used uint64 }
+
+// CompressedMemory reads the machine's compressed memory.
+func CompressedMemory() Compressed { return compressed(osFS{}) }
+
+func compressed(fsys FS) Compressed {
+	var c Compressed
+	b, err := fsys.ReadFile("/proc/swaps")
+	if err != nil {
+		return c
+	}
+	for line := range strings.Lines(string(b)) {
+		f := strings.Fields(line)
+		if len(f) < 3 || !strings.HasPrefix(f[0], "/dev/zram") {
+			continue
+		}
+		kb, err := strconv.ParseUint(f[2], 10, 64)
+		if err != nil {
+			continue
+		}
+		c.Size += kb * 1024
+		// The first three numbers: what is stored, compressed, and with
+		// everything around it.
+		st, err := fsys.ReadFile("/sys/block/" + strings.TrimPrefix(f[0], "/dev/") + "/mm_stat")
+		if n := strings.Fields(string(st)); err == nil && len(n) >= 3 {
+			stored, err1 := strconv.ParseUint(n[0], 10, 64)
+			used, err2 := strconv.ParseUint(n[2], 10, 64)
+			if err1 == nil && err2 == nil {
+				c.Stored += stored
+				c.Used += used
+			}
+		}
+	}
+	return c
 }
 
 // FS abstracts the files hostinfo reads, so tests can supply fakes.
@@ -85,6 +124,7 @@ func collect(ctx context.Context, fsys FS, dataDir string, detect func(context.C
 		in.DataDiskTotalBytes, in.DataDiskFreeBytes = diskUsage(dataDir)
 	}
 	in.IPAddresses = ipAddresses()
+	in.Compressed = compressed(fsys)
 	return in
 }
 

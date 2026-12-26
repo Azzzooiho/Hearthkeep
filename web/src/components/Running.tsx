@@ -17,6 +17,8 @@ import { formatDuration, timeLeft } from '../lib/instances'
 import { can } from '../lib/permissions'
 import { useNow } from '../lib/useNow'
 import { useState } from 'react'
+import { statusQuery } from '../api/hooks'
+import { CopyLine } from './CopyLine'
 import { Dialog } from './Dialog'
 import { SelectField, Toggle } from './forms'
 import { Alert, Button, Meter } from './ui'
@@ -357,6 +359,51 @@ export function SleepSettings({ inst }: { inst: Instance }) {
           onChange={(v) => patch.mutate({ wakeOnJoin: v })}
           disabled={patch.isPending}
         />
+      )}
+      {patch.error && <Alert tone="critical">{patch.error.message}</Alert>}
+    </div>
+  )
+}
+
+const compressedGuide = 'https://github.com/Azzzooiho/hearthkeep/blob/main/docs/compressed-memory.md'
+
+/** Lets the system compress memory the game does not use. */
+export function CompressedMemory({ inst }: { inst: Instance }) {
+  const patch = usePatchInstance(inst.id)
+  const offered = useInstanceTemplate(inst)?.features.compressedMemory ?? false
+  const on = offered && inst.compressedMemory
+  const memory = useQuery({ ...resourcesQuery(inst.id), enabled: on }).data?.compressed
+  const container = useQuery(statusQuery).data?.container
+  if (!offered) return null
+  return (
+    <div className="flex flex-col gap-3">
+      <Toggle
+        label={t('running:compressedMemory')}
+        hint={t('running:compressedMemoryHint')}
+        checked={inst.compressedMemory}
+        onChange={(v) => patch.mutate({ compressedMemory: v })}
+        disabled={patch.isPending}
+      />
+      {on && memory?.sizeBytes === 0 && (
+        <Alert tone="warning" title={t('running:compressedNotReady')}>
+          <div className="flex flex-col gap-3">
+            <p>{container ? t('running:compressedDocker') : t('running:compressedNotReadyText')}</p>
+            {!container && <CopyLine text="hearthkeep compressed-memory" label={t('running:compressedCopy')} />}
+            <a href={compressedGuide} target="_blank" rel="noreferrer" className="font-medium text-accent">
+              {t('running:compressedGuide')}
+            </a>
+          </div>
+        </Alert>
+      )}
+      {on && memory && memory.sizeBytes > 0 && (
+        <p className="text-sm text-muted">
+          {memory.storedBytes > 100 * 1024 * 1024
+            ? t('running:compressedNow', {
+                stored: formatBytes(memory.storedBytes),
+                used: formatBytes(memory.usedBytes),
+              })
+            : t('running:compressedIdle')}
+        </p>
       )}
       {patch.error && <Alert tone="critical">{patch.error.message}</Alert>}
     </div>

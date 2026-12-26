@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net"
 	"net/netip"
 	"os"
@@ -31,6 +32,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/images"
 	"github.com/azzzooiho/hearthkeep/internal/agent/console"
 	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
+	"github.com/azzzooiho/hearthkeep/internal/agent/hostinfo"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 )
 
@@ -90,7 +92,9 @@ type Runtime struct {
 	// hostPath: see Options.HostPath.
 	hostPath func(ctx context.Context, path string) (string, error)
 	isRoot   bool
-	log      *slog.Logger
+	// compressedSize is how much compressed memory the machine has.
+	compressedSize func() uint64
+	log            *slog.Logger
 
 	mu       sync.Mutex
 	insts    map[string]*instance
@@ -104,15 +108,16 @@ type Runtime struct {
 func NewRuntime(api *client.Client, instancesDir, nodeID string, log *slog.Logger) *Runtime {
 	uid, gid := os.Getuid(), os.Getgid()
 	return &Runtime{
-		api:          api,
-		instancesDir: instancesDir,
-		nodeID:       nodeID,
-		runAs:        fmt.Sprintf("%d:%d", uid, gid),
-		isRoot:       uid == 0,
-		log:          log,
-		insts:        map[string]*instance{},
-		tasks:        map[string]*taskIO{},
-		watchers:     map[chan *agentv1.WatchInstancesResponse]struct{}{},
+		api:            api,
+		instancesDir:   instancesDir,
+		nodeID:         nodeID,
+		runAs:          fmt.Sprintf("%d:%d", uid, gid),
+		isRoot:         uid == 0,
+		compressedSize: func() uint64 { return hostinfo.CompressedMemory().Size },
+		log:            log,
+		insts:          map[string]*instance{},
+		tasks:          map[string]*taskIO{},
+		watchers:       map[chan *agentv1.WatchInstancesResponse]struct{}{},
 	}
 }
 
@@ -527,6 +532,12 @@ func (rt *Runtime) hardenedHost(id string, data mount.Mount, memory, nanoCPUs, p
 	return hc
 }
 
+// compressedExtra is how much a server may put away in compressed memory on
+// top of its limit: half of the limit, or what the machine has room for.
+func compressedExtra(limit int64, size uint64) int64 {
+	return min(limit/2, int64(min(size, math.MaxInt64))) //nolint:gosec // capped
+}
+
 // Start creates and starts an instance's container from the spec.
 func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agentv1.InstanceRuntime, error) {
 	id := spec.GetInstanceId()
@@ -592,6 +603,9 @@ func (rt *Runtime) Start(ctx context.Context, spec *agentv1.InstanceSpec) (*agen
 		return nil, err
 	}
 	hc := rt.hardenedHost(id, data, spec.GetMemoryBytes(), spec.GetNanoCpus(), spec.GetPidsLimit())
+	if spec.GetCompressedMemory() && hc.Memory > 0 {
+		hc.MemorySwap = hc.Memory + compressedExtra(hc.Memory, rt.compressedSize())
+	}
 	if c := spec.GetCluster(); c != "" {
 		cdir, err := rt.clusterFolder(c)
 		if err != nil {

@@ -65,5 +65,14 @@
   "technicalDetails": "Technical details",
   "live": "Live, updates every second",
   "notLive": "Not live right now. These numbers may be a few seconds old.",
-  "minecraftKeepsMemory": "Minecraft keeps memory it has used once. The number climbs after a start and then stays high, even when nobody plays. That is normal."
+  "minecraftKeepsMemory": "Minecraft keeps memory it has used once. The number climbs after a start and then stays high, even when nobody plays. That is normal.",
+  "compressedMemory": "Compressed memory",
+  "compressedMemoryHint": "Linux squeezes memory this game is not using, so more fits into the machine. It costs some processor power and can cause short stutters. Counts from the next start.",
+  "compressedNotReady": "One step is missing",
+  "compressedNotReadyText": "This machine does not compress memory yet. Open the virtual machine’s console, sign in as root and run this once. Then restart this server.",
+  "compressedDocker": "Hearthkeep runs in a Docker container here, so it cannot do this for you. The guide has the commands for the machine.",
+  "compressedGuide": "Open the guide",
+  "compressedIdle": "Ready. The machine has enough free memory, so little or nothing is squeezed right now.",
+  "compressedNow": "Right now {{stored}} is squeezed into {{used}}, for all servers together.",
+  "compressedCopy": "Copy command"
 }

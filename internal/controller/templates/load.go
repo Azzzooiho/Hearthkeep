@@ -344,6 +344,9 @@ func (t *Template) Validate() error {
 	if t.Runtime.Memory.TypicalMiB < 0 {
 		bad("runtime.memory.typicalMiB must not be negative")
 	}
+	if t.Runtime.Memory.Compress && t.Runtime.Memory.Setting == "" {
+		bad("runtime.memory.compress needs a memory setting")
+	}
 	if a := t.Access; a != nil {
 		for _, f := range []*AccessFile{a.Allowlist, a.Permissions, a.Operators, a.Bans} {
 			if f != nil && !safeRel(f.Path) {
