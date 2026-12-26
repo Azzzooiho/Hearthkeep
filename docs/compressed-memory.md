@@ -1,7 +1,8 @@
 # Compressed memory
 
 Linux can squeeze the memory a game is not using right now, a bit like a zip file. More then fits into the same machine.
-Hearthkeep offers this for **ARK: Survival Ascended**, which needs about 12 GB for one map.
+Hearthkeep offers this for **ARK: Survival Ascended**, which needs about 12 GB for one map, and for
+**ARK: Survival Evolved**, which needs about 6 GB.
 
 **It is a safety net, not extra memory.** It costs some processor power, and ARK can stutter for a moment when it needs
 squeezed memory back. How much it saves with ARK has not been measured yet. If ARK runs fine without it, leave it off.

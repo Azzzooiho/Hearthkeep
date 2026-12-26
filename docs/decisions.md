@@ -1066,3 +1066,8 @@ version and leave plugins behind that do not work with it.
   `follows: <port>`. The panel hands out and checks both numbers together, shows the second one, and does not let anyone
   choose it. A clash is reported under the port people can change.
 - The join steps give Steam's server list port, because that is what Steam's favorites ask for.
+- The game deletes `GameUserSettings.ini` unless it holds `Version=5`, so the panel always writes that line. A real run showed
+  it; without it the name, the password and the admin password were lost.
+- No mods yet: the game downloads them with a 32-bit SteamCMD inside its own container. That works with the `socketcall`
+  system call allowed, which games do not get here. Installing them from the outside, like other downloads, is the better way.
+- `make test-e2e-ark` installs and runs the real server. It downloads 22 GB, so CI does not run it.
