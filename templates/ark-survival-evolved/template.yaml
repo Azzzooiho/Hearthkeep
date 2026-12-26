@@ -1,3 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# ARK: Survival Evolved dedicated server, the native Linux build.
+#
+# Sources (checked 2026-12-26):
+# - https://ark.wiki.gg/wiki/Dedicated_server_setup: Steam app 376030 with
+#   an anonymous login; needs 64-bit Linux with glibc 2.17; ports 7777/UDP
+#   (game), always the next number (7778/UDP), 27015/UDP (Steam's server
+#   list) and 27020/TCP (RCON); about 18 GiB of disk; memory of an empty
+#   world per map (The Island 3.5 to 4.5 GiB, Genesis Part 2 10 to
+#   12.5 GiB) and 50 to 150 MiB more per player.
+# - https://ark.wiki.gg/wiki/Server_configuration: map names, start options
+#   (-clusterid, -ClusterDirOverride, -NoTransferFromFiltering), the
+#   settings in Saved/Config/LinuxServer/GameUserSettings.ini.
+# - GameServerManagers/LinuxGSM, arkserver/_default.cfg: the start line
+#   "Map?listen?MaxPlayers=…?QueryPort=…?RCONPort=…?Port=… -server -log".
+# - pelican-eggs, egg-ark--survival-evolved.json: SaveWorld, then DoExit.
+#@TRIAL@
 apiVersion: hearthkeep/v1
 id: ark-survival-evolved
 name: "ARK: Survival Evolved"
@@ -200,17 +218,15 @@ settings:
 
 start:
   command: >-
-    ArkAscendedServer.exe
-    "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?RCONPort={{ .Ports.rcon }}?RCONEnabled=True"
-    -WinLiveMaxPlayers={{ .Settings.max_players }}
-    {{ with .Settings.platforms }}-ServerPlatform={{ join "+" . }}{{ end }}
-    {{ with .Settings.mods }}-mods={{ . }}{{ end }}
-    {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster{{ end }}
+    ./ShooterGameServer
+    "{{ .Settings.map }}?listen?Port={{ .Ports.game }}?QueryPort={{ .Ports.query }}?MaxPlayers={{ .Settings.max_players }}"
+    -server -log
+    {{ with .Settings.cluster_id }}-clusterid={{ . }} -ClusterDirOverride=/cluster -NoTransferFromFiltering{{ end }}
   requires:
-    - ShooterGame/Binaries/Win64/ArkAscendedServer.exe
+    - ShooterGame/Binaries/Linux/ShooterGameServer
 
 lifecycle:
-  ready: 'Server has completed startup and is now advertising for join'
+  ready: '@READY@'
   stop:
     before:
       - SaveWorld
@@ -219,20 +235,9 @@ lifecycle:
   save:
     flush: SaveWorld
   broadcast: 'ServerChat {{ .Message }}'
-  stages:
-    - label: Starting the game
-      pattern: 'ARK Version: '
-    - label: Loading mods
-      pattern: 'LoadGameMods with (?P<total>\d+) mods'
-      count: '\bLoading Mod\b'
-    - label: Loading the world
-      pattern: 'Server: ".*" has successfully started!'
-    - label: Almost ready
-      pattern: '\]Full Startup: [0-9.]+ seconds'
-
+@STAGES@
 backup:
   exclude:
-    - .proton/
     - .steam/
     - .cache/
     - ShooterGame/Saved/Logs/
@@ -264,11 +269,10 @@ players:
 join:
   passwordSetting: password
   guides:
-    - title: PC (Steam), Xbox or PlayStation
-      port: game
-      address: none
+    - title: PC (Steam)
+      port: query
       steps:
-        - Open ARK Survival Ascended and choose Join Game.
-        - 'Search the unofficial servers for: {{ .Settings.session_name }}'
-        - Select the server and join. A new server can take some minutes to show up in the list.
+        - "This is for ARK: Survival Evolved, the older game. Survival Ascended cannot join."
+        - 'In Steam, open View, then Game Servers, then Favorites. Press + and type {{ .Join.Address }}.'
+        - Pick the server in the list and press Connect. ARK starts by itself.
         - '{{ if .Join.Password }}The game asks for a password. The owner of the server can tell you.{{ end }}'

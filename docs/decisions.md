@@ -1057,3 +1057,12 @@ version and leave plugins behind that do not work with it.
 - `GET /templates` returns each game's default look, so the list of games shows the pictures its servers will have.
 - The sign-in, set-up and invitation pages show the room without servers or friends: nobody who is not signed in learns
   anything from it. The public join page keeps its own small bundle and does not load the room.
+
+## D94. ARK: Survival Evolved, and ports that follow another
+
+- The old ARK is its own template next to Survival Ascended: another Steam app, another kind of server (Linux, no Proton),
+  other maps, and players of one cannot join the other.
+- The game always opens the number after its game port and has no option for it. A template port can now say
+  `follows: <port>`. The panel hands out and checks both numbers together, shows the second one, and does not let anyone
+  choose it. A clash is reported under the port people can change.
+- The join steps give Steam's server list port, because that is what Steam's favorites ask for.

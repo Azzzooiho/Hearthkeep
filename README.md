@@ -54,6 +54,7 @@ mod manager and per-server permissions for your friends.
 | Assetto Corsa (official server and AssettoServer) | Native | 4 |
 | Assetto Corsa Competizione | Wine + Xvfb | 5 |
 | ARK: Survival Ascended (crossplay incl. Xbox app / `WINGDK`) | GE-Proton | 5 |
+| ARK: Survival Evolved (PC, Steam) | Native | 2.7 |
 
 ## Install (Debian 12/13, x86_64)
 
@@ -136,6 +137,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - [Compressed memory](docs/compressed-memory.md)
 - [Proxmox notes](docs/proxmox.md)
 - [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)
+- [ARK: Survival Evolved](docs/games/ark-survival-evolved.md)
 - [Assetto Corsa Competizione (Steam download, Wine)](docs/games/assetto-corsa-competizione.md)
 - [REST API](docs/api.md)
 - [Design decisions](docs/decisions.md)
