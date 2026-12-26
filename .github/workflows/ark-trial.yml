@@ -3,6 +3,7 @@ name: ARK trial
 on:
   push:
     branches: [claude/v2.7-ark-evolved]
+    paths: ["test/ark-trial/**"]
 permissions:
   contents: read
 jobs:
