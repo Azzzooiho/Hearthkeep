@@ -1,0 +1,14 @@
+name: ARK trial
+# Temporary: finds out how the real server behaves. Removed before merging.
+on:
+  push:
+    branches: [claude/v2.7-ark-evolved]
+permissions:
+  contents: read
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v7
+      - run: test/ark-trial/run.sh
