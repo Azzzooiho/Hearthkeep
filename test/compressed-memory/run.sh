@@ -34,6 +34,11 @@ for _ in $(seq 60); do
 done
 in_c apt-get install -y -qq /hearthkeep.deb >/dev/null 2>&1 || in_c dpkg -i --force-depends /hearthkeep.deb >/dev/null
 
+# On a real machine /dev shows new devices by itself; a container's does not.
+major="$(awk '$2 == "zram" { print $1 }' /proc/devices)"
+[ -n "$major" ] || die "this machine's kernel has no zram"
+for i in $(seq 0 7); do in_c sh -c "[ -e /dev/zram$i ] || mknod -m 600 /dev/zram$i b $major $i"; done
+
 in_c systemctl is-enabled hearthkeep-zram.service >/dev/null 2>&1 && die "on without being asked"
 grep -q /dev/zram /proc/swaps && die "on without being asked"
 in_c hearthkeep compressed-memory

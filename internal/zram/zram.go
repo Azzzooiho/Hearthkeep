@@ -16,6 +16,9 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"time"
+
+	"golang.org/x/sys/unix"
 )
 
 // Unit is the systemd service that turns it on at every start.
@@ -39,10 +42,14 @@ type Setup struct {
 	// Replaced in tests.
 	root string
 	run  func(ctx context.Context, name string, args ...string) error
+	put  func(path, value string) error
+	wait time.Duration
 }
 
 // New returns a Setup for this machine.
-func New(out io.Writer) *Setup { return &Setup{out: out, root: "/", run: run} }
+func New(out io.Writer) *Setup {
+	return &Setup{out: out, root: "/", run: run, put: put, wait: 250 * time.Millisecond}
+}
 
 func run(ctx context.Context, name string, args ...string) error {
 	cmd := exec.CommandContext(ctx, name, args...) //nolint:gosec // fixed programs, and a device number from the kernel
@@ -60,8 +67,10 @@ func (s *Setup) read(p string) (string, error) {
 	return strings.TrimSpace(string(b)), err
 }
 
-func (s *Setup) write(p, v string) error {
-	return os.WriteFile(s.path(p), []byte(v), 0o644) //nolint:gosec // kernel settings and a device number, nothing secret
+func (s *Setup) write(p, v string) error { return s.put(s.path(p), v) }
+
+func put(path, value string) error {
+	return os.WriteFile(path, []byte(value), 0o644) //nolint:gosec // kernel settings and a device number, nothing secret
 }
 
 // Enable turns it on now and at every start of the machine.
@@ -172,8 +181,20 @@ func (s *Setup) Stop(ctx context.Context) error {
 	return os.Remove(s.path(state))
 }
 
+// drop removes a device. The system may look at a disk for a moment after it
+// changed, and refuses this meanwhile.
 func (s *Setup) drop(id string) error {
-	return errors.Join(s.write("sys/block/zram"+id+"/reset", "1"), s.write(control+"/hot_remove", id))
+	var err error
+	for range 20 {
+		if err = s.write("sys/block/zram"+id+"/reset", "1"); err == nil {
+			err = s.write(control+"/hot_remove", id)
+		}
+		if !errors.Is(err, unix.EBUSY) {
+			return err
+		}
+		time.Sleep(s.wait)
+	}
+	return err
 }
 
 func halfMemory(meminfo string) (int64, error) {

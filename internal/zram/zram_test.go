@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"golang.org/x/sys/unix"
 )
 
 const noSwap = "Filename\tType\tSize\tUsed\tPriority\n"
@@ -35,7 +37,7 @@ func machine(t *testing.T, swaps string) (*Setup, *[]string, func(string) string
 	put("run/x", "")
 	calls := &[]string{}
 	s := New(&bytes.Buffer{})
-	s.root = dir
+	s.root, s.wait = dir, 0
 	s.run = func(_ context.Context, name string, args ...string) error {
 		*calls = append(*calls, name+" "+strings.Join(args, " "))
 		return nil
@@ -96,5 +98,23 @@ func TestFailuresLeaveNothing(t *testing.T) {
 	}
 	if err := s.Start(context.Background()); !errors.Is(err, errRefused) {
 		t.Errorf("without the kernel's part: %v", err)
+	}
+}
+
+func TestStopWaitsForABusyDevice(t *testing.T) {
+	s, _, get := machine(t, noSwap)
+	if err := s.Start(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	busy := 3
+	s.put = func(p, v string) error {
+		if strings.HasSuffix(p, "/reset") && busy > 0 {
+			busy--
+			return &os.PathError{Op: "write", Path: p, Err: unix.EBUSY}
+		}
+		return put(p, v)
+	}
+	if err := s.Stop(context.Background()); err != nil || busy != 0 || get(control+"/hot_remove") != "3" {
+		t.Fatalf("%v, busy %d", err, busy)
 	}
 }
