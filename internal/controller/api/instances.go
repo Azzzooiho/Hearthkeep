@@ -122,6 +122,7 @@ type PortView struct {
 	Public   bool   `json:"public" doc:"Published on the host for players; others are reachable only by the panel"`
 	Standard int    `json:"standard" doc:"The game's standard port"`
 	Note     string `json:"note,omitempty" doc:"Why this is not the standard port"`
+	Follows  string `json:"follows,omitempty" doc:"Always the number after this port, so it cannot be chosen"`
 
 	implied bool // players do not have to type the standard port
 }

@@ -306,29 +306,31 @@ function CreateForm({ template: item }: { template: Template }) {
           <h3 className="mt-6 font-semibold">{t('newInstance:ports')}</h3>
           <p className="mb-4 text-sm text-muted">{t('newInstance:leaveTheseEmptyUnlessYou')}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {item.ports.map((p) => {
-              const next = smart.data?.ports?.find((x) => x.name === p.name)
-              return (
-                <Field
-                  key={p.name}
-                  label={`${p.label} (${p.protocol.toUpperCase()})`}
-                  hint={
-                    p.public
-                      ? t('newInstance:playersConnectHere', {
-                          value: next?.note
-                            ? ' ' + t('newInstance:thisServerGets', { note: next.note, port: next.port })
-                            : '',
-                        })
-                      : t('newInstance:usedOnlyByThePanel')
-                  }
-                  inputMode="numeric"
-                  placeholder={String(next?.port ?? p.default)}
-                  value={ports[p.name] ?? ''}
-                  onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
-                  error={err(`port:${p.name}`)}
-                />
-              )
-            })}
+            {item.ports
+              .filter((p) => !p.follows)
+              .map((p) => {
+                const next = smart.data?.ports?.find((x) => x.name === p.name)
+                return (
+                  <Field
+                    key={p.name}
+                    label={`${p.label} (${p.protocol.toUpperCase()})`}
+                    hint={
+                      p.public
+                        ? t('newInstance:playersConnectHere', {
+                            value: next?.note
+                              ? ' ' + t('newInstance:thisServerGets', { note: next.note, port: next.port })
+                              : '',
+                          })
+                        : t('newInstance:usedOnlyByThePanel')
+                    }
+                    inputMode="numeric"
+                    placeholder={String(next?.port ?? p.default)}
+                    value={ports[p.name] ?? ''}
+                    onChange={(e) => setPorts((v) => ({ ...v, [p.name]: e.target.value.replace(/\D/g, '') }))}
+                    error={err(`port:${p.name}`)}
+                  />
+                )
+              })}
           </div>
         </details>
       </Card>

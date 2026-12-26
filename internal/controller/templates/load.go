@@ -95,6 +95,7 @@ func (t *Template) Validate() error {
 	}
 
 	ports := map[string]bool{}
+	followed := map[string]bool{}
 	for _, p := range t.Ports {
 		if !keyRe.MatchString(p.Name) || ports[p.Name] {
 			bad("port name %q is invalid or repeated", p.Name)
@@ -108,6 +109,13 @@ func (t *Template) Validate() error {
 		}
 		if p.Probe != "" && p.Probe != ProbeMinecraftJava {
 			bad("port %s: unknown probe %q", p.Name, p.Probe)
+		}
+		if p.Follows != "" {
+			// One port after an earlier one keeps the rule simple.
+			if q := t.PortByName(p.Follows); q == nil || !ports[p.Follows] || q == t.PortByName(p.Name) || q.Follows != "" || q.Optional || p.Optional || followed[p.Follows] {
+				bad("port %s: follows must name one earlier port that is not optional and that no other port follows", p.Name)
+			}
+			followed[p.Follows] = true
 		}
 	}
 	secrets := map[string]bool{}

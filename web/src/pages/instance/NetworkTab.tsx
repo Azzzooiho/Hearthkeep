@@ -110,25 +110,26 @@ function PortsCard({ net }: { net: NetworkView }) {
   const { data: inst } = useQuery(instanceQuery(id))
   const setPorts = useSetPorts(id)
   const [values, setValues] = useState<Record<string, string>>(() =>
-    Object.fromEntries((inst?.ports ?? []).map((p) => [p.name, String(p.port)])),
+    Object.fromEntries((inst?.ports ?? []).filter((p) => !p.follows).map((p) => [p.name, String(p.port)])),
   )
   const [saved, setSaved] = useState(false)
   if (!inst) return null
   const stopped = !['running', 'starting', 'stopping', 'installing'].includes(inst.state)
   const invalid = Object.values(values).some((v) => !/^\d+$/.test(v) || Number(v) < 1024 || Number(v) > 65535)
-  const changed = inst.ports.some((p) => String(p.port) !== values[p.name])
+  const own = inst.ports.filter((p) => !p.follows)
+  const changed = own.some((p) => String(p.port) !== values[p.name])
   const fieldError = (name: string) =>
     setPorts.error instanceof ApiError
       ? setPorts.error.problem.errors?.find((e) => e.location === `body.ports.${name}`)?.message
       : undefined
-  const notes = net.ports.filter((p) => p.public && p.port !== p.standard)
-  const moved = net.ports.filter((p) => p.public && values[p.name] !== String(p.standard))
+  const notes = net.ports.filter((p) => p.public && !p.follows && p.port !== p.standard)
+  const moved = net.ports.filter((p) => p.public && !p.follows && values[p.name] !== String(p.standard))
   return (
     <Card className="lg:col-span-2">
       <CardTitle>{t('network:ports')}</CardTitle>
       <div className="flex flex-col gap-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {inst.ports.map((p) => (
+          {own.map((p) => (
             <Field
               key={p.name}
               label={`${p.label} (${p.protocol.toUpperCase()})`}
@@ -144,6 +145,18 @@ function PortsCard({ net }: { net: NetworkView }) {
             />
           ))}
         </div>
+        {inst.ports
+          .filter((p) => p.follows)
+          .map((p) => (
+            <p key={p.name} className="text-sm text-muted">
+              {t('network:alwaysTheNextPort', {
+                label: p.label,
+                port: Number(values[p.follows ?? '']) + 1,
+                protocol: p.protocol.toUpperCase(),
+                other: own.find((o) => o.name === p.follows)?.label,
+              })}
+            </p>
+          ))}
         {notes.map((p) => (
           <p key={p.name} className="text-sm text-muted">
             {t('network:isNotOnTheStandard', { label: p.label, standard: p.standard, note: p.note && ` ${p.note}` })}
