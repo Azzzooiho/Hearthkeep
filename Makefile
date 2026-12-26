@@ -14,7 +14,7 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web plugin build image dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web plugin build image dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-e2e-ark test-images lint lint-go lint-web deb clean
 
 all: web plugin build
 
@@ -124,6 +124,11 @@ test-e2e-assettoserver:
 ## login (needs Steam and Valve's CDN).
 test-e2e-steam:
 	HEARTHKEEP_E2E_STEAM=1 go test -tags integration -count=1 -timeout 45m -run SteamCMD -v ./internal/app/
+
+## test-e2e-ark: install and run a real ARK: Survival Evolved server. It
+## downloads 22 GB and needs 8 GiB of memory, so CI does not run it.
+test-e2e-ark:
+	HEARTHKEEP_E2E_ARK=1 go test -tags integration -count=1 -timeout 60m -run ARK -v ./internal/app/
 
 ## test-images: build the Wine and Proton images and run a Windows command
 ## in each (large downloads).

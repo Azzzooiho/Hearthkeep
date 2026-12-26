@@ -93,7 +93,7 @@ func (m *Manager) hostBusy(ctx context.Context, ports []store.Port) (map[string]
 // move up past ports that are taken.
 func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requested map[string]int) ([]store.Port, error) {
 	for name := range requested {
-		if p := t.PortByName(name); p == nil || p.Optional {
+		if p := t.PortByName(name); p == nil || p.Optional || p.Follows != "" {
 			return nil, say.Errorf("%w: the template has no port %q", ErrInvalid, name)
 		}
 	}
@@ -105,7 +105,7 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 	var out []store.Port
 	var conflicts []PortConflict
 	// Requested ports first so automatic ones avoid them.
-	order := slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional })
+	order := slices.DeleteFunc(slices.Clone(t.Ports), func(p templates.Port) bool { return p.Optional || p.Follows != "" })
 	sort.SliceStable(order, func(i, j int) bool { return requested[order[i].Name] > 0 && requested[order[j].Name] == 0 })
 	for _, tp := range order {
 		want, explicit := requested[tp.Name]
@@ -117,45 +117,51 @@ func (m *Manager) allocatePorts(ctx context.Context, t *templates.Template, requ
 			return nil, say.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
 		}
 		note := ""
-		skip := func(owner string) {
+		skip := func(c *PortConflict) {
 			if note == "" {
-				note = fmt.Sprintf("The standard port %d is already used by %s.", tp.Default, m.portUser(ctx, owner))
+				note = fmt.Sprintf("The standard port %d is already used by %s.", c.Port, m.portUser(ctx, c.UsedBy))
 			}
 		}
+		group := append([]templates.Port{tp}, followers(t, tp.Name)...)
 		for p := want; ; p++ {
-			if p > maxPort {
+			if p+len(group)-1 > maxPort {
 				return nil, say.Errorf("%w: no free port for %s", ErrPortConflict, tp.Name)
 			}
-			key := portKey(p, tp.Protocol)
-			owner, isTaken := taken[key]
-			busy := used[key] || (tp.Public && isTaken)
-			if busy && explicit {
-				conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol, UsedBy: owner})
+			// The port and the ones right after it have to be free together.
+			var clash *PortConflict
+			for i, g := range group {
+				key := portKey(p+i, g.Protocol)
+				owner, isTaken := taken[key]
+				busy := used[key] || (g.Public && isTaken)
+				if !busy && g.Public {
+					hb, err := m.hostBusy(ctx, []store.Port{{Name: g.Name, Protocol: g.Protocol, Port: p + i, Public: true}})
+					if err != nil {
+						return nil, err
+					}
+					busy = hb[key]
+				}
+				if busy {
+					clash = &PortConflict{Name: g.Name, Port: p + i, Protocol: g.Protocol, UsedBy: owner}
+					break
+				}
+			}
+			if clash != nil && explicit {
+				clash.Name = tp.Name // the one the user can change
+				conflicts = append(conflicts, *clash)
 				break
 			}
-			if busy {
-				skip(owner)
+			if clash != nil {
+				skip(clash)
 				continue
 			}
-			if tp.Public {
-				hb, err := m.hostBusy(ctx, []store.Port{{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: true}})
-				if err != nil {
-					return nil, err
+			for i, g := range group {
+				used[portKey(p+i, g.Protocol)] = true
+				n := note
+				if !g.Public || i > 0 {
+					n = "" // nobody types these
 				}
-				if hb[key] {
-					if explicit {
-						conflicts = append(conflicts, PortConflict{Name: tp.Name, Port: p, Protocol: tp.Protocol})
-						break
-					}
-					skip("")
-					continue
-				}
+				out = append(out, store.Port{Name: g.Name, Protocol: g.Protocol, Port: p + i, Public: g.Public, Note: n})
 			}
-			used[key] = true
-			if !tp.Public {
-				note = "" // nobody types these
-			}
-			out = append(out, store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: p, Public: tp.Public, Note: note})
 			break
 		}
 	}
@@ -176,6 +182,17 @@ func (m *Manager) portUser(ctx context.Context, owner string) string {
 		return "your server “" + in.Name + "”"
 	}
 	return "another server"
+}
+
+// followers returns the ports the game puts right after the named one.
+func followers(t *templates.Template, name string) []templates.Port {
+	var out []templates.Port
+	for _, p := range t.Ports {
+		if p.Follows == name {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 func portIndex(t *templates.Template, name string) int {
@@ -272,6 +289,20 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 		if !ok {
 			p = store.Port{Name: tp.Name, Protocol: tp.Protocol, Port: tp.Default, Public: tp.Public}
 		}
+		if tp.Follows != "" {
+			if _, ok := ports[tp.Name]; ok {
+				return nil, say.Errorf("%w: the port %q always follows %q and cannot be chosen", ErrInvalid, tp.Name, tp.Follows)
+			}
+			// The template check puts the followed port first.
+			for _, q := range out {
+				if q.Name == tp.Follows {
+					p.Port = q.Port + 1
+				}
+			}
+			if p.Port > maxPort {
+				return nil, say.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Follows, minPort, maxPort-1)
+			}
+		}
 		if v, ok := ports[tp.Name]; ok {
 			if v < minPort || v > maxPort {
 				return nil, say.Errorf("%w: port %s must be between %d and %d", ErrInvalid, tp.Name, minPort, maxPort)
@@ -284,7 +315,11 @@ func (m *Manager) SetPorts(ctx context.Context, id string, ports map[string]int)
 		p.Public, p.Protocol = tp.Public, tp.Protocol
 		key := portKey(p.Port, p.Protocol)
 		if owner := taken[key]; used[key] || (p.Public && owner != "" && owner != id) {
-			conflicts = append(conflicts, PortConflict{Name: p.Name, Port: p.Port, Protocol: p.Protocol, UsedBy: owner})
+			name := p.Name
+			if tp.Follows != "" {
+				name = tp.Follows // the one the user can change
+			}
+			conflicts = append(conflicts, PortConflict{Name: name, Port: p.Port, Protocol: p.Protocol, UsedBy: owner})
 		}
 		used[key] = true
 		out = append(out, p)

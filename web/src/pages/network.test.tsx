@@ -163,6 +163,40 @@ test('an unusual port is explained and the standard one is one click away', asyn
   await waitFor(() => expect(saved).toEqual({ ports: { game: 25565, rcon: 25575 } }))
 })
 
+test('a port that follows another one is shown, moves along, and is not sent', async () => {
+  const pair = [
+    { name: 'game', label: 'Game', protocol: 'udp', port: 7779, public: true, standard: 7777 },
+    {
+      name: 'peer',
+      label: 'Second game port',
+      protocol: 'udp',
+      port: 7780,
+      public: true,
+      standard: 7778,
+      follows: 'game',
+    },
+  ]
+  let saved: unknown
+  mockApi(
+    routes({
+      'GET /api/v1/instances/abc123': () => json(200, instance({ ports: pair })),
+      'GET /api/v1/instances/abc123/network': () => json(200, network({ ports: pair })),
+      'PUT /api/v1/instances/abc123/ports': async (req) => {
+        saved = await req.json()
+        return json(200, instance({ ports: pair }))
+      },
+    }),
+  )
+  const user = userEvent.setup()
+  renderAt(tab)
+  expect(await screen.findByText(/^Second game port: 7780 \(UDP\)/)).toHaveTextContent('the number after Game')
+  expect(screen.queryByRole('textbox', { name: /Second game port/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Use the standard port' }))
+  expect(screen.getByText(/^Second game port: 7778/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Save ports' }))
+  await waitFor(() => expect(saved).toEqual({ ports: { game: 7777 } }))
+})
+
 test('DuckDNS can be set up, shows a wrong token, and never shows the saved one', async () => {
   let body: unknown
   const settings = (duckdns: Record<string, unknown>) => ({ publicLookup: true, publicIp: '203.0.113.7', duckdns })

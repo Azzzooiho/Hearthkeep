@@ -5636,6 +5636,9 @@
           "description": {
             "type": "string"
           },
+          "follows": {
+            "type": "string"
+          },
           "implied": {
             "type": "boolean"
           },
@@ -5701,6 +5704,10 @@
       "PortView": {
         "additionalProperties": false,
         "properties": {
+          "follows": {
+            "description": "Always the number after this port, so it cannot be chosen",
+            "type": "string"
+          },
           "label": {
             "type": "string"
           },

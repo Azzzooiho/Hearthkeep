@@ -6,7 +6,7 @@ Create a Debian 12 or 13 VM:
 
 - **CPU type:** `host`. This exposes the full instruction set, which matters for Java and
   Wine/Proton game servers.
-- **Memory:** Minecraft wants 2–4 GiB per server and ARK: Survival Ascended 12 GiB or more.
+- **Memory:** Minecraft wants 2–4 GiB per server and ARK: Survival Ascended 12 GiB or more. ARK: Survival Evolved wants about 8 GiB.
   Turn off ballooning, or set its minimum to what your servers need. The panel warns when the
   RAM you allocate to servers exceeds the host's.
 - **Disk:** use VirtIO SCSI with `discard=on`. Game installs take 1–15 GiB each, plus backups.

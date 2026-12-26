@@ -7,6 +7,14 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-26
+
+### Added
+- **ARK: Survival Evolved.** The original ARK is now a game you can add, next to Survival Ascended. It needs about half the
+  memory: an empty Island uses about 6 GB. Twelve maps, clusters, and the usual settings. Players need Survival Evolved
+  itself, because the two games cannot join each other. [Read the guide](docs/games/ark-survival-evolved.md).
+- The panel keeps ports together that a game always uses as a pair, so you only choose the first.
+
 ### Changed
 - **A warmer look, in the same colors.** The menu is now dark wood by day and by night, and every server has a small lantern:
   lit when it is awake, flickering while it wakes up, dark when it rests. The word is still next to it.

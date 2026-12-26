@@ -352,6 +352,7 @@
   "thePlayerHasToJoinOnceFirstSo": "The player has to join once first, so the game learns their account number.",
   "thePlayerLookupIsNotReachableRightNow": "The player lookup is not reachable right now.",
   "thePoleComesFromAQualifying": "The pole comes from a qualifying",
+  "thePortAlwaysFollowsAndCannotBeChosen": "The port “{{v0}}” always follows “{{v1}}” and cannot be chosen",
   "thePortMustBeBetween1024And65535": "The port must be between 1024 and 65535",
   "theRadiusMustBeBetween100AndBlocks": "The radius must be between 100 and {{v0}} blocks",
   "theRoleIsStillGivenToSomeoneRemove": "The role is still given to someone; remove those grants first.",

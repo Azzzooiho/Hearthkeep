@@ -5452,6 +5452,7 @@ export interface components {
             /** Format: int64 */
             default: number;
             description: string;
+            follows?: string;
             implied: boolean;
             label: string;
             name: string;
@@ -5469,6 +5470,8 @@ export interface components {
             ports: components["schemas"]["PortView"][];
         };
         PortView: {
+            /** @description Always the number after this port, so it cannot be chosen */
+            follows?: string;
             label: string;
             name: string;
             /** @description Why this is not the standard port */

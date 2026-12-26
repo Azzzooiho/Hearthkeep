@@ -325,6 +325,47 @@ func TestASARendering(t *testing.T) {
 	}
 }
 
+func TestARKSurvivalEvolved(t *testing.T) {
+	ark, ok := loadBuiltin(t).Get("ark-survival-evolved")
+	if !ok {
+		t.Fatal("ark-survival-evolved missing")
+	}
+	vals := ark.WithDefaults(nil)
+	vals["map"], vals["max_players"], vals["cluster_id"] = "Fjordur", 12, "friends"
+	line, err := Render(ark.Start.Command, &Context{Settings: vals, Ports: map[string]int{"game": 7787, "peer": 7788, "query": 27025, "rcon": 27020}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"./ShooterGameServer Fjordur?listen?Port=7787?QueryPort=27025?MaxPlayers=12 -server", "-clusterid=friends -ClusterDirOverride=/cluster"} {
+		words, err := SplitWords(line)
+		if err != nil || !strings.Contains(strings.Join(words, " "), want) {
+			t.Errorf("%v: no %q in %q", err, want, words)
+		}
+	}
+	// Without it the game throws its settings away.
+	ini := ark.ConfigFile("ShooterGame/Saved/Config/LinuxServer/GameUserSettings.ini")
+	if ini.Managed["/Script/ShooterGame.ShooterGameUserSettings.Version"] != "5" {
+		t.Error("the settings file has no version")
+	}
+	// Lines of a real start, version 361.7.
+	log := []string{
+		"[2026.12.26-21.55.31:515][  0]ARK Version: 361.7",
+		"[2026.12.26-21.55.51:986][  0]Primal Game Data Took 20.07 seconds",
+		`[2026.12.26-21.56.10:800][  0]Server: "Trial" has successfully started!`,
+	}
+	for i, st := range ark.Lifecycle.Stages {
+		if !regexp.MustCompile(st.Pattern).MatchString(log[i]) {
+			t.Errorf("stage %q does not match %q", st.Label, log[i])
+		}
+	}
+	if !regexp.MustCompile(ark.Lifecycle.Ready).MatchString("[2026.12.26-21.56.12:777][  0]Full Startup: 41.81 seconds (BP compile: 0.00 seconds)") {
+		t.Error("ready line")
+	}
+	if regexp.MustCompile(ark.Players.Each).MatchString("No Players Connected ") {
+		t.Error("empty reply counted as a player")
+	}
+}
+
 // Every setting explains itself, and passwords never end up in presets.
 func TestSettingsHaveHelp(t *testing.T) {
 	for _, tpl := range loadBuiltin(t).All() {

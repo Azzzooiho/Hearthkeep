@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -599,6 +600,58 @@ func TestPortAllocation(t *testing.T) {
 	}
 	if _, err := h.m.SetPorts(ctx, a.ID, map[string]int{"game": b.Ports[0].Port}); !errors.Is(err, ErrPortConflict) {
 		t.Fatalf("taken port: %v", err)
+	}
+}
+
+// ARK: Survival Evolved always uses the port after its game port too, so
+// the panel has to find two free ones in a row and move them together.
+func TestPortsThatFollow(t *testing.T) {
+	h := newHarness(t)
+	ctx := context.Background()
+	tpl, ok := h.m.d.Templates.Get("ark-survival-evolved")
+	if !ok {
+		t.Fatal("template missing")
+	}
+	get := func(ps []store.Port, name string) int {
+		for _, p := range ps {
+			if p.Name == name {
+				return p.Port
+			}
+		}
+		t.Fatalf("no port %s in %v", name, ps)
+		return 0
+	}
+	base := 41000
+	first, err := h.m.allocatePorts(ctx, tpl, map[string]int{"game": base, "query": base + 100})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if get(first, "peer") != base+1 {
+		t.Fatalf("ports: %v", first)
+	}
+	in := h.create(t, map[string]int{"game": freePort(t)})
+	if err := h.store.SetPorts(ctx, in.ID, first); err != nil {
+		t.Fatal(err)
+	}
+
+	// The port before a taken one is no use: the second would clash.
+	var pc *PortConflictError
+	_, err = h.m.allocatePorts(ctx, tpl, map[string]int{"game": base - 1, "query": base + 101})
+	if !errors.As(err, &pc) || pc.Conflicts[0].Name != "game" || pc.Conflicts[0].Port != base || pc.Conflicts[0].UsedBy != in.ID {
+		t.Fatalf("clash of the second port: %v", err)
+	}
+	moved := *tpl
+	moved.Ports = slices.Clone(tpl.Ports)
+	moved.Ports[0].Default = base - 1
+	next, err := h.m.allocatePorts(ctx, &moved, map[string]int{"query": base + 101})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g, p := get(next, "game"), get(next, "peer"); g != base+2 || p != base+3 {
+		t.Fatalf("want %d and %d, got %d and %d", base+2, base+3, g, p)
+	}
+	if _, err := h.m.allocatePorts(ctx, tpl, map[string]int{"peer": base + 50}); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("choosing the second port: %v", err)
 	}
 }
 

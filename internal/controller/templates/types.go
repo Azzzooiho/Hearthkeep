@@ -203,7 +203,10 @@ type Port struct {
 	Probe string `yaml:"probe" json:"probe,omitempty" enum:"minecraft-java"`
 	// OnDemand means the game opens the port only when someone joins, so a
 	// closed one is no fault.
-	OnDemand    bool   `yaml:"onDemand" json:"onDemand,omitempty"`
+	OnDemand bool `yaml:"onDemand" json:"onDemand,omitempty"`
+	// Follows names another port. The game always uses that number plus
+	// one here, so nobody can choose this one.
+	Follows     string `yaml:"follows" json:"follows,omitempty"`
 	Description string `yaml:"description" json:"description"`
 }
 

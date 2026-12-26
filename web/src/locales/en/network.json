@@ -47,6 +47,7 @@
   "thisMachine": "this machine",
   "alsoTellTheRouterTo": "Also tell the router to always give this machine the same address (often called \"static\" or \"reserved\" address), or the rule stops working one day.",
   "ports": "Ports",
+  "alwaysTheNextPort": "{{label}}: {{port}} ({{protocol}}). It is always the number after {{other}}, so the panel sets it for you.",
   "publishedForPlayers": "Published for players.",
   "privateOnlyThePanelReaches": "Private: only the panel reaches it.",
   "isNotOnTheStandard": "{{label}} is not on the standard port {{standard}}, so players must type the port too.{{note}}",
