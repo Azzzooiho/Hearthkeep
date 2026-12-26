@@ -1024,10 +1024,21 @@ version and leave plugins behind that do not work with it.
 ## D91. Compressed memory
 - **Swap space that stays in memory (zram).** Games had no swap at all, and still have none unless this is on: swap on a
   disk makes a game freeze. zram only costs processor time.
-- **Two steps, both by the owner.** The machine is set up in the terminal, like the backup disk (D85). The root helper gets no new
-  job. Then each server has its own switch, off by default.
+- **Two steps, both by the owner.** The machine is set up in the terminal, like the backup disk (D85), or since 2.6.0 in the panel
+  (D92). Then each server has its own switch, off by default.
 - **Only for ARK.** Java reads through all of its memory when it cleans up, so for Minecraft it would only cost time.
 - **How much.** The space is half the machine's memory. A server may put away up to half of its limit on top of it. The check
   before a start counts on memory shrinking to half, and on no more than a quarter of what the server needs.
 - **Someone else's zram is used and left alone.** `--remove` only turns off what our command made.
 - **UNVERIFIED with ARK.** Nobody has measured how well its memory compresses. The page shows it for the machine.
+
+## D92. Compressed memory as a setting
+- **The root helper gets one more job,** because the owner asked for a setting instead of a command. This widens the list of
+  D56, D58 and D63: updates, firewall, Tailscale, and now compressed memory.
+- **On or off, nothing else.** The helper takes one yes or no and starts or stops `hearthkeep-zram.service`. Size, device and
+  compression are fixed in that service. A hijacked panel could switch it, which costs speed and gives no access.
+- **Admins only, and in the audit log.**
+- **Not off under a running game.** Its put-away memory would have to fit at once, and Linux could end the game. The panel
+  refuses while a server of a game that may use it runs, whatever that server's switch says now.
+- **Off is checked, not assumed.** systemd reports a stopped service even when Linux could not take the memory back. The
+  helper reads the machine again and puts the service back in that case.

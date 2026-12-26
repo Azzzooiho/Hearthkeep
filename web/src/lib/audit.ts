@@ -65,6 +65,7 @@ const labels: Record<string, string> = {
   'network.firewall_closed': t('audit:portClosedInTheFirewall'),
   'network.settings': t('audit:changedTheNetworkSettings'),
   'system.tailscale': t('audit:changedTailscale'),
+  'system.compressed_memory': t('audit:changedCompressedMemory'),
   'template.install': t('audit:installedAGameTemplate'),
   'template.remove': t('audit:removedAGameTemplate'),
   'network.duckdns': t('audit:changedDuckdns'),

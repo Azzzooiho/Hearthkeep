@@ -70,6 +70,19 @@ if hold 300m; then die "450 MB fit into 300 MB without compression"; fi
 [ "$(hold 600m)" = True ] || die "450 MB do not fit with compression"
 ok "a container holds more than its limit, and only when it may"
 
+# The panel's switch, as the panel's user.
+ask() { in_c runuser -u hearthkeep -- curl -sS --unix-socket /run/hearthkeep/helper.sock "$@" http://h/v1/compressed-memory; }
+want() { case "$2" in *"$3"*) ok "$1" ;; *) die "$1: $2" ;; esac; }
+want "the helper sees it" "$(ask)" '{"on":true,"ours":true}'
+want "the switch turns it off" "$(ask -d '{"on":false}')" '"on":false'
+grep -q /dev/zram /proc/swaps && die "still on after the switch"
+in_c systemctl is-enabled hearthkeep-zram.service >/dev/null 2>&1 && die "still enabled after the switch"
+want "nothing else can be asked" "$(ask -d '{"on":true,"size":1}')" 'malformed'
+want "the switch turns it on" "$(ask -d '{"on":true}')" '{"on":true,"ours":true}'
+in_c systemctl is-enabled --quiet hearthkeep-zram.service || die "off after a restart"
+in_c runuser -u nobody -- curl -s --unix-socket /run/hearthkeep/helper.sock http://h/v1/compressed-memory >/dev/null 2>&1 && die "anyone can ask the helper"
+ok "only the panel can ask"
+
 in_c hearthkeep compressed-memory --remove
 grep -q /dev/zram /proc/swaps && die "still on after --remove"
 in_c systemctl is-enabled hearthkeep-zram.service >/dev/null 2>&1 && die "still enabled after --remove"

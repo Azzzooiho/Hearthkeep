@@ -136,7 +136,45 @@ func (m *Manager) compressedMemory(ctx context.Context) CompressedMemory {
 		m.d.Log.Warn("read compressed memory", "err", err)
 		return CompressedMemory{}
 	}
-	c := res.Msg.GetHost().GetCompressedMemory()
+	return compressedOf(res.Msg.GetHost())
+}
+
+// MachineMemory is the machine's compressed memory and what depends on it.
+type MachineMemory struct {
+	CompressedMemory
+	// LXC is true in a container that shares its host's memory settings.
+	LXC bool
+	// Running names the running servers that may have memory put away.
+	Running []string
+}
+
+// MachineMemory reads the machine's compressed memory.
+func (m *Manager) MachineMemory(ctx context.Context) (MachineMemory, error) {
+	res, err := m.d.Agent.GetHostInfo(ctx, connect.NewRequest(&agentv1.GetHostInfoRequest{}))
+	if err != nil {
+		return MachineMemory{}, err
+	}
+	out := MachineMemory{CompressedMemory: compressedOf(res.Msg.GetHost()), LXC: res.Msg.GetHost().GetIsContainer()}
+	all, err := m.d.Store.Instances(ctx)
+	if err != nil {
+		return out, err
+	}
+	for _, in := range all {
+		l := m.get(in.ID)
+		m.mu.Lock()
+		run := running(l.rt)
+		m.mu.Unlock()
+		// The game counts, not the server's switch: that may have changed
+		// since the server started.
+		if t, err := m.Template(in); run && err == nil && t.Runtime.Memory.Compress {
+			out.Running = append(out.Running, in.Name)
+		}
+	}
+	return out, nil
+}
+
+func compressedOf(h *agentv1.HostInfo) CompressedMemory {
+	c := h.GetCompressedMemory()
 	return CompressedMemory{Size: int64(c.GetSizeBytes()), Stored: int64(c.GetStoredBytes()), Used: int64(c.GetUsedBytes())} //nolint:gosec // memory sizes fit int64
 }
 

@@ -127,6 +127,8 @@ type Options struct {
 	// Tailscale and TailscaleHelper replace the machine's (tests).
 	Tailscale       *tailscale.Client
 	TailscaleHelper api.TailscaleHelper
+	// MemoryHelper replaces the machine's (tests).
+	MemoryHelper api.MemoryHelper
 }
 
 // New opens the database, starts the in-process agent and builds the HTTP
@@ -181,6 +183,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		updater = a.container
 		if opts.TailscaleHelper == nil {
 			opts.TailscaleHelper = helper.NoHost{}
+		}
+		if opts.MemoryHelper == nil {
+			opts.MemoryHelper = helper.NoHost{}
 		}
 	}
 	a.agent = agent.New(agent.Options{
@@ -296,6 +301,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	if opts.TailscaleHelper == nil {
 		opts.TailscaleHelper = helper.NewClient(helper.SocketPath)
 	}
+	if opts.MemoryHelper == nil {
+		opts.MemoryHelper = helper.NewClient(helper.SocketPath)
+	}
 	dd := discord.Deps{Store: a.Store, Box: box, Log: log.With("component", "discord")}
 	if opts.Discord != nil {
 		opts.Discord(&dd)
@@ -311,7 +319,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	apiDeps := api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
 		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
-		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, Container: inContainer,
+		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, MemoryHelper: opts.MemoryHelper, Container: inContainer,
 		JoinLimits: a.joinLimits, Discord: a.Discord, Log: log.With("component", "api"),
 	}
 	jd := joinsite.Deps{

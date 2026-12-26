@@ -348,6 +348,8 @@ Admins only. Installing and connecting is done by the root helper.
 | Method and path | What it does |
 |---|---|
 | `GET /system/remote` | Tailscale's state on this machine, its address and the panel's address over it |
+| `GET /system/compressed-memory` | Whether the machine compresses memory, how much, and whether the panel can change that |
+| `PUT /system/compressed-memory` | `{"on": true}`; turning it off is refused while a server that may use it runs |
 | `POST /system/remote/{action}` | `install` (in the background), `sign-in` (answers with the page to open in `signInUrl`), `pause`, `resume`, `sign-out` |
 
 ## Community templates

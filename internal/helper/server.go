@@ -67,6 +67,23 @@ func (h *Helper) Handler() http.Handler {
 		s, err := h.TailscaleDo(context.WithoutCancel(r.Context()), req)
 		h.reply(w, http.StatusOK, s, err)
 	})
+	mux.HandleFunc("GET /v1/compressed-memory", func(w http.ResponseWriter, _ *http.Request) {
+		s, err := h.Memory()
+		h.reply(w, http.StatusOK, s, err)
+	})
+	mux.HandleFunc("POST /v1/compressed-memory", func(w http.ResponseWriter, r *http.Request) {
+		var req MemoryRequest
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil {
+			h.reply(w, 0, nil, userErrorf("malformed request"))
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		s, err := h.SetMemory(context.WithoutCancel(r.Context()), req)
+		h.reply(w, http.StatusOK, s, err)
+	})
 	return mux
 }
 

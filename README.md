@@ -230,8 +230,9 @@ Treat the panel like an SSH login:
   turns on automatic updates.
 - Installing an update needs root, which the panel does not have. A small separate service,
   `hearthkeep-helper`, does it. It listens on a local socket that only the panel's user can open,
-  accepts only "install this version", and checks the signature, checksum and version itself, so
-  even a hijacked panel cannot make it install anything else (see D56). `sudo systemctl disable
+  accepts "install this version", and checks the signature, checksum and version itself, so
+  even a hijacked panel cannot make it install anything else (see D56). Its only other jobs are the firewall
+  for game ports, Tailscale, and turning compressed memory on or off (D58, D63, D92). `sudo systemctl disable
   --now hearthkeep-helper.socket` turns it off; you then update with the install command.
 - Templates choose the container image and start command. User templates in
   `/var/lib/hearthkeep/templates` are trusted like any other software you install.

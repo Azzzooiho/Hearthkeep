@@ -69,10 +69,13 @@
   "compressedMemory": "Compressed memory",
   "compressedMemoryHint": "Linux squeezes memory this game is not using, so more fits into the machine. It costs some processor power and can cause short stutters. Counts from the next start.",
   "compressedNotReady": "One step is missing",
-  "compressedNotReadyText": "This machine does not compress memory yet. Open the virtual machine’s console, sign in as root and run this once. Then restart this server.",
-  "compressedDocker": "Hearthkeep runs in a Docker container here, so it cannot do this for you. The guide has the commands for the machine.",
+  "compressedNotReadyText": "This machine does not compress memory yet. Turn it on here, for the whole machine.",
   "compressedGuide": "Open the guide",
   "compressedIdle": "Ready. The machine has enough free memory, so little or nothing is squeezed right now.",
   "compressedNow": "Right now {{stored}} is squeezed into {{used}}, for all servers together.",
-  "compressedCopy": "Copy command"
+  "compressedTurnOn": "Turn on for this machine",
+  "compressedAskAdmin": "This machine does not compress memory yet. An administrator can turn it on under Panel settings.",
+  "compressedCannot": "This machine does not compress memory yet, and the panel cannot turn it on here.",
+  "compressedWhy": "See why",
+  "compressedRestart": "The machine is ready. Restart this server so that it counts."
 }

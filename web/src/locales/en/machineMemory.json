@@ -1,0 +1,13 @@
+{
+  "intro": "Linux can squeeze memory a game is not using right now, a bit like a zip file. More then fits into the same machine. This helps ARK, which needs about 12 GB for one map.",
+  "toggle": "Compress memory on this machine",
+  "toggleHint": "Counts at once, and stays on after a restart of the machine. It costs some processor power.",
+  "working": "One moment. This can take up to a few minutes.",
+  "docker": "Hearthkeep runs in a Docker container here, so it cannot change the machine. The guide has the commands to run on the machine itself.",
+  "lxc": "This machine is a Proxmox container (LXC). It shares the memory settings of the Proxmox machine, so this does not work here. Use a virtual machine.",
+  "other": "Another program on this machine already takes care of this. Hearthkeep uses it and leaves it alone.",
+  "helper": "The helper service is not running on this machine, so the panel cannot change this. Run the install command again to repair it.",
+  "stopFirst": "To turn it off, first stop: {{servers}}. Part of their memory may be compressed.",
+  "nextTitle": "Then switch it on for your server",
+  "next": "Open your ARK server. On Overview, switch on “Compressed memory” and restart the server. Other games do not have this switch, because it would only slow them down."
+}

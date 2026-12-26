@@ -3303,6 +3303,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/compressed-memory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether this machine compresses memory */
+        get: operations["getMachineMemory"];
+        /**
+         * Turn the machine's compressed memory on or off
+         * @description Counts at once and after a restart of the machine. Each server also has its own switch, compressedMemory, which counts from its next start.
+         */
+        put: operations["setMachineMemory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/system/maintenance": {
         parameters: {
             query?: never;
@@ -4886,6 +4907,18 @@ export interface components {
              */
             version: number;
         };
+        MachineMemoryView: {
+            canChange: boolean;
+            compressed: components["schemas"]["CompressedView"];
+            on: boolean;
+            /**
+             * @description Why the panel cannot change it. docker: it runs in a container; lxc: the machine shares its host's memory settings; other: another program set it up; helper: the helper service is not running
+             * @enum {string}
+             */
+            reason?: "docker" | "lxc" | "other" | "helper";
+            /** @description Running servers that may have memory put away. Stop them before turning it off */
+            running: string[];
+        };
         MaintenanceBody: {
             on: boolean;
         };
@@ -6276,6 +6309,9 @@ export interface components {
             forward: boolean;
             /** Format: int64 */
             port: number;
+        };
+        SetMachineMemoryRequest: {
+            on: boolean;
         };
         SetNetworkSettingsRequest: {
             publicLookup: boolean;
@@ -23029,6 +23065,131 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMachineMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineMemoryView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setMachineMemory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMachineMemoryRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineMemoryView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

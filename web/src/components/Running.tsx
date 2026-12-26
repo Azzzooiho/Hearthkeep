@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
+import { Link, useRouteContext } from '@tanstack/react-router'
 import clsx from 'clsx'
 import {
   type Instance,
@@ -17,8 +18,8 @@ import { formatDuration, timeLeft } from '../lib/instances'
 import { can } from '../lib/permissions'
 import { useNow } from '../lib/useNow'
 import { useState } from 'react'
-import { statusQuery } from '../api/hooks'
-import { CopyLine } from './CopyLine'
+import type { Schemas } from '../api/client'
+import { machineMemoryQuery, useSetMachineMemory } from '../api/machineMemory'
 import { Dialog } from './Dialog'
 import { SelectField, Toggle } from './forms'
 import { Alert, Button, Meter } from './ui'
@@ -367,13 +368,36 @@ export function SleepSettings({ inst }: { inst: Instance }) {
 
 const compressedGuide = 'https://github.com/Azzzooiho/hearthkeep/blob/main/docs/compressed-memory.md'
 
+export function CompressedGuide() {
+  return (
+    <a href={compressedGuide} target="_blank" rel="noreferrer" className="text-sm font-medium text-accent">
+      {t('running:compressedGuide')}
+    </a>
+  )
+}
+
+/** How much the machine has compressed right now. */
+export function SqueezedNow({ memory }: { memory?: Schemas['CompressedView'] }) {
+  if (!memory?.sizeBytes) return null
+  return (
+    <p className="text-sm text-muted">
+      {memory.storedBytes > 100 * 1024 * 1024
+        ? t('running:compressedNow', { stored: formatBytes(memory.storedBytes), used: formatBytes(memory.usedBytes) })
+        : t('running:compressedIdle')}
+    </p>
+  )
+}
+
 /** Lets the system compress memory the game does not use. */
 export function CompressedMemory({ inst }: { inst: Instance }) {
+  const { session } = useRouteContext({ from: '/app' })
   const patch = usePatchInstance(inst.id)
   const offered = useInstanceTemplate(inst)?.features.compressedMemory ?? false
   const on = offered && inst.compressedMemory
   const memory = useQuery({ ...resourcesQuery(inst.id), enabled: on }).data?.compressed
-  const container = useQuery(statusQuery).data?.container
+  const missing = on && memory?.sizeBytes === 0
+  const machine = useQuery({ ...machineMemoryQuery, enabled: missing && session.user.isAdmin }).data
+  const setMachine = useSetMachineMemory()
   if (!offered) return null
   return (
     <div className="flex flex-col gap-3">
@@ -384,28 +408,32 @@ export function CompressedMemory({ inst }: { inst: Instance }) {
         onChange={(v) => patch.mutate({ compressedMemory: v })}
         disabled={patch.isPending}
       />
-      {on && memory?.sizeBytes === 0 && (
+      {missing && (
         <Alert tone="warning" title={t('running:compressedNotReady')}>
-          <div className="flex flex-col gap-3">
-            <p>{container ? t('running:compressedDocker') : t('running:compressedNotReadyText')}</p>
-            {!container && <CopyLine text="hearthkeep compressed-memory" label={t('running:compressedCopy')} />}
-            <a href={compressedGuide} target="_blank" rel="noreferrer" className="font-medium text-accent">
-              {t('running:compressedGuide')}
-            </a>
+          <div className="flex flex-col items-start gap-3">
+            {!session.user.isAdmin ? (
+              <p>{t('running:compressedAskAdmin')}</p>
+            ) : machine && !machine.canChange ? (
+              <>
+                <p>{t('running:compressedCannot')}</p>
+                <Link to="/memory" className="font-medium text-accent">
+                  {t('running:compressedWhy')}
+                </Link>
+              </>
+            ) : (
+              <>
+                <p>{t('running:compressedNotReadyText')}</p>
+                <Button loading={setMachine.isPending} onClick={() => setMachine.mutate(true)}>
+                  {t('running:compressedTurnOn')}
+                </Button>
+              </>
+            )}
           </div>
         </Alert>
       )}
-      {on && memory && memory.sizeBytes > 0 && (
-        <p className="text-sm text-muted">
-          {memory.storedBytes > 100 * 1024 * 1024
-            ? t('running:compressedNow', {
-                stored: formatBytes(memory.storedBytes),
-                used: formatBytes(memory.usedBytes),
-              })
-            : t('running:compressedIdle')}
-        </p>
-      )}
-      {patch.error && <Alert tone="critical">{patch.error.message}</Alert>}
+      {on && <SqueezedNow memory={memory} />}
+      {setMachine.data?.on && inst.state === 'running' && <Alert>{t('running:compressedRestart')}</Alert>}
+      {(patch.error ?? setMachine.error) && <Alert tone="critical">{(patch.error ?? setMachine.error)?.message}</Alert>}
     </div>
   )
 }
