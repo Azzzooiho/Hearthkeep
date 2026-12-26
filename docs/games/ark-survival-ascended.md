@@ -6,7 +6,8 @@ every other game. The download needs no Steam account.
 ## Before you start
 
 - **Memory:** about 12 GiB for one map, more with many players or mods. Give the VM enough RAM
-  (16 GiB or more for one map) and set the server's memory limit in its settings.
+  (16 GiB or more for one map) and set the server's memory limit in its settings. Short of memory?
+  [Compressed memory](../compressed-memory.md) may help.
 - **Disk:** about 15 GB per server, plus the Proton image (about 2 GB, built once).
 - **First start:** the first install builds the Proton and SteamCMD images and downloads the
   game, which can take 30 minutes or more. Proton then sets itself up on the first start.
