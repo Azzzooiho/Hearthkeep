@@ -27,7 +27,7 @@ export function HostPage() {
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">{t('host:host')}</h1>
+        <h1 className="text-3xl leading-tight">{t('host:host')}</h1>
         <Button
           variant="secondary"
           onClick={() => void refetch()}

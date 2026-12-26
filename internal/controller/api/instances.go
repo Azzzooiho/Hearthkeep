@@ -47,6 +47,14 @@ type TemplateView struct {
 	// Worlds is set for games whose worlds can be imported.
 	Worlds   *templates.Worlds `json:"worlds,omitempty"`
 	Features FeaturesView      `json:"features"`
+	Look     TemplateLookView  `json:"look"`
+}
+
+// TemplateLookView is how servers of a game look until someone changes it.
+type TemplateLookView struct {
+	Accent string `json:"accent" doc:"A color as #rrggbb"`
+	Banner string `json:"banner" doc:"A drawn scene"`
+	Icon   string `json:"icon" doc:"A drawn icon"`
 }
 
 // FeaturesView says which game-specific pages apply.
@@ -93,6 +101,11 @@ func templateView(t *templates.Template) TemplateView {
 		Features: FeaturesView{Players: t.Players != nil, PlayerAccess: t.Access != nil && t.Access.Format == "", Bridge: t.Bridge != nil, Modpacks: t.ID == instances.ModpackTemplate, Packs: t.Packs != nil, Worlds: t.Worlds != nil, Mods: len(t.Mods) > 0, EntryList: t.EntryList != nil, Content: t.Content != nil,
 			StopWhenEmpty: t.Players != nil, WakeOnJoin: t.Lifecycle.Sleep != nil, Countdown: t.Lifecycle.Broadcast != "", Gamerules: instances.HasGamerules(t), Stats: instances.HasStats(t), Seasons: instances.HasSeasons(t), Performance: instances.HasStats(t), Racing: t.Racing != "", CompressedMemory: t.Runtime.Memory.Compress},
 	}
+	l := templates.DefaultLook
+	if t.Look != nil {
+		l = *t.Look
+	}
+	v.Look = TemplateLookView{Accent: l.Accent, Banner: l.Banner, Icon: l.Icon}
 	if v.Ports == nil {
 		v.Ports = []templates.Port{}
 	}

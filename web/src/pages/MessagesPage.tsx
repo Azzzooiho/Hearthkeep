@@ -16,7 +16,7 @@ export function MessagesPage() {
   return (
     <div className="flex flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('messages:title')}</h1>
+        <h1 className="text-3xl leading-tight">{t('messages:title')}</h1>
         <p className="mt-1 max-w-prose text-muted">{t('messages:intro')}</p>
       </div>
       {data ? (

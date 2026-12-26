@@ -5,11 +5,13 @@ import { Check } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { inviteInfoQuery, useAcceptInvite } from '../api/users'
 import { AuthLayout } from '../components/AuthLayout'
+import { Room } from '../hearth/Room'
 import { Alert, Button, Field, Spinner } from '../components/ui'
 import { t } from '../lib/i18n'
 
 const USERNAME_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{2,31}$/
 const MIN_PASSWORD = 10
+const door = <Room fire={0.3} servers={[]} friends={[]} />
 
 /** Create an account from an invitation link. No session needed. */
 export function InvitePage() {
@@ -36,14 +38,14 @@ export function InvitePage() {
 
   if (info.isPending) {
     return (
-      <AuthLayout title={t('invite:invitation')}>
+      <AuthLayout scene={door} title={t('invite:invitation')}>
         <Spinner label={t('invite:checkingTheLink')} />
       </AuthLayout>
     )
   }
   if (info.error) {
     return (
-      <AuthLayout title={t('invite:invitation')}>
+      <AuthLayout scene={door} title={t('invite:invitation')}>
         <div className="flex flex-col gap-4">
           <Alert tone="critical">{info.error.message}</Alert>
           <p className="text-sm text-muted">{t('invite:askWhoeverSentItFor')}</p>
@@ -61,7 +63,11 @@ export function InvitePage() {
       })
     : t('invite:anAdministratorGivesYouAccess')
   return (
-    <AuthLayout title={t('invite:youAreInvited')} subtitle={<>{t('invite:createYourAccount', { what })}</>}>
+    <AuthLayout
+      scene={door}
+      title={t('invite:youAreInvited')}
+      subtitle={<>{t('invite:createYourAccount', { what })}</>}
+    >
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         {accept.error && <Alert tone="critical">{accept.error.message}</Alert>}
         <Field

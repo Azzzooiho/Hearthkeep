@@ -19,9 +19,9 @@ export function Hearth({ servers, username }: { servers: Instance[]; username: s
     return () => crackle(0)
   }, [scene.fire, on])
   return (
-    <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+    <section className="timber overflow-hidden rounded-2xl">
       <Scene {...scene} />
-      <div className="px-4 py-4 sm:px-6">
+      <div className="px-5 py-5 sm:px-8 sm:py-6">
         <div className="flex items-center justify-between gap-3">
           <p className="text-sm text-muted">{t('dashboard:welcomeBack', { username })}</p>
           <button
@@ -35,8 +35,8 @@ export function Hearth({ servers, username }: { servers: Instance[]; username: s
             {on ? <Volume2 className="size-5" aria-hidden /> : <VolumeX className="size-5" aria-hidden />}
           </button>
         </div>
-        <h2 className="mt-1 text-2xl text-balance sm:text-3xl">{title}</h2>
-        <p className="mt-1 text-muted">{text}</p>
+        <h2 className="mt-1 text-3xl leading-tight text-balance sm:text-4xl">{title}</h2>
+        <p className="mt-2 text-lg leading-snug text-muted">{text}</p>
       </div>
     </section>
   )

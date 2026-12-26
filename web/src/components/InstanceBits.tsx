@@ -11,22 +11,16 @@ import { useNow } from '../lib/useNow'
 import { can as allowed } from '../lib/permissions'
 import { ChangeVersionDialog } from './ChangeVersion'
 import { ConfirmDialog } from './Dialog'
+import { Lantern } from './Lantern'
 import { MemoryDialog, ProblemText, RestartDialog } from './Running'
 import { Alert, Button } from './ui'
 import { t } from '../lib/i18n'
 
 const toneClass: Record<StateTone, string> = {
-  ok: 'bg-ok/15 text-ok',
-  busy: 'bg-info/15 text-info',
-  idle: 'bg-surface-2 text-muted',
-  bad: 'bg-danger/15 text-danger',
-}
-
-const dotClass: Record<StateTone, string> = {
-  ok: 'bg-ok',
-  busy: 'bg-info animate-pulse',
-  idle: 'bg-muted',
-  bad: 'bg-danger',
+  ok: 'text-fg',
+  busy: 'text-fg',
+  idle: 'text-muted',
+  bad: 'text-danger',
 }
 
 export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> }) {
@@ -34,12 +28,9 @@ export function StateBadge({ inst }: { inst: Pick<Instance, 'state' | 'busy'> })
   // "running" but not yet answering: the ready line has not appeared.
   return (
     <span
-      className={clsx(
-        'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
-        toneClass[info.tone],
-      )}
+      className={clsx('inline-flex items-center gap-1.5 text-sm font-medium whitespace-nowrap', toneClass[info.tone])}
     >
-      <span className={clsx('size-1.5 rounded-full', dotClass[info.tone])} aria-hidden />
+      <Lantern tone={info.tone} />
       {info.label}
       {inst.busy && inst.busy !== inst.state && <span className="font-normal opacity-80">· {inst.busy}</span>}
     </span>

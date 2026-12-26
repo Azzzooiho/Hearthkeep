@@ -15,6 +15,9 @@ import { UpdateBadge, UpdateOverlay } from './UpdateBanner'
 import { Trans } from './Trans'
 import { t } from '../lib/i18n'
 
+/** The open page in the menu: its icon glows. */
+const lit = '!bg-surface-2 !text-fg [&>svg]:text-accent'
+
 export function AppShell() {
   const { session } = useRouteContext({ from: '/app' })
   const [open, setOpen] = useState(false)
@@ -53,12 +56,12 @@ export function AppShell() {
           onClick={() => setOpen(false)}
           activeOptions={{ exact: to === '/' }}
           className={clsx(
-            'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium text-muted hover:bg-surface-2 hover:text-fg',
-            to === '/settings' && inSettings && '!bg-surface-2 !text-fg',
+            'flex min-h-11 items-center gap-3 rounded-lg px-3 font-medium text-muted hover:bg-surface-2 hover:text-fg',
+            to === '/settings' && inSettings && lit,
           )}
-          activeProps={{ className: '!bg-surface-2 !text-fg' }}
+          activeProps={{ className: lit }}
         >
-          <Icon className="size-4" aria-hidden />
+          <Icon className="size-[1.125rem]" aria-hidden />
           {label}
         </Link>
       ))}
@@ -67,19 +70,23 @@ export function AppShell() {
 
   const userBox = (
     <div className="border-t border-border pt-3">
-      <p className="truncate px-3 text-sm font-medium">{session.user.username}</p>
-      <p className="px-3 text-xs text-muted">
-        {session.user.isAdmin ? t('appShell:administrator') : t('appShell:user')}
-      </p>
-      <Button
-        variant="ghost"
-        className="mt-2 w-full justify-start"
-        icon={<LogOut className="size-4" />}
-        onClick={onLogout}
-        loading={logout.isPending}
-      >
-        {t('appShell:signOut')}
-      </Button>
+      <div className="flex items-center gap-2 pl-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-medium">{session.user.username}</p>
+          <p className="text-xs text-muted">
+            {session.user.isAdmin ? t('appShell:administrator') : t('appShell:user')}
+          </p>
+        </div>
+        <Button
+          variant="ghost"
+          className="px-3 text-muted"
+          aria-label={t('appShell:signOut')}
+          title={t('appShell:signOut')}
+          icon={<LogOut className="size-4" />}
+          onClick={onLogout}
+          loading={logout.isPending}
+        />
+      </div>
       <div className="mt-2">
         <ThemeSwitch />
       </div>
@@ -92,11 +99,11 @@ export function AppShell() {
   return (
     <div className="flex min-h-full">
       {/* Desktop sidebar */}
-      <div className="hidden w-60 shrink-0 border-r border-border bg-surface md:block">
+      <div className="timber hidden w-60 shrink-0 md:block">
         <aside className="sticky top-0 flex h-screen flex-col gap-6 p-4">
           <Link to="/" className="flex items-center gap-2.5 px-2">
             <Logo className="size-8" />
-            <span className="text-lg font-semibold tracking-tight">{t('appShell:hearthkeep')}</span>
+            <span className="font-display text-xl">{t('appShell:hearthkeep')}</span>
           </Link>
           {session.user.isAdmin && (
             <div className="-my-2 empty:hidden">
@@ -119,10 +126,10 @@ export function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-border bg-surface/95 px-3 py-2 backdrop-blur md:hidden">
+        <header className="timber sticky top-0 z-20 flex items-center justify-between px-3 py-2 md:hidden">
           <Link to="/" className="flex items-center gap-2">
             <Logo className="size-7" />
-            <span className="font-semibold">{t('appShell:hearthkeep')}</span>
+            <span className="font-display text-lg">{t('appShell:hearthkeep')}</span>
           </Link>
           <div className="ml-auto">{session.user.isAdmin && <UpdateBadge />}</div>
           <Button
@@ -158,7 +165,7 @@ export function AppShell() {
             aria-modal="true"
             aria-label={t('appShell:menu')}
             className={clsx(
-              'absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 bg-surface p-4 shadow-xl transition-transform',
+              'timber absolute inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-6 p-4 shadow-xl transition-transform',
               open ? 'translate-x-0' : 'translate-x-full',
             )}
           >

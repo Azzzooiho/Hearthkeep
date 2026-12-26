@@ -35,7 +35,7 @@ export function GamesPage() {
   const found = review?.check.templates?.find((item) => item.path === review.path)
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('games:moreGames')}</h1>
+      <h1 className="text-3xl leading-tight">{t('games:moreGames')}</h1>
       <p className="max-w-prose text-muted">{t('games:aTemplateTeachesThePanel')}</p>
       <Card>
         <CardTitle>{t('games:addGamesFromGithub')}</CardTitle>

@@ -69,7 +69,7 @@ function OwnerTour({ tour }: { tour: Tour }) {
     <div className="flex max-w-3xl flex-col gap-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t('tour:title')}</h1>
+          <h1 className="text-3xl leading-tight">{t('tour:title')}</h1>
           <p className="text-sm text-muted">{t('tour:intro')}</p>
         </div>
         {next && (
@@ -387,7 +387,7 @@ function FriendTour() {
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t('tour:friendTitle')}</h1>
+        <h1 className="text-3xl leading-tight">{t('tour:friendTitle')}</h1>
         <p className="text-sm text-muted">{t('tour:friendIntro')}</p>
       </header>
       <Card>

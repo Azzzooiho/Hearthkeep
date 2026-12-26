@@ -24,7 +24,7 @@ export function ModSitesPage() {
   }
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-2xl font-semibold tracking-tight">{t('modSites:modSites')}</h1>
+      <h1 className="text-3xl leading-tight">{t('modSites:modSites')}</h1>
       <Alert tone="info">{t('modSites:modrinthAndHangarWorkWithout')}</Alert>
       <Card>
         <CardTitle>{t('modSites:curseforgeApiKey')}</CardTitle>
