@@ -44,6 +44,19 @@ func (n Neighbourhood) Stranger(a netip.Addr) bool {
 	return !slices.ContainsFunc(Home, in) && !slices.ContainsFunc(n.Prefixes, in)
 }
 
+// Or fills in what is not known yet with what was there before, because a
+// network that is still starting has no router.
+func (n Neighbourhood) Or(before Neighbourhood) Neighbourhood {
+	if len(n.Routers) > 0 {
+		return n
+	}
+	n.Routers = before.Routers
+	if len(n.Prefixes) == 0 {
+		n.Prefixes = before.Prefixes
+	}
+	return n
+}
+
 // Equal reports whether nothing changed.
 func (n Neighbourhood) Equal(o Neighbourhood) bool {
 	return slices.Equal(n.Prefixes, o.Prefixes) && slices.Equal(n.Routers, o.Routers)

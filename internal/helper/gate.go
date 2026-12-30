@@ -138,10 +138,7 @@ func (h *Helper) ApplyGate(ctx context.Context, n netinfo.Neighbourhood) error {
 		if err != nil {
 			return err
 		}
-		if len(n.Routers) == 0 {
-			n = saved.Home // too early: the network is not up yet
-		}
-		return h.loadGate(ctx, saved.GateRules, false, n)
+		return h.loadGate(ctx, saved.GateRules, false, n.Or(saved.Home))
 	}
 	if err != nil {
 		return err
@@ -174,6 +171,7 @@ func (h *Helper) gate(ctx context.Context, r GateRequest, n netinfo.Neighbourhoo
 		return GateState{}, err
 	}
 	if r.Action == GateSet {
+		n = n.Or(saved.Home)
 		if saved.PanelLocal {
 			r.Trial = false // it is closed for good already
 		}

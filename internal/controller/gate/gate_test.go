@@ -89,8 +89,13 @@ func TestHowAnInstallationStarts(t *testing.T) {
 		change func(*Deps)
 		closed bool
 	}{
-		"new, at home":                    {nil, true},
-		"new, rented on the internet":     {rented, false},
+		"new, at home":                {nil, true},
+		"new, rented on the internet": {rented, false},
+		"new, rented, with a private network too": {func(d *Deps) {
+			d.Read = func() netinfo.Neighbourhood {
+				return netinfo.Neighbourhood{Prefixes: []netip.Prefix{netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("5.6.7.0/24")}}
+			}
+		}, false},
 		"new, certificate needs internet": {func(d *Deps) { d.NeedsOpen = true }, false},
 		"updated from 2.7":                {old, false},
 	} {
@@ -189,15 +194,24 @@ func TestKeepsTheFirewallAsItShouldBe(t *testing.T) {
 	}
 	check("nothing changed", 0)
 	r.h.active = false
+	check("not looked at every time", 0)
+	r.now = r.now.Add(lookEvery)
 	check("the rules are gone", 1)
 	r.home.Routers = []netip.Addr{netip.MustParseAddr("192.168.1.254")}
 	check("a new router", 1)
+	r.home = netinfo.Neighbourhood{}
+	if check("the cable is out", 0); !r.Refuses(netip.MustParseAddr("192.168.1.254")) {
+		t.Fatal("forgot the router")
+	}
 	r.nets = append(r.nets, Network{Instance: in.ID, Interface: "br-ba9876543210"})
 	if q = check("an old network that may go home", 1); !slices.Equal(q.Exempt, []string{"br-ba9876543210"}) {
 		t.Fatalf("exempt: %+v", q)
 	}
 	r.h.err = errors.New("broken")
+	r.now = r.now.Add(lookEvery)
 	check("the helper fails", 0)
 	r.h.err = nil
+	check("not asked again at once", 0)
+	r.now = r.now.Add(time.Minute)
 	check("and works again", 1)
 }

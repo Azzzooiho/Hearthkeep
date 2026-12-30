@@ -69,7 +69,8 @@ type Service struct {
 	closed bool
 	trial  time.Time // until when, or zero
 	sent   *helper.GateRules
-	err    error // why the firewall does not do it
+	looked time.Time // when the firewall last answered
+	err    error     // why the firewall does not do it
 }
 
 // State is what the gate does now.
@@ -100,11 +101,13 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 		if cerr != nil {
 			return nil, cerr
 		}
-		v = "0"
+		v, err = "0", nil
 		if n == 0 && !d.NeedsOpen && atHome(s.home) {
 			v = "1"
 		}
-		err = d.Store.SetSetting(ctx, PanelSetting, v)
+		if n > 0 || len(s.home.Prefixes) > 0 { // else there is no network yet to tell by
+			err = d.Store.SetSetting(ctx, PanelSetting, v)
+		}
 	}
 	if err != nil {
 		return nil, err
@@ -113,10 +116,21 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 	return s, nil
 }
 
-// atHome reports whether the machine is part of a private network. A rented
-// server on the internet is not: there, everyone is a stranger, also the owner.
+// atHome reports whether the machine is only part of private networks. A
+// rented server is on the internet itself: there, everyone is a stranger,
+// also the owner.
 func atHome(n netinfo.Neighbourhood) bool {
-	return slices.ContainsFunc(n.Prefixes, func(p netip.Prefix) bool { return p.Addr().Is4() && p.Addr().IsPrivate() })
+	private := false
+	for _, p := range n.Prefixes {
+		switch a := p.Addr(); {
+		case !a.Is4():
+		case a.IsPrivate():
+			private = true
+		case !slices.ContainsFunc(netinfo.Home, func(h netip.Prefix) bool { return h.Contains(a) }):
+			return false
+		}
+	}
+	return private
 }
 
 // Refuses reports whether the panel must not answer this visitor.
@@ -240,10 +254,17 @@ func (s *Service) Changed() {
 	}
 }
 
+// How often the network is looked at, which costs nothing, and how often the
+// firewall, which starts a program.
+const (
+	networkEvery = 5 * time.Second
+	lookEvery    = 5 * time.Minute
+)
+
 // Run keeps the firewall as it should be: after a start, when the network
 // changes, and when another program removed the rules.
 func (s *Service) Run(ctx context.Context) {
-	t := time.NewTicker(time.Minute)
+	t := time.NewTicker(networkEvery)
 	defer t.Stop()
 	for {
 		if err := s.sync(ctx, false); err != nil && ctx.Err() == nil {
@@ -296,13 +317,15 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 func (s *Service) sync(ctx context.Context, force bool) error {
 	s.syncMu.Lock()
 	defer s.syncMu.Unlock()
-	home := s.d.Read()
 	s.mu.Lock()
+	home := s.d.Read().Or(s.home)
 	moved := !home.Equal(s.home)
 	s.home = home
 	now := s.d.Now()
 	trying := now.Before(s.trial)
 	sent := s.sent
+	failed := s.err != nil
+	look := now.Sub(s.looked) >= lookEvery || failed && now.Sub(s.looked) >= time.Minute
 	s.mu.Unlock()
 	if trying && !force {
 		return nil // loading anything now would end the minute early
@@ -312,12 +335,17 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 		return err
 	}
 	if !force && !moved && sent != nil && equal(*sent, r) {
-		st, err := s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateRead})
-		if err != nil || st.Active {
-			s.result(sent, err)
+		if !look {
 			return nil
 		}
-		s.d.Log.Warn("another program removed the panel's firewall rules; putting them back")
+		if !failed {
+			st, err := s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateRead})
+			if err != nil || st.Active {
+				s.result(sent, err)
+				return nil
+			}
+			s.d.Log.Warn("another program removed the panel's firewall rules; putting them back")
+		}
 	}
 	_, err = s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateSet, GateRules: r})
 	s.result(&r, err)
@@ -332,11 +360,8 @@ func equal(a, b helper.GateRules) bool {
 func (s *Service) result(sent *helper.GateRules, err error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if err != nil {
-		sent = nil // try again next time
-		if s.err == nil || s.err.Error() != err.Error() {
-			s.d.Log.Warn("the firewall does not follow", "err", err)
-		}
+	if err != nil && (s.err == nil || s.err.Error() != err.Error()) {
+		s.d.Log.Warn("the firewall does not follow", "err", err)
 	}
-	s.sent, s.err = sent, err
+	s.sent, s.err, s.looked = sent, err, s.d.Now()
 }

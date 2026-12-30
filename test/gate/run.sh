@@ -107,7 +107,32 @@ gate() { # gate DESCRIPTION JQ_TEST REQUEST
 panel_up() { for _ in $(seq 60); do in_m curl -sf -o /dev/null http://127.0.0.1:8420/healthz && return; sleep 0.5; done; die "the panel does not start"; }
 panel_up
 
-echo "--- without the gate"
+# The panel as its owner uses it, from the device at home.
+at_home() { in_m ip netns exec device curl -sS -m 20 -b /tmp/jar -c /tmp/jar -H 'Content-Type: application/json' "$@"; }
+csrf=
+api() { # api METHOD PATH [BODY]
+  at_home -X "$1" -H "X-CSRF-Token: $csrf" -d "${3:-}" "http://$H.10:8420/api/v1$2"
+}
+click() { # click DESCRIPTION JQ_TEST METHOD PATH [BODY]
+  local what="$1" want="$2" out; shift 2
+  out="$(api "$@")"
+  jq -e "$want" <<<"$out" >/dev/null || die "$what: $out"
+  ok "$what"
+}
+
+echo "--- a new installation"
+in_m systemctl restart hearthkeep; panel_up
+no_ "starts closed to a stranger" reach outside $W.1 8420
+yes_ "and open to someone at home" reach device $H.10 8420
+csrf="$(api POST /setup "{\"token\":\"$(in_m hearthkeep setup-token)\",\"username\":\"owner\",\"password\":\"gate-test-password\"}" | jq -r .csrfToken)"
+click "the panel says so" '.panelLocal and .fence and .firewall=="ok"' GET /safety/gate
+in_m nft delete table inet hearthkeep
+no_ "even without the firewall, the panel refuses a stranger" in_m ip netns exec outside curl -s -m 3 -o /dev/null "http://$W.1:8420/"
+no_ "and so does file access" in_m ip netns exec outside timeout 3 bash -c "exec 3<>/dev/tcp/$W.1/2022; read -r l <&3; [ -n \"\$l\" ]"
+
+echo "--- everything switched off"
+click "fence off" '.fence|not' PUT /safety/gate/fence '{"on":false}'
+click "panel open" '.panelLocal|not' POST /safety/gate/open-panel
 yes_ "a stranger reaches the panel through the router" reach outside $W.1 8420
 yes_ "a stranger reaches the game" reach outside $W.1 25565
 yes_ "a game server reaches the panel" game new $H.10 8420
@@ -153,8 +178,11 @@ for how in shows hides; do
 done
 
 echo "--- the 60-second return"
-gate "open again" '.panelLocal|not' '{"action":"set","fence":true,"panelLocal":false}'
-gate "a trial" '.trial and (.panelLocal|not)' '{"action":"set","fence":true,"panelLocal":true,"trial":true}'
+click "fence on" '.fence and .firewall=="ok"' PUT /safety/gate/fence '{"on":true}'
+click "panel open" '.panelLocal|not' POST /safety/gate/open-panel
+click "try closing it" '.trialUntil and (.panelLocal|not)' POST /safety/gate/close-panel
+grep -q expires <<<"$(in_m nft list set inet hearthkeep panel)" || die "the firewall has no timer"
+ok "Linux itself ends it, whatever happens to the panel"
 no_ "during the trial: a stranger" reach outside $W.1 8420
 yes_ "during the trial: someone at home" reach device $H.10 8420
 in_m systemctl kill -s KILL hearthkeep.service hearthkeep-helper.service || true
@@ -163,24 +191,29 @@ yes_ "not confirmed, everything crashed: open again by itself" reach outside $W.
 no_ "and the fence stayed" game new $H.20 80
 
 echo "--- a restart of the machine"
-gate "closed for good" '.panelLocal and .active' '{"action":"set","fence":true,"panelLocal":true}'
+click "try closing it" '.trialUntil and (.panelLocal|not)' POST /safety/gate/close-panel
+click "and confirm" '.panelLocal and (.trialUntil|not)' POST /safety/gate/confirm
 docker restart -t 20 "$m" >/dev/null; booted; cables; router hides; panel_up
 [ "$(in_m systemctl is-active hearthkeep-gate)" = active ] || die "the gate service is not active"
-in_m systemctl --no-pager list-units --failed | grep -q hearthkeep && die "a failed service"
-in_m sh -c 'journalctl -b --no-pager | grep -i "ordering cycle"' && die "the services wait for each other"
+grep -q hearthkeep <<<"$(in_m systemctl --no-pager list-units --failed)" && die "a failed service"
+grep -i "ordering cycle" <<<"$(in_m journalctl -b --no-pager)" && die "the services wait for each other"
 no_ "after a restart: a stranger" reach outside $W.1 8420
 no_ "after a restart: a game server to a device" game new $H.20 80
 yes_ "after a restart: someone at home" reach device $H.10 8420
 
 echo "--- the way back"
+in_m systemctl stop hearthkeep # or it repairs this before we can look
 in_m nft flush ruleset; in_m systemctl restart docker
 gate "an emptied firewall is noticed" '.active|not' '{"action":"read"}'
 in_m systemctl restart hearthkeep-gate
 gate "and put back" '.active and .panelLocal' '{"action":"read"}'
-in_m /usr/lib/hearthkeep/hearthkeep-helper open-gate
-yes_ "the emergency command opens the panel" reach outside $W.1 8420
-gate "nothing is saved" '.panelLocal|not' '{"action":"read"}'
+in_m nft flush ruleset; in_m systemctl start hearthkeep; panel_up; sleep 1
+gate "the panel puts it back by itself" '.active and .panelLocal' '{"action":"read"}'
+in_m hearthkeep open-panel >/dev/null; panel_up
+yes_ "the emergency command opens the panel" in_m ip netns exec outside curl -s -m 3 -o /dev/null "http://$W.1:8420/"
+for _ in $(seq 20); do ask '{"action":"read"}' | jq -e .active >/dev/null && break; sleep 0.5; done
+gate "the fence is back, the panel stays open" '.active and .fence and (.panelLocal|not)' '{"action":"read"}'
 gate "ordinary interfaces are refused" '.error|contains("not a game")' '{"action":"set","fence":true,"bridges":["eth0"],"panelLocal":false}'
-in_m dpkg -r hearthkeep >/dev/null 2>&1; in_m nft list tables | grep -q hearthkeep && die "rules left after removing the package"
+in_m dpkg -r hearthkeep >/dev/null 2>&1; grep -q hearthkeep <<<"$(in_m nft list tables)" && die "rules left after removing the package"
 ok "removing the package removes the rules"
 echo "all good on $base"
