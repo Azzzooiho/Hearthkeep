@@ -43,6 +43,7 @@ mod manager and per-server permissions for your friends.
 - Fields that catch up: an optional small plugin of our own lets crops grow what they missed while nobody was there, by the game's own rules ([how it works](docs/crop-growth.md))
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
+- A [safety check](docs/safety.md) that says in plain words whether anything is open that shouldn't be, a fence that keeps game servers out of your home network, and a panel that only answers at home and over Tailscale
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
 
 ## Supported games
@@ -131,6 +132,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - **[Getting started](docs/getting-started.md): from an empty Proxmox to friends playing, no experience needed**
 - [Hearthkeep in Docker](docs/docker.md)
 - [Configuration](docs/configuration.md)
+- [The safety check, the fence and the front door](docs/safety.md)
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Backup disk](docs/backup-disk.md)
@@ -156,6 +158,9 @@ Treat the panel like an SSH login:
   both? `sudo -u hearthkeep hearthkeep reset-2fa <user>` on the server turns it off for that account.
 - The Security page's activity log records sign-ins (including failed ones), account and
   permission changes and every action on servers, with the IP address. Entries are kept for a year.
+- New installations only answer your home network and Tailscale. For an older one, click **Lock the front door** on the
+  Safety check page. Locked out? `sudo hearthkeep open-panel` ([more](docs/safety.md)).
+- Game servers can use the internet, but not this machine or other devices at home. Bedrock servers are the exception.
 - Game containers never get the Docker socket, run as an unprivileged user and drop all
   capabilities.
 - Automatic port opening is off until an admin turns it on for a server. It only opens that server's

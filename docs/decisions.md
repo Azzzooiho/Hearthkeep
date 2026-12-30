@@ -1071,3 +1071,64 @@ version and leave plugins behind that do not work with it.
 - No mods yet: the game downloads them with a 32-bit SteamCMD inside its own container. That works with the `socketcall`
   system call allowed, which games do not get here. Installing them from the outside, like other downloads, is the better way.
 - `make test-e2e-ark` installs and runs the real server. It downloads 22 GB, so CI does not run it.
+
+## D95. Hearthkeep's own firewall block
+- **One nftables table that can only close.** `inet hearthkeep` belongs to Hearthkeep alone. A packet has to pass every table,
+  so nothing here can open what the owner, ufw or Docker closed, and no rule of theirs is ever touched. The whole table is
+  replaced in one step: there is no moment with half of it, and a mistake changes nothing.
+- **The root helper gets one more job:** write this table. It takes switches and the names of game networks, no free text. The
+  read-only checks planned for it turned out not to need root, so it did not get those.
+- **The fence** drops what game networks send to private addresses, to the machine itself and to each other. Port 53 stays open,
+  since name lookups on many home networks go to the router. Game networks are now called `hkg-<server>`, so a new server is
+  fenced before the panel knows it; networks from before 3.0 are listed by name.
+- **All servers, existing ones too** (owner's decision), with an exception per server. Bedrock uses the host's network and
+  cannot be fenced. The page says so instead of showing green.
+- **The panel's door has two locks:** the firewall and the panel itself, for the web page and for SFTP. Either one works alone.
+- **"Home" is every private range, Tailscale's range and the machine's own networks.** The router's own address counts as a
+  stranger: some routers put it on every visitor from outside, and then it is all that can be seen. For Close the gates, which
+  also covers game ports, the router's hardware address will be used as well.
+- **Closing is tried for a minute.** The nftables set entry has a timeout, so Linux itself opens the door again when nobody
+  confirms, even when the panel and the helper have crashed. A trial is never saved. The confirmation arriving is the proof
+  that the owner still gets in.
+- **Existing installations are not closed by the update.** New ones start closed when the machine only has private addresses and
+  does not use Let's Encrypt. `sudo hearthkeep open-panel` is the way back, and the installer names it.
+- **At start-up** the saved rules load before the network is up, with the networks remembered from last time.
+
+## D96. One-job containers for the Docker install
+- **No helper that keeps running.** The panel starts a container from its own image for one job and removes it. Only the firewall
+  job has a right at all (`NET_ADMIN`); none gets the Docker socket or the panel's folders. Nothing in `compose.yaml` changes,
+  so existing installations get the fence with an ordinary update, and helper and panel are always the same version.
+- The rules live in the kernel until the machine restarts. Then Docker starts the panel, which loads them before it starts any
+  game server.
+- Two more jobs only look: one sees the machine's control groups, to name the programs behind open ports; the other reads the
+  machine's own list of packages. On a machine without apt the page says it cannot know.
+
+## D97. The safety check
+- **Facts first, then a judge.** `safety.Judge` is a pure function from facts to answers, so every rule has a plain test. The
+  server sends codes; the words are in the web app.
+- **Unknown never counts as good.** A check that could not run is grey, says why, and keeps the page's overall result from
+  being green.
+- **What is really open comes from the kernel** (netlink), joined with Docker's own list. ufw's list is not asked: Docker goes
+  past it.
+- **The internet's view needs a click,** because check-host.net publishes every test. A result counts for seven days.
+- **Fixes only where they can be undone:** the door, the fence, the whitelist and a forwarding Hearthkeep made. Online mode has no
+  button: it gives every player a new identity, and they would seem to lose their items.
+- **"More access than they use" needs 30 days** of recording and 60 days without use. Use is stored once a day per person and
+  permission, for nothing else.
+
+## D98. Fixes from the security review of 2.7.0
+- **Files made by a game are opened without waiting and only when they are ordinary files,** checked on the opened file. A named
+  pipe could hang the reader before.
+- **2 GiB of the disk stay free.** Uploads, downloads and unpacking stop there, so the panel's own database can always write.
+- **Making an admin, resetting someone's password or two-step login asks for your own password again.** Turning off your own
+  two-step login asks for a code.
+- **Connections are limited** per visitor and in time. The sign-in limit counts an IPv6 home (/64) as one visitor, and repeated
+  failed sign-ins become one line in the log with a count.
+
+## D99. Recording for smart memory
+- **Java says how much it really uses** after each cleaning, on its own output. The panel adds `-Xlog:gc` (Java 9 and newer) or
+  `-verbose:gc` (Java 8) to the start command, reads those lines and keeps them out of the console. It starts with a server's next restart.
+- **Other games:** what the processes hold, without the file cache.
+- Ten-minute pieces are kept for a month, days for 400 days. A fingerprint of version, mods, map and view distance marks when
+  learning has to start again. Nothing uses the numbers yet; suggestions come in 3.2.
+- **The exact image of every run is recorded** (its digest). Move house needs it to fetch the same one.
