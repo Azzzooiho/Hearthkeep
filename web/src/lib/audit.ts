@@ -19,6 +19,8 @@ export const auditGroups = [
   { value: 'grant.', label: t('audit:access') },
   { value: 'invite.', label: t('audit:invitations') },
   { value: 'security.', label: t('audit:securitySettings') },
+  { value: 'safety.', label: t('audit:safetyFixes') },
+  { value: 'gate.', label: t('audit:doorAndFence') },
   { value: 'system.', label: t('audit:panelUpdatesAndMaintenance') },
 ]
 
@@ -117,6 +119,13 @@ const labels: Record<string, string> = {
   'messages.discord_disconnect': t('audit:disconnectedDiscord'),
   'messages.discord_settings': t('audit:changedDiscordMessages'),
   'network.join_site_firewall': t('audit:openedTheJoinPagesPort'),
+  'gate.panel_try': t('audit:closedThePanelForAMinute'),
+  'gate.panel_closed': t('audit:closedThePanel'),
+  'gate.panel_opened': t('audit:openedThePanel'),
+  'gate.fence': t('audit:changedTheFence'),
+  'gate.home_access': t('audit:changedHomeAccess'),
+  'safety.fix': t('audit:fixedSomething'),
+  'safety.undo': t('audit:undidAFix'),
 }
 
 /** A short description of an action, falling back to the action itself. */

@@ -210,6 +210,7 @@ type InstanceView struct {
 	Maintenance      bool          `json:"maintenance" doc:"Only administrators can start this server"`
 	CompressedMemory bool          `json:"compressedMemory" doc:"The system may compress memory this server does not use, from its next start"`
 	HomeAccess       bool          `json:"homeAccess" doc:"The game may reach the home network, past the fence"`
+	HostNetwork      bool          `json:"hostNetwork" doc:"The game is on the machine's own network, so the fence cannot go around it"`
 	CountdownAt      *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
 	JoinRequests     int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
 	Map              bool          `json:"map" doc:"The live map is on (/map)"`
@@ -267,6 +268,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 				v.JoinRequests, _ = s.d.Store.CountWaiting(ctx, in.ID)
 			}
 		}
+	}
+	if t, err := m.Template(in); err == nil {
+		v.HostNetwork = t.Runtime.Network == templates.NetworkHost
 	}
 	if l, err := m.Look(ctx, in); err == nil {
 		v.Look = lookView(l)

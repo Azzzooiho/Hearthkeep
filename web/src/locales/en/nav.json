@@ -37,6 +37,8 @@
   "messages": "Messages",
   "panelSettings": "Panel settings",
   "keepSafe": "Safety",
+  "safetyCheck": "Safety check",
+  "safetyCheckHint": "Whether anything is open that shouldn't be.",
   "friendsAndConnection": "Friends and connection",
   "gamesAndMods": "Games and mods",
   "thisMachine": "This machine",

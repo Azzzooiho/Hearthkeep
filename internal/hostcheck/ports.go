@@ -107,7 +107,7 @@ func diag(family, proto uint8, states uint32) ([]socket, error) {
 	defer func() { _ = unix.Close(fd) }()
 	_ = unix.SetsockoptTimeval(fd, unix.SOL_SOCKET, unix.SO_RCVTIMEO, &unix.Timeval{Sec: 5})
 	ne := binary.NativeEndian
-	req := make([]byte, 16+56) // nlmsghdr and inet_diag_req_v2
+	req := make([]byte, 16+56)              // nlmsghdr and inet_diag_req_v2
 	ne.PutUint32(req[0:], uint32(len(req))) //nolint:gosec // 72
 	ne.PutUint16(req[4:], sockDiagByFamily)
 	ne.PutUint16(req[6:], unix.NLM_F_REQUEST|unix.NLM_F_DUMP)

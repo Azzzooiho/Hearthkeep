@@ -109,5 +109,14 @@
   "connectedDiscord": "Connected a Discord channel",
   "disconnectedDiscord": "Disconnected Discord",
   "changedDiscordMessages": "Changed which messages go to Discord",
-  "changedCompressedMemory": "Changed the machine's compressed memory"
+  "changedCompressedMemory": "Changed the machine's compressed memory",
+  "safetyFixes": "Safety check",
+  "doorAndFence": "Front door and fence",
+  "closedThePanelForAMinute": "Closed the panel to strangers for one minute",
+  "closedThePanel": "Closed the panel to strangers",
+  "openedThePanel": "Opened the panel to everyone who can reach the machine",
+  "changedTheFence": "Switched the fence around game servers",
+  "changedHomeAccess": "Changed whether a server may reach the home network",
+  "fixedSomething": "Fixed something in the safety check",
+  "undidAFix": "Undid a fix in the safety check"
 }

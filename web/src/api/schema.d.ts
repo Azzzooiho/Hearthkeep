@@ -4704,6 +4704,11 @@ export interface components {
             panelLocal: boolean;
             problem?: string;
             /**
+             * Format: int64
+             * @description Seconds until then
+             */
+            trialSeconds?: number;
+            /**
              * Format: date-time
              * @description The panel is closed to strangers until then, unless it is confirmed
              */
@@ -4839,6 +4844,8 @@ export interface components {
             exitCode?: number;
             /** @description The game may reach the home network, past the fence */
             homeAccess: boolean;
+            /** @description The game is on the machine's own network, so the fence cannot go around it */
+            hostNetwork: boolean;
             id: string;
             installed: {
                 [key: string]: string;

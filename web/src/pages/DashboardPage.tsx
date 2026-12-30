@@ -4,6 +4,7 @@ import { Link, useRouteContext } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, XCircle } from 'lucide-react'
 import { hostQuery } from '../api/hooks'
 import { instancesQuery } from '../api/instances'
+import { safetyQuery } from '../api/safety'
 import { ActivityFeed } from '../components/ActivityFeed'
 import { BackupDiskWarning } from '../components/BackupDiskWarning'
 import { HostWarnings } from '../components/HostWarnings'
@@ -44,6 +45,21 @@ export function DashboardPage() {
   )
 }
 
+/** Only when something is really wrong: the rest waits on its own page. */
+function SafetyNote() {
+  const { data } = useQuery(safetyQuery)
+  const bad = data?.checks.filter((c) => c.status === 'bad').length ?? 0
+  if (!bad) return null
+  return (
+    <Alert tone="critical">
+      <p>{t('safety:homeNote', { count: bad })}</p>
+      <Link to="/safety" className="inline-flex min-h-11 items-center font-medium text-accent">
+        {t('safety:homeOpen')}
+      </Link>
+    </Alert>
+  )
+}
+
 function HostSummary() {
   const { data, isPending, error } = useQuery(hostQuery)
   if (isPending)
@@ -63,6 +79,7 @@ function HostSummary() {
   return (
     <>
       <HostWarnings warnings={warnings} />
+      <SafetyNote />
       <BackupDiskWarning />
       <Card>
         <CardTitle

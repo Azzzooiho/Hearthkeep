@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useParams, useRouteContext } from '@tanstack/react-router'
 import { useState } from 'react'
 import { ApiError } from '../../api/client'
-import { instanceQuery, networkQuery, useSetPorts } from '../../api/instances'
+import { instanceQuery, networkQuery, usePatchInstance, useSetPorts, type Instance } from '../../api/instances'
 import { useForwarding, type NetworkView } from '../../api/network'
 import { ConnectionCheck } from '../../components/ConnectionCheck'
 import { Toggle } from '../../components/forms'
@@ -24,6 +24,7 @@ export function NetworkTab() {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
       {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} />}
+      {isAdmin && <FenceCard inst={inst} />}
       {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} net={net.data} />}
     </div>
   )
@@ -101,6 +102,28 @@ function RouterCard({ net, id, isAdmin }: { net: NetworkView; id: string; isAdmi
           <p className="mt-3 text-muted">{t('network:alsoTellTheRouterTo')}</p>
         </details>
       </div>
+    </Card>
+  )
+}
+
+/** Whether this one server may go past the fence, into the home network. */
+function FenceCard({ inst }: { inst: Instance }) {
+  const patch = usePatchInstance(inst.id)
+  return (
+    <Card className="lg:col-span-2">
+      <CardTitle>{t('safety:homeAccessTitle')}</CardTitle>
+      {inst.hostNetwork ? (
+        <p className="text-sm text-muted">{t('safety:homeAccessBeside')}</p>
+      ) : (
+        <Toggle
+          label={t('safety:homeAccess')}
+          hint={t('safety:homeAccessHint')}
+          checked={inst.homeAccess}
+          disabled={patch.isPending}
+          onChange={(v) => patch.mutate({ homeAccess: v })}
+        />
+      )}
+      {patch.error && <Alert tone="critical">{patch.error.message}</Alert>}
     </Card>
   )
 }

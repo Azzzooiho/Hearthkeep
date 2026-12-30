@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"net"
 	"net/netip"
 	"slices"
 	"strconv"
@@ -348,10 +349,11 @@ func (s *Service) ports(ctx context.Context, f *Facts) error {
 	if err != nil {
 		return err
 	}
+	links := addressLinks()
 	for _, p := range res.Msg.GetPorts() {
 		o := Port{
 			Protocol: p.GetProtocol(), Port: int(p.GetPort()), LoopbackOnly: p.GetLoopbackOnly(), Unit: p.GetUnit(),
-			Container: p.GetContainer(), Instance: p.GetInstanceId(), Published: p.GetPublished(), Addresses: p.GetAddresses(),
+			Container: p.GetContainer(), Instance: p.GetInstanceId(), Published: p.GetPublished(), Network: networkOf(p.GetAddresses(), links),
 		}
 		if o.Instance == "" && o.Container == "" {
 			// The panel itself answers for a server that sleeps.
@@ -364,6 +366,56 @@ func (s *Service) ports(ctx context.Context, f *Facts) error {
 		f.Ports = append(f.Ports, o)
 	}
 	return nil
+}
+
+// addressLinks returns which network card each of the machine's addresses is on.
+func addressLinks() map[netip.Addr]string {
+	out := map[netip.Addr]string{}
+	cards, err := net.Interfaces()
+	if err != nil {
+		return out
+	}
+	for _, c := range cards {
+		addrs, _ := c.Addrs()
+		for _, a := range addrs {
+			if p, err := netip.ParsePrefix(a.String()); err == nil {
+				out[p.Addr().Unmap()] = c.Name
+			}
+		}
+	}
+	return out
+}
+
+// networkOf says who gets an answer on a port with these addresses.
+func networkOf(addrs []string, links map[netip.Addr]string) string {
+	kinds := map[string]bool{}
+	for _, v := range addrs {
+		a, err := netip.ParseAddr(v)
+		if err != nil || a.IsUnspecified() {
+			return NetAll
+		}
+		if a = a.Unmap().WithZone(""); a.IsLoopback() {
+			continue
+		}
+		switch card := links[a]; {
+		case strings.HasPrefix(card, "docker"), strings.HasPrefix(card, "br-"):
+			kinds[NetContainers] = true
+		case strings.HasPrefix(card, "tailscale"):
+			kinds[NetTailscale] = true
+		default:
+			kinds[NetHome] = true
+		}
+	}
+	if len(kinds) > 1 {
+		delete(kinds, NetContainers) // the other one says more
+	}
+	if len(kinds) != 1 {
+		return NetAll
+	}
+	for k := range kinds {
+		return k
+	}
+	return NetAll
 }
 
 func (s *Service) people(ctx context.Context, f *Facts) error {

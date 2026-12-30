@@ -71,8 +71,19 @@ type Port struct {
 	Container    string
 	Instance     string
 	Published    bool // by Docker
-	Addresses    []string
+	// Network is who gets an answer: NetAll, NetHome, NetTailscale or
+	// NetContainers.
+	Network string
 }
+
+// Who gets an answer on an open port, without a router or firewall between.
+const (
+	NetAll        = "all"
+	NetHome       = "home"
+	NetTailscale  = "tailscale"
+	NetContainers = "containers" // only programs in Docker, on this machine
+	netLocal      = "local"      // home and Tailscale; the panel refuses others
+)
 
 // Server is a game server.
 type Server struct {
@@ -311,7 +322,7 @@ func judgePorts(f Facts) Check {
 		if p.Protocol == "tcp" {
 			seen = f.outside(p.Port)
 		}
-		it.Values["outside"] = seen
+		it.Values["outside"], it.Values["network"] = seen, cmp.Or(p.Network, NetAll)
 		kind := risky[p.Port]
 		own := p.Protocol == "tcp" && p.Container == ""
 		switch {
@@ -319,12 +330,20 @@ func judgePorts(f Facts) Check {
 			it.Code, it.Values["who"] = "port_server", cmp.Or(names[p.Instance], p.Container)
 		case own && p.Port == f.PanelPort:
 			it.Code = "port_panel"
+			if f.PanelLocal {
+				it.Values["network"] = netLocal
+			}
 		case own && p.Port == f.SFTPPort:
 			it.Code = "port_sftp"
+			if f.PanelLocal {
+				it.Values["network"] = netLocal
+			}
 		case own && p.Port == f.JoinPort:
 			it.Code = "port_join"
 		case p.Port == 2375 || p.Port == 2376 || p.Unit == "docker.service" && p.Protocol == "tcp":
 			it.Status, it.Code = Bad, "port_docker"
+		case kind != "" && p.Network == NetContainers:
+			it.Code = "port_program"
 		case kind != "":
 			it.Status, it.Code = Warn, "port_"+kind
 		case p.Unit == "ssh.service" || p.Unit == "sshd.service" || p.Unit == "" && p.Container == "" && p.Protocol == "tcp" && p.Port == 22:

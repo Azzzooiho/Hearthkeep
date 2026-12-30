@@ -2726,6 +2726,11 @@
           "problem": {
             "type": "string"
           },
+          "trialSeconds": {
+            "description": "Seconds until then",
+            "format": "int64",
+            "type": "integer"
+          },
           "trialUntil": {
             "description": "The panel is closed to strangers until then, unless it is confirmed",
             "format": "date-time",
@@ -3173,6 +3178,10 @@
             "description": "The game may reach the home network, past the fence",
             "type": "boolean"
           },
+          "hostNetwork": {
+            "description": "The game is on the machine's own network, so the fence cannot go around it",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -3313,6 +3322,7 @@
           "maintenance",
           "compressedMemory",
           "homeAccess",
+          "hostNetwork",
           "map"
         ],
         "type": "object"

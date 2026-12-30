@@ -3,6 +3,7 @@
 package safety
 
 import (
+	"net/netip"
 	"slices"
 	"strings"
 	"testing"
@@ -164,5 +165,22 @@ func TestUnneededAccess(t *testing.T) {
 	f.UseSince = now.AddDate(0, 0, -20)
 	if c := check(t, f, "accounts"); c.String() != "unknown asked, unknown access_learning" || c.Items[0].Values["count"] != 11 {
 		t.Errorf("still learning: %s %v", c, c.Items)
+	}
+}
+
+func TestNetworkOf(t *testing.T) {
+	a := netip.MustParseAddr
+	links := map[netip.Addr]string{a("192.168.1.20"): "ens18", a("172.17.0.1"): "docker0", a("172.18.0.1"): "br-1234", a("100.100.1.2"): "tailscale0"}
+	for want, addrs := range map[string][]string{
+		NetAll: {"0.0.0.0"}, NetHome: {"192.168.1.20", "172.17.0.1"}, NetTailscale: {"100.100.1.2", "127.0.0.1"}, NetContainers: {"172.17.0.1", "172.18.0.1"},
+	} {
+		if got := networkOf(addrs, links); got != want {
+			t.Errorf("%v: %s, want %s", addrs, got, want)
+		}
+	}
+	for _, addrs := range [][]string{{"::"}, {"192.168.1.20", "100.100.1.2"}, {}} {
+		if got := networkOf(addrs, links); got != NetAll {
+			t.Errorf("%v: %s", addrs, got)
+		}
 	}
 }
