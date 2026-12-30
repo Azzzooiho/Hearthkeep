@@ -172,3 +172,26 @@ func (s *Store) SetAsleep(ctx context.Context, id string, on bool) error {
 func (s *Store) SetMaintenance(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `maintenance = ?`, b2i(on))
 }
+
+// SetHomeAccess changes whether the game may reach the home network.
+func (s *Store) SetHomeAccess(ctx context.Context, id string, on bool) error {
+	return s.update(ctx, id, `home_access = ?`, b2i(on))
+}
+
+// HomeAccess lists the servers that may reach the home network.
+func (s *Store) HomeAccess(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id FROM instances WHERE home_access = 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
+}

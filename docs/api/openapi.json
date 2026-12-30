@@ -2658,6 +2658,43 @@
         ],
         "type": "object"
       },
+      "GateView": {
+        "additionalProperties": false,
+        "properties": {
+          "fence": {
+            "description": "Game servers reach the internet but not this machine or the home network",
+            "type": "boolean"
+          },
+          "firewall": {
+            "description": "Whether the machine's firewall does its part. docker: the panel runs in a container without its helper; helper: the helper service is not running; failed: the rules could not be loaded",
+            "enum": [
+              "ok",
+              "docker",
+              "helper",
+              "failed"
+            ],
+            "type": "string"
+          },
+          "panelLocal": {
+            "description": "Only the home network and Tailscale reach the panel and SFTP",
+            "type": "boolean"
+          },
+          "problem": {
+            "type": "string"
+          },
+          "trialUntil": {
+            "description": "The panel is closed to strangers until then, unless it is confirmed",
+            "format": "date-time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fence",
+          "panelLocal",
+          "firewall"
+        ],
+        "type": "object"
+      },
       "GrantView": {
         "additionalProperties": false,
         "properties": {
@@ -3088,6 +3125,10 @@
             "format": "int64",
             "type": "integer"
           },
+          "homeAccess": {
+            "description": "The game may reach the home network, past the fence",
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },
@@ -3227,6 +3268,7 @@
           "wakeOnJoin",
           "maintenance",
           "compressedMemory",
+          "homeAccess",
           "map"
         ],
         "type": "object"
@@ -5248,6 +5290,10 @@
           },
           "compressedMemory": {
             "description": "Let the system compress memory this server does not use, from its next start (ARK)",
+            "type": "boolean"
+          },
+          "homeAccess": {
+            "description": "Let the game reach the home network, past the fence (administrators only)",
             "type": "boolean"
           },
           "name": {
@@ -8197,6 +8243,18 @@
         },
         "required": [
           "name"
+        ],
+        "type": "object"
+      },
+      "SetFenceRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "on": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
         ],
         "type": "object"
       },
@@ -31037,6 +31095,348 @@
         "summary": "Change a role",
         "tags": [
           "Users"
+        ]
+      }
+    },
+    "/safety/gate": {
+      "get": {
+        "operationId": "getGate",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Who may reach the panel, and what game servers may reach",
+        "tags": [
+          "Safety"
+        ]
+      }
+    },
+    "/safety/gate/close-panel": {
+      "post": {
+        "description": "Lasts one minute unless it is confirmed, so nobody can lock themselves out.",
+        "operationId": "closePanel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Try answering only the home network and Tailscale",
+        "tags": [
+          "Safety"
+        ]
+      }
+    },
+    "/safety/gate/confirm": {
+      "post": {
+        "operationId": "confirmClosePanel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Keep the panel closed to strangers",
+        "tags": [
+          "Safety"
+        ]
+      }
+    },
+    "/safety/gate/fence": {
+      "put": {
+        "description": "Counts at once, also for running servers. A server with homeAccess stays outside it.",
+        "operationId": "setFence",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFenceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Turn the fence around game servers on or off",
+        "tags": [
+          "Safety"
+        ]
+      }
+    },
+    "/safety/gate/open-panel": {
+      "post": {
+        "operationId": "openPanel",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GateView"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Let everyone who can reach this machine reach the panel's sign-in",
+        "tags": [
+          "Safety"
         ]
       }
     },

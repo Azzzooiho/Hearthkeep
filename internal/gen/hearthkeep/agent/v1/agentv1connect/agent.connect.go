@@ -61,6 +61,9 @@ const (
 	// AgentServiceListInstancesProcedure is the fully-qualified name of the AgentService's
 	// ListInstances RPC.
 	AgentServiceListInstancesProcedure = "/hearthkeep.agent.v1.AgentService/ListInstances"
+	// AgentServiceListNetworksProcedure is the fully-qualified name of the AgentService's ListNetworks
+	// RPC.
+	AgentServiceListNetworksProcedure = "/hearthkeep.agent.v1.AgentService/ListNetworks"
 	// AgentServiceWatchInstancesProcedure is the fully-qualified name of the AgentService's
 	// WatchInstances RPC.
 	AgentServiceWatchInstancesProcedure = "/hearthkeep.agent.v1.AgentService/WatchInstances"
@@ -177,6 +180,8 @@ type AgentServiceClient interface {
 	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
 	// ListInstances reports the container state of every managed instance.
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// ListNetworks names the network interface behind each game server.
+	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
 	// WatchInstances streams container state changes (start, exit, OOM kill).
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error)
 	// CheckPorts reports which host ports are already in use on the node.
@@ -328,6 +333,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceListInstancesProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+			connect.WithClientOptions(opts...),
+		),
+		listNetworks: connect.NewClient[v1.ListNetworksRequest, v1.ListNetworksResponse](
+			httpClient,
+			baseURL+AgentServiceListNetworksProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
 			connect.WithClientOptions(opts...),
 		),
 		watchInstances: connect.NewClient[v1.WatchInstancesRequest, v1.WatchInstancesResponse](
@@ -560,6 +571,7 @@ type agentServiceClient struct {
 	removeInstance     *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
 	copyInstanceData   *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
 	listInstances      *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
+	listNetworks       *connect.Client[v1.ListNetworksRequest, v1.ListNetworksResponse]
 	watchInstances     *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
 	checkPorts         *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
 	listListeners      *connect.Client[v1.ListListenersRequest, v1.ListListenersResponse]
@@ -641,6 +653,11 @@ func (c *agentServiceClient) CopyInstanceData(ctx context.Context, req *connect.
 // ListInstances calls hearthkeep.agent.v1.AgentService.ListInstances.
 func (c *agentServiceClient) ListInstances(ctx context.Context, req *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
 	return c.listInstances.CallUnary(ctx, req)
+}
+
+// ListNetworks calls hearthkeep.agent.v1.AgentService.ListNetworks.
+func (c *agentServiceClient) ListNetworks(ctx context.Context, req *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
+	return c.listNetworks.CallUnary(ctx, req)
 }
 
 // WatchInstances calls hearthkeep.agent.v1.AgentService.WatchInstances.
@@ -846,6 +863,8 @@ type AgentServiceHandler interface {
 	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
 	// ListInstances reports the container state of every managed instance.
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// ListNetworks names the network interface behind each game server.
+	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
 	// WatchInstances streams container state changes (start, exit, OOM kill).
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error
 	// CheckPorts reports which host ports are already in use on the node.
@@ -993,6 +1012,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceListInstancesProcedure,
 		svc.ListInstances,
 		connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListNetworksHandler := connect.NewUnaryHandler(
+		AgentServiceListNetworksProcedure,
+		svc.ListNetworks,
+		connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceWatchInstancesHandler := connect.NewServerStreamHandler(
@@ -1231,6 +1256,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceCopyInstanceDataHandler.ServeHTTP(w, r)
 		case AgentServiceListInstancesProcedure:
 			agentServiceListInstancesHandler.ServeHTTP(w, r)
+		case AgentServiceListNetworksProcedure:
+			agentServiceListNetworksHandler.ServeHTTP(w, r)
 		case AgentServiceWatchInstancesProcedure:
 			agentServiceWatchInstancesHandler.ServeHTTP(w, r)
 		case AgentServiceCheckPortsProcedure:
@@ -1346,6 +1373,10 @@ func (UnimplementedAgentServiceHandler) CopyInstanceData(context.Context, *conne
 
 func (UnimplementedAgentServiceHandler) ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListInstances is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListNetworks is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error {

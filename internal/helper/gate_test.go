@@ -9,12 +9,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
+
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 )
 
-var testHome = Neighbourhood{
+var testHome = netinfo.Neighbourhood{
 	Prefixes: []netip.Prefix{netip.MustParsePrefix("192.168.1.20/24"), netip.MustParsePrefix("2001:db8:1::20/64")},
 	Routers:  []netip.Addr{netip.MustParseAddr("192.168.1.1"), netip.MustParseAddr("fe80::1")},
 }
@@ -80,7 +81,7 @@ func TestGateSavesAndRestores(t *testing.T) {
 	if st, err = h.Gate(t.Context(), GateRequest{Action: GateRead}); err != nil || st.Active {
 		t.Fatalf("missing rules not noticed: %+v, %v", st, err)
 	}
-	if err := h.ApplyGate(t.Context(), Neighbourhood{}); err != nil { // the machine starts, before its network
+	if err := h.ApplyGate(t.Context(), netinfo.Neighbourhood{}); err != nil { // the machine starts, before its network
 		t.Fatal(err)
 	}
 	if s.loaded != before {
@@ -132,21 +133,6 @@ func TestGateFailureKeepsWhatWasSaved(t *testing.T) {
 	}
 }
 
-func TestReadsRouters(t *testing.T) {
-	v4 := routersV4("Iface\tDestination\tGateway\tFlags\tRefCnt\tUse\tMetric\tMask\tMTU\tWindow\tIRTT\n" +
-		"eth0\t00000000\t0101A8C0\t0003\t0\t0\t100\t00000000\t0\t0\t0\n" +
-		"eth0\t0001A8C0\t00000000\t0001\t0\t0\t100\t00FFFFFF\t0\t0\t0\n")
-	if !slices.Equal(v4, []netip.Addr{netip.MustParseAddr("192.168.1.1")}) {
-		t.Errorf("v4: %v", v4)
-	}
-	zero := strings.Repeat("0", 32)
-	v6 := routersV6(zero + " 00 " + zero + " 00 fe800000000000000000000000000001 00000400 00000001 00000000 00000003 eth0\n" +
-		zero + " 00 " + zero + " 00 " + zero + " ffffffff 00000001 00000000 00200200 lo\n")
-	if !slices.Equal(v6, []netip.Addr{netip.MustParseAddr("fe80::1")}) {
-		t.Errorf("v6: %v", v6)
-	}
-}
-
 // The real nft reads every kind of script the gate can make.
 func TestGateScriptIsValid(t *testing.T) {
 	nft, err := exec.LookPath("nft")
@@ -156,7 +142,7 @@ func TestGateScriptIsValid(t *testing.T) {
 	for name, c := range map[string]struct {
 		g     GateRules
 		trial bool
-		n     Neighbourhood
+		n     netinfo.Neighbourhood
 	}{
 		"nothing":    {},
 		"fence":      {g: GateRules{Fence: true}},

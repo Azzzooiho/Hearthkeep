@@ -465,8 +465,31 @@ func (rt *Runtime) Pull(ctx context.Context, image string, progress func(status 
 	return nil
 }
 
+// bridgeName is Docker's option for the name of a network's interface.
+const bridgeName = "com.docker.network.bridge.name"
+
+// Networks lists the game servers' networks with their interfaces.
+func (rt *Runtime) Networks(ctx context.Context) ([]*agentv1.GameNetwork, error) {
+	res, err := rt.api.NetworkList(ctx, client.NetworkListOptions{Filters: rt.managedFilter()})
+	if err != nil {
+		return nil, err
+	}
+	var out []*agentv1.GameNetwork
+	for _, n := range res.Items {
+		id := n.Labels[dockerx.LabelInstance]
+		if !ValidID(id) || n.Driver != "bridge" {
+			continue
+		}
+		name := n.Options[bridgeName]
+		if name == "" && len(n.ID) >= 12 {
+			name = "br-" + n.ID[:12] // Docker's own choice
+		}
+		out = append(out, &agentv1.GameNetwork{InstanceId: id, Interface: name})
+	}
+	return out, nil
+}
+
 func (rt *Runtime) ensureNetwork(ctx context.Context, id string) error {
-	const bridgeName = "com.docker.network.bridge.name"
 	name := networkName(id)
 	if n, err := rt.api.NetworkInspect(ctx, name, client.NetworkInspectOptions{}); err == nil {
 		if n.Network.Options[bridgeName] != "" || len(n.Network.Containers) > 0 {

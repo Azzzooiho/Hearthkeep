@@ -1,0 +1,342 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Package gate decides who may reach what: it keeps strangers away from the
+// panel and game servers away from the home. The rules themselves live in
+// the machine's firewall, which the root helper writes. The panel's own
+// door is watched twice: by the firewall and by the panel.
+package gate
+
+import (
+	"context"
+	"errors"
+	"log/slog"
+	"net/netip"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
+	"github.com/azzzooiho/hearthkeep/internal/say"
+)
+
+// Settings.
+const (
+	fenceSetting = "gate.fence"
+	// PanelSetting is "1" when only the home and Tailscale reach the panel.
+	PanelSetting = "gate.panel_local"
+)
+
+// Problems the owner can do something about.
+var (
+	ErrFromOutside = say.New("you are connected from the internet right now, so this would lock you out. Do it at home or over Tailscale")
+	ErrNeedsOpen   = say.New("the panel's certificate from Let's Encrypt can only be renewed while the internet reaches the panel")
+	ErrNoTrial     = say.New("the minute is over, so the panel answers everyone again. Try once more")
+)
+
+// Helper is the root helper's part.
+type Helper interface {
+	Gate(ctx context.Context, r helper.GateRequest) (helper.GateState, error)
+}
+
+// Network is one game server's network interface.
+type Network struct{ Instance, Interface string }
+
+// Deps are the gate's dependencies.
+type Deps struct {
+	Store    *store.Store
+	Helper   Helper
+	Networks func(ctx context.Context) ([]Network, error)
+	// Read reads the machine's networks; tests replace it.
+	Read func() netinfo.Neighbourhood
+	// NeedsOpen is set when the panel gets its certificate over the internet.
+	NeedsOpen bool
+	Log       *slog.Logger
+	Now       func() time.Time
+}
+
+// Service is the gate.
+type Service struct {
+	d    Deps
+	poke chan struct{}
+
+	syncMu sync.Mutex // one change at a time
+
+	mu     sync.RWMutex
+	home   netinfo.Neighbourhood
+	closed bool
+	trial  time.Time // until when, or zero
+	sent   *helper.GateRules
+	err    error // why the firewall does not do it
+}
+
+// State is what the gate does now.
+type State struct {
+	Fence bool
+	// PanelLocal is true once closing the panel is confirmed.
+	PanelLocal bool
+	// TrialUntil is when a closing that is not confirmed ends.
+	TrialUntil *time.Time
+	// Err says why the firewall does not follow, or is nil.
+	Err error
+}
+
+// New makes the gate and reads its settings. It decides once how a new
+// installation starts: closed to strangers, unless that would close it to
+// its owner as well.
+func New(ctx context.Context, d Deps) (*Service, error) {
+	if d.Read == nil {
+		d.Read = netinfo.ReadNeighbourhood
+	}
+	if d.Now == nil {
+		d.Now = time.Now
+	}
+	s := &Service{d: d, poke: make(chan struct{}, 1), home: d.Read()}
+	v, err := d.Store.GetSetting(ctx, PanelSetting)
+	if errors.Is(err, store.ErrNotFound) {
+		n, cerr := d.Store.CountUsers(ctx)
+		if cerr != nil {
+			return nil, cerr
+		}
+		v = "0"
+		if n == 0 && !d.NeedsOpen && atHome(s.home) {
+			v = "1"
+		}
+		err = d.Store.SetSetting(ctx, PanelSetting, v)
+	}
+	if err != nil {
+		return nil, err
+	}
+	s.closed = v == "1"
+	return s, nil
+}
+
+// atHome reports whether the machine is part of a private network. A rented
+// server on the internet is not: there, everyone is a stranger, also the owner.
+func atHome(n netinfo.Neighbourhood) bool {
+	return slices.ContainsFunc(n.Prefixes, func(p netip.Prefix) bool { return p.Addr().Is4() && p.Addr().IsPrivate() })
+}
+
+// Refuses reports whether the panel must not answer this visitor.
+func (s *Service) Refuses(a netip.Addr) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return (s.closed || s.d.Now().Before(s.trial)) && s.home.Stranger(a)
+}
+
+// Stranger reports whether an address belongs to someone on the internet.
+func (s *Service) Stranger(a netip.Addr) bool {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.home.Stranger(a)
+}
+
+// State returns what the gate does now.
+func (s *Service) State(ctx context.Context) (State, error) {
+	fence, err := s.fence(ctx)
+	if err != nil {
+		return State{}, err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	st := State{Fence: fence, PanelLocal: s.closed, Err: s.err}
+	if s.d.Now().Before(s.trial) {
+		t := s.trial
+		st.TrialUntil = &t
+	}
+	return st, nil
+}
+
+func (s *Service) fence(ctx context.Context) (bool, error) {
+	v, err := s.d.Store.GetSetting(ctx, fenceSetting)
+	if errors.Is(err, store.ErrNotFound) {
+		return true, nil
+	}
+	return v != "0", err
+}
+
+// SetFence turns the fence around all game servers on or off.
+func (s *Service) SetFence(ctx context.Context, on bool) error {
+	v := "0"
+	if on {
+		v = "1"
+	}
+	if err := s.d.Store.SetSetting(ctx, fenceSetting, v); err != nil {
+		return err
+	}
+	return s.sync(ctx, true)
+}
+
+// TryClose closes the panel to strangers for one minute. from is who asks.
+func (s *Service) TryClose(ctx context.Context, from netip.Addr) error {
+	switch {
+	case s.d.NeedsOpen:
+		return ErrNeedsOpen
+	case s.Stranger(from):
+		return ErrFromOutside
+	}
+	s.syncMu.Lock()
+	defer s.syncMu.Unlock()
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil
+	}
+	s.trial = s.d.Now().Add(helper.TrialSeconds * time.Second)
+	s.mu.Unlock()
+	r, err := s.rules(ctx)
+	if err != nil {
+		return err
+	}
+	r.PanelLocal = true
+	_, err = s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateSet, GateRules: r, Trial: true})
+	s.result(nil, err)
+	return nil // without the firewall, the panel still does its own part
+}
+
+// Confirm keeps the panel closed to strangers. That the question arrives
+// here is the proof that whoever asks can still reach the panel.
+func (s *Service) Confirm(ctx context.Context, from netip.Addr) error {
+	if s.Stranger(from) {
+		return ErrFromOutside
+	}
+	s.mu.Lock()
+	if s.closed {
+		s.mu.Unlock()
+		return nil
+	}
+	if !s.d.Now().Before(s.trial) {
+		s.mu.Unlock()
+		return ErrNoTrial
+	}
+	s.mu.Unlock()
+	if err := s.d.Store.SetSetting(ctx, PanelSetting, "1"); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.closed, s.trial = true, time.Time{}
+	s.mu.Unlock()
+	return s.sync(ctx, true)
+}
+
+// Open lets everyone who can reach the machine reach the panel's sign-in.
+func (s *Service) Open(ctx context.Context) error {
+	if err := s.d.Store.SetSetting(ctx, PanelSetting, "0"); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.closed, s.trial = false, time.Time{}
+	s.mu.Unlock()
+	return s.sync(ctx, true)
+}
+
+// Changed says that a server's network or its permission changed.
+func (s *Service) Changed() {
+	select {
+	case s.poke <- struct{}{}:
+	default:
+	}
+}
+
+// Run keeps the firewall as it should be: after a start, when the network
+// changes, and when another program removed the rules.
+func (s *Service) Run(ctx context.Context) {
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for {
+		if err := s.sync(ctx, false); err != nil && ctx.Err() == nil {
+			s.d.Log.Error("update the firewall", "err", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		case <-s.poke:
+		}
+	}
+}
+
+func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
+	var r helper.GateRules
+	var err error
+	if r.Fence, err = s.fence(ctx); err != nil {
+		return r, err
+	}
+	s.mu.RLock()
+	r.PanelLocal = s.closed
+	s.mu.RUnlock()
+	home, err := s.d.Store.HomeAccess(ctx)
+	if err != nil {
+		return r, err
+	}
+	nets, err := s.d.Networks(ctx)
+	if err != nil {
+		// Docker is away. New networks are covered by their name.
+		s.d.Log.Debug("list game networks", "err", err)
+	}
+	for _, n := range nets {
+		if !strings.HasPrefix(n.Interface, helper.GameBridge) {
+			r.Bridges = append(r.Bridges, n.Interface)
+		}
+		if home[n.Instance] {
+			r.Exempt = append(r.Exempt, n.Interface)
+			delete(home, n.Instance)
+		}
+	}
+	for id := range home { // no network yet
+		r.Exempt = append(r.Exempt, helper.GameBridge+id)
+	}
+	slices.Sort(r.Bridges)
+	slices.Sort(r.Exempt)
+	return r, nil
+}
+
+func (s *Service) sync(ctx context.Context, force bool) error {
+	s.syncMu.Lock()
+	defer s.syncMu.Unlock()
+	home := s.d.Read()
+	s.mu.Lock()
+	moved := !home.Equal(s.home)
+	s.home = home
+	now := s.d.Now()
+	trying := now.Before(s.trial)
+	sent := s.sent
+	s.mu.Unlock()
+	if trying && !force {
+		return nil // loading anything now would end the minute early
+	}
+	r, err := s.rules(ctx)
+	if err != nil {
+		return err
+	}
+	if !force && !moved && sent != nil && equal(*sent, r) {
+		st, err := s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateRead})
+		if err != nil || st.Active {
+			s.result(sent, err)
+			return nil
+		}
+		s.d.Log.Warn("another program removed the panel's firewall rules; putting them back")
+	}
+	_, err = s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateSet, GateRules: r})
+	s.result(&r, err)
+	return nil
+}
+
+func equal(a, b helper.GateRules) bool {
+	return a.Fence == b.Fence && a.PanelLocal == b.PanelLocal && slices.Equal(a.Bridges, b.Bridges) && slices.Equal(a.Exempt, b.Exempt)
+}
+
+// result remembers what the firewall has now and what went wrong.
+func (s *Service) result(sent *helper.GateRules, err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err != nil {
+		sent = nil // try again next time
+		if s.err == nil || s.err.Error() != err.Error() {
+			s.d.Log.Warn("the firewall does not follow", "err", err)
+		}
+	}
+	s.sent, s.err = sent, err
+}

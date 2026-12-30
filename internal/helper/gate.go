@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"net/netip"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,6 +14,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 )
 
 // The gate is Hearthkeep's own block of firewall rules: one nftables table
@@ -30,7 +31,7 @@ const (
 const (
 	gateTable = "hearthkeep"
 	// GameBridge starts the name of every game server's network interface.
-	GameBridge = "hkg-"
+	GameBridge = netinfo.GameBridge
 	// TrialSeconds is how long closing the panel to strangers lasts when it
 	// is not confirmed. Linux itself ends it, so it also ends when the panel
 	// or this helper has stopped.
@@ -130,7 +131,7 @@ func (h *Helper) Gate(ctx context.Context, r GateRequest) (GateState, error) {
 // ApplyGate carries out the waiting request, or without one puts the saved
 // rules back, which is what happens when the machine starts. It is what
 // hearthkeep-gate.service runs.
-func (h *Helper) ApplyGate(ctx context.Context, n Neighbourhood) error {
+func (h *Helper) ApplyGate(ctx context.Context, n netinfo.Neighbourhood) error {
 	b, err := os.ReadFile(h.gateRequestPath())
 	if errors.Is(err, os.ErrNotExist) {
 		saved, err := h.savedGate()
@@ -167,7 +168,7 @@ func (h *Helper) ApplyGate(ctx context.Context, n Neighbourhood) error {
 	return writeSynced(h.gateResultPath(), b)
 }
 
-func (h *Helper) gate(ctx context.Context, r GateRequest, n Neighbourhood) (GateState, error) {
+func (h *Helper) gate(ctx context.Context, r GateRequest, n netinfo.Neighbourhood) (GateState, error) {
 	saved, err := h.savedGate()
 	if err != nil {
 		return GateState{}, err
@@ -205,7 +206,7 @@ func (g GateRules) any() bool { return g.Fence || g.PanelLocal }
 type gateFile struct {
 	GateRules
 	// Home is what the network looked like, for a start before it is up.
-	Home Neighbourhood `json:"home"`
+	Home netinfo.Neighbourhood `json:"home"`
 }
 
 func (h *Helper) savedGate() (gateFile, error) {
@@ -246,7 +247,7 @@ func gateLoaded(ctx context.Context, sh command) (bool, error) {
 
 // loadGate replaces the whole table in one step: there is no moment with
 // half of the rules, and a mistake changes nothing.
-func (h *Helper) loadGate(ctx context.Context, g GateRules, trial bool, n Neighbourhood) error {
+func (h *Helper) loadGate(ctx context.Context, g GateRules, trial bool, n netinfo.Neighbourhood) error {
 	if err := writeSynced(h.gateScriptPath(), []byte(gateScript(g, trial, h.OwnPorts, n))); err != nil {
 		return err
 	}
@@ -263,7 +264,7 @@ func (h *Helper) loadGate(ctx context.Context, g GateRules, trial bool, n Neighb
 // OpenGate removes every rule, now and after a restart. It is the way back
 // for someone who locked themselves out: "sudo hearthkeep open-panel".
 func (h *Helper) OpenGate(ctx context.Context) error {
-	if err := h.loadGate(ctx, GateRules{}, false, Neighbourhood{}); err != nil {
+	if err := h.loadGate(ctx, GateRules{}, false, netinfo.Neighbourhood{}); err != nil {
 		return err
 	}
 	err := os.Remove(h.gatePath())
@@ -273,26 +274,13 @@ func (h *Helper) OpenGate(ctx context.Context) error {
 	return err
 }
 
-// Neighbourhood is what the machine's network settings say about the home.
-type Neighbourhood struct {
-	// Prefixes are the networks this machine is part of.
-	Prefixes []netip.Prefix `json:"prefixes"`
-	// Routers are the way out. A router that hides where a visitor comes
-	// from puts its own address there instead.
-	Routers []netip.Addr `json:"routers"`
-}
-
-// Addresses that never belong to someone on the internet: private ones,
-// Tailscale (100.64.0.0/10) and this machine's direct neighbours.
 var (
-	homeV4 = []string{"10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16", "172.16.0.0/12", "192.168.0.0/16"}
-	homeV6 = []string{"::1/128", "fc00::/7", "fe80::/10"}
 	// Addresses for groups of devices, which reach the whole home at once.
 	groupV4 = []string{"224.0.0.0/4", "255.255.255.255/32"}
 	groupV6 = []string{"ff00::/8"}
 )
 
-func gateScript(g GateRules, trial bool, own []int, n Neighbourhood) string {
+func gateScript(g GateRules, trial bool, own []int, n netinfo.Neighbourhood) string {
 	var b strings.Builder
 	p := func(format string, a ...any) { fmt.Fprintf(&b, format+"\n", a...) }
 	// Naming the table first makes deleting it work when it is not there.
@@ -301,8 +289,8 @@ func gateScript(g GateRules, trial bool, own []int, n Neighbourhood) string {
 	if !g.any() {
 		return b.String()
 	}
-	v4, v6 := slices.Clone(homeV4), slices.Clone(homeV6)
-	for _, x := range n.Prefixes {
+	var v4, v6 []string
+	for _, x := range slices.Concat(netinfo.Home, n.Prefixes) {
 		if x = x.Masked(); x.Bits() == 0 {
 			continue
 		} else if x.Addr().Is4() {

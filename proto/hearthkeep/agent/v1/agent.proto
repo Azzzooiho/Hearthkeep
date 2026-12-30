@@ -37,6 +37,8 @@ service AgentService {
   rpc CopyInstanceData(CopyInstanceDataRequest) returns (CopyInstanceDataResponse) {}
   // ListInstances reports the container state of every managed instance.
   rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {}
+  // ListNetworks names the network interface behind each game server.
+  rpc ListNetworks(ListNetworksRequest) returns (ListNetworksResponse) {}
   // WatchInstances streams container state changes (start, exit, OOM kill).
   rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
   // CheckPorts reports which host ports are already in use on the node.
@@ -348,6 +350,18 @@ message ListInstancesRequest {}
 
 message ListInstancesResponse {
   repeated InstanceRuntime instances = 1;
+}
+
+message ListNetworksRequest {}
+
+message ListNetworksResponse {
+  repeated GameNetwork networks = 1;
+}
+
+message GameNetwork {
+  string instance_id = 1;
+  // The interface on the machine, e.g. "hkg-abcd2345".
+  string interface = 2;
 }
 
 message WatchInstancesRequest {}

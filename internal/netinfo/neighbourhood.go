@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 
-package helper
+package netinfo
 
 import (
+	"encoding/binary"
 	"encoding/hex"
 	"net"
 	"net/netip"
@@ -11,6 +12,42 @@ import (
 	"strconv"
 	"strings"
 )
+
+// GameBridge starts the name of every game server's network interface.
+const GameBridge = "hkg-"
+
+// Neighbourhood is what the machine's network settings say about the home.
+type Neighbourhood struct {
+	// Prefixes are the networks this machine is part of.
+	Prefixes []netip.Prefix `json:"prefixes"`
+	// Routers are the way out. A router that hides where a visitor comes
+	// from puts its own address there instead.
+	Routers []netip.Addr `json:"routers"`
+}
+
+// Home lists the addresses that never belong to someone on the internet:
+// private ones, Tailscale (100.64.0.0/10) and this machine's neighbours.
+var Home = []netip.Prefix{
+	netip.MustParsePrefix("10.0.0.0/8"), netip.MustParsePrefix("100.64.0.0/10"), netip.MustParsePrefix("127.0.0.0/8"),
+	netip.MustParsePrefix("169.254.0.0/16"), netip.MustParsePrefix("172.16.0.0/12"), netip.MustParsePrefix("192.168.0.0/16"),
+	netip.MustParsePrefix("::1/128"), netip.MustParsePrefix("fc00::/7"), netip.MustParsePrefix("fe80::/10"),
+}
+
+// Stranger reports whether a visitor comes from the internet. An address
+// that cannot be read counts as one.
+func (n Neighbourhood) Stranger(a netip.Addr) bool {
+	a = a.Unmap().WithZone("")
+	if !a.IsValid() || slices.Contains(n.Routers, a) {
+		return true
+	}
+	in := func(p netip.Prefix) bool { return p.Contains(a) }
+	return !slices.ContainsFunc(Home, in) && !slices.ContainsFunc(n.Prefixes, in)
+}
+
+// Equal reports whether nothing changed.
+func (n Neighbourhood) Equal(o Neighbourhood) bool {
+	return slices.Equal(n.Prefixes, o.Prefixes) && slices.Equal(n.Routers, o.Routers)
+}
 
 // ReadNeighbourhood reads the machine's own networks and its way out. What
 // cannot be read is left out: private addresses count as home anyway.
@@ -67,7 +104,9 @@ func routersV4(s string) []netip.Addr {
 		if err != nil || v == 0 {
 			continue
 		}
-		out = append(out, netip.AddrFrom4([4]byte{byte(v), byte(v >> 8), byte(v >> 16), byte(v >> 24)}))
+		var a [4]byte
+		binary.LittleEndian.PutUint32(a[:], uint32(v))
+		out = append(out, netip.AddrFrom4(a))
 	}
 	return dedupe(out)
 }

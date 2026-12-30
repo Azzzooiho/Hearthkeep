@@ -15,6 +15,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 )
 
 const usage = `hearthkeep-helper runs as root for the Hearthkeep panel. systemd starts it:
@@ -60,7 +61,7 @@ func run(args []string) error {
 	case "firewall":
 		return h.ApplyFirewall(context.Background())
 	case "gate":
-		return h.ApplyGate(context.Background(), helper.ReadNeighbourhood())
+		return h.ApplyGate(context.Background(), netinfo.ReadNeighbourhood())
 	case "open-gate":
 		return h.OpenGate(context.Background())
 	case "tailscale":

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strconv"
@@ -24,6 +25,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/container"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
@@ -44,6 +46,7 @@ Commands:
   reset-2fa      Turn off two-step login for an account that lost its phone
   backup-disk    Prepare a second disk for copies of backups (run with sudo)
   compressed-memory  Let games keep more in memory by compressing it (run with sudo)
+  open-panel     Let every device reach the panel again, if you locked yourself out (run with sudo)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   healthcheck    Exit with an error unless the panel is up and ready
@@ -95,6 +98,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return backupDisk(rest, stdin, stdout, stderr)
 	case "compressed-memory":
 		return compressedMemory(rest, stdout, stderr)
+	case "open-panel":
+		return openPanel(rest, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -433,6 +438,47 @@ func openStoreAsServiceUser(ctx context.Context, cfgPath, command, username stri
 		return nil, nil, err
 	}
 	return store.New(database), func() { _ = database.Close() }, nil
+}
+
+// openPanel is the way back in for someone the gate keeps out. The rules
+// need root and the setting the panel's own user, so it runs itself twice.
+func openPanel(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("open-panel", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	cfgPath := configFlag(fs)
+	setting := fs.Bool("setting", false, "change only the panel's setting (used by this command itself)")
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: sudo hearthkeep open-panel")
+		fmt.Fprintln(stderr, "Lets every device reach the panel's sign-in page again, if you locked yourself out.")
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ctx := context.Background()
+	if *setting {
+		st, closeDB, err := openStoreAsServiceUser(ctx, *cfgPath, "open-panel", "--setting")
+		if err != nil {
+			return err
+		}
+		defer closeDB()
+		_ = st.Audit(ctx, store.AuditEntry{Username: "system", Action: "gate.panel_opened"})
+		return st.SetSetting(ctx, gate.PanelSetting, "0")
+	}
+	if os.Geteuid() != 0 {
+		return errors.New("this needs administrator rights. Run: sudo hearthkeep open-panel")
+	}
+	for _, c := range [][]string{
+		{"runuser", "-u", "hearthkeep", "--", "/usr/bin/hearthkeep", "open-panel", "--setting", "--config", *cfgPath},
+		{"/usr/lib/hearthkeep/hearthkeep-helper", "open-gate"},
+		{"systemctl", "restart", "hearthkeep.service"}, // it reads the setting and puts the fence back
+	} {
+		cmd := exec.CommandContext(ctx, c[0], c[1:]...) //nolint:gosec // fixed programs
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("%s: %w: %s", c[0], err, strings.TrimSpace(string(out)))
+		}
+	}
+	fmt.Fprintln(stdout, "The panel answers every device again. Close it on the Safety check page when you are back in.")
+	return nil
 }
 
 func resetTwoFactor(args []string, stdout, stderr io.Writer) error {

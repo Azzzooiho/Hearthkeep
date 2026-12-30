@@ -210,6 +210,19 @@ func (a *Agent) ListInstances(ctx context.Context, _ *connect.Request[agentv1.Li
 	return connect.NewResponse(&agentv1.ListInstancesResponse{Instances: list}), nil
 }
 
+// ListNetworks implements AgentService.ListNetworks.
+func (a *Agent) ListNetworks(ctx context.Context, _ *connect.Request[agentv1.ListNetworksRequest]) (*connect.Response[agentv1.ListNetworksResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	list, err := rt.Networks(ctx)
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	return connect.NewResponse(&agentv1.ListNetworksResponse{Networks: list}), nil
+}
+
 // WatchInstances implements AgentService.WatchInstances.
 func (a *Agent) WatchInstances(ctx context.Context, _ *connect.Request[agentv1.WatchInstancesRequest], stream *connect.ServerStream[agentv1.WatchInstancesResponse]) error {
 	rt, err := a.runtime()

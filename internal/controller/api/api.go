@@ -22,6 +22,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
@@ -63,6 +64,7 @@ type Deps struct {
 	JoinLimits *JoinLimits
 	// Discord sends messages about servers to a Discord channel.
 	Discord *discord.Service
+	Gate    *gate.Service
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -172,6 +174,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerActivity(api)
 	s.registerRemote(api)
 	s.registerMachineMemory(api)
+	s.registerGate(api)
 	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)
