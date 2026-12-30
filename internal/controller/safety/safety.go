@@ -262,8 +262,6 @@ func firewallState(err error) string {
 	switch {
 	case err == nil:
 		return FirewallOK
-	case errors.Is(err, helper.ErrContainer):
-		return FirewallContainer
 	case errors.Is(err, helper.ErrUnavailable):
 		return FirewallHelper
 	}

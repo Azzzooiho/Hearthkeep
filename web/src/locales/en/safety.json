@@ -96,9 +96,8 @@
   "answer_fence_partly": "Mostly not. The fence is up, but not around every server.",
   "answer_fence_nobody": "There are no game servers yet. New ones start inside the fence.",
   "answer_fence_off": "Yes. The fence is switched off. A bad plugin or mod could try passwords on the panel, or reach your router and other devices at home.",
-  "answer_fence_missing_container": "Yes. Hearthkeep runs in a Docker container without its helper, so it can't put up the fence. The Docker guide shows how to add the helper.",
   "answer_fence_missing_helper": "Yes. The fence needs the helper service, and that is not running. Run the install command again to repair it.",
-  "answer_fence_missing_failed": "Yes. The machine did not accept the fence's rules. Restart the machine. If this stays, look at the helper's log with the command below.",
+  "answer_fence_missing_failed": "Yes. The machine did not accept the fence's rules. Restart the machine. If this stays, look at the log with the command below.",
   "fenceToggle": "Fence around game servers",
   "fenceToggleHint": "They can use the internet, but not this machine or your home. Players still join as usual.",
 
@@ -184,7 +183,7 @@
   "item_router_server": "{{server}}: Hearthkeep asked your router to open its ports.",
   "item_router_site": "Hearthkeep asked your router to open port {{port}} for the public join page.",
 
-  "item_machine_unsupported": "Debian and Docker: a program in a container can't see this. Check it on the machine itself with this command:",
+  "item_machine_unsupported": "This machine does not install its programs the way Debian does, so the panel can't see which updates wait. On Debian and Ubuntu, this command shows them:",
   "item_machine_not_looked": "Debian and Docker: not checked yet.",
   "item_machine_failed": "Debian and Docker: the list of updates could not be fetched. Is the machine online? This command shows more:",
   "item_machine_security_one": "Debian has one security update: {{names}}. Install it on the machine with this command:",

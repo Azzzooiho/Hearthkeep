@@ -101,7 +101,7 @@ func parseUpdates(b []byte) []Update {
 		if m == nil {
 			continue // also what would be installed anew
 		}
-		u := Update{Package: m[1], From: m[2], To: m[3], Security: strings.Contains(m[4], "Security:")}
+		u := Update{Package: m[1], From: m[2], To: m[3], Security: strings.Contains(m[4], "Security:") || strings.Contains(m[4], "-security")}
 		switch {
 		case strings.HasPrefix(u.Package, "docker"), u.Package == "containerd", u.Package == "containerd.io", u.Package == "runc":
 			u.Docker = true

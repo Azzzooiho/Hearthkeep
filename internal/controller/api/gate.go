@@ -22,7 +22,7 @@ type GateView struct {
 	PanelLocal bool       `json:"panelLocal" doc:"Only the home network and Tailscale reach the panel and SFTP"`
 	TrialUntil *time.Time `json:"trialUntil,omitempty" doc:"The panel is closed to strangers until then, unless it is confirmed"`
 	TrialLeft  int        `json:"trialSeconds,omitempty" doc:"Seconds until then"`
-	Firewall   string     `json:"firewall" enum:"ok,docker,helper,failed" doc:"Whether the machine's firewall does its part. docker: the panel runs in a container without its helper; helper: the helper service is not running; failed: the rules could not be loaded"`
+	Firewall   string     `json:"firewall" enum:"ok,helper,failed" doc:"Whether the machine's firewall does its part. helper: the helper service is not running; failed: the rules could not be loaded"`
 	Problem    string     `json:"problem,omitempty"`
 }
 
@@ -40,8 +40,6 @@ func (s *Server) gateView(ctx context.Context) (*gateOutput, error) {
 	var he interface{ HelperMessage() string }
 	switch {
 	case st.Err == nil:
-	case errors.Is(st.Err, helper.ErrContainer):
-		v.Firewall = "docker"
 	case errors.Is(st.Err, helper.ErrUnavailable):
 		v.Firewall = "helper"
 	default:

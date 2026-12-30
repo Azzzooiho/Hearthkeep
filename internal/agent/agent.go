@@ -16,6 +16,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/agent/hostinfo"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1/agentv1connect"
+	"github.com/azzzooiho/hearthkeep/internal/hostcheck"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -38,8 +39,12 @@ type Options struct {
 	// OwnDisk reports, in a container, whether a whole disk is mounted at
 	// dir. Nil means the panel runs on the host and can tell by itself.
 	OwnDisk func(dir string) bool
-	Docker  *dockerx.Client
-	Log     *slog.Logger
+	// OpenPorts and MachineUpdates look at the host, when the panel runs in
+	// a container that cannot. Nil means the agent looks itself.
+	OpenPorts      func(ctx context.Context) ([]hostcheck.Port, error)
+	MachineUpdates func(ctx context.Context) ([]hostcheck.Update, error)
+	Docker         *dockerx.Client
+	Log            *slog.Logger
 }
 
 // Agent serves agentv1connect.AgentServiceHandler.

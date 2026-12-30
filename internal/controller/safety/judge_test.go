@@ -107,7 +107,7 @@ func TestJudge(t *testing.T) {
 		{"nothing listed", "admin", func(f *Facts) { f.NoPorts, f.Ports = true, nil }, "unknown asked, unknown rcon_unknown, unknown docker_unknown, ok sftp_local"},
 
 		{"off", "fence", func(f *Facts) { f.Fence = false }, "bad off"},
-		{"no firewall", "fence", func(f *Facts) { f.Firewall = FirewallContainer }, "bad missing_container"},
+		{"no firewall", "fence", func(f *Facts) { f.Firewall = FirewallFailed }, "bad missing_failed"},
 		{"exceptions", "fence", func(f *Facts) {
 			f.Servers[0].HomeAccess = true
 			f.Servers = append(f.Servers, Server{ID: "b", HostNetwork: true})

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { instanceQuery } from '../api/instances'
 import { peopleQuery } from '../api/people'
 import { gateQuery, useGate, useSafety, type Gate, type SafetyFix } from '../api/safety'
+import { statusQuery } from '../api/hooks'
 import { t } from '../lib/i18n'
 import { CopyLine } from './CopyLine'
 import { ConfirmDialog } from './Dialog'
@@ -110,6 +111,7 @@ export function LockDialog({ onClose }: { onClose: () => void }) {
 
 /** While the panel is closed on trial: how long, and whether to keep it. */
 export function TrialNotice({ gate }: { gate?: Gate }) {
+  const container = useQuery(statusQuery).data?.container
   const { confirm, open } = useGate()
   const { dataUpdatedAt } = useQuery(gateQuery)
   const [now, setNow] = useState(Date.now)
@@ -160,7 +162,14 @@ export function TrialNotice({ gate }: { gate?: Gate }) {
       <Alert>
         <div className="flex flex-col gap-2">
           <p>{t('safety:kept')}</p>
-          <CopyLine text="sudo hearthkeep open-panel" label={t('safety:copyCommand')} />
+          <CopyLine
+            text={
+              container
+                ? 'docker compose exec hearthkeep hearthkeep open-panel && docker compose restart'
+                : 'sudo hearthkeep open-panel'
+            }
+            label={t('safety:copyCommand')}
+          />
         </div>
       </Alert>
     )

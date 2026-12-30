@@ -54,6 +54,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/hostcheck"
 	"github.com/azzzooiho/hearthkeep/internal/release"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
 	"github.com/azzzooiho/hearthkeep/internal/tailscale"
@@ -178,6 +179,8 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	var hostPath func(context.Context, string) (string, error)
 	var ownDisk func(string) bool
 	var gateHelper gate.Helper = helper.NewClient(helper.SocketPath)
+	var openPorts func(context.Context) ([]hostcheck.Port, error)
+	var machineUpdates func(context.Context) ([]hostcheck.Update, error)
 	inContainer := container.Active() && a.docker != nil
 	if inContainer {
 		self := container.NewSelf(a.docker.API())
@@ -185,7 +188,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 			a.Close()
 			return nil, err
 		}
-		hostPath, ownDisk, fw, gateHelper = self.HostPath, self.OwnDisk, helper.NoHost{}, helper.NoHost{}
+		jobs := container.NewJobs(self, cfg, agent.AptDir(cfg.DataDir), log.With("component", "helper"))
+		hostPath, ownDisk, fw, gateHelper = self.HostPath, self.OwnDisk, helper.NoHost{}, jobs
+		openPorts, machineUpdates = jobs.Ports, jobs.HostUpdates
 		a.container = container.NewUpdates(self, cfg, log.With("component", "updates"))
 		updater = a.container
 		if opts.TailscaleHelper == nil {
@@ -197,7 +202,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	a.agent = agent.New(agent.Options{
 		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), BackupsDir: cfg.BackupsDir(), Docker: a.docker,
-		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "", HostPath: hostPath, OwnDisk: ownDisk,
+		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "", HostPath: hostPath, OwnDisk: ownDisk, OpenPorts: openPorts, MachineUpdates: machineUpdates,
 		Log: log.With("component", "agent"),
 	})
 	a.Link = agentlink.InProcess(a.agent)
@@ -574,7 +579,15 @@ func displayURL(scheme, addr string) string {
 func (a *App) StartBackground(ctx context.Context) {
 	a.bgOnce.Do(func() {
 		go a.agent.Run(ctx)
-		go a.Instances.Run(ctx)
+		go func() {
+			// Servers start inside the fence.
+			select {
+			case <-a.Gate.Settled():
+			case <-time.After(20 * time.Second):
+			case <-ctx.Done():
+			}
+			a.Instances.Run(ctx)
+		}()
 		go a.Scheduler.Run(ctx)
 		go a.Gate.Run(ctx)
 		go a.Safety.Run(ctx)

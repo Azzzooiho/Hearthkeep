@@ -21,7 +21,16 @@ import (
 
 // ListOpenPorts implements AgentService.ListOpenPorts.
 func (a *Agent) ListOpenPorts(ctx context.Context, _ *connect.Request[agentv1.ListOpenPortsRequest]) (*connect.Response[agentv1.ListOpenPortsResponse], error) {
-	open, err := hostcheck.Ports("/sys/fs/cgroup")
+	var open []hostcheck.Port
+	var err error
+	if look := a.opts.OpenPorts; look != nil {
+		if open, err = look(ctx); err != nil {
+			a.opts.Log.Warn("the names of programs with open ports are not known", "err", err)
+		}
+	}
+	if len(open) == 0 {
+		open, err = hostcheck.Ports("/sys/fs/cgroup")
+	}
 	if err != nil {
 		return nil, connect.NewError(connect.CodeUnavailable, err)
 	}
@@ -111,12 +120,18 @@ func joinPorts(open []hostcheck.Port, boxes []box) []*agentv1.OpenPort {
 	return out
 }
 
+// AptDir keeps apt's lists of the machine's software.
+func AptDir(dataDir string) string { return filepath.Join(dataDir, "tmp", "apt") }
+
 // CheckMachineUpdates implements AgentService.CheckMachineUpdates.
 func (a *Agent) CheckMachineUpdates(ctx context.Context, _ *connect.Request[agentv1.CheckMachineUpdatesRequest]) (*connect.Response[agentv1.CheckMachineUpdatesResponse], error) {
-	if a.opts.HostPath != nil { // in a container, apt would tell about the container
-		return connect.NewResponse(&agentv1.CheckMachineUpdatesResponse{Unsupported: true}), nil
+	look := a.opts.MachineUpdates
+	if look == nil {
+		look = func(ctx context.Context) ([]hostcheck.Update, error) {
+			return hostcheck.Updates(ctx, AptDir(a.opts.DataDir))
+		}
 	}
-	list, err := hostcheck.Updates(ctx, filepath.Join(a.opts.DataDir, "tmp", "apt"))
+	list, err := look(ctx)
 	if errors.Is(err, hostcheck.ErrNoApt) {
 		return connect.NewResponse(&agentv1.CheckMachineUpdatesResponse{Unsupported: true}), nil
 	}

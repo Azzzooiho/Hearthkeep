@@ -128,6 +128,15 @@ func (h *Helper) Gate(ctx context.Context, r GateRequest) (GateState, error) {
 	return res, nil
 }
 
+// GateHere is Gate for a caller that has the network rights itself, such as
+// the helper container of an installation in Docker.
+func (h *Helper) GateHere(ctx context.Context, r GateRequest, n netinfo.Neighbourhood) (GateState, error) {
+	if err := checkGateRequest(r); err != nil {
+		return GateState{}, err
+	}
+	return h.gate(ctx, r, n)
+}
+
 // ApplyGate carries out the waiting request, or without one puts the saved
 // rules back, which is what happens when the machine starts. It is what
 // hearthkeep-gate.service runs.

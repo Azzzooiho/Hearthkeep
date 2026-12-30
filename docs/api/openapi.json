@@ -2710,10 +2710,9 @@
             "type": "boolean"
           },
           "firewall": {
-            "description": "Whether the machine's firewall does its part. docker: the panel runs in a container without its helper; helper: the helper service is not running; failed: the rules could not be loaded",
+            "description": "Whether the machine's firewall does its part. helper: the helper service is not running; failed: the rules could not be loaded",
             "enum": [
               "ok",
-              "docker",
               "helper",
               "failed"
             ],

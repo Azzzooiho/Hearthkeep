@@ -16,6 +16,7 @@ import {
   type SafetyReport,
   type SafetyStatus,
 } from '../api/safety'
+import { statusQuery } from '../api/hooks'
 import { permissionsQuery } from '../api/users'
 import { CopyLine } from '../components/CopyLine'
 import { ConfirmDialog } from '../components/Dialog'
@@ -247,7 +248,7 @@ function Answer({ check: c, onFix }: { check: SafetyCheck; onFix: (f: SafetyFix,
 /** Whether a check has a switch of its own. Without the helper, the fence's would do nothing. */
 function hasExtra(c: SafetyCheck, gate?: Gate): boolean {
   if (c.id === 'panel') return !!gate?.panelLocal
-  return c.id === 'fence' && !!gate && c.code !== 'missing_container' && c.code !== 'missing_helper'
+  return c.id === 'fence' && !!gate && c.code !== 'missing_helper'
 }
 
 function FixButton({
@@ -406,12 +407,16 @@ function Ports({ check: c }: { check: SafetyCheck }) {
 function Extra({ check: c }: { check: SafetyCheck }): ReactNode {
   const { data: gate } = useQuery(gateQuery)
   const { fence } = useGate()
+  const container = useQuery(statusQuery).data?.container
   if (c.id === 'panel') return <Unlock />
   if (!gate) return null
   return (
     <>
       {c.code === 'missing_failed' && (
-        <CopyLine text="sudo journalctl -u hearthkeep-helper -n 50" label={t('safety:copyCommand')} />
+        <CopyLine
+          text={container ? 'docker compose logs -n 50' : 'sudo journalctl -u hearthkeep-helper -n 50'}
+          label={t('safety:copyCommand')}
+        />
       )}
       <Toggle
         label={t('safety:fenceToggle')}

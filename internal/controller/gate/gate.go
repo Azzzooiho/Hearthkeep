@@ -61,6 +61,8 @@ type Deps struct {
 type Service struct {
 	d    Deps
 	poke chan struct{}
+	// settled is closed once the firewall was asked for the first time.
+	settled chan struct{}
 
 	syncMu sync.Mutex // one change at a time
 
@@ -94,7 +96,7 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 	if d.Now == nil {
 		d.Now = time.Now
 	}
-	s := &Service{d: d, poke: make(chan struct{}, 1), home: d.Read()}
+	s := &Service{d: d, poke: make(chan struct{}, 1), settled: make(chan struct{}), home: d.Read()}
 	v, err := d.Store.GetSetting(ctx, PanelSetting)
 	if errors.Is(err, store.ErrNotFound) {
 		n, cerr := d.Store.CountUsers(ctx)
@@ -254,6 +256,10 @@ func (s *Service) Changed() {
 	}
 }
 
+// Settled is closed once the rules were sent to the firewall after a start,
+// whether it took them or not.
+func (s *Service) Settled() <-chan struct{} { return s.settled }
+
 // How often the network is looked at, which costs nothing, and how often the
 // firewall, which starts a program.
 const (
@@ -266,9 +272,12 @@ const (
 func (s *Service) Run(ctx context.Context) {
 	t := time.NewTicker(networkEvery)
 	defer t.Stop()
-	for {
+	for first := true; ; first = false {
 		if err := s.sync(ctx, false); err != nil && ctx.Err() == nil {
 			s.d.Log.Error("update the firewall", "err", err)
+		}
+		if first {
+			close(s.settled)
 		}
 		select {
 		case <-ctx.Done():

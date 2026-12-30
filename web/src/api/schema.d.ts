@@ -4696,10 +4696,10 @@ export interface components {
             /** @description Game servers reach the internet but not this machine or the home network */
             fence: boolean;
             /**
-             * @description Whether the machine's firewall does its part. docker: the panel runs in a container without its helper; helper: the helper service is not running; failed: the rules could not be loaded
+             * @description Whether the machine's firewall does its part. helper: the helper service is not running; failed: the rules could not be loaded
              * @enum {string}
              */
-            firewall: "ok" | "docker" | "helper" | "failed";
+            firewall: "ok" | "helper" | "failed";
             /** @description Only the home network and Tailscale reach the panel and SFTP */
             panelLocal: boolean;
             problem?: string;

@@ -56,10 +56,9 @@ type Check struct {
 
 // Why the machine's firewall does not do its part.
 const (
-	FirewallOK        = ""
-	FirewallContainer = "container"
-	FirewallHelper    = "helper"
-	FirewallFailed    = "failed"
+	FirewallOK     = ""
+	FirewallHelper = "helper"
+	FirewallFailed = "failed"
 )
 
 // Port is an open port, with who opened it.
