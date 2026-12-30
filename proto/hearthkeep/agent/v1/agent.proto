@@ -39,6 +39,8 @@ service AgentService {
   rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {}
   // ListNetworks names the network interface behind each game server.
   rpc ListNetworks(ListNetworksRequest) returns (ListNetworksResponse) {}
+  // GetInstanceImage tells which exact image an instance runs on.
+  rpc GetInstanceImage(GetInstanceImageRequest) returns (GetInstanceImageResponse) {}
   // ListOpenPorts lists the machine's open ports and who opened them.
   rpc ListOpenPorts(ListOpenPortsRequest) returns (ListOpenPortsResponse) {}
   // CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
@@ -348,6 +350,17 @@ message InstanceRuntime {
   // The container's address on its private network.
   string ip_address = 8;
   string image = 9;
+}
+
+message GetInstanceImageRequest {
+  string instance_id = 1;
+}
+
+message GetInstanceImageResponse {
+  // The name it was fetched by, such as "eclipse-temurin:21-jre".
+  string image = 1;
+  // The exact copy, "sha256:…". Empty for images built on this machine.
+  string digest = 2;
 }
 
 message ListInstancesRequest {}

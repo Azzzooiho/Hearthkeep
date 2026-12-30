@@ -342,6 +342,26 @@ func (rt *Runtime) Status(ctx context.Context, id string) (*agentv1.InstanceRunt
 	return toRuntime(id, c), nil
 }
 
+// Image returns the image an instance's container was made from and, for one
+// that was fetched, its digest.
+func (rt *Runtime) Image(ctx context.Context, id string) (image, digest string, err error) {
+	c, err := rt.inspect(ctx, id)
+	if err != nil {
+		return "", "", err
+	}
+	if c.Config != nil {
+		image = c.Config.Image
+	}
+	res, err := rt.api.ImageInspect(ctx, c.Image)
+	if err != nil {
+		return image, "", err
+	}
+	if len(res.RepoDigests) > 0 {
+		_, digest, _ = strings.Cut(res.RepoDigests[0], "@")
+	}
+	return image, digest, nil
+}
+
 // List returns the state of every instance container.
 func (rt *Runtime) List(ctx context.Context) ([]*agentv1.InstanceRuntime, error) {
 	res, err := rt.api.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: rt.managedFilter()})

@@ -216,6 +216,11 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	if err := m.d.Store.RunStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
 		m.d.Log.Warn("record start of run", "instance", id, "err", err)
 	}
+	if res, err := m.d.Agent.GetInstanceImage(ctx, connect.NewRequest(&agentv1.GetInstanceImageRequest{InstanceId: id})); err != nil {
+		m.d.Log.Debug("record image", "instance", id, "err", err)
+	} else if err := m.d.Store.RunImage(ctx, id, res.Msg.GetImage(), res.Msg.GetDigest()); err != nil {
+		m.d.Log.Warn("record image", "instance", id, "err", err)
+	}
 	if typical, err := m.d.Store.TypicalStart(ctx, id); err == nil {
 		l := m.get(id)
 		m.mu.Lock()

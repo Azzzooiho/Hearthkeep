@@ -197,6 +197,19 @@ func (a *Agent) CopyInstanceData(_ context.Context, req *connect.Request[agentv1
 	return connect.NewResponse(&agentv1.CopyInstanceDataResponse{BytesCopied: uint64(st.Bytes)}), nil //nolint:gosec // non-negative
 }
 
+// GetInstanceImage implements the AgentService RPC.
+func (a *Agent) GetInstanceImage(ctx context.Context, req *connect.Request[agentv1.GetInstanceImageRequest]) (*connect.Response[agentv1.GetInstanceImageResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	image, digest, err := rt.Image(ctx, req.Msg.GetInstanceId())
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	return connect.NewResponse(&agentv1.GetInstanceImageResponse{Image: image, Digest: digest}), nil
+}
+
 // ListInstances implements AgentService.ListInstances.
 func (a *Agent) ListInstances(ctx context.Context, _ *connect.Request[agentv1.ListInstancesRequest]) (*connect.Response[agentv1.ListInstancesResponse], error) {
 	rt, err := a.runtime()

@@ -64,6 +64,9 @@ const (
 	// AgentServiceListNetworksProcedure is the fully-qualified name of the AgentService's ListNetworks
 	// RPC.
 	AgentServiceListNetworksProcedure = "/hearthkeep.agent.v1.AgentService/ListNetworks"
+	// AgentServiceGetInstanceImageProcedure is the fully-qualified name of the AgentService's
+	// GetInstanceImage RPC.
+	AgentServiceGetInstanceImageProcedure = "/hearthkeep.agent.v1.AgentService/GetInstanceImage"
 	// AgentServiceListOpenPortsProcedure is the fully-qualified name of the AgentService's
 	// ListOpenPorts RPC.
 	AgentServiceListOpenPortsProcedure = "/hearthkeep.agent.v1.AgentService/ListOpenPorts"
@@ -188,6 +191,8 @@ type AgentServiceClient interface {
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
 	// ListNetworks names the network interface behind each game server.
 	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
+	// GetInstanceImage tells which exact image an instance runs on.
+	GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error)
 	// ListOpenPorts lists the machine's open ports and who opened them.
 	ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error)
 	// CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
@@ -349,6 +354,12 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceListNetworksProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
+			connect.WithClientOptions(opts...),
+		),
+		getInstanceImage: connect.NewClient[v1.GetInstanceImageRequest, v1.GetInstanceImageResponse](
+			httpClient,
+			baseURL+AgentServiceGetInstanceImageProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetInstanceImage")),
 			connect.WithClientOptions(opts...),
 		),
 		listOpenPorts: connect.NewClient[v1.ListOpenPortsRequest, v1.ListOpenPortsResponse](
@@ -594,6 +605,7 @@ type agentServiceClient struct {
 	copyInstanceData    *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
 	listInstances       *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
 	listNetworks        *connect.Client[v1.ListNetworksRequest, v1.ListNetworksResponse]
+	getInstanceImage    *connect.Client[v1.GetInstanceImageRequest, v1.GetInstanceImageResponse]
 	listOpenPorts       *connect.Client[v1.ListOpenPortsRequest, v1.ListOpenPortsResponse]
 	checkMachineUpdates *connect.Client[v1.CheckMachineUpdatesRequest, v1.CheckMachineUpdatesResponse]
 	watchInstances      *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
@@ -682,6 +694,11 @@ func (c *agentServiceClient) ListInstances(ctx context.Context, req *connect.Req
 // ListNetworks calls hearthkeep.agent.v1.AgentService.ListNetworks.
 func (c *agentServiceClient) ListNetworks(ctx context.Context, req *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
 	return c.listNetworks.CallUnary(ctx, req)
+}
+
+// GetInstanceImage calls hearthkeep.agent.v1.AgentService.GetInstanceImage.
+func (c *agentServiceClient) GetInstanceImage(ctx context.Context, req *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error) {
+	return c.getInstanceImage.CallUnary(ctx, req)
 }
 
 // ListOpenPorts calls hearthkeep.agent.v1.AgentService.ListOpenPorts.
@@ -899,6 +916,8 @@ type AgentServiceHandler interface {
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
 	// ListNetworks names the network interface behind each game server.
 	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
+	// GetInstanceImage tells which exact image an instance runs on.
+	GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error)
 	// ListOpenPorts lists the machine's open ports and who opened them.
 	ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error)
 	// CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
@@ -1056,6 +1075,12 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceListNetworksProcedure,
 		svc.ListNetworks,
 		connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetInstanceImageHandler := connect.NewUnaryHandler(
+		AgentServiceGetInstanceImageProcedure,
+		svc.GetInstanceImage,
+		connect.WithSchema(agentServiceMethods.ByName("GetInstanceImage")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceListOpenPortsHandler := connect.NewUnaryHandler(
@@ -1308,6 +1333,8 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceListInstancesHandler.ServeHTTP(w, r)
 		case AgentServiceListNetworksProcedure:
 			agentServiceListNetworksHandler.ServeHTTP(w, r)
+		case AgentServiceGetInstanceImageProcedure:
+			agentServiceGetInstanceImageHandler.ServeHTTP(w, r)
 		case AgentServiceListOpenPortsProcedure:
 			agentServiceListOpenPortsHandler.ServeHTTP(w, r)
 		case AgentServiceCheckMachineUpdatesProcedure:
@@ -1431,6 +1458,10 @@ func (UnimplementedAgentServiceHandler) ListInstances(context.Context, *connect.
 
 func (UnimplementedAgentServiceHandler) ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListNetworks is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetInstanceImage is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error) {

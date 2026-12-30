@@ -233,6 +233,7 @@ func TestResources(t *testing.T) {
 	start := time.Unix(1000, 0)
 	for _, step := range []func() error{
 		func() error { return h.store.RunStarted(ctx, id, start) },
+		func() error { return h.store.RunImage(ctx, id, "java:21", "sha256:abc") },
 		func() error { return h.store.RunPeak(ctx, id, 500, 50) },
 		func() error { return h.store.RunPeak(ctx, id, 300, 90) },
 		func() error { return h.store.RunStarted(ctx, id, start) }, // the panel restarted
@@ -241,7 +242,7 @@ func TestResources(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if r, err = h.m.Resources(ctx, id); err != nil || r.Run.PeakMemory != 500 || r.Run.PeakCPU != 90 {
+	if r, err = h.m.Resources(ctx, id); err != nil || r.Run.PeakMemory != 500 || r.Run.PeakCPU != 90 || r.Run.Image != "java:21" || r.Run.ImageDigest != "sha256:abc" {
 		t.Errorf("%+v %v", r.Run, err)
 	}
 	if err := h.store.RunStarted(ctx, id, start.Add(time.Hour)); err != nil {

@@ -339,6 +339,9 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 		t.Fatalf("the server did not stop cleanly: %v", b)
 	}
 	checkMemoryUse(t, p, id)
+	if r, err := p.app.Store.LastRun(context.Background(), id); err != nil || r.Image == "" || !strings.HasPrefix(r.ImageDigest, "sha256:") {
+		t.Errorf("the exact image was not recorded: %+v %v", r, err)
+	}
 	// The world was saved.
 	code, body, _ = p.do("GET", base+"/files?path=world", nil, nil)
 	if code != 200 || !strings.Contains(strings.Join(entryNames(body), ","), "level.dat") {

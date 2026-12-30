@@ -29,6 +29,11 @@ CREATE TABLE memory_use (
     PRIMARY KEY (instance_id, ts, setup)
 ) WITHOUT ROWID;
 
+-- The exact copy of the image a server last ran on, to fetch the same one
+-- again. The digest is empty for images Hearthkeep builds itself.
+ALTER TABLE instance_runs ADD COLUMN image TEXT NOT NULL DEFAULT '';
+ALTER TABLE instance_runs ADD COLUMN image_digest TEXT NOT NULL DEFAULT '';
+
 -- When a person last used a permission on a server, to find access that
 -- nobody needs.
 CREATE TABLE permission_use (
@@ -40,5 +45,7 @@ CREATE TABLE permission_use (
 ) WITHOUT ROWID;
 
 -- +goose Down
+ALTER TABLE instance_runs DROP COLUMN image_digest;
+ALTER TABLE instance_runs DROP COLUMN image;
 DROP TABLE permission_use;
 DROP TABLE memory_use;
