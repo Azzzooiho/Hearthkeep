@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/azzzooiho/hearthkeep/internal/agent/gclog"
+	"google.golang.org/protobuf/proto"
 	"io"
 	"log/slog"
 	"math"
@@ -77,6 +79,9 @@ type instance struct {
 	attach      *client.HijackedResponse
 	statsCancel context.CancelFunc
 	stats       *agentv1.InstanceStats
+
+	// java adds up what Java says about its memory.
+	java gclog.Tracker
 }
 
 // Runtime runs instances as Docker containers.
@@ -235,6 +240,7 @@ func (rt *Runtime) seedConsole(ctx context.Context, in *instance, cid string) {
 	}
 	defer func() { _ = rc.Close() }()
 	out, errw := console.NewWriter(in.console, console.Stdout), console.NewWriter(in.console, console.Stderr)
+	out.TakeLines(func(l string) bool { _, _, ours := gclog.Parse(l); return ours })
 	_, _ = stdcopy.StdCopy(out, errw, rc)
 	out.Flush()
 	errw.Flush()
@@ -256,6 +262,7 @@ func (rt *Runtime) attach(ctx context.Context, in *instance, cid string) error {
 	in.mu.Unlock()
 	go func() {
 		out, errw := console.NewWriter(in.console, console.Stdout), console.NewWriter(in.console, console.Stderr)
+		out.TakeLines(in.java.Line)
 		_, _ = stdcopy.StdCopy(out, errw, hj.Reader)
 		out.Flush()
 		errw.Flush()
@@ -892,6 +899,8 @@ func (rt *Runtime) startStats(in *instance, cid string) {
 	in.mu.Unlock()
 	go func() {
 		defer rt.stopStats(in)
+		in.java.Take() // of an earlier run
+		cg := ""
 		res, err := rt.api.ContainerStats(ctx, cid, client.ContainerStatsOptions{Stream: true})
 		if err != nil {
 			return
@@ -904,6 +913,12 @@ func (rt *Runtime) startStats(in *instance, cid string) {
 				return
 			}
 			st := statsFrom(in.id, &s)
+			if cg == "" {
+				if cg = cgroupDir("/sys/fs/cgroup", cid); cg == "" {
+					cg = "-" // not visible from here
+				}
+			}
+			readCgroup(cg, st)
 			in.mu.Lock()
 			in.stats = st
 			in.mu.Unlock()
@@ -942,6 +957,7 @@ func statsFrom(id string, s *container.StatsResponse) *agentv1.InstanceStats {
 	}
 	out.MemoryBytes = mem
 	out.MemoryLimitBytes = s.MemoryStats.Limit
+	out.OwnBytes, out.CacheBytes = ownMemory(s.MemoryStats.Stats)
 	for _, n := range s.Networks {
 		out.NetworkRxBytes += n.RxBytes
 		out.NetworkTxBytes += n.TxBytes
@@ -950,7 +966,8 @@ func statsFrom(id string, s *container.StatsResponse) *agentv1.InstanceStats {
 	return out
 }
 
-// Stats returns the latest stats of running instances.
+// Stats returns the latest stats of running instances. What Java said is
+// handed over once, so only the panel's recorder may call it.
 func (rt *Runtime) Stats() []*agentv1.InstanceStats {
 	rt.mu.Lock()
 	insts := make([]*instance, 0, len(rt.insts))
@@ -962,7 +979,14 @@ func (rt *Runtime) Stats() []*agentv1.InstanceStats {
 	for _, in := range insts {
 		in.mu.Lock()
 		if in.stats != nil {
-			out = append(out, in.stats)
+			st := proto.Clone(in.stats).(*agentv1.InstanceStats)
+			if j := in.java.Take(); j != (gclog.Sum{}) {
+				st.Java = &agentv1.JavaMemory{
+					LowBytes: uint64(j.Low), HighBytes: uint64(j.High), NeedBytes: uint64(j.Need), SizeBytes: uint64(j.Size), //nolint:gosec // never negative
+					Count: uint32(j.Count), PausedMs: uint32(j.Paused.Milliseconds()), LongestMs: uint32(j.Longest.Milliseconds()), //nolint:gosec // small
+				}
+			}
+			out = append(out, st)
 		}
 		in.mu.Unlock()
 	}

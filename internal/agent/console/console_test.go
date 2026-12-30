@@ -114,3 +114,14 @@ func TestWriterFlushesPromptsWhenIdleAndFilters(t *testing.T) {
 		t.Fatalf("prompt %q", hist[1].Text)
 	}
 }
+
+func TestTakeLines(t *testing.T) {
+	b := NewBuffer(10)
+	w := NewWriter(b, Stdout)
+	w.TakeLines(func(s string) bool { return strings.HasPrefix(s, "[gc]") })
+	_, _ = w.Write([]byte("one\n[gc] 5M\n[g"))
+	_, _ = w.Write([]byte("c] 6M\ntwo\n"))
+	if got := texts(b.Recent(10)); got != "one|two" {
+		t.Fatalf("got %s", got)
+	}
+}

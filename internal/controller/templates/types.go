@@ -171,6 +171,9 @@ type MemoryRule struct {
 	// that keep much in memory they rarely touch. Java reads all of its
 	// memory again and again, so there it would only cost time.
 	Compress bool `yaml:"compress"`
+	// Relearn lists the settings that change how much the game needs, such
+	// as its map. After a change, what was learned no longer counts.
+	Relearn []string `yaml:"relearn"`
 }
 
 // Console says how commands reach the game.

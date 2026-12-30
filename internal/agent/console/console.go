@@ -125,6 +125,8 @@ type Writer struct {
 
 	// filter, when set, rewrites each line (to hide secrets).
 	filter func(string) string
+	// take, when set, may keep a line for itself: it is not stored.
+	take func(string) bool
 	// idle, when set, emits a partial line once no output arrives for this
 	// long, so prompts that wait for input without a newline are seen.
 	idle  time.Duration
@@ -136,6 +138,13 @@ type Writer struct {
 func (w *Writer) SetFilter(f func(string) string) {
 	w.mu.Lock()
 	w.filter = f
+	w.mu.Unlock()
+}
+
+// TakeLines gives every line to f first; those f takes are not stored.
+func (w *Writer) TakeLines(f func(string) bool) {
+	w.mu.Lock()
+	w.take = f
 	w.mu.Unlock()
 }
 
@@ -192,7 +201,9 @@ func (w *Writer) Write(p []byte) (int, error) {
 			out = append(out, w.line(w.part[:MaxLineBytes]))
 			w.part = w.part[MaxLineBytes:]
 		}
-		out = append(out, w.line(w.part))
+		if l := w.line(w.part); w.take == nil || !w.take(l.Text) {
+			out = append(out, l)
+		}
 		w.part = w.part[:0]
 	}
 	w.armLocked()

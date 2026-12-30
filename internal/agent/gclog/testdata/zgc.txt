@@ -1,0 +1,60 @@
+[6.598s][info][gc] GC(193) Major Collection (Allocation Rate) 214M(84%)->182M(71%) 0.032s
+[6.598s][info][gc] GC(198) Minor Collection (Allocation Rate)
+[6.601s][info][gc] GC(198) Minor Collection (Allocation Rate) 184M(72%)->192M(75%) 0.003s
+[6.601s][info][gc] GC(199) Major Collection (Allocation Rate)
+[6.607s][info][gc] GC(200) Minor Collection (Allocation Rate)
+[6.613s][info][gc] GC(200) Minor Collection (Allocation Rate) 210M(82%)->228M(89%) 0.007s
+[6.613s][info][gc] GC(201) Minor Collection (Allocation Rate)
+[6.620s][info][gc] Allocation Stall (main) 1.018ms
+[6.621s][info][gc] GC(199) O: Relocation Stall (ZWorkerOld#0) 0.716ms
+[6.621s][info][gc] Relocation Stall (main) 0.674ms
+[6.621s][info][gc] GC(199) O: Relocation Stall (ZWorkerOld#0) 0.456ms
+[6.622s][info][gc] GC(199) O: Relocation Stall (ZWorkerOld#0) 0.183ms
+[6.625s][info][gc] GC(201) Minor Collection (Allocation Rate) 228M(89%)->252M(98%) 0.011s
+[6.626s][info][gc] GC(202) Minor Collection (Allocation Stall)
+[6.627s][info][gc] Allocation Stall (main) 2.224ms
+[6.629s][info][gc] Allocation Stall (main) 0.810ms
+[6.632s][info][gc] GC(202) Minor Collection (Allocation Stall) 256M(100%)->238M(93%) 0.007s
+[6.634s][info][gc] GC(203) Minor Collection (Allocation Rate)
+[6.642s][info][gc] GC(203) Minor Collection (Allocation Rate) 244M(95%)->228M(89%) 0.009s
+[6.643s][info][gc] GC(204) Minor Collection (Allocation Rate)
+[6.648s][info][gc] GC(204) Minor Collection (Allocation Rate) 230M(90%)->220M(86%) 0.005s
+[6.648s][info][gc] GC(205) Minor Collection (Allocation Rate)
+[6.654s][info][gc] GC(205) Minor Collection (Allocation Rate) 222M(87%)->228M(89%) 0.006s
+[6.654s][info][gc] GC(206) Minor Collection (Allocation Rate)
+[6.659s][info][gc] GC(206) Minor Collection (Allocation Rate) 228M(89%)->232M(91%) 0.005s
+[6.659s][info][gc] GC(199) Major Collection (Allocation Rate) 194M(76%)->234M(91%) 0.058s
+[6.661s][info][gc] GC(207) Major Collection (Allocation Rate)
+[6.668s][info][gc] Allocation Stall (main) 4.540ms
+[6.668s][info][gc] Relocation Stall (main) 0.106ms
+[6.670s][info][gc] GC(208) Minor Collection (Allocation Stall)
+[6.674s][info][gc] GC(208) Minor Collection (Allocation Stall) 240M(94%)->238M(93%) 0.004s
+[6.674s][info][gc] GC(209) Minor Collection (Allocation Rate)
+[6.677s][info][gc] GC(209) Minor Collection (Allocation Rate) 238M(93%)->242M(95%) 0.003s
+[6.677s][info][gc] GC(210) Minor Collection (Allocation Rate)
+[6.681s][info][gc] GC(210) Minor Collection (Allocation Rate) 242M(95%)->240M(94%) 0.003s
+[6.683s][info][gc] GC(211) Minor Collection (Allocation Rate)
+[6.693s][info][gc] GC(211) Minor Collection (Allocation Rate) 244M(95%)->236M(92%) 0.010s
+[6.693s][info][gc] GC(212) Minor Collection (Allocation Rate)
+[6.698s][info][gc] Allocation Stall (main) 0.081ms
+[6.702s][info][gc] GC(212) Minor Collection (Allocation Rate) 236M(92%)->226M(88%) 0.009s
+[6.702s][info][gc] GC(213) Minor Collection (Allocation Rate)
+[6.710s][info][gc] GC(213) Minor Collection (Allocation Rate) 226M(88%)->222M(87%) 0.008s
+[6.711s][info][gc] GC(207) Major Collection (Allocation Rate) 244M(95%)->222M(87%) 0.050s
+[6.711s][info][gc] GC(214) Major Collection (Allocation Rate)
+[6.716s][info][gc] GC(215) Minor Collection (Allocation Rate)
+[6.721s][info][gc] GC(215) Minor Collection (Allocation Rate) 216M(84%)->234M(91%) 0.005s
+[6.721s][info][gc] GC(216) Minor Collection (Allocation Rate)
+[6.725s][info][gc] Allocation Stall (main) 0.145ms
+[6.727s][info][gc] GC(216) Minor Collection (Allocation Rate) 236M(92%)->232M(91%) 0.006s
+[6.729s][info][gc] GC(217) Minor Collection (Allocation Rate)
+[6.736s][info][gc] Relocation Stall (VM Thread) 0.274ms
+[6.737s][info][gc] Relocation Stall (VM Thread) 0.777ms
+[6.738s][info][gc] Allocation Stall (main) 3.072ms
+[6.741s][info][gc] Relocation Stall (main) 1.628ms
+[6.746s][info][gc] GC(217) Minor Collection (Allocation Rate) 240M(94%)->242M(95%) 0.017s
+[6.746s][info][gc] GC(218) Minor Collection (Allocation Rate)
+[6.753s][info][gc] GC(218) Minor Collection (Allocation Rate) 242M(95%)->172M(67%) 0.007s
+[6.753s][info][gc] GC(214) Major Collection (Allocation Rate) 224M(88%)->172M(67%) 0.042s
+[6.753s][info][gc] GC(219) Major Collection (System.gc())
+[6.760s][info][gc] GC(219) Major Collection (System.gc()) 172M(67%)->2M(1%) 0.007s

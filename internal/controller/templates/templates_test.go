@@ -68,7 +68,7 @@ func TestMinecraftRendering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := []string{"java", "-Xms2048M", "-Xmx2048M", "-Duser.home=/data", "-XX:+UseG1GC", "-Dfoo=a b", "-jar", "server.jar", "nogui"}
+	want := []string{"java", "-Xms2048M", "-Xmx2048M", "-Duser.home=/data", "-Xlog:gc:stdout:uptime,level,tags", "-XX:+UseG1GC", "-Dfoo=a b", "-jar", "server.jar", "nogui"}
 	if !reflect.DeepEqual(argv, want) {
 		t.Fatalf("argv\n got %q\nwant %q", argv, want)
 	}

@@ -74,7 +74,7 @@ test-integration:
 	go test -tags integration -count=1 -run Docker -v ./internal/agent/
 
 ## test-e2e: install and run real Minecraft servers (needs Docker and internet).
-## FLAVORS picks server types, e.g. make test-e2e FLAVORS="vanilla paper"
+## FLAVORS picks server types, e.g. make test-e2e FLAVORS="vanilla@1.16.5 paper"
 FLAVORS ?= vanilla
 test-e2e:
 	HEARTHKEEP_E2E_MINECRAFT=1 HEARTHKEEP_E2E_FLAVORS="$(FLAVORS)" \

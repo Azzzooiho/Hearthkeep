@@ -122,15 +122,15 @@ func waitFor(t *testing.T, p *testPanel, base, what string, timeout time.Duratio
 	}
 }
 
-// logTail logs the console's recent output, to show why a server failed.
-func logTail(t *testing.T, p *testPanel, base string) {
+// consoleText returns the console's recent output.
+func consoleText(t *testing.T, p *testPanel, base string) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	c, _, err := p.dialConsole(ctx, path.Base(base))
 	if err != nil {
 		t.Logf("console: %v", err)
-		return
+		return ""
 	}
 	defer func() { _ = c.CloseNow() }()
 	var out []string
@@ -141,6 +141,13 @@ func logTail(t *testing.T, p *testPanel, base string) {
 		}
 		out = append(out, string(msg))
 	}
+	return strings.Join(out, "\n")
+}
+
+// logTail logs the console's recent output, to show why a server failed.
+func logTail(t *testing.T, p *testPanel, base string) {
+	t.Helper()
+	out := strings.Split(consoleText(t, p, base), "\n")
 	t.Logf("console:\n%s", strings.Join(out[max(0, len(out)-60):], "\n"))
 	if b, err := exec.Command("docker", "logs", "--tail", "60", "hearthkeep-"+path.Base(base)).CombinedOutput(); err == nil {
 		t.Logf("container output:\n%s", b)
@@ -196,11 +203,40 @@ func checkLiveUsage(t *testing.T, p *testPanel, id string) {
 	t.Fatalf("no live usage while starting: %v", last)
 }
 
+// checkMemoryUse checks what was recorded of a server that ran: what it
+// really used, and what Java said, without a trace in the console.
+func checkMemoryUse(t *testing.T, p *testPanel, id string) {
+	t.Helper()
+	rows, err := p.app.Store.MemoryUse(context.Background(), id, time.Unix(0, 0))
+	if err != nil || len(rows) == 0 {
+		t.Fatalf("no memory use recorded: %v", err)
+	}
+	const mib = 1 << 20
+	for _, u := range rows {
+		if u.OwnMax < 200*mib || u.OwnMax > u.Limit || u.Setup == "" || u.Seconds == 0 {
+			t.Errorf("memory use %+v", u)
+		}
+		if u.HeapLow == nil || u.HeapHigh == nil || *u.HeapLow < 5*mib || *u.HeapHigh > u.OwnMax {
+			t.Fatalf("Java did not say what it needs: %+v", u)
+		}
+		t.Logf("memory: own %d MiB of %d, heap %d to %d MiB after %d clean-ups, longest %d ms", u.OwnMax/mib, u.Limit/mib, *u.HeapLow/mib, *u.HeapHigh/mib, *u.GCCount, *u.GCWorst)
+	}
+	text := consoleText(t, p, "/"+id)
+	if !strings.Contains(text, "Done (") || strings.Contains(text, "[gc") || strings.Contains(text, "[GC (") {
+		t.Errorf("console:\n%s", text)
+	}
+}
+
+// runMinecraft runs a server type, or "type@version".
 func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	p.t = t
+	flavor, version, ok := strings.Cut(flavor, "@")
+	if !ok {
+		version = "latest"
+	}
 	code, body, _ := p.do("POST", "/api/v1/instances", map[string]any{
 		"name": "E2E " + flavor, "templateId": "minecraft-java", "acceptEula": true,
-		"settings": map[string]any{"flavor": flavor, "version": "latest", "memory": 1536, "level_seed": "hearthkeep", "view_distance": 4},
+		"settings": map[string]any{"flavor": flavor, "version": version, "memory": 1536, "level_seed": "hearthkeep", "view_distance": 4},
 		"ports":    map[string]any{"game": freeTCPPort(t)},
 	}, nil)
 	if code != 201 {
@@ -302,6 +338,7 @@ func runMinecraft(t *testing.T, p *testPanel, flavor string) {
 	if ec, ok := b["exitCode"].(float64); !ok || ec != 0 {
 		t.Fatalf("the server did not stop cleanly: %v", b)
 	}
+	checkMemoryUse(t, p, id)
 	// The world was saved.
 	code, body, _ = p.do("GET", base+"/files?path=world", nil, nil)
 	if code != 200 || !strings.Contains(strings.Join(entryNames(body), ","), "level.dat") {

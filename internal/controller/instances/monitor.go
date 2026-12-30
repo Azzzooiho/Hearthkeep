@@ -169,9 +169,9 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 			l.stopMonitor = nil
 		}
 	}
-	bucket := l.bucket
+	bucket, memory := l.bucket, l.memory
 	if wasRunning && !nowRunning {
-		l.bucket = nil
+		l.bucket, l.memory = nil, nil
 	}
 	m.mu.Unlock()
 
@@ -180,6 +180,7 @@ func (m *Manager) setRuntime(rt *agentv1.InstanceRuntime, _ bool) {
 		if bucket != nil {
 			m.storePeak(ctx, id, bucket.memMax, bucket.cpuMax)
 		}
+		m.storeMemory(ctx, id, memory, rt.GetOomKilled())
 		if err := m.d.Store.RunEnded(ctx, id, time.Now()); err != nil {
 			m.d.Log.Warn("record end of run", "instance", id, "err", err)
 		}
@@ -202,6 +203,13 @@ func (m *Manager) monitor(ctx context.Context, id string, startedAt int64) {
 	if err != nil {
 		return
 	}
+	setup, live := memorySetup(in, t), m.get(id)
+	m.mu.Lock()
+	live.setup = setup
+	if live.memory != nil && live.memory.u.Setup == "" {
+		live.memory.u.Setup = setup
+	}
+	m.mu.Unlock()
 	if err := m.d.Store.ServerStarted(ctx, id, time.Unix(startedAt, 0)); err != nil {
 		m.d.Log.Debug("record players", "instance", id, "err", err)
 	}
@@ -501,6 +509,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 	for tick := 1; ; tick++ {
 		select {
 		case <-ctx.Done():
+			m.storeAllMemory(context.WithoutCancel(ctx))
 			return
 		case <-t.C:
 		}
@@ -512,6 +521,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 			id string
 			p  store.MetricPoint
 		}
+		memory := map[string]*memBucket{}
 		m.mu.Lock()
 		for _, s := range res.Msg.GetStats() {
 			l, ok := m.live[s.GetInstanceId()]
@@ -520,6 +530,15 @@ func (m *Manager) statsLoop(ctx context.Context) {
 			}
 			at := time.UnixMilli(s.GetTimeUnixMs())
 			l.usage = &Usage{CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes(), MemoryLimit: s.GetMemoryLimitBytes(), At: at}
+			slot := memorySlot(at)
+			if l.memory != nil && l.memory.u.TS != slot {
+				memory[s.GetInstanceId()] = l.memory
+				l.memory = nil
+			}
+			if l.memory == nil {
+				l.memory = &memBucket{u: store.MemoryUse{TS: slot, Setup: l.setup}}
+			}
+			l.memory.java(s.GetJava())
 			if tick%historyEvery != 0 {
 				continue
 			}
@@ -528,6 +547,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 				n := l.players.Online
 				pt.Players = &n
 			}
+			l.memory.add(s, int64(historyEvery*statsInterval/time.Second), l.ready, pt.Players)
 			l.recent = append(l.recent, pt)
 			if len(l.recent) > recentPoints {
 				l.recent = l.recent[len(l.recent)-recentPoints:]
@@ -555,6 +575,9 @@ func (m *Manager) statsLoop(ctx context.Context) {
 			}
 		}
 		m.mu.Unlock()
+		for id, b := range memory {
+			m.storeMemory(ctx, id, b, false)
+		}
 		for _, f := range flush {
 			m.storePeak(ctx, f.id, uint64(f.p.MemMax), f.p.CPUMax) //nolint:gosec // was a uint64
 			if err := m.d.Store.AddMinuteMetrics(ctx, f.id, []store.MetricPoint{f.p}); err != nil {
@@ -564,12 +587,30 @@ func (m *Manager) statsLoop(ctx context.Context) {
 	}
 }
 
+// storeAllMemory keeps what was measured so far when the panel stops.
+func (m *Manager) storeAllMemory(ctx context.Context) {
+	all := map[string]*memBucket{}
+	m.mu.Lock()
+	for id, l := range m.live {
+		if l.memory != nil {
+			all[id], l.memory = l.memory, nil
+		}
+	}
+	m.mu.Unlock()
+	for id, b := range all {
+		m.storeMemory(ctx, id, b, false)
+	}
+}
+
 func (m *Manager) rollupLoop(ctx context.Context) {
 	t := time.NewTicker(rollupInterval)
 	defer t.Stop()
 	for {
 		if err := m.d.Store.RollupMetrics(ctx, time.Now()); err != nil && ctx.Err() == nil {
 			m.d.Log.Warn("metrics rollup", "err", err)
+		}
+		if err := m.d.Store.RollupMemoryUse(ctx, time.Now()); err != nil && ctx.Err() == nil {
+			m.d.Log.Warn("memory rollup", "err", err)
 		}
 		select {
 		case <-ctx.Done():

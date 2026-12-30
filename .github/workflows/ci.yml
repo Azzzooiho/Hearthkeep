@@ -107,7 +107,7 @@ jobs:
       - name: Agent against Docker
         run: make test-integration
       - name: Install and run real Minecraft servers
-        run: make test-e2e FLAVORS="vanilla paper fabric neoforge"
+        run: make test-e2e FLAVORS="vanilla vanilla@1.16.5 paper fabric neoforge"
       - name: Bring a deleted server back from the backup disk
         run: make test-e2e-backupdisk
       # Offline: Xbox sign-in from a data-centre runner is not something

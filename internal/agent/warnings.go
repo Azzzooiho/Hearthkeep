@@ -77,7 +77,7 @@ func Warnings(h hostinfo.Info, d dockerx.Info, ownImage bool) []*agentv1.HostWar
 	switch {
 	case h.DataDiskTotalBytes == 0:
 	case h.DataDiskFreeBytes < 3*gib && h.DataDiskFreeBytes < h.DataDiskTotalBytes/10:
-		add("disk_nearly_full", crit, fmt.Sprintf(
+		add("low_disk", crit, fmt.Sprintf(
 			"The disk is almost full: %.1f GiB is left. Uploads, installs and backups stop, so that running worlds can still be saved. Delete old backups or servers you no longer need.",
 			float64(h.DataDiskFreeBytes)/gib))
 	case h.DataDiskFreeBytes < 10*gib:

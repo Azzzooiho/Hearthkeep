@@ -1,0 +1,60 @@
+[6.380s][info][gc] GC(199) Concurrent Init Update Refs (unload classes) 0.029ms
+[6.380s][info][gc] GC(199) Pause Init Update Refs 0.001ms
+[6.388s][info][gc] GC(199) Concurrent update references 7.779ms
+[6.389s][info][gc] GC(199) Concurrent update thread roots 0.394ms
+[6.389s][info][gc] GC(199) Pause Final Update Refs 0.036ms
+[6.389s][info][gc] GC(199) Concurrent cleanup (unload classes) 250M->207M(256M) 0.018ms
+[6.390s][info][gc] GC(199) Concurrent reset after collect (unload classes) 0.936ms
+[6.392s][info][gc] Trigger: Average GC time (43.72 ms) is above the time for average allocation rate (1036 MB/s) to deplete free headroom (17692K) (margin of error = 1.90)
+[6.392s][info][gc] GC(200) Concurrent reset (unload classes) 0.024ms
+[6.392s][info][gc] GC(200) Pause Init Mark (unload classes) 0.010ms
+[6.393s][info][gc] GC(200) Concurrent marking roots 0.768ms
+[6.402s][info][gc] GC(200) Concurrent marking (unload classes) 8.785ms
+[6.405s][info][gc] GC(200) Pause Final Mark (unload classes) 2.966ms
+[6.407s][info][gc] GC(200) Concurrent thread roots 0.117ms
+[6.407s][info][gc] GC(200) Concurrent weak references (unload classes) 0.052ms
+[6.407s][info][gc] GC(200) Concurrent weak roots (unload classes) 0.108ms
+[6.408s][info][gc] GC(200) Concurrent class unloading 0.190ms
+[6.408s][info][gc] GC(200) Concurrent cleanup (unload classes) 218M->216M(256M) 0.016ms
+[6.408s][info][gc] GC(200) Concurrent strong roots 0.065ms
+[6.417s][info][gc] GC(200) Concurrent evacuation 9.038ms
+[6.417s][info][gc] GC(200) Concurrent Init Update Refs (unload classes) 0.034ms
+[6.417s][info][gc] GC(200) Pause Init Update Refs 0.002ms
+[6.421s][info][gc] GC(200) Concurrent update references 4.406ms
+[6.422s][info][gc] GC(200) Concurrent update thread roots 0.200ms
+[6.422s][info][gc] GC(200) Pause Final Update Refs 0.047ms
+[6.424s][info][gc] GC(200) Concurrent cleanup (unload classes) 245M->210M(256M) 0.037ms
+[6.425s][info][gc] GC(200) Concurrent reset after collect (unload classes) 1.001ms
+[6.431s][info][gc] Trigger: Average GC time (41.94 ms) is above the time for average allocation rate (899 MB/s) to deplete free headroom (15388K) (margin of error = 1.91)
+[6.431s][info][gc] GC(201) Concurrent reset (unload classes) 0.036ms
+[6.431s][info][gc] GC(201) Pause Init Mark (unload classes) 0.014ms
+[6.431s][info][gc] GC(201) Concurrent marking roots 0.147ms
+[6.444s][info][gc] GC(201) Concurrent marking (unload classes) 12.500ms
+[6.444s][info][gc] GC(201) Pause Final Mark (unload classes) 0.227ms
+[6.447s][info][gc] GC(201) Concurrent thread roots 0.109ms
+[6.448s][info][gc] GC(201) Concurrent weak references (unload classes) 0.394ms
+[6.448s][info][gc] GC(201) Concurrent weak roots (unload classes) 0.144ms
+[6.448s][info][gc] GC(201) Concurrent class unloading 0.179ms
+[6.448s][info][gc] GC(201) Concurrent cleanup (unload classes) 220M->219M(256M) 0.009ms
+[6.448s][info][gc] GC(201) Concurrent strong roots 0.142ms
+[6.452s][info][gc] GC(201) Concurrent evacuation 3.403ms
+[6.452s][info][gc] GC(201) Concurrent Init Update Refs (unload classes) 0.202ms
+[6.452s][info][gc] GC(201) Pause Init Update Refs 0.003ms
+[6.456s][info][gc] GC(201) Concurrent update references 3.669ms
+[6.456s][info][gc] GC(201) Concurrent update thread roots 0.271ms
+[6.456s][info][gc] GC(201) Pause Final Update Refs 0.033ms
+[6.456s][info][gc] GC(201) Concurrent cleanup (unload classes) 230M->187M(256M) 0.026ms
+[6.457s][info][gc] GC(201) Concurrent reset after collect (unload classes) 0.837ms
+[6.459s][info][gc] Trigger: GC request (System.gc())
+[6.459s][info][gc] GC(202) Concurrent reset (unload classes) 0.196ms
+[6.459s][info][gc] GC(202) Pause Init Mark (unload classes) 0.013ms
+[6.461s][info][gc] GC(202) Concurrent marking roots 1.855ms
+[6.468s][info][gc] GC(202) Concurrent marking (unload classes) 6.687ms
+[6.469s][info][gc] GC(202) Pause Final Mark (unload classes) 0.278ms
+[6.469s][info][gc] GC(202) Concurrent weak references (unload classes) 0.009ms
+[6.471s][info][gc] GC(202) Concurrent weak roots (unload classes) 1.597ms
+[6.471s][info][gc] GC(202) Concurrent class unloading 0.078ms
+[6.471s][info][gc] GC(202) Concurrent cleanup (unload classes) 187M->2M(256M) 0.056ms
+[6.471s][info][gc] GC(202) Concurrent Final Roots (unload classes) 0.283ms
+[6.472s][info][gc] GC(202) Concurrent reset after collect (unload classes) 0.022ms
+[6.489s][info][gc] Concurrent uncommit 83200K (175M) 17.324ms

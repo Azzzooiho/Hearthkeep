@@ -45,6 +45,7 @@ runtime:
   image: "compujuckel/assettoserver:{{ .Install.version }}"
   memory:
     setting: memory
+    relearn: [track, track_layout]
     overheadPercent: 0
     overheadMiB: 0
     typicalMiB: 512

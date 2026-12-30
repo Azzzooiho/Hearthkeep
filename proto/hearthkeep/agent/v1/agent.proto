@@ -495,6 +495,28 @@ message InstanceStats {
   uint64 network_rx_bytes = 6;
   uint64 network_tx_bytes = 7;
   uint64 pids = 8;
+  // What the programs themselves use, without the cache of files, which
+  // Linux gives back when it is needed.
+  uint64 own_bytes = 9;
+  uint64 cache_bytes = 10;
+  // Not set when this machine does not tell.
+  optional uint64 swap_bytes = 11;
+  // How long the programs waited for memory since they started.
+  optional uint64 stalled_us = 12;
+  JavaMemory java = 13;
+}
+
+// JavaMemory is what Java said about its clean-ups since the last GetStats.
+message JavaMemory {
+  // The least and most in use after a clean-up, and the most after a
+  // thorough one; 0 for none.
+  uint64 low_bytes = 1;
+  uint64 high_bytes = 2;
+  uint64 need_bytes = 3;
+  uint64 size_bytes = 4;
+  uint32 count = 5;
+  uint32 paused_ms = 6;
+  uint32 longest_ms = 7;
 }
 
 message GetStatsResponse {

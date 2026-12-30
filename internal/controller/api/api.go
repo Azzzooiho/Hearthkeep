@@ -94,6 +94,9 @@ func init() {
 
 // Server holds the API handlers.
 type Server struct {
+	usedMu sync.Mutex
+	used   map[permissionUse]int64 // day of the last use that is stored
+
 	d Deps
 	// policy caches who must use two-step login.
 	policy atomic.Pointer[string]

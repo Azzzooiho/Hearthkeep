@@ -58,7 +58,40 @@ func (s *Server) authorize(ctx context.Context, instanceID string, p rbac.Perm) 
 	if !set.Can(instanceID, p) {
 		return nil, nil, problem(403, say.Errorf("you do not have the %s permission on this server", p))
 	}
+	s.noteUse(ctx, cur, instanceID, p)
 	return cur, set, nil
+}
+
+// noteUse remembers, once a day, that someone used a permission. The safety
+// check finds access that nobody needs with it. Administrators may do
+// everything, and everybody looks.
+func (s *Server) noteUse(ctx context.Context, cur *auth.Current, instanceID string, p rbac.Perm) {
+	if cur.User.IsAdmin || p == rbac.View {
+		return
+	}
+	k := permissionUse{cur.User.ID, instanceID, p}
+	day := time.Now().Unix() / 86400
+	s.usedMu.Lock()
+	seen := s.used[k] == day
+	if !seen {
+		if s.used == nil {
+			s.used = map[permissionUse]int64{}
+		}
+		s.used[k] = day
+	}
+	s.usedMu.Unlock()
+	if seen {
+		return
+	}
+	if err := s.d.Store.NotePermission(ctx, cur.User.ID, instanceID, string(p), day); err != nil {
+		s.d.Log.Debug("note permission use", "err", err)
+	}
+}
+
+type permissionUse struct {
+	user     int64
+	instance string
+	perm     rbac.Perm
 }
 
 // authorizeGlobal checks a panel-wide permission such as instances.create.

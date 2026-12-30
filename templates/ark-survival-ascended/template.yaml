@@ -70,6 +70,7 @@ runtime:
   cluster: "{{ .Settings.cluster_id }}"
   memory:
     setting: memory
+    relearn: [map]
     overheadPercent: 0
     overheadMiB: 0
     # Servers print their use when they are ready: "(10.10GB Mem)" and

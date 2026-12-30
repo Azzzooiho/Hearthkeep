@@ -60,6 +60,7 @@ runtime:
   network: host
   memory:
     setting: memory
+    relearn: [level_name, view_distance]
     overheadPercent: 0
     overheadMiB: 0
     typicalMiB: 1024
