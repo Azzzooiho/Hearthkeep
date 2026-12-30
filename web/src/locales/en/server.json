@@ -1,6 +1,7 @@
 {
   "aChampionshipHas1To100Races": "A championship has 1 to 100 races",
   "aChampionshipHasAtMost100Teams": "A championship has at most 100 teams",
+  "aCheckIsAlreadyRunningWaitUntilIt": "A check is already running. Wait until it is done",
   "aCommandIsOneLineOfUpTo": "A command is one line of up to {{v0}} characters.",
   "aDriverCanOnlyBeInOneTeam": "A driver can only be in one team",
   "aFileIsTooLarge": "A file is too large.",
@@ -412,6 +413,7 @@
   "thisBackupIsStillOnThePanelsOwn": "This backup is still on the panel's own disk; delete it there first",
   "thisBuildOfThePanelComesWithoutThe": "This build of the panel comes without the crop plugin",
   "thisBundleDoesNotExistForThisServer": "This bundle does not exist for this server",
+  "thisCannotBeDoneFromHereAnyMore": "This cannot be done from here any more. Look at the page again",
   "thisChangesTheServersVersionSoCheckIt": "This changes the server's version, so check it and confirm first.",
   "thisDriverDidNotTakePart": "This driver did not take part",
   "thisDriverHasNoLapOnThisServer": "This driver has no lap on this server",

@@ -9,8 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/azzzooiho/hearthkeep/internal/agent/gclog"
-	"google.golang.org/protobuf/proto"
 	"io"
 	"log/slog"
 	"math"
@@ -23,6 +21,10 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"google.golang.org/protobuf/proto"
+
+	"github.com/azzzooiho/hearthkeep/internal/agent/gclog"
 
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"

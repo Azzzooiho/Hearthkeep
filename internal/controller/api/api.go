@@ -29,6 +29,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
+	"github.com/azzzooiho/hearthkeep/internal/controller/safety"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
@@ -65,6 +66,8 @@ type Deps struct {
 	// Discord sends messages about servers to a Discord channel.
 	Discord *discord.Service
 	Gate    *gate.Service
+	// Safety looks whether anything is open that should not be.
+	Safety *safety.Service
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -178,6 +181,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerRemote(api)
 	s.registerMachineMemory(api)
 	s.registerGate(api)
+	s.registerSafety(api)
 	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)

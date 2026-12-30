@@ -39,6 +39,10 @@ service AgentService {
   rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {}
   // ListNetworks names the network interface behind each game server.
   rpc ListNetworks(ListNetworksRequest) returns (ListNetworksResponse) {}
+  // ListOpenPorts lists the machine's open ports and who opened them.
+  rpc ListOpenPorts(ListOpenPortsRequest) returns (ListOpenPortsResponse) {}
+  // CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
+  rpc CheckMachineUpdates(CheckMachineUpdatesRequest) returns (CheckMachineUpdatesResponse) {}
   // WatchInstances streams container state changes (start, exit, OOM kill).
   rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
   // CheckPorts reports which host ports are already in use on the node.
@@ -350,6 +354,43 @@ message ListInstancesRequest {}
 
 message ListInstancesResponse {
   repeated InstanceRuntime instances = 1;
+}
+
+message ListOpenPortsRequest {}
+
+message ListOpenPortsResponse {
+  repeated OpenPort ports = 1;
+}
+
+message OpenPort {
+  string protocol = 1; // tcp or udp
+  uint32 port = 2;
+  repeated string addresses = 3; // it listens on
+  bool loopback_only = 4;
+  // The systemd service that opened it, when it is known.
+  string unit = 5;
+  // The container that opened it, and the instance it belongs to.
+  string container = 6;
+  string instance_id = 7;
+  // Docker passes the port on, beside most firewall rules.
+  bool published = 8;
+  uint32 uid = 9;
+}
+
+message CheckMachineUpdatesRequest {}
+
+message CheckMachineUpdatesResponse {
+  repeated MachineUpdate updates = 1;
+  // The agent cannot tell on this machine.
+  bool unsupported = 2;
+}
+
+message MachineUpdate {
+  string package = 1;
+  string from = 2;
+  string to = 3;
+  bool security = 4;
+  bool docker = 5;
 }
 
 message ListNetworksRequest {}

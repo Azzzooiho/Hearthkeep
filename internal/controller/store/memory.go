@@ -148,3 +148,25 @@ func (s *Store) PermissionUses(ctx context.Context) ([]PermissionUse, error) {
 	}
 	return out, rows.Err()
 }
+
+// LastActive returns when each person was last seen: signed in with a
+// browser, or did something, also over SFTP.
+func (s *Store) LastActive(ctx context.Context) (map[int64]time.Time, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT user_id, MAX(ts) FROM (
+			SELECT user_id, last_seen_at AS ts FROM sessions
+			UNION ALL SELECT user_id, ts FROM audit_log WHERE user_id IS NOT NULL AND action NOT IN ('auth.login_failed', 'auth.login_throttled')
+		) GROUP BY user_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[int64]time.Time{}
+	for rows.Next() {
+		var id, ts int64
+		if err := rows.Scan(&id, &ts); err != nil {
+			return nil, err
+		}
+		out[id] = time.Unix(ts, 0)
+	}
+	return out, rows.Err()
+}

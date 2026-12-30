@@ -56,8 +56,9 @@ func (b *memBucket) java(j *agentv1.JavaMemory) {
 	}
 }
 
-// add takes a reading that stands for some seconds.
-func (b *memBucket) add(s *agentv1.InstanceStats, seconds int64, ready bool, players *int) {
+// add takes a reading. It stands for the time until the next one.
+func (b *memBucket) add(s *agentv1.InstanceStats, ready bool, players *int) {
+	const seconds = int64(historyEvery * statsInterval / time.Second)
 	b.n++
 	b.own += float64(s.GetOwnBytes())
 	b.cache += float64(s.GetCacheBytes())

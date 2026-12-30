@@ -45,6 +45,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
+	"github.com/azzzooiho/hearthkeep/internal/controller/safety"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -78,6 +79,7 @@ type App struct {
 	JoinSite *joinsite.Service
 	Discord  *discord.Service
 	Gate     *gate.Service
+	Safety   *safety.Service
 	// Updates finds and installs new releases of the panel.
 	Updates *updates.Installer
 
@@ -348,6 +350,16 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	a.JoinSite = joinsite.New(jd)
 	apiDeps.JoinSite = a.JoinSite
+	sftpPort := 0
+	if cfg.SFTP.Enabled {
+		sftpPort = cfg.SFTPPort()
+	}
+	a.Safety = safety.New(safety.Deps{
+		Store: a.Store, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Gate: a.Gate, JoinSite: a.JoinSite, Updates: a.Updates,
+		Listen: listen, SFTPPort: sftpPort, TLS: cfg.TLS.Mode != config.TLSNone || strings.HasPrefix(cfg.HTTP.PublicURL, "https://"), ACME: cfg.TLS.Mode == config.TLSACME,
+		Log: log.With("component", "safety"),
+	})
+	apiDeps.Safety = a.Safety
 	apiHandler, _ := api.New(apiDeps)
 
 	r := chi.NewRouter()
@@ -565,6 +577,7 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.Instances.Run(ctx)
 		go a.Scheduler.Run(ctx)
 		go a.Gate.Run(ctx)
+		go a.Safety.Run(ctx)
 		go a.Network.Run(ctx)
 		go a.JoinSite.Run(ctx)
 		go a.Discord.Run(ctx)

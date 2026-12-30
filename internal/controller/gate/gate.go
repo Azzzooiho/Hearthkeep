@@ -365,3 +365,10 @@ func (s *Service) result(sent *helper.GateRules, err error) {
 	}
 	s.sent, s.err, s.looked = sent, err, s.d.Now()
 }
+
+// Neighbourhood returns the machine's networks as they are now.
+func (s *Service) Neighbourhood() netinfo.Neighbourhood {
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return s.home
+}

@@ -547,7 +547,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 				n := l.players.Online
 				pt.Players = &n
 			}
-			l.memory.add(s, int64(historyEvery*statsInterval/time.Second), l.ready, pt.Players)
+			l.memory.add(s, l.ready, pt.Players)
 			l.recent = append(l.recent, pt)
 			if len(l.recent) > recentPoints {
 				l.recent = l.recent[len(l.recent)-recentPoints:]

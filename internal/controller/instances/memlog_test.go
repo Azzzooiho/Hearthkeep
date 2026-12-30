@@ -18,9 +18,9 @@ func TestMemBucket(t *testing.T) {
 	b.java(&agentv1.JavaMemory{Count: 1, PausedMs: 5, LongestMs: 5, LowBytes: 300, HighBytes: 300, SizeBytes: 900})
 	b.java(nil)
 	b.java(&agentv1.JavaMemory{Count: 2, PausedMs: 30, LongestMs: 20, LowBytes: 200, HighBytes: 400, NeedBytes: 210, SizeBytes: 900})
-	b.add(&agentv1.InstanceStats{OwnBytes: 1000, CacheBytes: 50, MemoryLimitBytes: 4000, StalledUs: stalled(5_000_000)}, 5, false, nil)
-	b.add(&agentv1.InstanceStats{OwnBytes: 3000, CacheBytes: 150, MemoryLimitBytes: 4000, StalledUs: stalled(5_250_000)}, 5, true, &none)
-	b.add(&agentv1.InstanceStats{OwnBytes: 2000, CacheBytes: 100, MemoryLimitBytes: 4000, StalledUs: stalled(5_300_000)}, 5, true, &two)
+	b.add(&agentv1.InstanceStats{OwnBytes: 1000, CacheBytes: 50, MemoryLimitBytes: 4000, StalledUs: stalled(5_000_000)}, false, nil)
+	b.add(&agentv1.InstanceStats{OwnBytes: 3000, CacheBytes: 150, MemoryLimitBytes: 4000, StalledUs: stalled(5_250_000)}, true, &none)
+	b.add(&agentv1.InstanceStats{OwnBytes: 2000, CacheBytes: 100, MemoryLimitBytes: 4000, StalledUs: stalled(5_300_000)}, true, &two)
 	u := b.done()
 	if u.OwnAvg != 2000 || u.OwnMax != 3000 || u.CacheAvg != 100 || u.Limit != 4000 || u.Seconds != 15 || u.ReadyS != 10 || u.PlayedS != 5 || *u.PlayersMax != 2 || *u.StalledMs != 300 || u.SwapMax != nil {
 		t.Errorf("use %+v", u)

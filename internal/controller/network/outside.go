@@ -14,10 +14,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/azzzooiho/hearthkeep/internal/say"
-
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/portmap"
+	"github.com/azzzooiho/hearthkeep/internal/say"
 	"github.com/azzzooiho/hearthkeep/internal/version"
 )
 
@@ -179,4 +179,59 @@ func (w *websites) tcp(ctx context.Context, addr string) (bool, error) {
 		return false, say.New("check-host.net gave no result")
 	}
 	return false, nil
+}
+
+// OutsidePort is a TCP port to try from the internet. Probe is what a game
+// answers to, or "".
+type OutsidePort struct {
+	Port  int
+	Probe string
+}
+
+// TryOutside lets websites try TCP ports of the home's public address. It
+// returns which could be reached and which not; one that could not be
+// tested is in neither list. The websites learn the address and the ports,
+// so only ask after the owner agreed.
+func (s *Service) TryOutside(ctx context.Context, ports []OutsidePort) (open, closed []int, err error) {
+	ip, err := s.PublicIP(ctx, 30*time.Second)
+	if err != nil {
+		return nil, nil, err
+	}
+	var (
+		mu   sync.Mutex
+		wg   sync.WaitGroup
+		last error
+		slot = make(chan struct{}, 3) // be polite
+	)
+	for _, p := range ports {
+		wg.Go(func() {
+			slot <- struct{}{}
+			defer func() { <-slot }()
+			ok, err := s.d.Outside.Reachable(ctx, ip, p.Port, "tcp", p.Probe)
+			mu.Lock()
+			defer mu.Unlock()
+			switch {
+			case err != nil:
+				last = err
+			case ok:
+				open = append(open, p.Port)
+			default:
+				closed = append(closed, p.Port)
+			}
+		})
+	}
+	wg.Wait()
+	if len(open)+len(closed) == 0 && last != nil {
+		return nil, nil, last
+	}
+	return open, closed, nil
+}
+
+// RouterAnswers reports whether the router opens ports for whoever asks.
+func (s *Service) RouterAnswers(ctx context.Context) (bool, error) {
+	_, err := s.d.FindRouter(ctx, s.d.Net())
+	if errors.Is(err, portmap.ErrNoRouter) {
+		return false, nil
+	}
+	return err == nil, err
 }

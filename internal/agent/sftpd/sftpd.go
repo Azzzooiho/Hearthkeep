@@ -16,7 +16,6 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
-	"github.com/azzzooiho/hearthkeep/internal/agent/files"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -29,6 +28,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
 
 	"github.com/pkg/sftp"
 	"golang.org/x/crypto/ssh"

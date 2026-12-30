@@ -148,3 +148,9 @@ func dedupe(a []netip.Addr) []netip.Addr {
 	slices.SortFunc(a, netip.Addr.Compare)
 	return slices.Compact(a)
 }
+
+// OnInternet reports whether this machine has a public IPv4 address itself,
+// as a rented server does.
+func OnInternet(n Neighbourhood) bool {
+	return slices.ContainsFunc(n.Prefixes, func(p netip.Prefix) bool { return p.Addr().Is4() && Public(p.Addr()) })
+}
