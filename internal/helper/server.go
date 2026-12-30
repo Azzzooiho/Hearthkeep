@@ -50,6 +50,19 @@ func (h *Helper) Handler() http.Handler {
 		res, err := h.Firewall(context.WithoutCancel(r.Context()), req)
 		h.reply(w, http.StatusOK, res, err)
 	})
+	mux.HandleFunc("POST /v1/gate", func(w http.ResponseWriter, r *http.Request) {
+		var req GateRequest
+		dec := json.NewDecoder(http.MaxBytesReader(w, r.Body, 32<<10)) // room for every network's name
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil {
+			h.reply(w, 0, nil, userErrorf("malformed request"))
+			return
+		}
+		mu.Lock()
+		defer mu.Unlock()
+		res, err := h.Gate(context.WithoutCancel(r.Context()), req)
+		h.reply(w, http.StatusOK, res, err)
+	})
 	mux.HandleFunc("GET /v1/tailscale", func(w http.ResponseWriter, _ *http.Request) {
 		s, err := h.TailscaleStatus()
 		h.reply(w, http.StatusOK, s, err)

@@ -29,6 +29,11 @@ func (NoHost) Firewall(context.Context, FirewallRequest) (FirewallResult, error)
 	return FirewallResult{}, ErrContainer
 }
 
+// Gate reports that the firewall is out of reach.
+func (NoHost) Gate(context.Context, GateRequest) (GateState, error) {
+	return GateState{}, ErrContainer
+}
+
 // TailscaleInstall returns ErrContainer.
 func (NoHost) TailscaleInstall(context.Context) (TailscaleState, error) {
 	return TailscaleState{}, ErrContainer
@@ -79,6 +84,12 @@ func (c *Client) Update(ctx context.Context, r UpdateRequest) (State, error) {
 func (c *Client) Firewall(ctx context.Context, r FirewallRequest) (FirewallResult, error) {
 	var s FirewallResult
 	return s, c.do(ctx, http.MethodPost, "firewall", r, &s)
+}
+
+// Gate reads or sets Hearthkeep's own firewall block.
+func (c *Client) Gate(ctx context.Context, r GateRequest) (GateState, error) {
+	var s GateState
+	return s, c.do(ctx, http.MethodPost, "gate", r, &s)
 }
 
 // TailscaleInstall returns the state of Tailscale's installation.

@@ -258,6 +258,8 @@ jobs:
         run: docker exec deb journalctl -u hearthkeep --no-pager -n 100 || true
       - name: Open and close ports in a real firewall
         run: test/firewall/run.sh debian:${{ matrix.debian }} dist/*.deb
+      - name: Real traffic against Hearthkeep's own firewall block
+        run: test/gate/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Install the real Tailscale
         run: test/tailscale/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Prepare, unplug and plug in a backup disk

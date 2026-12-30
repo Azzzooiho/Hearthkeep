@@ -22,6 +22,7 @@ const (
 	panelUnit  = "hearthkeep.service"
 	updateUnit = "hearthkeep-update.service"
 	fwUnit     = "hearthkeep-firewall.service"
+	gateUnit   = "hearthkeep-gate.service"
 	tsUnit     = "hearthkeep-tailscale.service"
 	pkgName    = "hearthkeep"
 )
@@ -51,6 +52,8 @@ type System interface {
 	StartUpdate(ctx context.Context) error
 	// RunFirewall runs the firewall unit and waits for it.
 	RunFirewall(ctx context.Context) error
+	// RunGate runs the gate unit and waits for it.
+	RunGate(ctx context.Context) error
 	// StartTailscale starts the unit that installs Tailscale and returns
 	// at once.
 	StartTailscale(ctx context.Context) error
@@ -153,6 +156,14 @@ func (Debian) StartUpdate(ctx context.Context) error {
 func (Debian) RunFirewall(ctx context.Context) error {
 	_, _ = run(ctx, "systemctl", "reset-failed", fwUnit)
 	_, err := run(ctx, "systemctl", "start", fwUnit)
+	return err
+}
+
+// RunGate implements System. The unit counts as started since the machine
+// started, so it has to be restarted to run again.
+func (Debian) RunGate(ctx context.Context) error {
+	_, _ = run(ctx, "systemctl", "reset-failed", gateUnit)
+	_, err := run(ctx, "systemctl", "restart", gateUnit)
 	return err
 }
 

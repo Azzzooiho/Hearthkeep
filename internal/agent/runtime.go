@@ -34,6 +34,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
 	"github.com/azzzooiho/hearthkeep/internal/agent/hostinfo"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
 )
 
 // Container defaults. Templates can lower or raise memory and CPU; the
@@ -465,13 +466,22 @@ func (rt *Runtime) Pull(ctx context.Context, image string, progress func(status 
 }
 
 func (rt *Runtime) ensureNetwork(ctx context.Context, id string) error {
+	const bridgeName = "com.docker.network.bridge.name"
 	name := networkName(id)
-	if _, err := rt.api.NetworkInspect(ctx, name, client.NetworkInspectOptions{}); err == nil {
-		return nil
+	if n, err := rt.api.NetworkInspect(ctx, name, client.NetworkInspectOptions{}); err == nil {
+		if n.Network.Options[bridgeName] != "" || len(n.Network.Containers) > 0 {
+			return nil
+		}
+		// From before 3.0. Nothing uses it now, so it can get a name the
+		// firewall knows.
+		if _, err := rt.api.NetworkRemove(ctx, name, client.NetworkRemoveOptions{}); err != nil {
+			return nil //nolint:nilerr // the old one works as well; the firewall is told about it
+		}
 	}
 	_, err := rt.api.NetworkCreate(ctx, name, client.NetworkCreateOptions{
-		Driver: "bridge",
-		Labels: labels(id, nil),
+		Driver:  "bridge",
+		Labels:  labels(id, nil),
+		Options: map[string]string{bridgeName: helper.GameBridge + id},
 	})
 	if err != nil && !strings.Contains(err.Error(), "already exists") {
 		return fmt.Errorf("create network: %w", err)
