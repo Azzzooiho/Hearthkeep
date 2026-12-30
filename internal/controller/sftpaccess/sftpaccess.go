@@ -15,6 +15,7 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/agent/sftpd"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/rbac"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 )
@@ -38,7 +39,14 @@ func (a *Access) audit(ctx context.Context, u *store.User, username, ip, action 
 		id := u.ID
 		e.UserID = &id
 	}
-	if err := a.Store.Audit(ctx, e); err != nil {
+	var err error
+	switch action {
+	case "auth.sftp_login_failed", "auth.sftp_login_throttled":
+		err = a.Store.AuditFold(ctx, e, httpx.Visitor(ip))
+	default:
+		err = a.Store.Audit(ctx, e)
+	}
+	if err != nil {
 		a.Log.Error("audit write failed", "action", action, "err", err)
 	}
 }

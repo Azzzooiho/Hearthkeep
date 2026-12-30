@@ -36,11 +36,12 @@ export function TwoFactorCard() {
     if (step.action === 'setup') {
       ops.setup.mutate(password, { onSuccess: () => setStep({ kind: 'scan' }) })
     } else if (step.action === 'disable') {
-      ops.disable.mutate(password, { onSuccess: close })
+      ops.disable.mutate({ password, code: code.trim() }, { onSuccess: close })
     } else {
-      ops.newCodes.mutate(password, { onSuccess: (codes) => setStep({ kind: 'codes', codes }) })
+      ops.newCodes.mutate({ password, code: code.trim() }, { onSuccess: (codes) => setStep({ kind: 'codes', codes }) })
     }
     setPassword('')
+    setCode('')
   }
   const submitCode = (e: FormEvent) => {
     e.preventDefault()
@@ -120,11 +121,21 @@ export function TwoFactorCard() {
             required
             autoFocus
           />
+          {step.kind === 'password' && step.action !== 'setup' && (
+            <Field
+              label={t('twoFactor:codeFromYourApp')}
+              autoComplete="one-time-code"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              hint={t('twoFactor:orARecoveryCode')}
+              required
+            />
+          )}
           <div>
             <Button
               type="submit"
               loading={ops.setup.isPending || ops.disable.isPending || ops.newCodes.isPending}
-              disabled={!password}
+              disabled={!password || (step.kind === 'password' && step.action !== 'setup' && code.trim().length < 6)}
             >
               {t('twoFactor:continue')}
             </Button>

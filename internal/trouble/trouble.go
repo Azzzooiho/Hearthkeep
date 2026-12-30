@@ -33,6 +33,9 @@ func Words(err error) error {
 	if strings.Contains(text, "no space left on device") {
 		return say.New("The disk of this machine is full. Delete old backups or servers you no longer need, then try again")
 	}
+	if strings.Contains(text, "the disk is almost full") {
+		return say.New("The disk of this machine is almost full, so this was stopped before the running worlds are in danger. Delete old backups or servers you no longer need, then try again")
+	}
 	host := ""
 	if m := site.FindStringSubmatch(text); m != nil {
 		host = m[1]

@@ -284,3 +284,32 @@ test('an invitation link creates the account and signs in', async () => {
   expect(accepted).toEqual({ username: 'sam', password: 'friend-password' })
   expect(await screen.findByText(/Nobody has shared a server with you yet/)).toBeInTheDocument()
 })
+
+test('making someone an administrator asks for your own password', async () => {
+  let sent: Record<string, unknown> = {}
+  const people = (isAdmin: boolean) => [
+    { id: 1, username: 'admin', isAdmin: true, disabled: false, createdAt: '2026-12-01T09:00:00Z', grants: [] },
+    { id: 2, username: 'sam', isAdmin, disabled: false, createdAt: '2026-12-02T09:00:00Z', grants: [] },
+  ]
+  let done = false
+  mockApi({
+    'GET /api/v1/status': () => json(200, { setupRequired: false }),
+    'GET /api/v1/auth/session': () => json(200, admin),
+    'GET /api/v1/users': () => json(200, { users: people(done) }),
+    'GET /api/v1/instances': () => json(200, { instances: [] }),
+    'PATCH /api/v1/users/2': async (req) => {
+      sent = await req.json()
+      done = true
+      return json(200, people(true)[1])
+    },
+  })
+  renderAt('/users')
+  await userEvent.click(await screen.findByRole('button', { name: 'Make admin' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Make sam an administrator?' })
+  const yes = within(dialog).getByRole('button', { name: 'Make admin' })
+  expect(yes).toBeDisabled()
+  await userEvent.type(within(dialog).getByLabelText('Your own password'), 'my password')
+  await userEvent.click(yes)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(sent).toEqual({ isAdmin: true, yourPassword: 'my password' })
+})

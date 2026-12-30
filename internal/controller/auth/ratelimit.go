@@ -6,6 +6,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 )
 
 // LoginLimiter throttles login attempts per client IP and per username.
@@ -66,6 +68,8 @@ func (l *LoginLimiter) Allow(ip, username string) (bool, time.Duration) {
 	if u := l.users[key(username)]; u != nil && now.Before(u.lockedUntil) {
 		return false, u.lockedUntil.Sub(now)
 	}
+	// An IPv6 home connection has countless addresses but one network.
+	ip = httpx.Visitor(ip)
 	b := l.ips[ip]
 	if b == nil {
 		b = &bucket{tokens: l.Burst, last: now}

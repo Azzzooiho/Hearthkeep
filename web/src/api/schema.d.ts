@@ -5436,6 +5436,11 @@ export interface components {
         PasswordBodyBody: {
             password: string;
         };
+        PasswordCodeBodyBody: {
+            /** @description From the app, or a recovery code. Needed while two-step login is on. */
+            code?: string;
+            password: string;
+        };
         PatchInputBody: {
             autostart?: boolean;
             /** @description Let the system compress memory this server does not use, from its next start (ARK) */
@@ -6099,6 +6104,12 @@ export interface components {
         };
         ResetUserPasswordRequest: {
             password: string;
+            /** @description Your own password */
+            yourPassword?: string;
+        };
+        ResetUserTwoFactorRequest: {
+            /** @description Your own password */
+            yourPassword?: string;
         };
         ResourcesView: {
             /** @description The machine's compressed memory, for games that can use it */
@@ -6731,6 +6742,8 @@ export interface components {
         UpdateUserRequest: {
             disabled?: boolean;
             isAdmin?: boolean;
+            /** @description Your own password. Needed to make someone an administrator. */
+            yourPassword?: string;
         };
         Upload: {
             instructions: string;
@@ -7319,7 +7332,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordBodyBody"];
+                "application/json": components["schemas"]["PasswordCodeBodyBody"];
             };
         };
         responses: {
@@ -7455,7 +7468,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordBodyBody"];
+                "application/json": components["schemas"]["PasswordCodeBodyBody"];
             };
         };
         responses: {
@@ -24716,7 +24729,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetUserTwoFactorRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -24754,6 +24771,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

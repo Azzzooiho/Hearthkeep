@@ -303,7 +303,13 @@ func (s *Server) audit(ctx context.Context, action, target string, details map[s
 	if u, ok := details["username"].(string); ok && e.Username == "" {
 		e.Username = u
 	}
-	if err := s.d.Store.Audit(ctx, e); err != nil {
+	write := s.d.Store.Audit
+	if action == "auth.login_failed" || action == "auth.login_throttled" {
+		write = func(ctx context.Context, e store.AuditEntry) error {
+			return s.d.Store.AuditFold(ctx, e, httpx.Visitor(e.IP))
+		}
+	}
+	if err := write(ctx, e); err != nil {
 		s.d.Log.Error("audit write failed", "action", action, "err", err)
 	}
 }

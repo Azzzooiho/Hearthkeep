@@ -29,12 +29,13 @@ export function useTwoFactorOps() {
     onSuccess: refresh,
   })
   const disable = useMutation({
-    mutationFn: async (password: string) => unwrap(await api.POST('/auth/two-factor/disable', { body: { password } })),
+    mutationFn: async (body: { password: string; code: string }) =>
+      unwrap(await api.POST('/auth/two-factor/disable', { body })),
     onSuccess: refresh,
   })
   const newCodes = useMutation({
-    mutationFn: async (password: string) =>
-      unwrap(await api.POST('/auth/two-factor/recovery-codes', { body: { password } })).recoveryCodes,
+    mutationFn: async (body: { password: string; code: string }) =>
+      unwrap(await api.POST('/auth/two-factor/recovery-codes', { body })).recoveryCodes,
     onSuccess: refresh,
   })
   return { setup, enable, disable, newCodes }
@@ -60,8 +61,13 @@ export function useSetSecurity() {
 export function useResetUserTwoFactor() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (userId: number) =>
-      unwrap(await api.DELETE('/users/{userId}/two-factor', { params: { path: { userId } } })),
+    mutationFn: async (v: { userId: number; yourPassword: string }) =>
+      unwrap(
+        await api.DELETE('/users/{userId}/two-factor', {
+          params: { path: { userId: v.userId } },
+          body: { yourPassword: v.yourPassword },
+        }),
+      ),
     onSettled: () => qc.invalidateQueries({ queryKey: ['users'] }),
   })
 }

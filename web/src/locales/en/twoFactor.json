@@ -28,5 +28,7 @@
   "ifYouLoseYourPhone": "If you lose your phone, each of these codes lets you sign in once instead of a code from the app. Keep them somewhere safe, such as a password manager or on paper. They are not shown again.",
   "recoveryCodes": "Recovery codes",
   "download": "Download",
-  "iSavedThem": "I saved them"
+  "iSavedThem": "I saved them",
+  "codeFromYourApp": "Code from your app",
+  "orARecoveryCode": "Lost your phone? Use one of your recovery codes."
 }

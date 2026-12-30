@@ -369,6 +369,8 @@ func (s *Server) registerUsers(api huma.API) {
 		Body   struct {
 			IsAdmin  *bool `json:"isAdmin,omitempty"`
 			Disabled *bool `json:"disabled,omitempty"`
+
+			YourPassword string `json:"yourPassword,omitempty" maxLength:"512" doc:"Your own password. Needed to make someone an administrator."`
 		}
 	}) (*accountOut, error) {
 		cur, err := requireAdmin(ctx)
@@ -385,6 +387,11 @@ func (s *Server) registerUsers(api huma.API) {
 		}
 		if in.Body.Disabled != nil {
 			disabled = *in.Body.Disabled
+		}
+		if isAdmin && !u.IsAdmin {
+			if err := s.checkOwnPassword(ctx, cur.User, in.Body.YourPassword); err != nil {
+				return nil, err
+			}
 		}
 		if u.ID == cur.User.ID && disabled {
 			return nil, huma.Error409Conflict("you cannot disable your own account")
@@ -441,11 +448,15 @@ func (s *Server) registerUsers(api huma.API) {
 	}), func(ctx context.Context, in *struct {
 		UserID int64 `path:"userId" minimum:"1"`
 		Body   struct {
-			Password string `json:"password" minLength:"10" maxLength:"512"`
+			Password     string `json:"password" minLength:"10" maxLength:"512"`
+			YourPassword string `json:"yourPassword,omitempty" maxLength:"512" doc:"Your own password"`
 		}
 	}) (*struct{}, error) {
 		cur, err := requireAdmin(ctx)
 		if err != nil {
+			return nil, err
+		}
+		if err := s.checkOwnPassword(ctx, cur.User, in.Body.YourPassword); err != nil {
 			return nil, err
 		}
 		u, err := s.d.Store.UserByID(ctx, in.UserID)

@@ -42,7 +42,7 @@ func rpcErr(err error) error {
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, files.ErrInvalidPath), errors.Is(err, files.ErrIsRoot):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrArchiveLimit):
+	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrArchiveLimit), errors.Is(err, files.ErrDiskFull):
 		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, rcon.ErrAuth):
 		return connect.NewError(connect.CodePermissionDenied, err)
@@ -715,7 +715,7 @@ func (a *Agent) ExtractArchive(_ context.Context, req *connect.Request[agentv1.E
 	lim.Keep, lim.From = req.Msg.GetKeep(), req.Msg.GetFrom()
 	st, err := d.Extract(req.Msg.GetPath(), req.Msg.GetDestination(), lim)
 	if err != nil {
-		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, files.ErrDiskFull) || errors.Is(err, fs.ErrNotExist) {
 			return nil, rpcErr(err)
 		}
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)

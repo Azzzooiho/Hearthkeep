@@ -86,7 +86,7 @@ func (s *Server) checkSecondFactor(ctx context.Context, u store.User, code strin
 // change, with the login throttle.
 func (s *Server) checkPassword(ctx context.Context, u store.User, password string) error {
 	key := u.Username
-	if ok, wait := s.d.Limiter.Allow("", key); !ok {
+	if ok, wait := s.d.Limiter.Allow("user:"+key, key); !ok {
 		return tooMany(wait)
 	}
 	if _, err := s.d.Hasher.Verify(ctx, password, u.PasswordHash); err != nil {
@@ -106,6 +106,51 @@ func newRecoveryCodes() ([]string, [][]byte) {
 		hashes[i] = auth.HashRecoveryCode(c)
 	}
 	return codes, hashes
+}
+
+// checkOwnPassword asks an administrator for their own password before
+// something that would hand the panel to whoever sits at their computer.
+func (s *Server) checkOwnPassword(ctx context.Context, u store.User, password string) error {
+	if password == "" {
+		return huma.Error422UnprocessableEntity("enter your own password to do this")
+	}
+	if err := s.checkPassword(ctx, u, password); err != nil {
+		return err
+	}
+	s.d.Limiter.Success(u.Username)
+	return nil
+}
+
+// checkBoth asks for the password and a second step. With the password alone,
+// someone who found it out could switch the second step off.
+func (s *Server) checkBoth(ctx context.Context, u store.User, password, code string) error {
+	if err := s.checkPassword(ctx, u, password); err != nil {
+		return err
+	}
+	if !u.TwoFactor {
+		s.d.Limiter.Success(u.Username)
+		return nil
+	}
+	if code == "" {
+		return huma.Error422UnprocessableEntity("enter a code from your app, or a recovery code")
+	}
+	ok, _, err := s.checkSecondFactor(ctx, u, code)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		s.d.Limiter.Failure(u.Username)
+		return huma.Error422UnprocessableEntity("the code is not correct; check the phone's clock and try the newest code")
+	}
+	s.d.Limiter.Success(u.Username)
+	return nil
+}
+
+type passwordCodeBody struct {
+	Body struct {
+		Password string `json:"password" minLength:"1" maxLength:"512"`
+		Code     string `json:"code,omitempty" maxLength:"32" doc:"From the app, or a recovery code. Needed while two-step login is on."`
+	}
 }
 
 type passwordBody struct {
@@ -208,7 +253,7 @@ func (s *Server) registerTwoFactor(api huma.API) {
 			return nil, huma.Error409Conflict("two-step login is already on")
 		}
 		key := cur.User.Username
-		if ok, wait := s.d.Limiter.Allow("", key); !ok {
+		if ok, wait := s.d.Limiter.Allow("user:"+key, key); !ok {
 			return nil, tooMany(wait)
 		}
 		secret, err := s.d.Store.PendingTOTP(ctx, s.d.Box, cur.User.ID)
@@ -236,7 +281,7 @@ func (s *Server) registerTwoFactor(api huma.API) {
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "disableTwoFactor", Method: http.MethodPost, Path: "/auth/two-factor/disable", DefaultStatus: http.StatusNoContent,
 		Summary: "Turn two-step login off", Errors: []int{401, 409, 429},
-	}), func(ctx context.Context, in *passwordBody) (*struct{}, error) {
+	}), func(ctx context.Context, in *passwordCodeBody) (*struct{}, error) {
 		cur, err := requireUser(ctx)
 		if err != nil {
 			return nil, err
@@ -244,7 +289,7 @@ func (s *Server) registerTwoFactor(api huma.API) {
 		if s.twoFactorRequiredFor(ctx, cur.User) {
 			return nil, huma.Error409Conflict("the panel requires two-step login for your account")
 		}
-		if err := s.checkPassword(ctx, cur.User, in.Body.Password); err != nil {
+		if err := s.checkBoth(ctx, cur.User, in.Body.Password, in.Body.Code); err != nil {
 			return nil, err
 		}
 		if err := s.d.Store.DisableTOTP(ctx, cur.User.ID); err != nil {
@@ -257,7 +302,7 @@ func (s *Server) registerTwoFactor(api huma.API) {
 	huma.Register(api, reg(huma.Operation{
 		OperationID: "newRecoveryCodes", Method: http.MethodPost, Path: "/auth/two-factor/recovery-codes",
 		Summary: "Replace your recovery codes", Description: "The old codes stop working.", Errors: []int{401, 409, 429},
-	}), func(ctx context.Context, in *passwordBody) (*recoveryCodesOut, error) {
+	}), func(ctx context.Context, in *passwordCodeBody) (*recoveryCodesOut, error) {
 		cur, err := requireUser(ctx)
 		if err != nil {
 			return nil, err
@@ -265,7 +310,7 @@ func (s *Server) registerTwoFactor(api huma.API) {
 		if !cur.User.TwoFactor {
 			return nil, huma.Error409Conflict("two-step login is off")
 		}
-		if err := s.checkPassword(ctx, cur.User, in.Body.Password); err != nil {
+		if err := s.checkBoth(ctx, cur.User, in.Body.Password, in.Body.Code); err != nil {
 			return nil, err
 		}
 		codes, hashes := newRecoveryCodes()
@@ -281,9 +326,18 @@ func (s *Server) registerTwoFactor(api huma.API) {
 	huma.Register(api, huma.Operation{
 		OperationID: "resetUserTwoFactor", Method: http.MethodDelete, Path: "/users/{userId}/two-factor", DefaultStatus: http.StatusNoContent,
 		Summary: "Turn off a user's two-step login", Description: "For a user who lost their phone and recovery codes. They are signed out everywhere.",
-		Tags: []string{"Users"}, Security: sessionSecurity, Errors: []int{401, 403, 404},
-	}, func(ctx context.Context, in *userIDPath) (*struct{}, error) {
-		if _, err := requireAdmin(ctx); err != nil {
+		Tags: []string{"Users"}, Security: sessionSecurity, Errors: []int{401, 403, 404, 422, 429},
+	}, func(ctx context.Context, in *struct {
+		UserID int64 `path:"userId" minimum:"1"`
+		Body   struct {
+			YourPassword string `json:"yourPassword,omitempty" maxLength:"512" doc:"Your own password"`
+		}
+	}) (*struct{}, error) {
+		cur, err := requireAdmin(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.checkOwnPassword(ctx, cur.User, in.Body.YourPassword); err != nil {
 			return nil, err
 		}
 		u, err := s.d.Store.UserByID(ctx, in.UserID)

@@ -336,7 +336,7 @@ func (rt *Runtime) Download(ctx context.Context, id, url, dest string, sums Chec
 	if sums.SHA512 != "" {
 		checks = append(checks, check{"SHA-512", sums.SHA512, sha512.New()})
 	}
-	w := io.Writer(f)
+	w := d.Room().Writer(f)
 	for _, c := range checks {
 		w = io.MultiWriter(w, c.h)
 	}

@@ -111,7 +111,7 @@ func (d *Dir) List(p string) ([]Info, error) {
 	if err != nil {
 		return nil, err
 	}
-	f, err := d.root.Open(c)
+	f, err := OpenFolder(d.root, c)
 	if err != nil {
 		return nil, err
 	}
@@ -163,7 +163,7 @@ func (d *Dir) Search(ctx context.Context, query string, limit int) ([]Info, erro
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		f, err := d.root.Open(queue[0])
+		f, err := OpenFolder(d.root, queue[0])
 		if err != nil {
 			continue // removed while searching, or not readable
 		}
@@ -197,6 +197,9 @@ func (d *Dir) Search(ctx context.Context, query string, limit int) ([]Info, erro
 	return out, nil
 }
 
+// Room watches the disk this directory is on.
+func (d *Dir) Room() *Room { return NewRoom(d.root.Name()) }
+
 // ErrTooLarge is returned by OpenRead when the file exceeds the limit.
 var ErrTooLarge = errors.New("file is too large")
 
@@ -206,7 +209,7 @@ func (d *Dir) OpenRead(p string, maxSize int64) (*os.File, Info, error) {
 	if err != nil {
 		return nil, Info{}, err
 	}
-	f, err := d.root.Open(c)
+	f, err := OpenRegular(d.root, c, os.O_RDONLY, 0)
 	if err != nil {
 		return nil, Info{}, err
 	}
@@ -214,10 +217,6 @@ func (d *Dir) OpenRead(p string, maxSize int64) (*os.File, Info, error) {
 	if err != nil {
 		_ = f.Close()
 		return nil, Info{}, err
-	}
-	if !fi.Mode().IsRegular() {
-		_ = f.Close()
-		return nil, Info{}, fmt.Errorf("%s is not a regular file", c)
 	}
 	if maxSize > 0 && fi.Size() > maxSize {
 		_ = f.Close()
@@ -259,6 +258,12 @@ func (d *Dir) WriteChunk(p string, offset int64, data []byte, final bool) (int64
 	if fi, err := d.root.Stat(c); err == nil && fi.IsDir() {
 		return 0, fmt.Errorf("%s is a folder", c)
 	}
+	// Settings may still be saved when an upload has no room.
+	if offset > 0 || !final || len(data) > 1<<20 {
+		if err := d.Room().Take(int64(len(data))); err != nil {
+			return 0, err
+		}
+	}
 	if dir := path.Dir(c); dir != "." {
 		if err := d.root.MkdirAll(dir, 0o755); err != nil {
 			return 0, err
@@ -269,7 +274,7 @@ func (d *Dir) WriteChunk(p string, offset int64, data []byte, final bool) (int64
 	if offset == 0 {
 		flags |= os.O_CREATE | os.O_TRUNC
 	}
-	f, err := d.root.OpenFile(part, flags, 0o644)
+	f, err := OpenRegular(d.root, part, flags, 0o644)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return 0, ErrOffset
@@ -323,7 +328,7 @@ func (d *Dir) Create(p string) (f *os.File, commit func() error, abort func(), e
 		}
 	}
 	part := partName(c)
-	f, err = d.root.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	f, err = OpenRegular(d.root, part, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -430,4 +435,4 @@ func (d *Dir) Delete(paths ...string) error {
 }
 
 // FS returns a read-only view of the directory.
-func (d *Dir) FS() fs.FS { return d.root.FS() }
+func (d *Dir) FS() fs.FS { return SafeFS(d.root) }

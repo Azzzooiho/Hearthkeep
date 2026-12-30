@@ -74,7 +74,13 @@ func Warnings(h hostinfo.Info, d dockerx.Info, ownImage bool) []*agentv1.HostWar
 			"The host has %.1f GiB of RAM. Most game servers want 2–4 GiB each; ARK: Survival Ascended needs 12 GiB or more.",
 			float64(h.MemoryTotalBytes)/gib))
 	}
-	if h.DataDiskTotalBytes > 0 && h.DataDiskFreeBytes < 10*gib {
+	switch {
+	case h.DataDiskTotalBytes == 0:
+	case h.DataDiskFreeBytes < 3*gib && h.DataDiskFreeBytes < h.DataDiskTotalBytes/10:
+		add("disk_nearly_full", crit, fmt.Sprintf(
+			"The disk is almost full: %.1f GiB is left. Uploads, installs and backups stop, so that running worlds can still be saved. Delete old backups or servers you no longer need.",
+			float64(h.DataDiskFreeBytes)/gib))
+	case h.DataDiskFreeBytes < 10*gib:
 		add("low_disk", warn, fmt.Sprintf(
 			"Only %.1f GiB free on the data disk. Game installs need 1–15 GiB each, plus space for backups.",
 			float64(h.DataDiskFreeBytes)/gib))

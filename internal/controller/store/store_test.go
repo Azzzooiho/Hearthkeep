@@ -3,6 +3,7 @@
 package store
 
 import (
+	"fmt"
 	"context"
 	"errors"
 	"path/filepath"
@@ -151,5 +152,44 @@ func TestFindAndPruneAudit(t *testing.T) {
 	}
 	if n := count(AuditFilter{}); n != 3 {
 		t.Fatalf("after prune: %d", n)
+	}
+}
+
+func TestAuditFold(t *testing.T) {
+	s := newStore(t)
+	ctx := t.Context()
+	now := time.Now()
+	s.Now = func() time.Time { return now }
+	fold := func(user, ip, network string) {
+		t.Helper()
+		if err := s.AuditFold(ctx, AuditEntry{Action: "auth.login_failed", Username: user, IP: ip}, network); err != nil {
+			t.Fatal(err)
+		}
+	}
+	list := func() []AuditEntry {
+		t.Helper()
+		es, err := s.FindAudit(ctx, AuditFilter{Action: "auth.login_failed", Limit: 200})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return es
+	}
+	fold("anna", "2001:db8::1", "2001:db8::/64")
+	fold("admin", "2001:db8::2", "2001:db8::/64")
+	fold("root", "2001:db8::3", "2001:db8::/64")
+	es := list()
+	if len(es) != 1 || es[0].Username != "anna" || es[0].Details["count"] != 3.0 || es[0].Details["last_username"] != "root" || es[0].Details["last_ip"] != "2001:db8::3" {
+		t.Fatalf("one visitor: %+v", es)
+	}
+	for i := range 300 { // many networks at once
+		fold("x", "ip", fmt.Sprint("net", i))
+	}
+	if es = list(); len(es) != foldAfter || es[0].Details["count"] != float64(301-foldAfter+1) {
+		t.Fatalf("%d entries, newest %+v", len(es), es[0])
+	}
+	now = now.Add(2 * time.Hour)
+	fold("anna", "2001:db8::1", "2001:db8::/64")
+	if n := len(list()); n != foldAfter+1 {
+		t.Fatalf("a new hour starts a new entry: %d", n)
 	}
 }

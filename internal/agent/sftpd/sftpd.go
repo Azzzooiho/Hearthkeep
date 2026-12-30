@@ -16,6 +16,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"github.com/azzzooiho/hearthkeep/internal/agent/files"
 	"io"
 	"io/fs"
 	"log/slog"
@@ -411,6 +412,20 @@ func mapErr(err error) error {
 type rootFile struct {
 	*os.File
 	root *os.Root
+
+	mu   sync.Mutex // the server writes several pieces at once
+	room *files.Room
+}
+
+// WriteAt implements io.WriterAt.
+func (r *rootFile) WriteAt(p []byte, off int64) (int, error) {
+	r.mu.Lock()
+	err := r.room.Take(int64(len(p)))
+	r.mu.Unlock()
+	if err != nil {
+		return 0, err
+	}
+	return r.File.WriteAt(p, off)
 }
 
 func (r *rootFile) Close() error {
@@ -432,7 +447,7 @@ func (f *fsys) Fileread(r *sftp.Request) (io.ReaderAt, error) {
 	if err != nil {
 		return nil, err
 	}
-	file, err := root.Open(t.rel)
+	file, err := files.OpenRegular(root, t.rel, os.O_RDONLY, 0)
 	if err != nil {
 		_ = root.Close()
 		return nil, mapErr(err)
@@ -476,12 +491,12 @@ func (f *fsys) open(r *sftp.Request) (*rootFile, error) {
 	if pf.Excl {
 		flags |= os.O_EXCL
 	}
-	file, err := root.OpenFile(t.rel, flags, 0o640)
+	file, err := files.OpenRegular(root, t.rel, flags, 0o640)
 	if err != nil {
 		_ = root.Close()
 		return nil, mapErr(err)
 	}
-	return &rootFile{File: file, root: root}, nil
+	return &rootFile{File: file, root: root, room: files.NewRoom(root.Name())}, nil
 }
 
 // Filecmd handles changes: rename, delete, make folders, set size or times.
@@ -498,7 +513,7 @@ func (f *fsys) Filecmd(r *sftp.Request) error {
 	case "Setstat":
 		flags, attrs := r.AttrFlags(), r.Attributes()
 		if flags.Size {
-			file, err := root.OpenFile(t.rel, os.O_WRONLY, 0)
+			file, err := files.OpenRegular(root, t.rel, os.O_WRONLY, 0)
 			if err != nil {
 				return mapErr(err)
 			}
@@ -597,7 +612,7 @@ func (f *fsys) stat(r *sftp.Request, lstat bool) (sftp.ListerAt, error) {
 	defer func() { _ = root.Close() }()
 	switch r.Method {
 	case "List":
-		dir, err := root.Open(t.rel)
+		dir, err := files.OpenFolder(root, t.rel)
 		if err != nil {
 			return nil, mapErr(err)
 		}
