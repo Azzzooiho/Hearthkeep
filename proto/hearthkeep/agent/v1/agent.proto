@@ -49,6 +49,21 @@ service AgentService {
   rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
   // CheckPorts reports which host ports are already in use on the node.
   rpc CheckPorts(CheckPortsRequest) returns (CheckPortsResponse) {}
+
+  // Tunnels: a program from another company that carries players to game
+  // servers, so that the home's address stays hidden. It runs in a container
+  // without any rights, on a network of its own; the machine's firewall
+  // decides which ports it reaches.
+
+  // PrepareTunnel fetches the program and makes its network.
+  rpc PrepareTunnel(PrepareTunnelRequest) returns (PrepareTunnelResponse) {}
+  // StartTunnel starts the program, replacing one that runs.
+  rpc StartTunnel(StartTunnelRequest) returns (StartTunnelResponse) {}
+  // StopTunnel stops the program and removes its container and network.
+  rpc StopTunnel(StopTunnelRequest) returns (StopTunnelResponse) {}
+  // GetTunnel tells whether the program runs and what it said last.
+  rpc GetTunnel(GetTunnelRequest) returns (GetTunnelResponse) {}
+
   // ListListeners reports which ports programs inside a running instance
   // are listening on.
   rpc ListListeners(ListListenersRequest) returns (ListListenersResponse) {}
@@ -418,6 +433,41 @@ message GameNetwork {
   string interface = 2;
 }
 
+message PrepareTunnelRequest {
+  string provider = 1; // "playit"
+}
+
+message PrepareTunnelResponse {
+  // Where the program finds this machine.
+  string host_address = 1;
+}
+
+message StartTunnelRequest {
+  string provider = 1;
+  // The key of the account. It is handed to the program and stored nowhere.
+  string key = 2;
+}
+
+message StartTunnelResponse {}
+
+message StopTunnelRequest {
+  string provider = 1;
+}
+
+message StopTunnelResponse {}
+
+message GetTunnelRequest {
+  string provider = 1;
+}
+
+message GetTunnelResponse {
+  bool running = 1;
+  int64 started_at_unix = 2;
+  repeated string log = 3; // the last lines
+  // The exact copy of the program, "sha256:…".
+  string digest = 4;
+}
+
 message WatchInstancesRequest {}
 
 message WatchInstancesResponse {
@@ -462,6 +512,12 @@ message HoldPortConfig {
   // The line shown in the server list.
   string motd = 2;
   uint32 max_players = 3;
+  // Connections may start with the player's real address (PROXY protocol,
+  // version 2), put there by a tunnel.
+  bool proxy_protocol = 4;
+  // Many players come from one address, so it is not held to the limit for
+  // one player.
+  bool shared_address = 5;
 }
 
 message JoinAnswer {

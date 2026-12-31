@@ -49,6 +49,8 @@ type Deps struct {
 	Store    *store.Store
 	Helper   Helper
 	Networks func(ctx context.Context) ([]Network, error)
+	// Tunnel lists the game ports a tunnel's program may reach; nil is none.
+	Tunnel func(ctx context.Context) ([]helper.GatePort, error)
 	// Read reads the machine's networks; tests replace it.
 	Read func() netinfo.Neighbourhood
 	// NeedsOpen is set when the panel gets its certificate over the internet.
@@ -330,6 +332,13 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 	for id := range home { // no network yet
 		r.Exempt = append(r.Exempt, helper.GameBridge+id)
 	}
+	if s.d.Tunnel != nil {
+		if r.Tunnel, err = s.d.Tunnel(ctx); err != nil {
+			return r, err
+		}
+		slices.SortFunc(r.Tunnel, helper.GatePort.Compare)
+		r.Tunnel = slices.Compact(r.Tunnel)
+	}
 	slices.Sort(r.Bridges)
 	slices.Sort(r.Exempt)
 	return r, nil
@@ -370,6 +379,30 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	}
 	_, err = s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateSet, GateRules: r})
 	s.result(&r, err)
+	return nil
+}
+
+// errTrying means a change has to wait for the end of the minute in which the
+// owner tries a closed panel.
+var errTrying = say.New("the firewall is busy with the 60-second test; this goes on right after it")
+
+// Apply brings the firewall up to date and reports whether it follows.
+func (s *Service) Apply(ctx context.Context) error {
+	if err := s.sync(ctx, false); err != nil {
+		return err
+	}
+	want, err := s.rules(ctx)
+	if err != nil {
+		return err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	switch {
+	case s.err != nil:
+		return s.err
+	case s.sent == nil || !s.sent.Equal(want):
+		return errTrying
+	}
 	return nil
 }
 

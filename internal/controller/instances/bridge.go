@@ -245,8 +245,15 @@ type JoinGuide struct {
 	Steps   []string
 }
 
-// JoinGuides explains how to connect to a server at host.
-func (m *Manager) JoinGuides(ctx context.Context, id, host string) (guides []JoinGuide, password bool, err error) {
+// At says where a port is on the internet when a tunnel carries it.
+type At struct {
+	Address, Host string
+	Port          int
+}
+
+// JoinGuides explains how to connect to a server at host. Ports in through
+// are reached at the address given there, and the others not at all.
+func (m *Manager) JoinGuides(ctx context.Context, id, host string, through map[string]At) (guides []JoinGuide, password bool, err error) {
 	in, t, err := m.getWithTemplate(ctx, id)
 	if err != nil {
 		return nil, false, err
@@ -283,12 +290,19 @@ func (m *Manager) JoinGuides(ctx context.Context, id, host string) (guides []Joi
 		if !tp.Implied || port.Port != tp.Default {
 			addr = fmt.Sprintf("%s:%d", host, port.Port)
 		}
-		rc.Join = templates.JoinInfo{Address: addr, Host: host, Port: port.Port, Password: password}
+		at := At{Address: addr, Host: host, Port: port.Port}
+		if through != nil {
+			var ok bool
+			if at, ok = through[g.Port]; !ok {
+				continue
+			}
+		}
+		rc.Join = templates.JoinInfo{Address: at.Address, Host: at.Host, Port: at.Port, Password: password, Tunnel: through != nil}
 		switch g.Address {
 		case "":
-			out.Address = addr
+			out.Address = at.Address
 		case "split":
-			out.Host, out.Port = host, port.Port
+			out.Host, out.Port = at.Host, at.Port
 		}
 		for _, expr := range g.Steps {
 			s, err := templates.Render(expr, rc)

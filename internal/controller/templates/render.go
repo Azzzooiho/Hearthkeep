@@ -279,12 +279,23 @@ type Context struct {
 	// Addresses are this machine's IP addresses that players can reach: at
 	// home, on the internet, on Tailscale (start.command only).
 	Addresses []string
+	// Tunnel is what the game must know about its tunnel (start.command and
+	// tunnel.* only).
+	Tunnel TunnelInfo
 	// Message is the text of a broadcast (lifecycle.broadcast only).
 	Message string
 	// Player is who an action is about (players.actions only).
 	Player PlayerInfo
 	// Join describes how to connect (join.guides only).
 	Join JoinInfo
+}
+
+// TunnelInfo describes a server's tunnel.
+type TunnelInfo struct {
+	// Geyser means Bedrock players come through the tunnel. The server signs
+	// in at Endpoint with Token to be found.
+	Geyser          bool
+	Token, Endpoint string
 }
 
 // PlayerInfo identifies a player in a command.
@@ -297,6 +308,8 @@ type JoinInfo struct {
 	Port          int
 	// Password says that the server asks for one.
 	Password bool
+	// Tunnel says that players come through a tunnel.
+	Tunnel bool
 }
 
 // InstanceInfo identifies the instance.

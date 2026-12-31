@@ -135,6 +135,8 @@ func (m *Manager) endSleep(ctx context.Context, in store.Instance) error {
 // door is a sleeping server's port, held by the agent.
 type door struct {
 	port   int
+	real   bool // connections start with the player's address
+	shared bool // many players come from one address
 	stream *connect.BidiStreamForClient[agentv1.HoldPortRequest, agentv1.HoldPortResponse]
 	cancel context.CancelFunc
 	done   chan struct{}
@@ -153,6 +155,7 @@ func (d *door) config(t *templates.Template, in store.Instance, motd string) {
 	n, _ := t.WithDefaults(in.Settings)[t.Lifecycle.Sleep.MaxPlayersSetting].(int64)
 	d.send(&agentv1.HoldPortRequest{Request: &agentv1.HoldPortRequest_Config{Config: &agentv1.HoldPortConfig{
 		Port: uint32(d.port), Motd: motd, MaxPlayers: uint32(min(max(n, 0), 1<<20)), //nolint:gosec // bounded
+		ProxyProtocol: d.real, SharedAddress: d.shared,
 	}}})
 }
 
@@ -247,14 +250,14 @@ func (m *Manager) openDoor(ctx context.Context, id string) {
 		}
 	}
 	if d := m.doors[id]; d != nil {
-		if d.port == port {
+		if d.port == port && d.real == in.TunnelReal && d.shared == in.Tunnel {
 			return
 		}
 		delete(m.doors, id)
 		d.close()
 	}
 	dctx, cancel := context.WithCancel(ctx)
-	d := &door{port: port, stream: m.d.Agent.HoldPort(dctx), cancel: cancel, done: make(chan struct{})}
+	d := &door{port: port, real: in.TunnelReal, shared: in.Tunnel, stream: m.d.Agent.HoldPort(dctx), cancel: cancel, done: make(chan struct{})}
 	d.config(t, in, motdAsleep)
 	first, err := d.stream.Receive()
 	l := m.get(id)

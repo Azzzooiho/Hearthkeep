@@ -239,7 +239,7 @@ func (s *Server) joinView(ctx context.Context, in store.Instance, page store.Joi
 		return v, nil
 	}
 	v.Available = true
-	guides, password, err := s.d.Instances.JoinGuides(ctx, in.ID, host)
+	guides, password, err := s.d.Instances.JoinGuides(ctx, in.ID, host, nil)
 	if err != nil {
 		return v, s.instErr(err)
 	}

@@ -80,6 +80,9 @@ ports:
     protocol: udp
     default: 7777
     public: true
+    # Steam tells players the game's port, so both sides must use the same
+    # number.
+    tunnel: {with: [peer], samePort: true, untested: true}
     description: Players connect here. Forward it on your router.
   - name: peer
     label: Second game port
@@ -94,6 +97,7 @@ ports:
     protocol: udp
     default: 27015
     public: true
+    tunnel: {untested: true}
     description: Steam asks here for the server's name and players. Forward it, or the server is missing from the list.
   - name: rcon
     label: RCON

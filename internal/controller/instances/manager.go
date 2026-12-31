@@ -92,7 +92,12 @@ type Deps struct {
 	Addresses func(ctx context.Context) []string
 	// CurseForgeKey returns the panel's CurseForge API key, or "".
 	CurseForgeKey func(ctx context.Context) (string, error)
-	Log           *slog.Logger
+	// TunnelToken returns what a server signs in with to let Bedrock players
+	// in through the tunnel, and where. It is empty while there is no tunnel.
+	TunnelToken func(ctx context.Context, id string) (token, endpoint string)
+	// BeforeStart is called just before a stopped server starts.
+	BeforeStart func(ctx context.Context, id string)
+	Log         *slog.Logger
 	// CrashPolicy overrides DefaultCrashPolicy (tests use short delays).
 	CrashPolicy *CrashPolicy
 	// PortsChanged is called after a server's ports changed or a server

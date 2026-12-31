@@ -12,6 +12,7 @@ package sleeper
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/binary"
 	"encoding/json"
@@ -52,6 +53,11 @@ type JoinFunc func(ctx context.Context, name string, addr netip.Addr) string
 type Server struct {
 	// Join is called for each player who joins.
 	Join JoinFunc
+	// ProxyProtocol lets connections start with the player's real address.
+	ProxyProtocol bool
+	// SharedAddress lifts the limits for one address: a tunnel brings all
+	// players from one. The limits for everyone together still count.
+	SharedAddress bool
 
 	mu     sync.Mutex
 	info   Info
@@ -156,7 +162,7 @@ func (s *Server) admit(c net.Conn, ip netip.Addr) bool {
 	ip = source(ip)
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if s.closed || len(s.conns) >= maxConns || s.perIP[ip] >= maxConnsPerIP {
+	if s.closed || len(s.conns) >= maxConns || !s.SharedAddress && !s.ProxyProtocol && s.perIP[ip] >= maxConnsPerIP {
 		return false
 	}
 	if s.perIP == nil {
@@ -188,7 +194,7 @@ func (s *Server) mayJoin(ip netip.Addr) bool {
 	if now := time.Now(); now.Sub(s.window) > joinWindow {
 		s.window, s.total, s.joins = now, 0, map[netip.Addr]int{}
 	}
-	if s.total >= maxJoinsWindow || s.joins[ip] >= maxJoinsPerIP {
+	if s.total >= maxJoinsWindow || !s.SharedAddress && s.joins[ip] >= maxJoinsPerIP {
 		return false
 	}
 	s.total++
@@ -209,6 +215,15 @@ const (
 func (s *Server) handle(ctx context.Context, c net.Conn, ip netip.Addr) {
 	_ = c.SetDeadline(time.Now().Add(connTime))
 	r := bufio.NewReaderSize(c, maxPacket)
+	if s.ProxyProtocol {
+		real, err := readProxy(r)
+		if err != nil {
+			return
+		}
+		if real.IsValid() {
+			ip = real
+		}
+	}
 	// Handshake: protocol version, address, port, intent.
 	id, p, err := readPacket(r)
 	if err != nil || id != 0 {
@@ -372,4 +387,40 @@ func writePacket(w io.Writer, id byte, body []byte) error {
 	b := binary.AppendUvarint(nil, uint64(len(body)+1))
 	_, err := w.Write(append(append(b, id), body...))
 	return err
+}
+
+// proxySignature starts a PROXY protocol header of version 2
+// (https://www.haproxy.org/download/3.0/doc/proxy-protocol.txt, 2.2).
+var proxySignature = []byte("\r\n\r\n\x00\r\nQUIT\n")
+
+// readProxy reads the player's real address, if the connection starts with
+// one. What it says is only used for limits and messages: anyone could make
+// it up.
+func readProxy(r *bufio.Reader) (netip.Addr, error) {
+	// A game's first byte is a length, which is never this one's 0x0d with
+	// the rest of the signature behind it.
+	b, err := r.Peek(len(proxySignature))
+	if err != nil || !bytes.Equal(b, proxySignature) {
+		return netip.Addr{}, nil //nolint:nilerr // a short first packet; its reader decides
+	}
+	var h [16]byte
+	if _, err := io.ReadFull(r, h[:]); err != nil {
+		return netip.Addr{}, err
+	}
+	n := int(binary.BigEndian.Uint16(h[14:]))
+	if h[12]>>4 != 2 || n > maxPacket {
+		return netip.Addr{}, errPacket
+	}
+	body := make([]byte, n)
+	if _, err := io.ReadFull(r, body); err != nil {
+		return netip.Addr{}, err
+	}
+	switch {
+	case h[12]&0xf != 1: // made by the tunnel itself, for a health check
+	case h[13] == 0x11 && n >= 12:
+		return netip.AddrFrom4([4]byte(body[:4])), nil
+	case h[13] == 0x21 && n >= 36:
+		return netip.AddrFrom16([16]byte(body[:16])).Unmap(), nil
+	}
+	return netip.Addr{}, nil
 }

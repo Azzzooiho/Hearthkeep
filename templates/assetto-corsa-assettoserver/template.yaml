@@ -59,6 +59,7 @@ ports:
     protocol: tcp
     default: 9600
     public: true
+    tunnel: {with: [game_udp], samePort: true, untested: true}
     description: Players connect here. Forward it on your router, together with the UDP port.
   - name: game_udp
     label: Game (UDP)
@@ -71,6 +72,7 @@ ports:
     protocol: tcp
     default: 8081
     public: true
+    tunnel: {samePort: true, untested: true}
     description: Content Manager and the lobby read the server's details here. Forward it too.
   - name: rcon
     label: RCON
