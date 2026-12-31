@@ -7,6 +7,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -37,27 +38,47 @@ func TestMemoryAdviceOnRealServer(t *testing.T) {
 	waitFor(t, p, base, "install", 10*time.Minute, func(b map[string]any) bool { return b["state"] == "stopped" })
 
 	// run starts the server, keeps areas of 256 chunks loaded with animals
-	// in them, stops it, and returns what was recorded.
-	run := func(areas, cows int, long time.Duration) store.MemoryUse {
+	// in them, stops it, and returns what was recorded of the busy part. A
+	// starved server may be too slow to do as it is told, or fall over.
+	runs := 0
+	run := func(areas, cows int, long time.Duration, starved bool) store.MemoryUse {
 		t.Helper()
 		if _, err := p.app.Store.DB.ExecContext(ctx, `DELETE FROM memory_use`); err != nil {
 			t.Fatal(err)
 		}
 		p.mustDo(202, "POST", base+"/actions/start?force=true", nil)
-		waitFor(t, p, base, "ready", 5*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })
+		started := waitFor(t, p, base, "ready", 5*time.Minute, func(b map[string]any) bool { return b["state"] == "running" })["startedAt"]
 		say := func(line string) {
 			_, _, _ = p.do("POST", base+"/command", map[string]any{"line": line}, nil)
 		}
+		runs++
+		say("kill @e[type=minecraft:cow]") // from the run before
+		// One area at a time: Paper stops a server that is busy with one
+		// command for a minute.
 		for i := range areas {
 			say(fmt.Sprintf("forceload add %d 0 %d 255", i*256, i*256+255))
+			mark := fmt.Sprintf("run %d has area %d", runs, i+1)
+			say("say " + mark)
+			for n := 0; !strings.Contains(consoleText(t, p, base), mark); n++ {
+				if starved && n == 5 {
+					break
+				}
+				if n == 30 {
+					logTail(t, p, base)
+					t.Fatal("the world does not load")
+				}
+			}
 		}
-		time.Sleep(15 * time.Second)
 		for i := range cows {
 			say(fmt.Sprintf("summon minecraft:cow %d 100 %d", i%200, i/200*2))
 		}
 		time.Sleep(15 * time.Second) // all loaded: from here on it counts
 		from := time.Now()
 		time.Sleep(long)
+		if _, b, _ := p.do("GET", base, nil, nil); !starved && (b["state"] != "running" || b["startedAt"] != started) {
+			logTail(t, p, base)
+			t.Fatalf("the server fell over: %v", b)
+		}
 		_, _, _ = p.do("POST", base+"/actions/stop", nil, nil)
 		deadline := time.Now().Add(90 * time.Second)
 		for {
@@ -135,7 +156,7 @@ func TestMemoryAdviceOnRealServer(t *testing.T) {
 	}
 
 	// A server with far too much memory.
-	u := run(6, 150, 60*time.Second)
+	u := run(6, 150, 60*time.Second, false)
 	spread(u, 8, 9)
 	a := advice()
 	to, _ := a["toMiB"].(float64)
@@ -152,7 +173,7 @@ func TestMemoryAdviceOnRealServer(t *testing.T) {
 		if a["state"] != "fine" || a["undoMiB"] == nil {
 			t.Fatalf("after following: %v", a)
 		}
-		u = run(6, 150, 60*time.Second)
+		u = run(6, 150, 60*time.Second, false)
 		healthy(t, u)
 		spread(u, 8, 9)
 		a = advice()
@@ -161,28 +182,31 @@ func TestMemoryAdviceOnRealServer(t *testing.T) {
 		t.Fatalf("with the suggested memory: %v", a)
 	}
 
-	// Much more to do than this memory allows.
+	// The same load with far too little memory.
+	enough := a["fromMiB"].(float64)
 	p.mustDo(200, "PUT", base+"/settings", map[string]any{"values": map[string]any{"memory": 512}})
-	u = run(30, 600, 60*time.Second)
+	u = run(6, 150, 60*time.Second, true)
 	spread(u, 1, 3)
 	a = advice()
-	to, _ = a["toMiB"].(float64)
-	if a["state"] != "raise" || to < 1024 {
-		t.Fatalf("too little memory: %v", a)
+	if a["state"] != "raise" || a["toMiB"].(float64) < enough {
+		t.Fatalf("too little memory, %v was enough: %v", enough, a)
 	}
-	// Each suggestion that is followed helps, until there is no trouble.
+	p.mustDo(200, "POST", base+"/memory-advice", map[string]any{"do": "apply", "toMiB": a["toMiB"]})
+
+	// A world that grows to more than twice as much. If that is too much for
+	// what it has now, following what the panel says must end the trouble.
 	for i := 0; ; i++ {
-		p.mustDo(200, "POST", base+"/memory-advice", map[string]any{"do": "apply", "toMiB": a["toMiB"]})
-		u = run(30, 600, 60*time.Second)
+		u = run(14, 400, 60*time.Second, true)
 		spread(u, 1, 3)
-		if a = advice(); a["state"] != "raise" {
+		if a = advice(); a["state"] != "raise" && a["state"] != "back" {
 			break
 		}
 		if i == 3 {
 			t.Fatalf("still short: %v", a)
 		}
+		p.mustDo(200, "POST", base+"/memory-advice", map[string]any{"do": "apply", "toMiB": a["toMiB"]})
 	}
-	healthy(t, u)
+	healthy(t, run(14, 400, 60*time.Second, false))
 }
 
 func paused(u store.MemoryUse) float64 {
