@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
+	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
 	"github.com/azzzooiho/hearthkeep/internal/controller/tunnels"
 	"github.com/azzzooiho/hearthkeep/internal/controller/tunnels/playit"
 	"github.com/azzzooiho/hearthkeep/internal/netinfo"
@@ -147,8 +148,8 @@ func TestPlayitForReal(t *testing.T) {
 	// ---- other kinds, while the program runs ----
 	udp(t, site, key)
 	kinds := map[string]tunnels.Kind{
-		"Bedrock": {Game: "bedrock", Protocol: "both", Count: 1},
-		"Geyser":  {Game: "geyser", Protocol: "both", Count: 1},
+		"Bedrock": {Game: templates.TunnelBedrock, Protocol: "both", Count: 1},
+		"Geyser":  {Game: templates.TunnelGeyser, Protocol: "both", Count: 1},
 	}
 	for name, k := range kinds {
 		tid, err := site.Create(ctx, key, tunnels.Want{Name: "hktest " + name, Kind: k, To: tunnels.Target{Host: hostAddress(t), Port: 19132}})
@@ -222,7 +223,7 @@ func udp(t *testing.T, site *playit.Client, key string) {
 		}
 	}()
 	k := tunnels.Kind{Protocol: "udp", Count: 1}
-	tid, err := site.Create(ctx, key, tunnels.Want{Name: "hktest UDP", Kind: k,
+	tid, err := site.Create(ctx, key, tunnels.Want{Name: "hktest UDP", Software: "ARK: Survival Evolved", Kind: k,
 		To: tunnels.Target{Host: hostAddress(t), Port: c.LocalAddr().(*net.UDPAddr).Port}})
 	if err != nil {
 		var r *tunnels.Refusal
@@ -255,7 +256,8 @@ func udp(t *testing.T, site *playit.Client, key string) {
 			return
 		}
 	}
-	t.Errorf("UDP: no answer: %+v", find(t, site, key, tid).Problem)
+	r := find(t, site, key, tid)
+	t.Errorf("UDP: no answer at %q (host %q, port %d, pending %v): %s %q; %d arrived here", r.Address, r.Host, r.Port, r.Pending, r.Problem, r.Detail, len(from))
 }
 
 func find(t *testing.T, site *playit.Client, key, id string) tunnels.Remote {

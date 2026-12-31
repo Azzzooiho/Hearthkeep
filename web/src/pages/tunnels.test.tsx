@@ -208,6 +208,12 @@ test('without the permission the switch only shows how it is', async () => {
   expect(screen.queryByText('Close the old way in')).not.toBeInTheDocument()
 })
 
+test('switched off while the game still waits for playit.gg: says to restart', async () => {
+  mockApi(routes({ 'GET /api/v1/instances/abc123/tunnel': () => json(200, tunnel({ canReal: true, restart: true })) }))
+  renderAt(tab)
+  expect(await screen.findByText(/^Restart the server\. It still expects everyone/)).toBeInTheDocument()
+})
+
 test('a new port, a problem and closed gates are never called ready', async () => {
   for (const [t, text] of [
     [

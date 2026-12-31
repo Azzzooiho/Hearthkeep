@@ -47,6 +47,7 @@
   "readyResting": "The address is ready. Friends can join once the server runs.",
   "newPort": "playit.gg gave port {{port}}, and this game needs the same number on both sides. The server moves from port {{old}} to {{port}} at its next start. The address appears after that.",
   "newPortRunning": "playit.gg gave port {{port}}, and this game needs the same number on both sides. Restart the server to move it from port {{old}} to {{port}}. The address appears after that.",
+  "restartOff": "Restart the server. It still expects everyone to come through playit.gg, so nobody can join until then, not even at home.",
   "restart": "Restart the server once, so it knows about the tunnel.",
   "experimental": "playit.gg calls this kind of address experimental, so it may stop working at times. Try it with a phone or console first.",
   "theirWord": "playit.gg's own word for it: {{detail}}",
@@ -59,6 +60,7 @@
   "geyserHint": "For phones and consoles. They then join only through playit.gg, also when they are at home.",
   "real": "Pass on players' own addresses",
   "realHint": "Normally all players seem to come from one address. With this on, the server sees everyone's own address, so banning an address works. But nobody can join directly any more, not even at home.",
+  "offRestart": "Then restart the server. Until you do, players at home may not be able to join either.",
   "offTitle": "Stop friends from joining this way?",
   "offText": "The address stops working, and friends who are playing through it lose the connection. If you turn it on again, the address may be a different one.",
   "turnOff": "Turn off"

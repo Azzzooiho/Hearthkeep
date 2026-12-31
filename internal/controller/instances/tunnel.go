@@ -77,7 +77,8 @@ func (m *Manager) SetTunnel(ctx context.Context, id string, c TunnelChoice) erro
 	if in.Tunnel == c.On && in.TunnelReal == c.Real && in.TunnelGeyser == c.Geyser {
 		return nil
 	}
-	if in.TunnelReal != c.Real || in.TunnelGeyser != c.Geyser {
+	// Switching it off must always work, so strangers are out at once.
+	if c.On && (in.TunnelReal != c.Real || in.TunnelGeyser != c.Geyser) {
 		l, err := m.claim(id, "configuring")
 		if err != nil {
 			return err
@@ -189,13 +190,23 @@ func (m *Manager) Tunnel(ctx context.Context, id string) (TunnelView, error) {
 		Choice: TunnelChoice{On: in.Tunnel, Real: in.TunnelReal, Geyser: in.TunnelGeyser},
 		Can:    m.tunnelAbilities(in, t), Running: m.isRunning(id),
 	}
-	if v.Running && in.Tunnel && !in.TunnelReal && v.Can.Shared {
-		for _, x := range tunnelSettings(in, t.Tunnel.Shared) {
+	var list []templates.TunnelSetting
+	stale := func(have string, x templates.TunnelSetting) bool { return have != x.On }
+	switch {
+	case !v.Running:
+	case in.Tunnel && !in.TunnelReal && v.Can.Shared:
+		list = t.Tunnel.Shared
+	case !in.Tunnel && v.Can.Real:
+		// It still only takes players who come through the tunnel.
+		list, stale = t.Tunnel.Real, func(have string, x templates.TunnelSetting) bool { return have == x.On }
+	}
+	if list != nil {
+		for _, x := range tunnelSettings(in, list) {
 			data, _, err := m.readFile(ctx, id, x.File)
 			if err != nil {
 				return v, nil //nolint:nilerr // only a hint
 			}
-			if have, _ := yamlkv.Parse(data).GetPath(strings.Split(x.Key, ".")...); have != x.On {
+			if have, _ := yamlkv.Parse(data).GetPath(strings.Split(x.Key, ".")...); stale(have, x) {
 				v.Restart = true
 			}
 		}

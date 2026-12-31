@@ -18,6 +18,7 @@ package playit
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -408,6 +409,8 @@ func remote(l listed, run runData) tunnels.Remote {
 		switch why {
 		case "TunnelDisabled", "TunnelDisabledByUser", "AgentDisabled":
 			r.Problem = tunnels.ProblemDisabled
+		case "RequiresTunnelDescription":
+			r.Problem = tunnels.ProblemDescribe
 		case "TunnelDisabledByAdmin":
 			r.Problem = tunnels.ProblemFlagged
 		case "AgentOverLimit":
@@ -461,7 +464,7 @@ func (c *Client) Create(ctx context.Context, key string, w tunnels.Want) (string
 	game := typeOf(w.Kind)
 	protocol, ports := tagged{"tunnel-type", game}, tagged{"tunnel-type", game}
 	if game == "" {
-		protocol = tagged{"raw-ports", map[string]any{"port_type": w.Kind.Protocol, "port_count": w.Kind.Count, "software_description": "game server"}}
+		protocol = tagged{"raw-ports", map[string]any{"port_type": w.Kind.Protocol, "port_count": w.Kind.Count, "software_description": cmp.Or(w.Software, "Game server")}}
 		ports = tagged{"custom-" + w.Kind.Protocol, w.Kind.Count}
 	}
 	var out struct {

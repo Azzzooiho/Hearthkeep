@@ -59,9 +59,12 @@ func TestTunnels(t *testing.T) {
 		if err != nil {
 			t.Fatal(old, err)
 		}
-		udp, err := c.Create(ctx, playittest.Key, tunnels.Want{Name: "ARK (hk-2-game)", Kind: tunnels.Kind{Protocol: "udp", Count: 2}, To: tunnels.Target{Host: "172.20.0.1", Port: 7777}})
+		udp, err := c.Create(ctx, playittest.Key, tunnels.Want{Name: "ARK (hk-2-game)", Software: "ARK", Kind: tunnels.Kind{Protocol: "udp", Count: 2}, To: tunnels.Target{Host: "172.20.0.1", Port: 7777}})
 		if err != nil || s.Tunnels[1].Protocol != "udp" || s.Tunnels[1].Count != 2 {
 			t.Fatal(old, err, s.Tunnels[1])
+		}
+		if !old && s.Tunnels[1].Software != "ARK" {
+			t.Errorf("playit.gg was not told the game: %+v", s.Tunnels[1])
 		}
 		a, err := c.Account(ctx, playittest.Key)
 		if err != nil || len(a.Tunnels) != 2 || a.Paid || !a.Verified {

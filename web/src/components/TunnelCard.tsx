@@ -55,6 +55,7 @@ export function TunnelCard({ inst, isAdmin }: { inst: Instance; isAdmin: boolean
               />
               {untested && <Alert tone="warning">{t('tunnel:untested')}</Alert>}
               {set.error && <Alert tone="critical">{set.error.message}</Alert>}
+              {!s.on && s.restart && <Alert tone="warning">{t('tunnel:restartOff')}</Alert>}
               {s.on && <State tunnel={s} />}
               {s.on && mayChange && (s.canReal || s.canGeyser) && (
                 <Choices tunnel={s} pending={set.isPending} change={change} />
@@ -72,6 +73,7 @@ export function TunnelCard({ inst, isAdmin }: { inst: Instance; isAdmin: boolean
         onConfirm={() => set.mutate({ on: false, real: false, geyser: false }, { onSettled: () => setOff(false) })}
       >
         <p>{t('tunnel:offText')}</p>
+        {s?.running && (s.real || s.geyser) && <p>{t('tunnel:offRestart')}</p>}
       </ConfirmDialog>
     </Card>
   )

@@ -14,6 +14,7 @@ var words = map[Problem]error{
 	ProblemUnverified: say.New("playit.gg wants you to confirm your email address first. Open playit.gg, sign in and follow the message there."),
 	ProblemKey:        say.New("playit.gg does not know this machine any more, probably because it was removed there. Disconnect the account here and connect it again."),
 	ProblemReadOnly:   say.New("playit.gg does not let this machine make addresses. Disconnect the account here and connect it again."),
+	ProblemDescribe:   say.New("playit.gg wants to know what this address is for. Open it in your list on playit.gg and write down the name of the game."),
 	ProblemDisabled:   say.New("This tunnel is switched off on playit.gg. Switch it on there, or switch it off and on again here."),
 	ProblemFlagged:    say.New("playit.gg blocked this. Sign in on playit.gg to see why."),
 	ProblemOffline:    say.New("playit.gg cannot be reached right now. Hearthkeep keeps trying. Your internet connection may be down, or playit.gg itself."),

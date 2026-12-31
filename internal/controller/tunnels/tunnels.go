@@ -421,8 +421,9 @@ func (s *Service) Ports(ctx context.Context) ([]helper.GatePort, error) {
 }
 
 type want struct {
-	in store.Instance
-	g  group
+	in   store.Instance
+	g    group
+	game string
 }
 
 func stateKey(instance, port string) string { return instance + "/" + port }
@@ -470,7 +471,7 @@ func (s *Service) reconcile(ctx context.Context) error {
 			continue // its tunnel stays as it is
 		}
 		for _, g := range groups(in, t) {
-			wanted[stateKey(in.ID, g.port.Name)] = want{in, g}
+			wanted[stateKey(in.ID, g.port.Name)] = want{in, g, t.Name}
 		}
 	}
 	rows, err := s.d.Store.Tunnels(ctx, s.d.Provider.Name())
@@ -616,7 +617,7 @@ func (s *Service) keep(ctx context.Context, key, host string, a Account, k strin
 		case s.d.Now().Before(st.until):
 			return
 		}
-		id, err := s.d.Provider.Create(ctx, key, Want{Name: tunnelName(w.in.Name, m), Kind: w.g.kind, To: to})
+		id, err := s.d.Provider.Create(ctx, key, Want{Name: tunnelName(w.in.Name, m), Software: w.game, Kind: w.g.kind, To: to})
 		if err != nil {
 			p, code := problemOf(err)
 			n := portState{problem: p, detail: code, until: s.d.Now().Add(refusedWait)}

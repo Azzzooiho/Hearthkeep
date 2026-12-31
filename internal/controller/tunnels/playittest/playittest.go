@@ -21,6 +21,7 @@ const AgentID = "11111111-2222-4333-8444-555555555555"
 // Tunnel is a tunnel as the stand-in keeps it.
 type Tunnel struct {
 	ID, Name, Type, Protocol string
+	Software                 string
 	Count                    int
 	Host                     string
 	Port                     int // at home
@@ -245,13 +246,14 @@ func (s *Server) create(w http.ResponseWriter, in map[string]json.RawMessage, na
 	var raw struct {
 		PortType  string `json:"port_type"`
 		PortCount int    `json:"port_count"`
+		Software  string `json:"software_description"`
 	}
 	switch what.Type {
 	case "tunnel-type":
 		_ = json.Unmarshal(what.Details, &t.Type)
 	case "raw-ports":
 		_ = json.Unmarshal(what.Details, &raw)
-		t.Protocol, t.Count = raw.PortType, raw.PortCount
+		t.Protocol, t.Count, t.Software = raw.PortType, raw.PortCount, raw.Software
 	case "custom-tcp", "custom-udp", "custom-both":
 		t.Protocol = what.Type[len("custom-"):]
 		_ = json.Unmarshal(what.Details, &t.Count)

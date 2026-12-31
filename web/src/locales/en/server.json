@@ -224,6 +224,7 @@
   "playitGgHasNotSeenThisMachineYet": "Playit.gg has not seen this machine yet. That usually takes less than a minute.",
   "playitGgOnlyDoesThisWithItsPaid": "Playit.gg only does this with its paid plan (Premium). The free plan does not carry this kind of game.",
   "playitGgRefusedThisAndGaveNoReason": "Playit.gg refused this and gave no reason that Hearthkeep knows.",
+  "playitGgWantsToKnowWhatThisAddress": "Playit.gg wants to know what this address is for. Open it in your list on playit.gg and write down the name of the game.",
   "playitGgWantsYouToConfirmYourEmail": "Playit.gg wants you to confirm your email address first. Open playit.gg, sign in and follow the message there.",
   "pointsAreWholeNumbersFrom0To1000": "Points are whole numbers from 0 to 1000, for 1 to 100 places",
   "portBelongsToThePanelItselfWhichMust": "Port {{v0}} belongs to the panel itself, which must stay private; choose another one",

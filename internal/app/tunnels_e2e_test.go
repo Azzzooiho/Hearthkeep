@@ -100,6 +100,11 @@ func TestMinecraftTunnelEndToEnd(t *testing.T) {
 	if said := banned("203.0.113.78:4711"); strings.Contains(said, "banned") || said == "" {
 		t.Errorf("somebody else is banned too: %q", said)
 	}
+	// Strangers can be shut out at once, and the panel says what is left to do.
+	tunnel(false, false, false)
+	if v := p.tunnel(id); v["restart"] != true || v["on"] != false {
+		t.Errorf("switched off while it runs: %v", v)
+	}
 
 	// Bedrock players, through a plugin that has never run either.
 	stop()
