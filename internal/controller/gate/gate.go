@@ -86,9 +86,9 @@ type State struct {
 	Err error
 }
 
-// New makes the gate and reads its settings. It decides once how a new
-// installation starts: closed to strangers, unless that would close it to
-// its owner as well.
+// New makes the gate and reads its settings. An installation without the
+// setting stays open: one from before 3.0 until its owner decides, a new one
+// until FirstOwner.
 func New(ctx context.Context, d Deps) (*Service, error) {
 	if d.Read == nil {
 		d.Read = netinfo.ReadNeighbourhood
@@ -99,23 +99,35 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 	s := &Service{d: d, poke: make(chan struct{}, 1), settled: make(chan struct{}), home: d.Read()}
 	v, err := d.Store.GetSetting(ctx, PanelSetting)
 	if errors.Is(err, store.ErrNotFound) {
-		n, cerr := d.Store.CountUsers(ctx)
-		if cerr != nil {
-			return nil, cerr
-		}
 		v, err = "0", nil
-		if n == 0 && !d.NeedsOpen && atHome(s.home) {
-			v = "1"
-		}
-		if n > 0 || len(s.home.Prefixes) > 0 { // else there is no network yet to tell by
-			err = d.Store.SetSetting(ctx, PanelSetting, v)
-		}
 	}
 	if err != nil {
 		return nil, err
 	}
 	s.closed = v == "1"
 	return s, nil
+}
+
+// FirstOwner decides how a new installation goes on once it has an owner,
+// who connects from this address: closed to strangers, unless that would
+// close it to the owner as well. Before that moment nobody knows where the
+// owner sits, and the setup token guards the panel.
+func (s *Service) FirstOwner(ctx context.Context, from netip.Addr) error {
+	s.mu.RLock()
+	closed := !s.d.NeedsOpen && atHome(s.home) && !s.home.Stranger(from)
+	s.mu.RUnlock()
+	v := "0"
+	if closed {
+		v = "1"
+	}
+	if err := s.d.Store.SetSetting(ctx, PanelSetting, v); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.closed = closed
+	s.mu.Unlock()
+	s.Changed()
+	return nil
 }
 
 // atHome reports whether the machine is only part of private networks. A

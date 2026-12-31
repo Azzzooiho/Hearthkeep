@@ -158,7 +158,7 @@ Treat the panel like an SSH login:
   both? `sudo -u hearthkeep hearthkeep reset-2fa <user>` on the server turns it off for that account.
 - The Security page's activity log records sign-ins (including failed ones), account and
   permission changes and every action on servers, with the IP address. Entries are kept for a year.
-- New installations only answer your home network and Tailscale. For an older one, click **Lock the front door** on the
+- Once set up at home, a new installation only answers your home network and Tailscale. For an older one, click **Lock the front door** on the
   Safety check page. Locked out? `sudo hearthkeep open-panel` ([more](docs/safety.md)).
 - Game servers can use the internet, but not this machine or other devices at home. Bedrock servers are the exception.
 - Game containers never get the Docker socket, run as an unprivileged user and drop all

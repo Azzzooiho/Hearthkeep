@@ -122,10 +122,12 @@ click() { # click DESCRIPTION JQ_TEST METHOD PATH [BODY]
 
 echo "--- a new installation"
 in_m systemctl restart hearthkeep; panel_up
-no_ "starts closed to a stranger" reach outside $W.1 8420
-yes_ "and open to someone at home" reach device $H.10 8420
+yes_ "can be set up from anywhere, with the token" in_m ip netns exec outside curl -s -m 3 -o /dev/null "http://$W.1:8420/"
 csrf="$(api POST /setup "{\"token\":\"$(in_m hearthkeep setup-token)\",\"username\":\"owner\",\"password\":\"gate-test-password\"}" | jq -r .csrfToken)"
 click "the panel says so" '.panelLocal and .fence and .firewall=="ok"' GET /safety/gate
+sleep 1
+no_ "set up at home: closed to a stranger" reach outside $W.1 8420
+yes_ "and open to someone at home" reach device $H.10 8420
 in_m nft delete table inet hearthkeep
 no_ "even without the firewall, the panel refuses a stranger" in_m ip netns exec outside curl -s -m 3 -o /dev/null "http://$W.1:8420/"
 no_ "and so does file access" in_m ip netns exec outside timeout 3 bash -c "exec 3<>/dev/tcp/$W.1/2022; read -r l <&3; [ -n \"\$l\" ]"

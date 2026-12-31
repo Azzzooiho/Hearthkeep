@@ -74,37 +74,45 @@ func newRig(t *testing.T, change func(*Deps)) *rig {
 	return r
 }
 
-func TestHowAnInstallationStarts(t *testing.T) {
-	old := func(d *Deps) { // an installation from before 3.0 has an owner already
-		if _, err := d.Store.CreateFirstAdmin(t.Context(), "owner", "hash"); err != nil {
-			t.Fatal(err)
-		}
-	}
-	rented := func(d *Deps) {
-		d.Read = func() netinfo.Neighbourhood {
-			return netinfo.Neighbourhood{Prefixes: []netip.Prefix{netip.MustParsePrefix("5.6.7.0/24")}, Routers: []netip.Addr{netip.MustParseAddr("5.6.7.1")}}
+func TestANewInstallationClosesOnceItHasAnOwner(t *testing.T) {
+	machine := func(prefixes ...string) func(*Deps) {
+		return func(d *Deps) {
+			n := netinfo.Neighbourhood{Routers: home.Routers}
+			for _, p := range prefixes {
+				n.Prefixes = append(n.Prefixes, netip.MustParsePrefix(p))
+			}
+			d.Read = func() netinfo.Neighbourhood { return n }
 		}
 	}
 	for name, c := range map[string]struct {
 		change func(*Deps)
+		from   netip.Addr
 		closed bool
 	}{
-		"new, at home":                {nil, true},
-		"new, rented on the internet": {rented, false},
-		"new, rented, with a private network too": {func(d *Deps) {
-			d.Read = func() netinfo.Neighbourhood {
-				return netinfo.Neighbourhood{Prefixes: []netip.Prefix{netip.MustParsePrefix("10.1.0.0/16"), netip.MustParsePrefix("5.6.7.0/24")}}
-			}
-		}, false},
-		"new, certificate needs internet": {func(d *Deps) { d.NeedsOpen = true }, false},
-		"updated from 2.7":                {old, false},
+		"at home":                                {nil, owner, true},
+		"at home, over Tailscale":                {nil, netip.MustParseAddr("100.100.1.2"), true},
+		"behind a router that hides who asks":    {nil, home.Routers[0], false},
+		"rented, with only a private address":    {nil, stranger, false},
+		"rented, on the internet":                {machine("5.6.7.0/24"), stranger, false},
+		"rented, on the internet, by SSH tunnel": {machine("10.1.0.0/16", "5.6.7.0/24"), netip.MustParseAddr("127.0.0.1"), false},
+		"certificate needs the internet":         {func(d *Deps) { d.NeedsOpen = true }, owner, false},
 	} {
 		r := newRig(t, c.change)
-		if got := r.Refuses(stranger); got != c.closed {
-			t.Errorf("%s: closed to strangers = %v", name, got)
+		if r.Refuses(c.from) || r.Refuses(stranger) {
+			t.Errorf("%s: closed before anyone could set it up", name)
 		}
-		if r.Refuses(owner) || r.Refuses(netip.MustParseAddr("127.0.0.1")) || r.Refuses(netip.MustParseAddr("100.100.1.2")) {
-			t.Errorf("%s: closed to home, this machine or Tailscale", name)
+		if err := r.FirstOwner(t.Context(), c.from); err != nil {
+			t.Fatal(err)
+		}
+		again, err := New(t.Context(), r.d)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if r.Refuses(stranger) != c.closed || again.Refuses(stranger) != c.closed {
+			t.Errorf("%s: closed to strangers = %v, after a restart %v", name, r.Refuses(stranger), again.Refuses(stranger))
+		}
+		if r.Refuses(c.from) || r.Refuses(netip.MustParseAddr("127.0.0.1")) {
+			t.Errorf("%s: closed to its owner", name)
 		}
 	}
 }
@@ -156,6 +164,9 @@ func TestClosingNeedsAConfirmation(t *testing.T) {
 
 func TestWithoutAFirewallThePanelStillRefuses(t *testing.T) {
 	r := newRig(t, nil)
+	if err := r.FirstOwner(t.Context(), owner); err != nil {
+		t.Fatal(err)
+	}
 	r.h.err = helper.ErrContainer
 	if err := r.sync(t.Context(), false); err != nil {
 		t.Fatal(err)
@@ -168,6 +179,9 @@ func TestWithoutAFirewallThePanelStillRefuses(t *testing.T) {
 
 func TestKeepsTheFirewallAsItShouldBe(t *testing.T) {
 	r := newRig(t, nil)
+	if err := r.FirstOwner(t.Context(), owner); err != nil {
+		t.Fatal(err)
+	}
 	ctx := t.Context()
 	in := store.Instance{ID: "abcd2345", Name: "Plugin with a database", TemplateID: "x", NodeID: "local", HomeAccess: true}
 	old := store.Instance{ID: "zzzz2345", Name: "Old", TemplateID: "x", NodeID: "local"}

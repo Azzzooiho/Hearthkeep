@@ -18,8 +18,8 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
   or other devices at home. It is up for all servers right after the update, and nothing restarts. If a plugin needs something
   at home, allow it on that server's page. Bedrock servers can't be fenced.
 - **Lock the front door.** The panel and its file access then only answer your home network and Tailscale, even when a port is
-  open on your router. It locks for one minute first and opens again by itself unless you confirm. New installations start
-  locked; yours stays as it is until you click. Locked out? Type `sudo hearthkeep open-panel` on the machine.
+  open on your router. It locks for one minute first and opens again by itself unless you confirm. New installations
+  lock by themselves once you made your account at home; yours stays as it is until you click. Locked out? Type `sudo hearthkeep open-panel` on the machine.
 - The panel starts to note how much memory each server really uses, for the suggestions that come in a later version. For
   Minecraft this begins after a server's next restart.
 

@@ -29,7 +29,7 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 | Fence: game servers reach the internet but not the home | All servers, existing ones too, with an exception per server |
 | Container install | Complete too, with a separate helper container. Built as one-job containers (D96) |
 | Root helper | One more job: write Hearthkeep's own firewall block. The read-only checks did not need root. No free text, never someone else's rules |
-| Panel only for home and Tailscale | New installs start that way. Existing ones: a button, undone after 60 seconds unless confirmed |
+| Panel only for home and Tailscale | New installs close once the first account is made at home. Existing ones: a button, undone after 60 seconds unless confirmed |
 
 ### Tests with real machines
 

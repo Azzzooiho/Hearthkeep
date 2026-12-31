@@ -227,7 +227,6 @@ print_summary() {
     echo "  Setup was already completed; sign in with your existing account."
   fi
   echo
-  echo "  Not at home, but on a rented machine, and the page does not open? Then run: sudo hearthkeep open-panel"
   echo "  Game server ports must be forwarded on your router (the panel lists them per server)."
   echo "  Exposing the panel to the internet? Read the security notes first:"
   echo "    https://github.com/${REPO}#security-notes"

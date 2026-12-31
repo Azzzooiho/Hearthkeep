@@ -1090,8 +1090,10 @@ version and leave plugins behind that do not work with it.
 - **Closing is tried for a minute.** The nftables set entry has a timeout, so Linux itself opens the door again when nobody
   confirms, even when the panel and the helper have crashed. A trial is never saved. The confirmation arriving is the proof
   that the owner still gets in.
-- **Existing installations are not closed by the update.** New ones start closed when the machine only has private addresses and
-  does not use Let's Encrypt. `sudo hearthkeep open-panel` is the way back, and the installer names it.
+- **Existing installations are not closed by the update.** New ones close when the first account is made: by then it is known
+  that the owner connects from home and would not be locked out. Until then the setup token guards the panel. It stays open when
+  the owner comes from outside, when the machine is on the internet itself, when visitors all carry the router's address (a
+  virtual machine behind another computer), and with Let's Encrypt. `sudo hearthkeep open-panel` is the way back in.
 - **At start-up** the saved rules load before the network is up, with the networks remembered from last time.
 
 ## D96. One-job containers for the Docker install

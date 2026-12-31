@@ -8,8 +8,9 @@ green, orange, red or grey. Grey means "couldn't check", with the reason. It nev
 The panel can refuse everyone who is not on your home network or on Tailscale, also when a port is open on your router. This
 covers the sign-in page and file access (SFTP). It does not touch your game servers or the public join page.
 
-- **New installations start locked**, except on a rented machine that is on the internet itself, or when the panel gets its
-  own certificate from Let's Encrypt. Both need the internet to reach it.
+- **New installations lock by themselves** when you make your account at home or over Tailscale. They stay open when you do that
+  from somewhere else, on a rented machine that is on the internet itself, or when the panel gets its own certificate from
+  Let's Encrypt. The Safety check page always says which it is.
 - **Installations from before 3.0 stay as they were.** Click **Lock the front door** on the Safety check page. It first locks
   for one minute. If you don't confirm, it opens again by itself, even if the panel has crashed.
 
@@ -26,9 +27,6 @@ With Docker, in the folder with `compose.yaml`:
 ```bash
 docker compose exec hearthkeep hearthkeep open-panel && docker compose restart
 ```
-
-You need this once on a rented server that only sees a private address of its own, as some big hosting companies do it: the
-panel then takes it for a machine at home.
 
 ## The fence: what a game server reaches
 
