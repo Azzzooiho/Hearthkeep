@@ -3,7 +3,8 @@
 # Real traffic against the gate: a machine with real Docker containers, a
 # router with forwarded ports, a stranger on the internet and a device at
 # home. The router is tried both ways: showing where a visitor comes from,
-# and hiding it behind its own address.
+# and hiding it behind its own address. Also a tunnel's program, which may
+# only reach the game ports it is for, and the gates, which shut everything.
 # Usage: run.sh BASE_IMAGE HEARTHKEEP_DEB
 set -euo pipefail
 base="$1" deb="$(realpath "$2")"
@@ -67,13 +68,14 @@ C
 }
 cables
 
-# The router is the way out, and lets three ports in.
+# The router is the way out, and lets some ports in.
 router() { # router shows|hides
   docker exec -i "$m" ip netns exec router nft -f - <<R
 flush ruleset
 table ip nat {
   chain pre { type nat hook prerouting priority dstnat;
-    ip daddr $W.1 tcp dport { 8420, 2022, 25565 } dnat to $H.10
+    ip daddr $W.1 tcp dport { 8420, 2022, 25565, 25566, 25570 } dnat to $H.10
+    ip daddr $W.1 udp dport { 25565, 25570 } dnat to $H.10
   }
   chain post { type nat hook postrouting priority srcnat;
     ip saddr $H.0/24 ip daddr != $H.0/24 masquerade
@@ -85,18 +87,36 @@ R
 router shows
 
 # Two game servers: one on a new network, one on a network from before 3.0.
-in_m sh -c 'mkdir -p /g/bin && cp /bin/busybox /g/bin/ && tar -C /g -c . | docker import - game' >/dev/null
+# They answer TCP with busybox, and say what they hear on UDP back with perl.
+echo_udp='socket(S,2,2,17); bind(S,pack("S n x12",2,$ARGV[0])) || die; while($a=recv(S,$b,99,0)){send(S,$b,0,$a)}'
+in_m sh -c 'mkdir -p /g/bin && cp /bin/busybox /usr/bin/perl /g/bin/ && ldd /usr/bin/perl | grep -o "/[^ ]*" | xargs cp -L --parents -t /g &&
+  tar -C /g -c . | docker import - game' >/dev/null
 in_m docker network create -o com.docker.network.bridge.name=hkg-newserv1 new >/dev/null
 in_m docker network create old >/dev/null
 old="br-$(in_m docker network inspect old -f '{{.Id}}' | cut -c1-12)"
-in_m docker run -d --restart always --name new --network new -p 25565:80 game /bin/busybox httpd -f -p 80 >/dev/null
+in_m docker run -d --restart always --name new --network new -p 25565:80 -p 25565:81/udp game \
+  /bin/busybox sh -c '/bin/perl -e "$0" 81 & exec /bin/busybox httpd -f -p 80' "$echo_udp" >/dev/null
 in_m docker run -d --restart always --name old --network old -p 25566:80 game /bin/busybox httpd -f -p 80 >/dev/null
 
+# A program for a tunnel, on its own network as the panel makes it.
+in_m docker network create -o com.docker.network.bridge.name=hkt-playit tunnel >/dev/null
+in_m docker run -d --restart always --name tunnel --network tunnel game /bin/busybox sleep 1d >/dev/null
+tgw="$(in_m docker network inspect tunnel -f '{{(index .IPAM.Config 0).Gateway}}')"
+# Something for players that the machine itself answers, as the door of a
+# sleeping server does.
+door() {
+  in_m systemd-run -q --unit door-tcp busybox httpd -f -p 25570
+  in_m systemd-run -q --unit door-udp perl -e "$echo_udp" 25570
+}
+door
+
 # Whether a connection is made; what is said on it does not matter.
-reach() { in_m ip netns exec "$1" timeout 2 bash -c "exec 3<>/dev/tcp/$2/$3" 2>/dev/null; } # reach WHO HOST PORT
-game() { in_m docker exec "$1" /bin/busybox nc -w 2 "$2" "$3" </dev/null >/dev/null 2>&1; }
-yes_() { local t="$1"; shift; "$@" || die "$t: blocked"; ok "$t"; }
-no_() { local t="$1"; shift; if "$@"; then die "$t: gets through"; fi; ok "$t"; }
+reach() { in_m ip netns exec "$1" timeout "$wait" bash -c "exec 3<>/dev/tcp/$2/$3" 2>/dev/null; } # reach WHO HOST PORT
+game() { in_m docker exec "$1" /bin/busybox nc -w "$wait" "$2" "$3" </dev/null >/dev/null 2>&1; }
+echoes() { in_m ip netns exec "$1" timeout "$wait" bash -c "exec 3<>/dev/udp/$2/$3; echo hi >&3; read -r -t 1 l <&3; [ \"\$l\" = hi ]" 2>/dev/null; } # echoes WHO HOST PORT
+# Everything here is one machine, so what is let through answers at once.
+yes_() { local t="$1" wait=3; shift; "$@" || die "$t: blocked"; ok "$t"; }
+no_() { local t="$1" wait=1; shift; if "$@"; then die "$t: gets through"; fi; ok "$t"; }
 
 ask() { in_m runuser -u hearthkeep -- curl -sS --unix-socket /run/hearthkeep/helper.sock -d "$1" http://h/v1/gate; }
 gate() { # gate DESCRIPTION JQ_TEST REQUEST
@@ -178,6 +198,75 @@ for how in shows hides; do
   yes_ "someone at home: files (SFTP)" reach device $H.10 2022
   yes_ "the machine itself: panel" in_m curl -sf -o /dev/null http://127.0.0.1:8420/healthz
 done
+
+echo "--- a tunnel"
+T='{"protocol":"tcp","port":25565}'
+gate "for one game" '.active' "{\"action\":\"set\",\"fence\":true,\"panelLocal\":false,\"tunnel\":[$T]}"
+yes_ "the tunnel reaches its game" game tunnel "$tgw" 25565
+yes_ "the tunnel reaches the internet" game tunnel $W.50 80
+for a in "$tgw" $H.10; do
+  no_ "the tunnel: a game it is not for, at $a" game tunnel "$a" 25566
+  no_ "the tunnel: the panel, at $a" game tunnel "$a" 8420
+  no_ "the tunnel: files (SFTP), at $a" game tunnel "$a" 2022
+  no_ "the tunnel: a sleeping server it is not for, at $a" game tunnel "$a" 25570
+done
+no_ "the tunnel: the router" game tunnel $H.1 5000
+no_ "the tunnel: another device" game tunnel $H.20 80
+no_ "the tunnel: the game's own network, past its published port" game tunnel "$(in_m docker inspect new -f '{{.NetworkSettings.Networks.new.IPAddress}}')" 80
+gate "for a sleeping server" '.active' "{\"action\":\"set\",\"fence\":true,\"panelLocal\":false,\"tunnel\":[{\"protocol\":\"tcp\",\"port\":25570}]}"
+yes_ "the tunnel reaches the sleeping server's door" game tunnel "$tgw" 25570
+no_ "and the first game no longer" game tunnel "$tgw" 25565
+gate "the panel's own port is refused" '.error' '{"action":"set","fence":true,"panelLocal":false,"tunnel":[{"protocol":"tcp","port":8420}]}'
+gate "with the fence off" '.fence|not' "{\"action\":\"set\",\"fence\":false,\"panelLocal\":false,\"tunnel\":[$T]}"
+no_ "without a fence the tunnel is still fenced in: a device" game tunnel $H.20 80
+no_ "and the panel" game tunnel "$tgw" 8420
+
+for how in shows hides; do
+  echo "--- the gates, a router that $how the visitor"
+  router $how
+  doors='"games":[{"protocol":"tcp","port":25570},{"protocol":"udp","port":25570}]'
+  gate "open" '.active' "{\"action\":\"set\",\"fence\":true,\"bridges\":[\"$old\"],\"panelLocal\":false}"
+  for p in 25565 25566 25570; do yes_ "open: a stranger plays on $p" reach outside $W.1 $p; done
+  for p in 25565 25570; do yes_ "open: a stranger plays on $p (UDP)" echoes outside $W.1 $p; done
+  # Somebody who is playing at that moment.
+  docker exec -i "$m" ip netns exec outside timeout 20 bash -c "exec 3<>/dev/tcp/$W.1/25565; touch /tmp/playing; sleep 3; printf 'GET / HTTP/1.0\r\n\r\n' >&3; read -r -t 3 l <&3 && touch /tmp/answered" &
+  for _ in $(seq 20); do in_m test -e /tmp/playing && break; sleep 0.1; done
+  gate "closed" '.active and .closed' "{\"action\":\"set\",\"fence\":true,\"bridges\":[\"$old\"],\"panelLocal\":true,\"closed\":true,$doors}"
+  for p in 25565 25566 25570 8420 2022; do no_ "closed: a stranger on $p" reach outside $W.1 $p; done
+  for p in 25565 25570; do no_ "closed: a stranger on $p (UDP)" echoes outside $W.1 $p; done
+  wait
+  no_ "closed: who was playing is cut off" in_m test -e /tmp/answered
+  in_m rm -f /tmp/playing /tmp/answered
+  for p in 25565 25566 25570 8420 2022; do yes_ "closed: someone at home on $p" reach device $H.10 $p; done
+  for p in 25565 25570; do yes_ "closed: someone at home on $p (UDP)" echoes device $H.10 $p; done
+  yes_ "closed: a game server still reaches the internet" game new $W.50 80
+done
+
+echo "--- the button"
+router shows
+click "open again" '.panelLocal|not' POST /safety/gate/open-panel
+gate "a stranger may play" '.closed|not' '{"action":"read"}'
+yes_ "before: a stranger plays" reach outside $W.1 25565
+yes_ "before: a stranger reaches the panel" reach outside $W.1 8420
+start=$(date +%s%N)
+click "close the gates" '.closed and .by=="owner" and ([.steps[]|select(.id=="firewall" or .id=="panel").result]==["done","done"])' POST /safety/gates/close
+took=$((($(date +%s%N) - start) / 1000000)); [ $took -lt 10000 ] || die "closing took $took ms"
+ok "in $took ms"
+no_ "a stranger: the game" reach outside $W.1 25565
+no_ "a stranger: the panel" reach outside $W.1 8420
+yes_ "someone at home plays" reach device $H.10 25565
+click "closing twice is refused" '.status==409' POST /safety/gates/close
+in_m nft flush ruleset; in_m systemctl restart docker hearthkeep; panel_up; sleep 1
+no_ "after a restart of the panel: a stranger" reach outside $W.1 25565
+click "still closed" '.closed' GET /safety/gates
+docker restart -t 20 "$m" >/dev/null; booted; cables; router hides; panel_up; door
+no_ "after a restart of the machine: a stranger" reach outside $W.1 25565
+no_ "after a restart of the machine: a stranger on the panel" reach outside $W.1 8420
+yes_ "after a restart of the machine: someone at home" reach device $H.10 8420
+router shows
+click "open the gates" '.closed|not' POST /safety/gates/open
+yes_ "a stranger plays again" reach outside $W.1 25565
+yes_ "and the panel is as open as it was" reach outside $W.1 8420
 
 echo "--- the 60-second return"
 click "fence on" '.fence and .firewall=="ok"' PUT /safety/gate/fence '{"on":true}'

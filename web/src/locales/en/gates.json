@@ -28,6 +28,8 @@
   "step_router_nothing": "The panel had no port open on your router.",
   "step_router_failed_one": "Your router did not close one port. This machine still refuses strangers if the first line says so.",
   "step_router_failed_other": "Your router did not close {{count}} ports. This machine still refuses strangers if the first line says so.",
+  "routerSilent": "Your router could not be asked to close its ports. This machine still refuses strangers if the first line says so.",
+  "routerClear": "The panel has no port open on your router any more.",
   "step_join_site_done": "The public join page is off.",
   "step_join_site_nothing": "The public join page was not on.",
   "step_join_site_failed": "The public join page could not be turned off.",

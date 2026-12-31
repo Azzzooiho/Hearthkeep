@@ -406,8 +406,9 @@ func gateScript(g GateRules, trial bool, own []int, n netinfo.Neighbourhood) str
 	p("  chain tunnel_out {")
 	p("    ct state established,related return")
 	p("    meta l4proto { tcp, udp } th dport 53 return")
-	p("    ct status dnat ct original proto-dst @tunnel_tcp meta l4proto tcp return")
-	p("    ct status dnat ct original proto-dst @tunnel_udp meta l4proto udp return")
+	// Debian 12 only knows what the port is when the protocol comes first.
+	p("    meta l4proto tcp ct status dnat ct original proto-dst @tunnel_tcp return")
+	p("    meta l4proto udp ct status dnat ct original proto-dst @tunnel_udp return")
 	home()
 	p("  }")
 	p("  chain tunnel_here {")

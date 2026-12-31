@@ -100,6 +100,13 @@ const marks = {
   skipped: { Icon: CircleAlert, cls: 'text-warn' },
 }
 
+function stepText(s: Gates['steps'][number]) {
+  // Without a number, the router did not say how many.
+  if (s.id === 'router' && !s.count && s.result === 'failed') return t('gates:routerSilent')
+  if (s.id === 'router' && !s.count && s.result === 'done') return t('gates:routerClear')
+  return t(`gates:step_${s.id}_${s.result}`, { count: s.count ?? 0 })
+}
+
 function Steps({ gates: g }: { gates: Gates }) {
   return (
     <ul className="flex flex-col gap-2 text-sm">
@@ -109,7 +116,7 @@ function Steps({ gates: g }: { gates: Gates }) {
           <li key={s.id} className="flex gap-2">
             <m.Icon className={`mt-0.5 size-4 shrink-0 ${m.cls}`} aria-hidden />
             <span>
-              {t(`gates:step_${s.id}_${s.result}`, { count: s.count ?? 0 })}
+              {stepText(s)}
               {s.detail && <span className="block text-muted">{s.detail}</span>}
             </span>
           </li>

@@ -226,18 +226,19 @@ func (s *Service) Again(ctx context.Context) (State, error) {
 	if c == nil {
 		return State{}, ErrOpen
 	}
-	old := map[string]string{}
+	old := map[string]Step{}
 	next := *c
 	next.Steps = s.shut(ctx)
 	for _, st := range c.Steps {
-		old[st.ID] = st.Result
+		old[st.ID] = st
 		if st.ID == StepPanel {
 			next.Steps = append(next.Steps, st)
 		}
 	}
 	for i, st := range next.Steps {
-		if st.Result == Nothing && old[st.ID] == Failed {
-			next.Steps[i].Result = Done
+		// Nothing is left to do, because it was done before.
+		if o := old[st.ID]; st.Result == Nothing && (o.Result == Failed || o.Result == Done) {
+			next.Steps[i].Result, next.Steps[i].Count = Done, o.Count
 		}
 	}
 	if err := s.save(ctx, &next); err != nil {
