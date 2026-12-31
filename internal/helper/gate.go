@@ -3,6 +3,7 @@
 package helper
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -32,11 +33,14 @@ const (
 	gateTable = "hearthkeep"
 	// GameBridge starts the name of every game server's network interface.
 	GameBridge = netinfo.GameBridge
+	// TunnelBridge starts the name of a tunnel program's interface.
+	TunnelBridge = netinfo.TunnelBridge
 	// TrialSeconds is how long closing the panel to strangers lasts when it
 	// is not confirmed. Linux itself ends it, so it also ends when the panel
 	// or this helper has stopped.
 	TrialSeconds = 60
 	maxBridges   = 512
+	maxGatePorts = 4096
 )
 
 // GateRequest asks for the rules, or sets all of them at once.
@@ -57,6 +61,31 @@ type GateRules struct {
 	Exempt []string `json:"exempt,omitempty"`
 	// PanelLocal keeps the panel's ports for the home and Tailscale.
 	PanelLocal bool `json:"panelLocal"`
+	// Tunnel are the game ports that a tunnel's program may reach on this
+	// machine. It reaches nothing else here or at home.
+	Tunnel []GatePort `json:"tunnel,omitempty"`
+	// Closed shuts everything public to strangers: every game server, and
+	// Games, the ports that something on the machine itself answers.
+	Closed bool       `json:"closed,omitempty"`
+	Games  []GatePort `json:"games,omitempty"`
+}
+
+// GatePort is a port for players.
+type GatePort struct {
+	Protocol string `json:"protocol"` // tcp or udp
+	Port     int    `json:"port"`
+}
+
+// Compare orders ports.
+func (p GatePort) Compare(o GatePort) int {
+	return cmp.Or(cmp.Compare(p.Protocol, o.Protocol), cmp.Compare(p.Port, o.Port))
+}
+
+// Equal reports whether both ask for the same.
+func (g GateRules) Equal(o GateRules) bool {
+	return g.Fence == o.Fence && g.PanelLocal == o.PanelLocal && g.Closed == o.Closed &&
+		slices.Equal(g.Bridges, o.Bridges) && slices.Equal(g.Exempt, o.Exempt) &&
+		slices.Equal(g.Tunnel, o.Tunnel) && slices.Equal(g.Games, o.Games)
 }
 
 // GateState is what is in force now.
@@ -71,7 +100,7 @@ type GateState struct {
 
 var gateIface = regexp.MustCompile(`^(br-[0-9a-f]{12}|` + GameBridge + `[0-9a-z]{1,11})$`)
 
-func checkGateRequest(r GateRequest) error {
+func checkGateRequest(r GateRequest, own []int) error {
 	if r.Action != GateRead && r.Action != GateSet {
 		return userErrorf("unknown gate action")
 	}
@@ -81,6 +110,19 @@ func checkGateRequest(r GateRequest) error {
 	for _, n := range slices.Concat(r.Bridges, r.Exempt) {
 		if !gateIface.MatchString(n) {
 			return userErrorf("%q is not a game server's network", n)
+		}
+	}
+	if len(r.Tunnel) > maxGatePorts || len(r.Games) > maxGatePorts {
+		return userErrorf("too many ports")
+	}
+	for _, p := range slices.Concat(r.Tunnel, r.Games) {
+		if p.Protocol != "tcp" && p.Protocol != "udp" || p.Port < 1 || p.Port > 65535 {
+			return userErrorf("%d/%s is not a port", p.Port, p.Protocol)
+		}
+	}
+	for _, p := range r.Tunnel {
+		if p.Protocol == "tcp" && slices.Contains(own, p.Port) {
+			return userErrorf("port %d belongs to the panel, which never goes through a tunnel", p.Port)
 		}
 	}
 	if r.Trial && !r.PanelLocal {
@@ -98,7 +140,7 @@ func (h *Helper) gateScriptPath() string  { return filepath.Join(h.Dir, "gate.nf
 // rights this service lacks, and returns its answer.
 func (h *Helper) Gate(ctx context.Context, r GateRequest) (GateState, error) {
 	var res GateState
-	if err := checkGateRequest(r); err != nil {
+	if err := checkGateRequest(r, h.OwnPorts); err != nil {
 		return res, err
 	}
 	b, err := json.Marshal(r)
@@ -123,7 +165,8 @@ func (h *Helper) Gate(ctx context.Context, r GateRequest) (GateState, error) {
 		return res, userErrorf("%s", res.Error)
 	}
 	if r.Action == GateSet {
-		h.Log.Info("gate changed", "fence", r.Fence, "exempt", len(r.Exempt), "panel_local", r.PanelLocal, "trial", r.Trial)
+		h.Log.Info("gate changed", "fence", r.Fence, "exempt", len(r.Exempt), "panel_local", r.PanelLocal, "trial", r.Trial,
+			"tunnel_ports", len(r.Tunnel), "closed", r.Closed)
 	}
 	return res, nil
 }
@@ -131,7 +174,7 @@ func (h *Helper) Gate(ctx context.Context, r GateRequest) (GateState, error) {
 // GateHere is Gate for a caller that has the network rights itself, such as
 // the helper container of an installation in Docker.
 func (h *Helper) GateHere(ctx context.Context, r GateRequest, n netinfo.Neighbourhood) (GateState, error) {
-	if err := checkGateRequest(r); err != nil {
+	if err := checkGateRequest(r, h.OwnPorts); err != nil {
 		return GateState{}, err
 	}
 	return h.gate(ctx, r, n)
@@ -156,7 +199,7 @@ func (h *Helper) ApplyGate(ctx context.Context, n netinfo.Neighbourhood) error {
 	if err := json.Unmarshal(b, &r); err != nil {
 		return err
 	}
-	if err := checkGateRequest(r); err != nil {
+	if err := checkGateRequest(r, h.OwnPorts); err != nil {
 		return err
 	}
 	res, err := h.gate(ctx, r, n)
@@ -207,7 +250,9 @@ func (h *Helper) gate(ctx context.Context, r GateRequest, n netinfo.Neighbourhoo
 	return GateState{GateRules: saved.GateRules, Trial: r.Trial, Active: loaded || !saved.any()}, nil
 }
 
-func (g GateRules) any() bool { return g.Fence || g.PanelLocal }
+func (g GateRules) any() bool {
+	return g.Fence || g.PanelLocal || g.Closed || len(g.Tunnel) > 0
+}
 
 // gateFile is what a restart brings back.
 type gateFile struct {
@@ -319,49 +364,124 @@ func gateScript(g GateRules, trial bool, own []int, n netinfo.Neighbourhood) str
 		}
 		p("  }")
 	}
+	// A router that hides its visitors puts its own address on them.
+	routers := func() {
+		for _, r := range n.Routers {
+			fam := "ip6"
+			if r.Is4() {
+				fam = "ip"
+			}
+			p("    %s saddr %s counter drop", fam, r.WithZone(""))
+		}
+	}
 	p("table inet %s {", gateTable)
 	set("home4", "ipv4_addr", "interval", v4)
 	set("home6", "ipv6_addr", "interval", v6)
 
-	if g.Fence {
-		set("group4", "ipv4_addr", "interval", groupV4)
-		set("group6", "ipv6_addr", "interval", groupV6)
-		games := func(chain string) {
-			for _, i := range g.Exempt {
-				p("    iifname %q return", i)
+	set("group4", "ipv4_addr", "interval", groupV4)
+	set("group6", "ipv6_addr", "interval", groupV6)
+	ports := func(name string, l []GatePort) {
+		for _, proto := range []string{"tcp", "udp"} {
+			var items []string
+			for _, x := range l {
+				if x.Protocol == proto {
+					items = append(items, strconv.Itoa(x.Port))
+				}
 			}
-			p("    iifname %q jump %s", GameBridge+"*", chain)
-			for _, i := range g.Bridges {
-				p("    iifname %q jump %s", i, chain)
-			}
+			slices.Sort(items)
+			set(name+"_"+proto, "inet_service", "", slices.Compact(items))
 		}
+	}
+	// What leaves for the home, and what is for this machine itself.
+	home := func() {
+		for _, d := range []string{"ip daddr @home4", "ip daddr @group4", "ip6 daddr @home6", "ip6 daddr @group6"} {
+			p("    %s counter drop", d)
+		}
+	}
+	const neighbours = "    icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } return"
+
+	// The tunnel's program is fenced in whether or not there is one: what it
+	// is told to connect to comes from an account on the internet.
+	ports("tunnel", g.Tunnel)
+	p("  chain tunnel_out {")
+	p("    ct state established,related return")
+	p("    meta l4proto { tcp, udp } th dport 53 return")
+	p("    ct status dnat ct original proto-dst @tunnel_tcp meta l4proto tcp return")
+	p("    ct status dnat ct original proto-dst @tunnel_udp meta l4proto udp return")
+	home()
+	p("  }")
+	p("  chain tunnel_here {")
+	p("    ct state established,related return")
+	p("    tcp dport @tunnel_tcp return")
+	p("    udp dport @tunnel_udp return")
+	p(neighbours)
+	p("    counter drop")
+	p("  }")
+
+	if g.Fence {
 		p("  chain fence_out {")
 		p("    ct state established,related return")
 		// Names have to be looked up, often at the router.
 		p("    meta l4proto { tcp, udp } th dport 53 return")
-		p("    ip daddr @home4 counter drop")
-		p("    ip daddr @group4 counter drop")
-		p("    ip6 daddr @home6 counter drop")
-		p("    ip6 daddr @group6 counter drop")
+		home()
 		p("  }")
 		p("  chain fence_here {")
 		p("    ct state established,related return")
-		p("    icmpv6 type { nd-router-solicit, nd-neighbor-solicit, nd-neighbor-advert } return")
+		p(neighbours)
 		p("    counter drop")
 		p("  }")
-		p("  chain forward {\n    type filter hook forward priority filter - 10; policy accept;")
-		games("fence_out")
-		p("  }")
-		p("  chain input {\n    type filter hook input priority filter - 10; policy accept;")
-		games("fence_here")
+	}
+	if g.Closed {
+		ports("games", g.Games)
+		p("  chain gates {")
+		p("    iifname \"lo\" return")
+		for _, m := range n.RouterMACs {
+			p("    ether saddr %s counter drop", m)
+		}
+		routers()
+		p("    ip saddr @home4 return")
+		p("    ip6 saddr @home6 return")
+		p("    counter drop")
 		p("  }")
 	}
+	games := func(chain string) {
+		if !g.Fence {
+			return
+		}
+		for _, i := range g.Exempt {
+			p("    iifname %q return", i)
+		}
+		p("    iifname %q jump %s", GameBridge+"*", chain)
+		for _, i := range g.Bridges {
+			p("    iifname %q jump %s", i, chain)
+		}
+	}
+	p("  chain forward {\n    type filter hook forward priority filter - 10; policy accept;")
+	p("    iifname %q jump tunnel_out", TunnelBridge+"*")
+	if g.Closed {
+		// Only what a stranger began. Answers to a game server's own
+		// questions, such as who a player is, still come in.
+		p("    oifname %q ct direction original jump gates", GameBridge+"*")
+		for _, i := range g.Bridges {
+			p("    oifname %q ct direction original jump gates", i)
+		}
+	}
+	games("fence_out")
+	p("  }")
+	p("  chain input {\n    type filter hook input priority filter - 10; policy accept;")
+	p("    iifname %q jump tunnel_here", TunnelBridge+"*")
+	if g.Closed {
+		p("    tcp dport @games_tcp ct direction original jump gates")
+		p("    udp dport @games_udp ct direction original jump gates")
+	}
+	games("fence_here")
+	p("  }")
 
 	if g.PanelLocal && len(own) > 0 {
-		ports := slices.Clone(own)
-		slices.Sort(ports)
+		mine := slices.Clone(own)
+		slices.Sort(mine)
 		var items []string
-		for _, port := range slices.Compact(ports) {
+		for _, port := range slices.Compact(mine) {
 			s := strconv.Itoa(port)
 			if trial {
 				s += fmt.Sprintf(" timeout %ds", TrialSeconds)
@@ -375,13 +495,7 @@ func gateScript(g GateRules, trial bool, own []int, n netinfo.Neighbourhood) str
 		set("panel", "inet_service", flags, items)
 		p("  chain strangers {")
 		p("    iifname \"lo\" return")
-		for _, r := range n.Routers {
-			fam := "ip6"
-			if r.Is4() {
-				fam = "ip"
-			}
-			p("    %s saddr %s counter drop", fam, r.WithZone(""))
-		}
+		routers()
 		p("    ip saddr @home4 return")
 		p("    ip6 saddr @home6 return")
 		p("    counter drop")

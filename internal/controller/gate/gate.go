@@ -355,7 +355,7 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	if err != nil {
 		return err
 	}
-	if !force && !moved && sent != nil && equal(*sent, r) {
+	if !force && !moved && sent != nil && sent.Equal(r) {
 		if !look {
 			return nil
 		}
@@ -371,10 +371,6 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	_, err = s.d.Helper.Gate(ctx, helper.GateRequest{Action: helper.GateSet, GateRules: r})
 	s.result(&r, err)
 	return nil
-}
-
-func equal(a, b helper.GateRules) bool {
-	return a.Fence == b.Fence && a.PanelLocal == b.PanelLocal && slices.Equal(a.Bridges, b.Bridges) && slices.Equal(a.Exempt, b.Exempt)
 }
 
 // result remembers what the firewall has now and what went wrong.
