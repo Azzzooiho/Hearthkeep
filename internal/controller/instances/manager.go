@@ -69,12 +69,12 @@ type Deps struct {
 	// MemoryStretch is how long one record of memory use lasts, when it is
 	// not ten minutes (tests).
 	MemoryStretch time.Duration
-	Store     *store.Store
-	Agent     agentv1connect.AgentServiceClient
-	Templates *templates.Registry
-	Box       *secrets.Box
-	Minecraft *minecraft.Resolver
-	Bedrock   *bedrock.Resolver
+	Store         *store.Store
+	Agent         agentv1connect.AgentServiceClient
+	Templates     *templates.Registry
+	Box           *secrets.Box
+	Minecraft     *minecraft.Resolver
+	Bedrock       *bedrock.Resolver
 	// AssettoServer resolves AssettoServer versions.
 	AssettoServer *assettoserver.Resolver
 	// Downloads finds versions for the installer "download".

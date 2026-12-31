@@ -51,9 +51,10 @@ const (
 	mib = 1 << 20
 	day = 24 * time.Hour
 
-	// Enough to go by: a week, ten hours of play, and as many players as
+	// NeedDays and NeedPlay are enough to go by, with as many players as
 	// usual.
 	NeedDays = 7
+	// NeedPlay is ten hours of play.
 	NeedPlay = 10 * time.Hour
 	// NeedRan stands in for play when the panel cannot see who plays.
 	NeedRan = 4 * NeedPlay
