@@ -1,0 +1,46 @@
+[Unit]
+Description=Hearthkeep's own firewall rules
+Documentation=https://github.com/azzzooiho/hearthkeep
+# Loads the saved rules when the machine starts, before anything can be reached. The panel refreshes the rules once the
+# network is up and tells it which networks are home.
+Before=network-pre.target docker.service hearthkeep.service
+Wants=network-pre.target
+After=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/hearthkeep/hearthkeep-helper gate
+RemainAfterExit=yes
+StateDirectory=hearthkeep-helper
+StateDirectoryMode=0700
+TimeoutStartSec=60s
+UMask=0077
+
+# Root, but only for the firewall: it may change network rules and
+# its own folder, and nothing else.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_NET_RAW CAP_DAC_READ_SEARCH
+NoNewPrivileges=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+IPAddressDeny=any
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hearthkeep-helper
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+[Install]
+WantedBy=multi-user.target

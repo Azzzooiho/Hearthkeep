@@ -4,7 +4,7 @@
 FROM debian:13-slim
 
 RUN apt-get update -qq \
-  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates tzdata >/dev/null \
+  && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates tzdata nftables >/dev/null \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /var/lib/hearthkeep /etc/hearthkeep
 

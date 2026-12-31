@@ -73,6 +73,7 @@ runtime:
     HK_LOG_FILE: /data/server/log/server.log
   memory:
     setting: memory
+    relearn: [track]
     overheadPercent: 0
     overheadMiB: 0
     typicalMiB: 512

@@ -58,11 +58,11 @@ function useInvalidateAccess() {
 export function useUpdateUser() {
   const done = useInvalidateAccess()
   return useMutation({
-    mutationFn: async (v: { userId: number; isAdmin?: boolean; disabled?: boolean }) =>
+    mutationFn: async (v: { userId: number; isAdmin?: boolean; disabled?: boolean; yourPassword?: string }) =>
       unwrap(
         await api.PATCH('/users/{userId}', {
           params: { path: { userId: v.userId } },
-          body: { isAdmin: v.isAdmin, disabled: v.disabled },
+          body: { isAdmin: v.isAdmin, disabled: v.disabled, yourPassword: v.yourPassword },
         }),
       ),
     onSuccess: done,
@@ -81,11 +81,11 @@ export function useDeleteUser() {
 
 export function useResetPassword() {
   return useMutation({
-    mutationFn: async (v: { userId: number; password: string }) => {
+    mutationFn: async (v: { userId: number; password: string; yourPassword: string }) => {
       unwrap(
         await api.PUT('/users/{userId}/password', {
           params: { path: { userId: v.userId } },
-          body: { password: v.password },
+          body: { password: v.password, yourPassword: v.yourPassword },
         }),
       )
     },

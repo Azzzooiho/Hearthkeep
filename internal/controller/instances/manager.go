@@ -186,7 +186,10 @@ type live struct {
 	players     *Players
 	usage       *Usage
 	bucket      *minuteBucket
-	recent      []LivePoint
+	memory      *memBucket
+	// setup is what the running game's need depends on: see memorySetup.
+	setup  string
+	recent []LivePoint
 	// Crash supervision (see supervisor.go).
 	crashes      []time.Time
 	streak       int

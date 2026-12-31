@@ -59,5 +59,9 @@
   "created": "created {{value}}",
   "by": "{{value}} · by {{createdBy}} · {{value2}}",
   "revoke": "Revoke",
-  "remove": "Remove"
+  "remove": "Remove",
+  "yourOwnPassword": "Your own password",
+  "soNobodyElseCanDo": "So nobody else can do this at your computer.",
+  "makeAnAdministrator": "Make {{username}} an administrator?",
+  "anAdministratorCanDoEverything": "An administrator can do everything here: all servers and files, other people's accounts, and the settings of this panel."
 }

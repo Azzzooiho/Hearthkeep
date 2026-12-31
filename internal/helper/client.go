@@ -17,8 +17,8 @@ import (
 // ErrUnavailable means the helper is not installed or does not answer.
 var ErrUnavailable = errors.New("the helper service is not running on this machine")
 
-// ErrContainer means the panel runs in a container, where there is no
-// helper: nothing in it may change the machine.
+// ErrContainer means the panel runs in a container, where this job of the
+// helper does not exist: the owner does it on the machine.
 var ErrContainer = fmt.Errorf("the panel runs in a container: %w", ErrUnavailable)
 
 // NoHost answers for the helper when the panel runs in a container.
@@ -79,6 +79,12 @@ func (c *Client) Update(ctx context.Context, r UpdateRequest) (State, error) {
 func (c *Client) Firewall(ctx context.Context, r FirewallRequest) (FirewallResult, error) {
 	var s FirewallResult
 	return s, c.do(ctx, http.MethodPost, "firewall", r, &s)
+}
+
+// Gate reads or sets Hearthkeep's own firewall block.
+func (c *Client) Gate(ctx context.Context, r GateRequest) (GateState, error) {
+	var s GateState
+	return s, c.do(ctx, http.MethodPost, "gate", r, &s)
 }
 
 // TailscaleInstall returns the state of Tailscale's installation.

@@ -42,7 +42,7 @@ func rpcErr(err error) error {
 		return connect.NewError(connect.CodeFailedPrecondition, err)
 	case errors.Is(err, files.ErrInvalidPath), errors.Is(err, files.ErrIsRoot):
 		return connect.NewError(connect.CodeInvalidArgument, err)
-	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrArchiveLimit):
+	case errors.Is(err, files.ErrTooLarge), errors.Is(err, files.ErrArchiveLimit), errors.Is(err, files.ErrDiskFull):
 		return connect.NewError(connect.CodeResourceExhausted, err)
 	case errors.Is(err, rcon.ErrAuth):
 		return connect.NewError(connect.CodePermissionDenied, err)
@@ -197,6 +197,19 @@ func (a *Agent) CopyInstanceData(_ context.Context, req *connect.Request[agentv1
 	return connect.NewResponse(&agentv1.CopyInstanceDataResponse{BytesCopied: uint64(st.Bytes)}), nil //nolint:gosec // non-negative
 }
 
+// GetInstanceImage implements the AgentService RPC.
+func (a *Agent) GetInstanceImage(ctx context.Context, req *connect.Request[agentv1.GetInstanceImageRequest]) (*connect.Response[agentv1.GetInstanceImageResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	image, digest, err := rt.Image(ctx, req.Msg.GetInstanceId())
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	return connect.NewResponse(&agentv1.GetInstanceImageResponse{Image: image, Digest: digest}), nil
+}
+
 // ListInstances implements AgentService.ListInstances.
 func (a *Agent) ListInstances(ctx context.Context, _ *connect.Request[agentv1.ListInstancesRequest]) (*connect.Response[agentv1.ListInstancesResponse], error) {
 	rt, err := a.runtime()
@@ -208,6 +221,19 @@ func (a *Agent) ListInstances(ctx context.Context, _ *connect.Request[agentv1.Li
 		return nil, rpcErr(err)
 	}
 	return connect.NewResponse(&agentv1.ListInstancesResponse{Instances: list}), nil
+}
+
+// ListNetworks implements AgentService.ListNetworks.
+func (a *Agent) ListNetworks(ctx context.Context, _ *connect.Request[agentv1.ListNetworksRequest]) (*connect.Response[agentv1.ListNetworksResponse], error) {
+	rt, err := a.runtime()
+	if err != nil {
+		return nil, err
+	}
+	list, err := rt.Networks(ctx)
+	if err != nil {
+		return nil, rpcErr(err)
+	}
+	return connect.NewResponse(&agentv1.ListNetworksResponse{Networks: list}), nil
 }
 
 // WatchInstances implements AgentService.WatchInstances.
@@ -702,7 +728,7 @@ func (a *Agent) ExtractArchive(_ context.Context, req *connect.Request[agentv1.E
 	lim.Keep, lim.From = req.Msg.GetKeep(), req.Msg.GetFrom()
 	st, err := d.Extract(req.Msg.GetPath(), req.Msg.GetDestination(), lim)
 	if err != nil {
-		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, files.ErrInvalidPath) || errors.Is(err, files.ErrArchiveLimit) || errors.Is(err, files.ErrDiskFull) || errors.Is(err, fs.ErrNotExist) {
 			return nil, rpcErr(err)
 		}
 		return nil, connect.NewError(connect.CodeInvalidArgument, err)

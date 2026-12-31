@@ -124,6 +124,12 @@ func TestPerServerPermissions(t *testing.T) {
 			t.Errorf("%s alpha%s: %d, want 403: %v", d.method, d.path, code, out)
 		}
 	}
+	// What Sam used is noted once, for the safety check; what was refused,
+	// what only looks, and what admins do are not.
+	uses, err := admin.app.Store.PermissionUses(context.Background())
+	if err != nil || len(uses) != 1 || uses[0].Permission != "power" || uses[0].InstanceID != a || time.Since(uses[0].LastDay) > 25*time.Hour {
+		t.Errorf("permission use %+v, %v", uses, err)
+	}
 	// Operators handle backups; a new server keeps 7 recent and 7 daily ones.
 	bk := friend.mustDo(200, "GET", "/api/v1/instances/"+a+"/backups", nil)
 	if r := bk["retention"].(map[string]any); r["keepLast"] != 7.0 || r["keepDaily"] != 7.0 || len(bk["backups"].([]any)) != 0 {
@@ -228,7 +234,11 @@ func (p *testPanel) dialConsole(ctx context.Context, id string) (*websocket.Conn
 	for _, ck := range p.c.Jar.Cookies(mustURL(p.t, p.srv.URL)) {
 		hdr.Add("Cookie", ck.String())
 	}
-	return websocket.Dial(ctx, u, &websocket.DialOptions{HTTPHeader: hdr})
+	c, res, err := websocket.Dial(ctx, u, &websocket.DialOptions{HTTPHeader: hdr})
+	if err == nil {
+		c.SetReadLimit(-1) // like a browser; the start of a modded server's log is one long message
+	}
+	return c, res, err
 }
 
 func readUntil(ctx context.Context, t *testing.T, c *websocket.Conn, want ...string) string {

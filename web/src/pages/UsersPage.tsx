@@ -92,6 +92,18 @@ function Person({ user }: { user: Account }) {
   const [deleting, setDeleting] = useState(false)
   const [resetting, setResetting] = useState(false)
   const [password, setPassword] = useState('')
+  const [promoting, setPromoting] = useState(false)
+  const [own, setOwn] = useState('') // the signed-in person's password
+  const ownPassword = (
+    <Field
+      label={t('users:yourOwnPassword')}
+      type="password"
+      autoComplete="current-password"
+      value={own}
+      onChange={(e) => setOwn(e.target.value)}
+      hint={t('users:soNobodyElseCanDo')}
+    />
+  )
   return (
     <Card>
       <div className="flex flex-col gap-3">
@@ -123,7 +135,7 @@ function Person({ user }: { user: Account }) {
             variant="ghost"
             icon={user.isAdmin ? <ShieldOff className="size-4" /> : <ShieldCheck className="size-4" />}
             loading={update.isPending && update.variables?.isAdmin !== undefined}
-            onClick={() => update.mutate({ userId: user.id, isAdmin: !user.isAdmin })}
+            onClick={() => (user.isAdmin ? update.mutate({ userId: user.id, isAdmin: false }) : setPromoting(true))}
           >
             {user.isAdmin ? t('users:removeAdmin') : t('users:makeAdmin')}
           </Button>
@@ -151,13 +163,48 @@ function Person({ user }: { user: Account }) {
             </>
           )}
         </div>
-        {update.error && <Alert tone="critical">{update.error.message}</Alert>}
+        {update.error && !promoting && <Alert tone="critical">{update.error.message}</Alert>}
       </div>
       <GrantDialog open={granting} onClose={() => setGranting(false)} userId={user.id} />
       <ConfirmDialog
+        open={promoting}
+        onClose={() => {
+          setPromoting(false)
+          setOwn('')
+          update.reset()
+        }}
+        onConfirm={() =>
+          update.mutate(
+            { userId: user.id, isAdmin: true, yourPassword: own },
+            {
+              onSuccess: () => setPromoting(false),
+              onSettled: () => setOwn(''),
+            },
+          )
+        }
+        title={t('users:makeAnAdministrator', { username: user.username })}
+        confirmLabel={t('users:makeAdmin')}
+        pending={update.isPending}
+        disabled={!own}
+        error={update.error?.message}
+      >
+        <p>{t('users:anAdministratorCanDoEverything')}</p>
+        {ownPassword}
+      </ConfirmDialog>
+      <ConfirmDialog
         open={resetting2fa}
-        onClose={() => setResetting2fa(false)}
-        onConfirm={() => reset2fa.mutate(user.id, { onSuccess: () => setResetting2fa(false) })}
+        onClose={() => {
+          setResetting2fa(false)
+          setOwn('')
+          reset2fa.reset()
+        }}
+        onConfirm={() =>
+          reset2fa.mutate(
+            { userId: user.id, yourPassword: own },
+            { onSuccess: () => setResetting2fa(false), onSettled: () => setOwn('') },
+          )
+        }
+        disabled={!own}
         title={t('users:turnOffTwoStepLogin2', { username: user.username })}
         confirmLabel={t('users:turnOff')}
         danger
@@ -165,6 +212,7 @@ function Person({ user }: { user: Account }) {
         error={reset2fa.error?.message}
       >
         <p>{t('users:forSomeoneWhoLostTheir')}</p>
+        {ownPassword}
       </ConfirmDialog>
       <ConfirmDialog
         open={deleting}
@@ -183,21 +231,23 @@ function Person({ user }: { user: Account }) {
         onClose={() => {
           setResetting(false)
           setPassword('')
+          setOwn('')
           reset.reset()
         }}
         title={t('users:newPasswordFor', { username: user.username })}
         footer={
           <Button
             loading={reset.isPending}
-            disabled={[...password].length < 10}
+            disabled={[...password].length < 10 || !own}
             onClick={() =>
               reset.mutate(
-                { userId: user.id, password },
+                { userId: user.id, password, yourPassword: own },
                 {
                   onSuccess: () => {
                     setResetting(false)
                     setPassword('')
                   },
+                  onSettled: () => setOwn(''),
                 },
               )
             }
@@ -215,6 +265,7 @@ function Person({ user }: { user: Account }) {
             onChange={(e) => setPassword(e.target.value)}
             hint={me ? t('users:atLeast10CharactersYour') : t('users:atLeast10CharactersThey')}
           />
+          {ownPassword}
           {reset.error && <Alert tone="critical">{reset.error.message}</Alert>}
         </div>
       </Dialog>

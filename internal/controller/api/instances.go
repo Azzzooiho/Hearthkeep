@@ -209,6 +209,8 @@ type InstanceView struct {
 	EmptyStopAt      *time.Time    `json:"emptyStopAt,omitempty" doc:"When the empty server stops if nobody joins"`
 	Maintenance      bool          `json:"maintenance" doc:"Only administrators can start this server"`
 	CompressedMemory bool          `json:"compressedMemory" doc:"The system may compress memory this server does not use, from its next start"`
+	HomeAccess       bool          `json:"homeAccess" doc:"The game may reach the home network, past the fence"`
+	HostNetwork      bool          `json:"hostNetwork" doc:"The game is on the machine's own network, so the fence cannot go around it"`
 	CountdownAt      *time.Time    `json:"countdownAt,omitempty" doc:"When a restart that is counting down happens"`
 	JoinRequests     int           `json:"joinRequests,omitempty" doc:"People waiting for an answer, for those who can give it"`
 	Map              bool          `json:"map" doc:"The live map is on (/map)"`
@@ -240,7 +242,7 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 		InstalledAt: in.InstalledAt, StartedAt: st.StartedAt, ExitCode: st.ExitCode, OOMKilled: st.OOMKilled,
 		CreatedAt: in.CreatedAt, Permissions: []string{},
 		RestartOnCrash: in.RestartOnCrash, CrashLoop: st.CrashLoop, RestartAt: st.RestartAt,
-		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance, CompressedMemory: in.CompressedMemory,
+		Notices: []ProblemView{}, StopWhenEmpty: in.StopWhenEmpty, WakeOnJoin: in.WakeOnJoin, EmptyStopAt: st.EmptyStopAt, Maintenance: in.Maintenance, CompressedMemory: in.CompressedMemory, HomeAccess: in.HomeAccess,
 		CountdownAt: timeOrNil(s.d.Scheduler.RestartAt(in.ID)),
 	}
 	v.TypicalStart = int(st.TypicalStart / time.Second)
@@ -266,6 +268,9 @@ func (s *Server) instanceView(ctx context.Context, in store.Instance) InstanceVi
 				v.JoinRequests, _ = s.d.Store.CountWaiting(ctx, in.ID)
 			}
 		}
+	}
+	if t, err := m.Template(in); err == nil {
+		v.HostNetwork = t.Runtime.Network == templates.NetworkHost
 	}
 	if l, err := m.Look(ctx, in); err == nil {
 		v.Look = lookView(l)
@@ -463,6 +468,7 @@ type patchInput struct {
 		StopWhenEmpty    *int    `json:"stopWhenEmpty,omitempty" minimum:"0" maximum:"1440" doc:"Minutes without players after which the server stops; 0 for never"`
 		WakeOnJoin       *bool   `json:"wakeOnJoin,omitempty" doc:"Start the server again when a known player joins (Minecraft Java)"`
 		CompressedMemory *bool   `json:"compressedMemory,omitempty" doc:"Let the system compress memory this server does not use, from its next start (ARK)"`
+		HomeAccess       *bool   `json:"homeAccess,omitempty" doc:"Let the game reach the home network, past the fence (administrators only)"`
 	}
 }
 
@@ -721,6 +727,16 @@ func (s *Server) registerInstances(api huma.API) {
 	}), func(ctx context.Context, in *patchInput) (*instanceOutput, error) {
 		if _, _, err := s.authorize(ctx, in.ID, rbac.InstanceManage); err != nil {
 			return nil, err
+		}
+		if in.Body.HomeAccess != nil {
+			if _, err := requireAdmin(ctx); err != nil {
+				return nil, err
+			}
+			if err := s.d.Store.SetHomeAccess(ctx, in.ID, *in.Body.HomeAccess); err != nil {
+				return nil, s.instErr(err)
+			}
+			s.d.Gate.Changed()
+			s.audit(ctx, "gate.home_access", "instance:"+in.ID, map[string]any{"on": *in.Body.HomeAccess})
 		}
 		if in.Body.Name != nil {
 			if err := s.d.Instances.Rename(ctx, in.ID, *in.Body.Name); err != nil {

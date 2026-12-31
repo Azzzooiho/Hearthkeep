@@ -10,7 +10,9 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
+	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"strconv"
@@ -24,6 +26,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/container"
 	"github.com/azzzooiho/hearthkeep/internal/controller/api"
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
@@ -44,6 +47,7 @@ Commands:
   reset-2fa      Turn off two-step login for an account that lost its phone
   backup-disk    Prepare a second disk for copies of backups (run with sudo)
   compressed-memory  Let games keep more in memory by compressing it (run with sudo)
+  open-panel     Let every device reach the panel again, if you locked yourself out (run with sudo)
   uninstall      Remove panel-managed containers and, with --delete-game-data, all data
   version        Print version information
   healthcheck    Exit with an error unless the panel is up and ready
@@ -67,7 +71,7 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	cmd, rest := args[0], args[1:]
 	if container.Active() {
 		switch cmd {
-		case "version", "--version", "-v", "openapi", "help", "-h", "--help":
+		case "version", "--version", "-v", "openapi", "help", "-h", "--help", container.JobCommand:
 		case "backup-disk":
 			return errors.New("this does not work in a container; docs/docker.md explains how to connect a backup disk")
 		case "compressed-memory":
@@ -85,6 +89,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return helper.CheckReady(context.Background(), configPath())
 	case container.UpdateCommand:
 		return containerUpdate()
+	case container.JobCommand:
+		return container.RunJob(context.Background(), rest, stdout, slog.New(slog.NewTextHandler(stderr, nil)))
 	case "setup-token":
 		return setupToken(rest, stdout, stderr)
 	case "reset-password":
@@ -95,6 +101,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 		return backupDisk(rest, stdin, stdout, stderr)
 	case "compressed-memory":
 		return compressedMemory(rest, stdout, stderr)
+	case "open-panel":
+		return openPanel(rest, stdout, stderr)
 	case "uninstall":
 		return uninstall(rest, stdin, stdout, stderr)
 	case "version", "--version", "-v":
@@ -136,6 +144,17 @@ func containerUpdate() error {
 	defer func() { _ = dc.Close() }()
 	// Not tied to a signal: stopping half-way is worse than finishing.
 	return container.Apply(context.Background(), dc.API(), cfg, configPath(), logging.Setup(cfg.Log.Format, cfg.Log.Level))
+}
+
+// openContainerGate removes the panel's firewall rules with a helper
+// container.
+func openContainerGate(ctx context.Context, cfg config.Config) error {
+	dc, err := dockerx.New(cfg.Docker.Host)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = dc.Close() }()
+	return container.NewJobs(container.NewSelf(dc.API()), cfg, "", slog.Default()).OpenGate(ctx)
 }
 
 func configFlag(fs *flag.FlagSet) *string {
@@ -297,6 +316,11 @@ func uninstall(args []string, stdin io.Reader, stdout, stderr io.Writer) error {
 	}
 
 	ctx := context.Background()
+	if container.Active() {
+		if err := openContainerGate(ctx, cfg); err != nil {
+			fmt.Fprintf(stderr, "warning: the panel's firewall rules stay until the machine restarts: %v\n", err)
+		}
+	}
 	dc, err := dockerx.New(cfg.Docker.Host)
 	if err == nil {
 		n, rmErr := dc.RemoveManagedContainers(ctx)
@@ -433,6 +457,58 @@ func openStoreAsServiceUser(ctx context.Context, cfgPath, command, username stri
 		return nil, nil, err
 	}
 	return store.New(database), func() { _ = database.Close() }, nil
+}
+
+// openPanel is the way back in for someone the gate keeps out. The rules
+// need root and the setting the panel's own user, so it runs itself twice.
+func openPanel(args []string, stdout, stderr io.Writer) error {
+	fs := flag.NewFlagSet("open-panel", flag.ContinueOnError)
+	fs.SetOutput(stderr)
+	cfgPath := configFlag(fs)
+	setting := fs.Bool("setting", false, "change only the panel's setting (used by this command itself)")
+	fs.Usage = func() {
+		fmt.Fprintln(stderr, "Usage: "+inPackage("sudo hearthkeep open-panel", "docker compose exec hearthkeep hearthkeep open-panel"))
+		fmt.Fprintln(stderr, "Lets every device reach the panel's sign-in page again, if you locked yourself out.")
+	}
+	if err := fs.Parse(args); err != nil {
+		return err
+	}
+	ctx := context.Background()
+	if *setting || container.Active() {
+		st, closeDB, err := openStoreAsServiceUser(ctx, *cfgPath, "open-panel", "--setting")
+		if err != nil {
+			return err
+		}
+		defer closeDB()
+		_ = st.Audit(ctx, store.AuditEntry{Username: "system", Action: "gate.panel_opened"})
+		if err := st.SetSetting(ctx, gate.PanelSetting, "0"); err != nil || !container.Active() {
+			return err
+		}
+		cfg, err := config.Load(*cfgPath)
+		if err != nil {
+			return err
+		}
+		if err := openContainerGate(ctx, cfg); err != nil {
+			return err
+		}
+		fmt.Fprintln(stdout, "The panel answers every device again after a restart: docker compose restart")
+		return nil
+	}
+	if os.Geteuid() != 0 {
+		return errors.New("this needs administrator rights. Run: sudo hearthkeep open-panel")
+	}
+	for _, c := range [][]string{
+		{"runuser", "-u", "hearthkeep", "--", "/usr/bin/hearthkeep", "open-panel", "--setting", "--config", *cfgPath},
+		{"/usr/lib/hearthkeep/hearthkeep-helper", "open-gate"},
+		{"systemctl", "restart", "hearthkeep.service"}, // it reads the setting and puts the fence back
+	} {
+		cmd := exec.CommandContext(ctx, c[0], c[1:]...) //nolint:gosec // fixed programs
+		if out, err := cmd.CombinedOutput(); err != nil {
+			return fmt.Errorf("%s: %w: %s", c[0], err, strings.TrimSpace(string(out)))
+		}
+	}
+	fmt.Fprintln(stdout, "The panel answers every device again. Close it on the Safety check page when you are back in.")
+	return nil
 }
 
 func resetTwoFactor(args []string, stdout, stderr io.Writer) error {

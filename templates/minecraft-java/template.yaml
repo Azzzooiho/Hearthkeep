@@ -77,6 +77,7 @@ runtime:
   # The container limit is the Java heap plus room for the JVM itself.
   memory:
     setting: memory
+    relearn: [level_name, view_distance, simulation_distance]
     overheadPercent: 25
     overheadMiB: 512
 
@@ -345,11 +346,16 @@ worlds:
 
 start:
   # Split into words like a shell would; no shell runs it.
+  # -Xlog:gc (Java 9 and later) and -verbose:gc (Java 8) make Java say how
+  # much memory is in use after each clean-up. The agent reads those lines
+  # and keeps them out of the console. Tried on Temurin 8 and 25;
+  # https://docs.oracle.com/en/java/javase/25/docs/specs/man/java.html
   command: >-
     java -Xms{{ .Settings.memory }}M -Xmx{{ .Settings.memory }}M
     -Duser.home=/data {{ if index .Ports "bedrock" }}-DgeyserTransport=nethernet
     -DgeyserUdpPort={{ .Ports.bedrock }} -DgeyserWebrtcPort={{ .Ports.bedrock_udp }}
     -DgeyserAdvertiseAddresses={{ join "," .Addresses }}{{ end }}
+    {{ if eq .Install.java "8" }}-verbose:gc{{ else }}-Xlog:gc:stdout:uptime,level,tags{{ end }}
     {{ .Settings.jvm_args }}
     {{ .Install.launch }} nogui
 

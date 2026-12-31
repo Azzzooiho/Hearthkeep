@@ -6,6 +6,7 @@ import {
   Gamepad2,
   Globe,
   HardDrive,
+  House,
   Info,
   KeyRound,
   LayoutDashboard,
@@ -41,6 +42,7 @@ export const settingsPages: {
   {
     title: t('nav:keepSafe'),
     pages: [
+      { to: '/safety', label: t('nav:safetyCheck'), hint: t('nav:safetyCheckHint'), icon: House },
       { to: '/backup-disk', label: t('nav:backupDisk'), hint: t('nav:backupDiskHint'), icon: HardDrive },
       { to: '/security', label: t('nav:security'), hint: t('nav:securityHint'), icon: ShieldCheck },
     ],

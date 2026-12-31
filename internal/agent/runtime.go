@@ -22,6 +22,10 @@ import (
 	"sync"
 	"time"
 
+	"google.golang.org/protobuf/proto"
+
+	"github.com/azzzooiho/hearthkeep/internal/agent/gclog"
+
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/api/types/events"
@@ -34,6 +38,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/agent/dockerx"
 	"github.com/azzzooiho/hearthkeep/internal/agent/hostinfo"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
+	"github.com/azzzooiho/hearthkeep/internal/helper"
 )
 
 // Container defaults. Templates can lower or raise memory and CPU; the
@@ -76,6 +81,9 @@ type instance struct {
 	attach      *client.HijackedResponse
 	statsCancel context.CancelFunc
 	stats       *agentv1.InstanceStats
+
+	// java adds up what Java says about its memory.
+	java gclog.Tracker
 }
 
 // Runtime runs instances as Docker containers.
@@ -234,6 +242,7 @@ func (rt *Runtime) seedConsole(ctx context.Context, in *instance, cid string) {
 	}
 	defer func() { _ = rc.Close() }()
 	out, errw := console.NewWriter(in.console, console.Stdout), console.NewWriter(in.console, console.Stderr)
+	out.TakeLines(func(l string) bool { _, _, ours := gclog.Parse(l); return ours })
 	_, _ = stdcopy.StdCopy(out, errw, rc)
 	out.Flush()
 	errw.Flush()
@@ -255,6 +264,7 @@ func (rt *Runtime) attach(ctx context.Context, in *instance, cid string) error {
 	in.mu.Unlock()
 	go func() {
 		out, errw := console.NewWriter(in.console, console.Stdout), console.NewWriter(in.console, console.Stderr)
+		out.TakeLines(in.java.Line)
 		_, _ = stdcopy.StdCopy(out, errw, hj.Reader)
 		out.Flush()
 		errw.Flush()
@@ -330,6 +340,26 @@ func (rt *Runtime) Status(ctx context.Context, id string) (*agentv1.InstanceRunt
 		return nil, err
 	}
 	return toRuntime(id, c), nil
+}
+
+// Image returns the image an instance's container was made from and, for one
+// that was fetched, its digest.
+func (rt *Runtime) Image(ctx context.Context, id string) (image, digest string, err error) {
+	c, err := rt.inspect(ctx, id)
+	if err != nil {
+		return "", "", err
+	}
+	if c.Config != nil {
+		image = c.Config.Image
+	}
+	res, err := rt.api.ImageInspect(ctx, c.Image)
+	if err != nil {
+		return image, "", err
+	}
+	if len(res.RepoDigests) > 0 {
+		_, digest, _ = strings.Cut(res.RepoDigests[0], "@")
+	}
+	return image, digest, nil
 }
 
 // List returns the state of every instance container.
@@ -464,14 +494,46 @@ func (rt *Runtime) Pull(ctx context.Context, image string, progress func(status 
 	return nil
 }
 
+// bridgeName is Docker's option for the name of a network's interface.
+const bridgeName = "com.docker.network.bridge.name"
+
+// Networks lists the game servers' networks with their interfaces.
+func (rt *Runtime) Networks(ctx context.Context) ([]*agentv1.GameNetwork, error) {
+	res, err := rt.api.NetworkList(ctx, client.NetworkListOptions{Filters: rt.managedFilter()})
+	if err != nil {
+		return nil, err
+	}
+	var out []*agentv1.GameNetwork
+	for _, n := range res.Items {
+		id := n.Labels[dockerx.LabelInstance]
+		if !ValidID(id) || n.Driver != "bridge" {
+			continue
+		}
+		name := n.Options[bridgeName]
+		if name == "" && len(n.ID) >= 12 {
+			name = "br-" + n.ID[:12] // Docker's own choice
+		}
+		out = append(out, &agentv1.GameNetwork{InstanceId: id, Interface: name})
+	}
+	return out, nil
+}
+
 func (rt *Runtime) ensureNetwork(ctx context.Context, id string) error {
 	name := networkName(id)
-	if _, err := rt.api.NetworkInspect(ctx, name, client.NetworkInspectOptions{}); err == nil {
-		return nil
+	if n, err := rt.api.NetworkInspect(ctx, name, client.NetworkInspectOptions{}); err == nil {
+		if n.Network.Options[bridgeName] != "" || len(n.Network.Containers) > 0 {
+			return nil
+		}
+		// From before 3.0. Nothing uses it now, so it can get a name the
+		// firewall knows.
+		if _, err := rt.api.NetworkRemove(ctx, name, client.NetworkRemoveOptions{}); err != nil {
+			return nil //nolint:nilerr // the old one works as well; the firewall is told about it
+		}
 	}
 	_, err := rt.api.NetworkCreate(ctx, name, client.NetworkCreateOptions{
-		Driver: "bridge",
-		Labels: labels(id, nil),
+		Driver:  "bridge",
+		Labels:  labels(id, nil),
+		Options: map[string]string{bridgeName: helper.GameBridge + id},
 	})
 	if err != nil && !strings.Contains(err.Error(), "already exists") {
 		return fmt.Errorf("create network: %w", err)
@@ -859,6 +921,8 @@ func (rt *Runtime) startStats(in *instance, cid string) {
 	in.mu.Unlock()
 	go func() {
 		defer rt.stopStats(in)
+		in.java.Take() // of an earlier run
+		cg := ""
 		res, err := rt.api.ContainerStats(ctx, cid, client.ContainerStatsOptions{Stream: true})
 		if err != nil {
 			return
@@ -871,6 +935,12 @@ func (rt *Runtime) startStats(in *instance, cid string) {
 				return
 			}
 			st := statsFrom(in.id, &s)
+			if cg == "" {
+				if cg = cgroupDir("/sys/fs/cgroup", cid); cg == "" {
+					cg = "-" // not visible from here
+				}
+			}
+			readCgroup(cg, st)
 			in.mu.Lock()
 			in.stats = st
 			in.mu.Unlock()
@@ -909,6 +979,7 @@ func statsFrom(id string, s *container.StatsResponse) *agentv1.InstanceStats {
 	}
 	out.MemoryBytes = mem
 	out.MemoryLimitBytes = s.MemoryStats.Limit
+	out.OwnBytes, out.CacheBytes = ownMemory(s.MemoryStats.Stats)
 	for _, n := range s.Networks {
 		out.NetworkRxBytes += n.RxBytes
 		out.NetworkTxBytes += n.TxBytes
@@ -917,7 +988,8 @@ func statsFrom(id string, s *container.StatsResponse) *agentv1.InstanceStats {
 	return out
 }
 
-// Stats returns the latest stats of running instances.
+// Stats returns the latest stats of running instances. What Java said is
+// handed over once, so only the panel's recorder may call it.
 func (rt *Runtime) Stats() []*agentv1.InstanceStats {
 	rt.mu.Lock()
 	insts := make([]*instance, 0, len(rt.insts))
@@ -929,7 +1001,14 @@ func (rt *Runtime) Stats() []*agentv1.InstanceStats {
 	for _, in := range insts {
 		in.mu.Lock()
 		if in.stats != nil {
-			out = append(out, in.stats)
+			st := proto.Clone(in.stats).(*agentv1.InstanceStats)
+			if j := in.java.Take(); j != (gclog.Sum{}) {
+				st.Java = &agentv1.JavaMemory{
+					LowBytes: uint64(j.Low), HighBytes: uint64(j.High), NeedBytes: uint64(j.Need), SizeBytes: uint64(j.Size), //nolint:gosec // never negative
+					Count: uint32(j.Count), PausedMs: uint32(j.Paused.Milliseconds()), LongestMs: uint32(j.Longest.Milliseconds()), //nolint:gosec // small
+				}
+			}
+			out = append(out, st)
 		}
 		in.mu.Unlock()
 	}

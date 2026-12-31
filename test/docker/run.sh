@@ -88,6 +88,25 @@ if [ -z "${SKIP_GAME:-}" ]; then
   src="$(docker inspect -f '{{range .Mounts}}{{if eq .Type "bind"}}{{.Source}} {{end}}{{end}}' "$game")"
   [[ "$src" == "$dir/data/instances/$id"* ]] || die "the game's folder is $src"
   ok "a Minecraft server runs with its world in ./data"
+
+  # The fence: a helper container writes it, and is gone again.
+  [ "$(get safety/gate | jq -r '"\(.fence) \(.firewall)"')" = "true ok" ] || die "fence: $(get safety/gate)"
+  [ -z "$(docker ps -aq --filter label=io.hearthkeep.job)" ] || die "a helper container stayed"
+  ip="$(python3 -c 'import socket; s = socket.socket(2, 2); s.connect(("1.1.1.1", 9)); print(s.getsockname()[0])')"
+  reach() { docker exec "$game" timeout 4 bash -c "</dev/tcp/$1/$2" 2>/dev/null; }
+  curl -fsS "http://$ip:8420/readyz" >/dev/null || die "the panel does not answer on $ip"
+  ! reach "$ip" 8420 || die "the game server reaches the panel"
+  send PUT safety/gate/fence '{"on":false}' >/dev/null
+  reach "$ip" 8420 || die "without the fence, the game server should reach the panel: is this test right?"
+  send PUT safety/gate/fence '{"on":true}' >/dev/null
+  ! reach "$ip" 8420 || die "the fence did not come back"
+  ok "a game server cannot reach the panel on $ip"
+  send POST safety/check '{"outside":false}' > check.json
+  if [ "$(stat -fc %T /sys/fs/cgroup)" = cgroup2fs ]; then # an older machine does not tell who opened a port
+    jq -e '[.checks[]|select(.id=="ports").items[]|select(.code=="port_program" or .code=="port_container")]|length>0' check.json >/dev/null || die "no program has a name: $(cat check.json)"
+    jq -e '[.checks[]|select(.id=="updates").items[]|select(.code=="machine_failed" or .code=="machine_unsupported" or .code=="machine_not_looked")]|length==0' check.json >/dev/null || die "updates of the machine: $(cat check.json)"
+  fi
+  jq -r '.checks[]|select(.id=="ports" or .id=="updates")|"    \(.id): \(.status) \(.code) \([.items[]?|"\(.code) \(.values.names // .values.name // "")"]|join(", "))"' check.json | cut -c1-600
 fi
 
 offer() { cp "$pub/repos/Azzzooiho/hearthkeep/releases/$1.json" "$pub/repos/Azzzooiho/hearthkeep/releases/latest"; send POST system/update/check | jq -e --arg v "$1" '.latest==$v and .available and .canInstall' >/dev/null || die "offer $1: $(view)"; }
@@ -150,4 +169,16 @@ wait_for 30 "the updater is still there" gone hearthkeep-updater
 [ "$(docker image inspect -f '{{.Id}}' "$repo:latest")" = "$(docker inspect -f '{{.Image}}' hearthkeep)" ] || die "latest is not the version that runs"
 ok "broken 0.9.2 undone, database restored, still signed in"
 echo "    $(jq -r .progress.error <<<"$v")"
+
+# Locked out, and back in with one command on the machine.
+send POST safety/gate/close-panel >/dev/null
+[ "$(send POST safety/gate/confirm | jq -r '"\(.panelLocal) \(.firewall)"')" = "true ok" ] || die "close the panel: $(get safety/gate)"
+docker compose exec -T hearthkeep hearthkeep open-panel | grep -q "docker compose restart" || die "open-panel"
+docker compose restart 2>/dev/null
+wait_for 60 "the panel did not start again" ready
+[ "$(get safety/gate | jq -r '"\(.panelLocal) \(.fence)"')" = "false true" ] || die "open-panel did not count: $(get safety/gate)"
+ok "open-panel lets everyone in again, and the fence stays"
+docker compose exec -T hearthkeep hearthkeep uninstall --yes >/dev/null
+[ -z "$(docker volume ls -q --filter name=hearthkeep-firewall)" ] || die "the firewall's memory stayed"
+ok "uninstall takes the firewall rules along"
 echo "PASS"

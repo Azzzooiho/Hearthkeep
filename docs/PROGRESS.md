@@ -1,7 +1,58 @@
+# Progress
+
+Read this and `git log` first when continuing the work. The code is the truth when the two disagree.
+
+## v4: safe access, smart memory, move house
+
+The brief came as a chat message in December 2026; the approved plan is summarised here.
+
+- One branch and pull request per milestone, `claude/v4-<n>-<topic>`, merged when every check is green. The owner publishes
+  each milestone as a release and tries it. **Stop after every milestone and wait for the owner's review.**
+- Also stop for: the export file format (before building on it), and anything that could destroy worlds, data or settings on a
+  real install, weaken security, or cost money. Test on throwaway servers only: friends have real worlds on the owner's.
+- Out of scope: automatic or cloud backups, automatic game updates, push/email/Discord messages, multi-node, new games, new
+  Minecraft or racing features.
+
+| # | Content | Version | Status |
+|---|---|---|---|
+| 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Built and tested; waits for the owner's review |
+| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | |
+| 3 | Smart memory: suggestions and the shelf | 3.2.0 | |
+| 4 | Move house: pack, unpack, settle in. File format first, for approval | 3.3.0 | |
+
+### Decisions by the owner
+
+| What | Decision |
+|---|---|
+| Racing games on playit.gg | Free plan. Say that they need the paid one; build that path but mark it "never tried" |
+| Real playit.gg test | With a test key from the owner in GitHub's secrets |
+| Fence: game servers reach the internet but not the home | All servers, existing ones too, with an exception per server |
+| Container install | Complete too, with a separate helper container. Built as one-job containers (D96) |
+| Root helper | One more job: write Hearthkeep's own firewall block. The read-only checks did not need root. No free text, never someone else's rules |
+| Panel only for home and Tailscale | New installs close once the first account is made at home. Existing ones: a button, undone after 60 seconds unless confirmed |
+
+### Tests with real machines
+
+`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 2.7.0 in
+use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend these instead of adding new machines.
+
+### Findings of the security review of 2.7.0
+
+| # | Problem | Status |
+|---|---|---|
+| S1 | Game servers can reach the panel and the home network | Fixed: the fence (D95). Bedrock cannot be fenced |
+| S2 | The panel and SFTP answer everyone who can reach the machine | Fixed: the front door; existing installs choose (D95) |
+| S3 | Docker's ports pass ufw and the panel does not say so | Fixed: own rules before Docker's, and the safety check shows it (D95, D97) |
+| M1 | A named pipe made by a plugin hangs a file read | Fixed (D98) |
+| M2 | Two-step login not suggested to admins; sensitive actions do not ask for the password again | Fixed; the suggestion is on the safety check (D97, D98) |
+| M3 | One server or archive can fill the disk | Fixed (D98) |
+| M4 | Slow connections are not limited | Fixed (D98) |
+| M5 | The login limiter counts single IPv6 addresses; every failed try is a log row | Fixed (D98) |
+| L | Images by name instead of digest; minimatch advisory in the web tools | Digest recorded per run (D99); minimatch updated |
+
 # v3 progress
 
-Read this and `git log` first when continuing the work. The brief is v3; the approved plan is
-summarised here. The code is the truth when the two disagree.
+The brief is v3; the approved plan is summarised here.
 
 ## How v3 is built
 

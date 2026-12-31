@@ -3130,6 +3130,174 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/safety": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether anything is open that should not be
+         * @description Answers at once, with what is known now.
+         */
+        get: operations["getSafety"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look again, also at what takes time
+         * @description Looks for updates and asks the router. With outside, websites (check-host.net, mcstatus.io) get the home's public address and try the open TCP ports; check-host.net publishes its tests.
+         */
+        post: operations["checkSafety"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/fix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Do what the page offers
+         * @description Can be undone. Closing the panel is done with closePanel instead.
+         */
+        post: operations["fixSafety"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who may reach the panel, and what game servers may reach */
+        get: operations["getGate"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gate/close-panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try answering only the home network and Tailscale
+         * @description Lasts one minute unless it is confirmed, so nobody can lock themselves out.
+         */
+        post: operations["closePanel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gate/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Keep the panel closed to strangers */
+        post: operations["confirmClosePanel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gate/fence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn the fence around game servers on or off
+         * @description Counts at once, also for running servers. A server with homeAccess stays outside it.
+         */
+        put: operations["setFence"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gate/open-panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Let everyone who can reach this machine reach the panel's sign-in */
+        post: operations["openPanel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/undo/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Put back what a fix changed */
+        post: operations["undoSafety"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/schedule-preview": {
         parameters: {
             query?: never;
@@ -4047,6 +4215,9 @@ export interface components {
              */
             status: "found" | "unknown" | "invalid" | "unchecked";
         };
+        CheckSafetyRequest: {
+            outside: boolean;
+        };
         CheckStep: {
             /**
              * @description What the panel can do about it
@@ -4427,6 +4598,14 @@ export interface components {
             /** @description Symbolic links are listed but never followed */
             symlink: boolean;
         };
+        FixSafetyRequest: {
+            /** @enum {string} */
+            kind: "panel" | "fence" | "home" | "whitelist" | "forward";
+            /** @description For whitelist: players to put on it first */
+            people?: string[];
+            /** @description The server, or "site" for the public join page */
+            target?: string;
+        };
         ForwardingInputBody: {
             enabled: boolean;
         };
@@ -4512,6 +4691,28 @@ export interface components {
             sets: components["schemas"]["GameruleSetView"][];
             /** @description Folder of the world in use */
             world: string;
+        };
+        GateView: {
+            /** @description Game servers reach the internet but not this machine or the home network */
+            fence: boolean;
+            /**
+             * @description Whether the machine's firewall does its part. helper: the helper service is not running; failed: the rules could not be loaded
+             * @enum {string}
+             */
+            firewall: "ok" | "helper" | "failed";
+            /** @description Only the home network and Tailscale reach the panel and SFTP */
+            panelLocal: boolean;
+            problem?: string;
+            /**
+             * Format: int64
+             * @description Seconds until then
+             */
+            trialSeconds?: number;
+            /**
+             * Format: date-time
+             * @description The panel is closed to strangers until then, unless it is confirmed
+             */
+            trialUntil?: string;
         };
         GrantView: {
             /** Format: int64 */
@@ -4641,6 +4842,10 @@ export interface components {
             eulaAccepted: boolean;
             /** Format: int64 */
             exitCode?: number;
+            /** @description The game may reach the home network, past the fence */
+            homeAccess: boolean;
+            /** @description The game is on the machine's own network, so the fence cannot go around it */
+            hostNetwork: boolean;
             id: string;
             installed: {
                 [key: string]: string;
@@ -5326,10 +5531,17 @@ export interface components {
         PasswordBodyBody: {
             password: string;
         };
+        PasswordCodeBodyBody: {
+            /** @description From the app, or a recovery code. Needed while two-step login is on. */
+            code?: string;
+            password: string;
+        };
         PatchInputBody: {
             autostart?: boolean;
             /** @description Let the system compress memory this server does not use, from its next start (ARK) */
             compressedMemory?: boolean;
+            /** @description Let the game reach the home network, past the fence (administrators only) */
+            homeAccess?: boolean;
             name?: string;
             /** @description Restart the server after a crash, waiting longer each time. */
             restartOnCrash?: boolean;
@@ -5987,6 +6199,12 @@ export interface components {
         };
         ResetUserPasswordRequest: {
             password: string;
+            /** @description Your own password */
+            yourPassword?: string;
+        };
+        ResetUserTwoFactorRequest: {
+            /** @description Your own password */
+            yourPassword?: string;
         };
         ResourcesView: {
             /** @description The machine's compressed memory, for games that can use it */
@@ -6064,6 +6282,66 @@ export interface components {
             peakMemoryBytes: number;
             /** Format: date-time */
             startedAt: string;
+        };
+        SafetyCheck: {
+            code: string;
+            fix?: components["schemas"]["SafetyFix"];
+            /** @enum {string} */
+            id: "panel" | "address" | "ports" | "admin" | "fence" | "minecraft" | "accounts" | "router" | "updates";
+            items: components["schemas"]["SafetyItem"][];
+            /** @enum {string} */
+            status: "ok" | "unknown" | "warn" | "bad";
+            values?: {
+                [key: string]: unknown;
+            };
+        };
+        SafetyDone: {
+            /** Format: date-time */
+            at: string;
+            by: string;
+            id: string;
+            kind: string;
+            /** @description The server's name then */
+            name?: string;
+            target?: string;
+        };
+        SafetyFix: {
+            /** @enum {string} */
+            kind: "panel" | "fence" | "home" | "whitelist" | "forward";
+            /** @description The server, or "site" for the public join page */
+            target?: string;
+        };
+        SafetyItem: {
+            /** @description Names the words the page shows */
+            code: string;
+            fix?: components["schemas"]["SafetyFix"];
+            instanceId?: string;
+            /** @enum {string} */
+            status: "ok" | "unknown" | "warn" | "bad";
+            values?: {
+                [key: string]: unknown;
+            };
+        };
+        SafetyReport: {
+            checks: components["schemas"]["SafetyCheck"][];
+            done: components["schemas"]["SafetyDone"][];
+            /**
+             * Format: date-time
+             * @description When updates and the router were last looked at
+             */
+            lookedAt?: string;
+            /**
+             * Format: date-time
+             * @description When a website last tried the ports from the internet
+             */
+            outsideAt?: string;
+            /**
+             * @description The worst answer. Checks without an answer are counted in unknown
+             * @enum {string}
+             */
+            status: "ok" | "warn" | "bad";
+            /** Format: int64 */
+            unknown: number;
         };
         SaveWeekendRequest: {
             name: string;
@@ -6293,6 +6571,9 @@ export interface components {
             name: string;
             /** @description Stored encrypted; never shown again. Leave empty to keep the saved one. */
             token?: string;
+        };
+        SetFenceRequest: {
+            on: boolean;
         };
         SetJoinPageRequest: {
             /**
@@ -6616,6 +6897,8 @@ export interface components {
         UpdateUserRequest: {
             disabled?: boolean;
             isAdmin?: boolean;
+            /** @description Your own password. Needed to make someone an administrator. */
+            yourPassword?: string;
         };
         Upload: {
             instructions: string;
@@ -7204,7 +7487,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordBodyBody"];
+                "application/json": components["schemas"]["PasswordCodeBodyBody"];
             };
         };
         responses: {
@@ -7340,7 +7623,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PasswordBodyBody"];
+                "application/json": components["schemas"]["PasswordCodeBodyBody"];
             };
         };
         responses: {
@@ -22485,6 +22768,551 @@ export interface operations {
             };
         };
     };
+    getSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckSafetyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    fixSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixSafetyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    closePanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmClosePanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setFence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFenceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openPanel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    undoSafety: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyReport"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     previewSchedule: {
         parameters: {
             query?: {
@@ -24317,7 +25145,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetUserTwoFactorRequest"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -24355,6 +25187,15 @@ export interface operations {
             };
             /** @description Unprocessable Entity */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -61,6 +61,18 @@ const (
 	// AgentServiceListInstancesProcedure is the fully-qualified name of the AgentService's
 	// ListInstances RPC.
 	AgentServiceListInstancesProcedure = "/hearthkeep.agent.v1.AgentService/ListInstances"
+	// AgentServiceListNetworksProcedure is the fully-qualified name of the AgentService's ListNetworks
+	// RPC.
+	AgentServiceListNetworksProcedure = "/hearthkeep.agent.v1.AgentService/ListNetworks"
+	// AgentServiceGetInstanceImageProcedure is the fully-qualified name of the AgentService's
+	// GetInstanceImage RPC.
+	AgentServiceGetInstanceImageProcedure = "/hearthkeep.agent.v1.AgentService/GetInstanceImage"
+	// AgentServiceListOpenPortsProcedure is the fully-qualified name of the AgentService's
+	// ListOpenPorts RPC.
+	AgentServiceListOpenPortsProcedure = "/hearthkeep.agent.v1.AgentService/ListOpenPorts"
+	// AgentServiceCheckMachineUpdatesProcedure is the fully-qualified name of the AgentService's
+	// CheckMachineUpdates RPC.
+	AgentServiceCheckMachineUpdatesProcedure = "/hearthkeep.agent.v1.AgentService/CheckMachineUpdates"
 	// AgentServiceWatchInstancesProcedure is the fully-qualified name of the AgentService's
 	// WatchInstances RPC.
 	AgentServiceWatchInstancesProcedure = "/hearthkeep.agent.v1.AgentService/WatchInstances"
@@ -177,6 +189,14 @@ type AgentServiceClient interface {
 	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
 	// ListInstances reports the container state of every managed instance.
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// ListNetworks names the network interface behind each game server.
+	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
+	// GetInstanceImage tells which exact image an instance runs on.
+	GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error)
+	// ListOpenPorts lists the machine's open ports and who opened them.
+	ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error)
+	// CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
+	CheckMachineUpdates(context.Context, *connect.Request[v1.CheckMachineUpdatesRequest]) (*connect.Response[v1.CheckMachineUpdatesResponse], error)
 	// WatchInstances streams container state changes (start, exit, OOM kill).
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error)
 	// CheckPorts reports which host ports are already in use on the node.
@@ -328,6 +348,30 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceListInstancesProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+			connect.WithClientOptions(opts...),
+		),
+		listNetworks: connect.NewClient[v1.ListNetworksRequest, v1.ListNetworksResponse](
+			httpClient,
+			baseURL+AgentServiceListNetworksProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
+			connect.WithClientOptions(opts...),
+		),
+		getInstanceImage: connect.NewClient[v1.GetInstanceImageRequest, v1.GetInstanceImageResponse](
+			httpClient,
+			baseURL+AgentServiceGetInstanceImageProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetInstanceImage")),
+			connect.WithClientOptions(opts...),
+		),
+		listOpenPorts: connect.NewClient[v1.ListOpenPortsRequest, v1.ListOpenPortsResponse](
+			httpClient,
+			baseURL+AgentServiceListOpenPortsProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("ListOpenPorts")),
+			connect.WithClientOptions(opts...),
+		),
+		checkMachineUpdates: connect.NewClient[v1.CheckMachineUpdatesRequest, v1.CheckMachineUpdatesResponse](
+			httpClient,
+			baseURL+AgentServiceCheckMachineUpdatesProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("CheckMachineUpdates")),
 			connect.WithClientOptions(opts...),
 		),
 		watchInstances: connect.NewClient[v1.WatchInstancesRequest, v1.WatchInstancesResponse](
@@ -551,51 +595,55 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 
 // agentServiceClient implements AgentServiceClient.
 type agentServiceClient struct {
-	ping               *connect.Client[v1.PingRequest, v1.PingResponse]
-	getHostInfo        *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
-	prepareInstance    *connect.Client[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse]
-	startInstance      *connect.Client[v1.StartInstanceRequest, v1.StartInstanceResponse]
-	stopInstance       *connect.Client[v1.StopInstanceRequest, v1.StopInstanceResponse]
-	killInstance       *connect.Client[v1.KillInstanceRequest, v1.KillInstanceResponse]
-	removeInstance     *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
-	copyInstanceData   *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
-	listInstances      *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
-	watchInstances     *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
-	checkPorts         *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
-	listListeners      *connect.Client[v1.ListListenersRequest, v1.ListListenersResponse]
-	attachConsole      *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
-	sendInput          *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
-	appendConsole      *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
-	getStats           *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
-	rconCommand        *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
-	hTTPGet            *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
-	holdPort           *connect.Client[v1.HoldPortRequest, v1.HoldPortResponse]
-	pullImage          *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
-	downloadFile       *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
-	runTask            *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
-	sendTaskInput      *connect.Client[v1.SendTaskInputRequest, v1.SendTaskInputResponse]
-	removeSteamProfile *connect.Client[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse]
-	listFiles          *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
-	searchFiles        *connect.Client[v1.SearchFilesRequest, v1.SearchFilesResponse]
-	getDiskUsage       *connect.Client[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse]
-	statFile           *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
-	readFile           *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
-	writeFile          *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
-	makeDir            *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
-	setExecutable      *connect.Client[v1.SetExecutableRequest, v1.SetExecutableResponse]
-	moveFile           *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
-	deleteFiles        *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
-	extractArchive     *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
-	createArchive      *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
-	verifyArchive      *connect.Client[v1.VerifyArchiveRequest, v1.VerifyArchiveResponse]
-	createBackup       *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
-	restoreBackup      *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
-	readBackup         *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
-	deleteBackup       *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
-	getCopyDisk        *connect.Client[v1.GetCopyDiskRequest, v1.GetCopyDiskResponse]
-	copyBackup         *connect.Client[v1.CopyBackupRequest, v1.CopyBackupResponse]
-	listCopies         *connect.Client[v1.ListCopiesRequest, v1.ListCopiesResponse]
-	deleteCopy         *connect.Client[v1.DeleteCopyRequest, v1.DeleteCopyResponse]
+	ping                *connect.Client[v1.PingRequest, v1.PingResponse]
+	getHostInfo         *connect.Client[v1.GetHostInfoRequest, v1.GetHostInfoResponse]
+	prepareInstance     *connect.Client[v1.PrepareInstanceRequest, v1.PrepareInstanceResponse]
+	startInstance       *connect.Client[v1.StartInstanceRequest, v1.StartInstanceResponse]
+	stopInstance        *connect.Client[v1.StopInstanceRequest, v1.StopInstanceResponse]
+	killInstance        *connect.Client[v1.KillInstanceRequest, v1.KillInstanceResponse]
+	removeInstance      *connect.Client[v1.RemoveInstanceRequest, v1.RemoveInstanceResponse]
+	copyInstanceData    *connect.Client[v1.CopyInstanceDataRequest, v1.CopyInstanceDataResponse]
+	listInstances       *connect.Client[v1.ListInstancesRequest, v1.ListInstancesResponse]
+	listNetworks        *connect.Client[v1.ListNetworksRequest, v1.ListNetworksResponse]
+	getInstanceImage    *connect.Client[v1.GetInstanceImageRequest, v1.GetInstanceImageResponse]
+	listOpenPorts       *connect.Client[v1.ListOpenPortsRequest, v1.ListOpenPortsResponse]
+	checkMachineUpdates *connect.Client[v1.CheckMachineUpdatesRequest, v1.CheckMachineUpdatesResponse]
+	watchInstances      *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
+	checkPorts          *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
+	listListeners       *connect.Client[v1.ListListenersRequest, v1.ListListenersResponse]
+	attachConsole       *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
+	sendInput           *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
+	appendConsole       *connect.Client[v1.AppendConsoleRequest, v1.AppendConsoleResponse]
+	getStats            *connect.Client[v1.GetStatsRequest, v1.GetStatsResponse]
+	rconCommand         *connect.Client[v1.RconCommandRequest, v1.RconCommandResponse]
+	hTTPGet             *connect.Client[v1.HTTPGetRequest, v1.HTTPGetResponse]
+	holdPort            *connect.Client[v1.HoldPortRequest, v1.HoldPortResponse]
+	pullImage           *connect.Client[v1.PullImageRequest, v1.PullImageResponse]
+	downloadFile        *connect.Client[v1.DownloadFileRequest, v1.DownloadFileResponse]
+	runTask             *connect.Client[v1.RunTaskRequest, v1.RunTaskResponse]
+	sendTaskInput       *connect.Client[v1.SendTaskInputRequest, v1.SendTaskInputResponse]
+	removeSteamProfile  *connect.Client[v1.RemoveSteamProfileRequest, v1.RemoveSteamProfileResponse]
+	listFiles           *connect.Client[v1.ListFilesRequest, v1.ListFilesResponse]
+	searchFiles         *connect.Client[v1.SearchFilesRequest, v1.SearchFilesResponse]
+	getDiskUsage        *connect.Client[v1.GetDiskUsageRequest, v1.GetDiskUsageResponse]
+	statFile            *connect.Client[v1.StatFileRequest, v1.StatFileResponse]
+	readFile            *connect.Client[v1.ReadFileRequest, v1.ReadFileResponse]
+	writeFile           *connect.Client[v1.WriteFileRequest, v1.WriteFileResponse]
+	makeDir             *connect.Client[v1.MakeDirRequest, v1.MakeDirResponse]
+	setExecutable       *connect.Client[v1.SetExecutableRequest, v1.SetExecutableResponse]
+	moveFile            *connect.Client[v1.MoveFileRequest, v1.MoveFileResponse]
+	deleteFiles         *connect.Client[v1.DeleteFilesRequest, v1.DeleteFilesResponse]
+	extractArchive      *connect.Client[v1.ExtractArchiveRequest, v1.ExtractArchiveResponse]
+	createArchive       *connect.Client[v1.CreateArchiveRequest, v1.CreateArchiveResponse]
+	verifyArchive       *connect.Client[v1.VerifyArchiveRequest, v1.VerifyArchiveResponse]
+	createBackup        *connect.Client[v1.CreateBackupRequest, v1.CreateBackupResponse]
+	restoreBackup       *connect.Client[v1.RestoreBackupRequest, v1.RestoreBackupResponse]
+	readBackup          *connect.Client[v1.ReadBackupRequest, v1.ReadBackupResponse]
+	deleteBackup        *connect.Client[v1.DeleteBackupRequest, v1.DeleteBackupResponse]
+	getCopyDisk         *connect.Client[v1.GetCopyDiskRequest, v1.GetCopyDiskResponse]
+	copyBackup          *connect.Client[v1.CopyBackupRequest, v1.CopyBackupResponse]
+	listCopies          *connect.Client[v1.ListCopiesRequest, v1.ListCopiesResponse]
+	deleteCopy          *connect.Client[v1.DeleteCopyRequest, v1.DeleteCopyResponse]
 }
 
 // Ping calls hearthkeep.agent.v1.AgentService.Ping.
@@ -641,6 +689,26 @@ func (c *agentServiceClient) CopyInstanceData(ctx context.Context, req *connect.
 // ListInstances calls hearthkeep.agent.v1.AgentService.ListInstances.
 func (c *agentServiceClient) ListInstances(ctx context.Context, req *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
 	return c.listInstances.CallUnary(ctx, req)
+}
+
+// ListNetworks calls hearthkeep.agent.v1.AgentService.ListNetworks.
+func (c *agentServiceClient) ListNetworks(ctx context.Context, req *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
+	return c.listNetworks.CallUnary(ctx, req)
+}
+
+// GetInstanceImage calls hearthkeep.agent.v1.AgentService.GetInstanceImage.
+func (c *agentServiceClient) GetInstanceImage(ctx context.Context, req *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error) {
+	return c.getInstanceImage.CallUnary(ctx, req)
+}
+
+// ListOpenPorts calls hearthkeep.agent.v1.AgentService.ListOpenPorts.
+func (c *agentServiceClient) ListOpenPorts(ctx context.Context, req *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error) {
+	return c.listOpenPorts.CallUnary(ctx, req)
+}
+
+// CheckMachineUpdates calls hearthkeep.agent.v1.AgentService.CheckMachineUpdates.
+func (c *agentServiceClient) CheckMachineUpdates(ctx context.Context, req *connect.Request[v1.CheckMachineUpdatesRequest]) (*connect.Response[v1.CheckMachineUpdatesResponse], error) {
+	return c.checkMachineUpdates.CallUnary(ctx, req)
 }
 
 // WatchInstances calls hearthkeep.agent.v1.AgentService.WatchInstances.
@@ -846,6 +914,14 @@ type AgentServiceHandler interface {
 	CopyInstanceData(context.Context, *connect.Request[v1.CopyInstanceDataRequest]) (*connect.Response[v1.CopyInstanceDataResponse], error)
 	// ListInstances reports the container state of every managed instance.
 	ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error)
+	// ListNetworks names the network interface behind each game server.
+	ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error)
+	// GetInstanceImage tells which exact image an instance runs on.
+	GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error)
+	// ListOpenPorts lists the machine's open ports and who opened them.
+	ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error)
+	// CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
+	CheckMachineUpdates(context.Context, *connect.Request[v1.CheckMachineUpdatesRequest]) (*connect.Response[v1.CheckMachineUpdatesResponse], error)
 	// WatchInstances streams container state changes (start, exit, OOM kill).
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error
 	// CheckPorts reports which host ports are already in use on the node.
@@ -993,6 +1069,30 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceListInstancesProcedure,
 		svc.ListInstances,
 		connect.WithSchema(agentServiceMethods.ByName("ListInstances")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListNetworksHandler := connect.NewUnaryHandler(
+		AgentServiceListNetworksProcedure,
+		svc.ListNetworks,
+		connect.WithSchema(agentServiceMethods.ByName("ListNetworks")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetInstanceImageHandler := connect.NewUnaryHandler(
+		AgentServiceGetInstanceImageProcedure,
+		svc.GetInstanceImage,
+		connect.WithSchema(agentServiceMethods.ByName("GetInstanceImage")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceListOpenPortsHandler := connect.NewUnaryHandler(
+		AgentServiceListOpenPortsProcedure,
+		svc.ListOpenPorts,
+		connect.WithSchema(agentServiceMethods.ByName("ListOpenPorts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceCheckMachineUpdatesHandler := connect.NewUnaryHandler(
+		AgentServiceCheckMachineUpdatesProcedure,
+		svc.CheckMachineUpdates,
+		connect.WithSchema(agentServiceMethods.ByName("CheckMachineUpdates")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceWatchInstancesHandler := connect.NewServerStreamHandler(
@@ -1231,6 +1331,14 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceCopyInstanceDataHandler.ServeHTTP(w, r)
 		case AgentServiceListInstancesProcedure:
 			agentServiceListInstancesHandler.ServeHTTP(w, r)
+		case AgentServiceListNetworksProcedure:
+			agentServiceListNetworksHandler.ServeHTTP(w, r)
+		case AgentServiceGetInstanceImageProcedure:
+			agentServiceGetInstanceImageHandler.ServeHTTP(w, r)
+		case AgentServiceListOpenPortsProcedure:
+			agentServiceListOpenPortsHandler.ServeHTTP(w, r)
+		case AgentServiceCheckMachineUpdatesProcedure:
+			agentServiceCheckMachineUpdatesHandler.ServeHTTP(w, r)
 		case AgentServiceWatchInstancesProcedure:
 			agentServiceWatchInstancesHandler.ServeHTTP(w, r)
 		case AgentServiceCheckPortsProcedure:
@@ -1346,6 +1454,22 @@ func (UnimplementedAgentServiceHandler) CopyInstanceData(context.Context, *conne
 
 func (UnimplementedAgentServiceHandler) ListInstances(context.Context, *connect.Request[v1.ListInstancesRequest]) (*connect.Response[v1.ListInstancesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListInstances is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListNetworks(context.Context, *connect.Request[v1.ListNetworksRequest]) (*connect.Response[v1.ListNetworksResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListNetworks is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetInstanceImage(context.Context, *connect.Request[v1.GetInstanceImageRequest]) (*connect.Response[v1.GetInstanceImageResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetInstanceImage is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) ListOpenPorts(context.Context, *connect.Request[v1.ListOpenPortsRequest]) (*connect.Response[v1.ListOpenPortsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.ListOpenPorts is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) CheckMachineUpdates(context.Context, *connect.Request[v1.CheckMachineUpdatesRequest]) (*connect.Response[v1.CheckMachineUpdatesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CheckMachineUpdates is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error {

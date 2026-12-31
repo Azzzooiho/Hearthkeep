@@ -53,6 +53,7 @@ import { MemoriesPage, MemoriesTab, RecapPage } from './pages/MemoriesPage'
 import { ModSitesPage } from './pages/ModSitesPage'
 import { NetworkPage } from './pages/NetworkPage'
 import { RemotePage } from './pages/RemotePage'
+import { SafetyPage } from './pages/SafetyPage'
 import { SecurityPage } from './pages/SecurityPage'
 import { SteamAccountsPage } from './pages/SteamAccountsPage'
 import { PanelSettingsPage } from './pages/PanelSettingsPage'
@@ -199,6 +200,15 @@ const backupDiskRoute = createRoute({
     if (!context.session.user.isAdmin) throw redirect({ to: '/' })
   },
   component: BackupDiskPage,
+})
+
+const safetyRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/safety',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: SafetyPage,
 })
 
 const machineMemoryRoute = createRoute({
@@ -372,6 +382,7 @@ const routeTree = rootRoute.addChildren([
     modSitesRoute,
     remoteRoute,
     backupDiskRoute,
+    safetyRoute,
     machineMemoryRoute,
     messagesRoute,
     gamesRoute,

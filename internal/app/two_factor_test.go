@@ -90,19 +90,26 @@ func TestTwoFactorLogin(t *testing.T) {
 		t.Fatal("recovery code worked twice")
 	}
 
-	admin.mustDo(204, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "a-long-password"})
+	// The password alone neither turns it off nor makes new codes.
+	for _, what := range []string{"disable", "recovery-codes"} {
+		admin.mustDo(422, "POST", "/api/v1/auth/two-factor/"+what, map[string]any{"password": "a-long-password"})
+	}
+	admin.mustDo(422, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "a-long-password", "code": rc})
+	admin.mustDo(401, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "nope", "code": codes[1]})
+	fresh := admin.mustDo(200, "POST", "/api/v1/auth/two-factor/recovery-codes", map[string]any{"password": "a-long-password", "code": codes[1]})["recoveryCodes"].([]any)
+	admin.mustDo(204, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "a-long-password", "code": fresh[0]})
 }
 
 // enableTwoFactor turns two-step login on for the panel's user.
-func (p *testPanel) enableTwoFactor(password string) {
+func (p *testPanel) enableTwoFactor(password string) []any {
 	p.t.Helper()
 	s := p.mustDo(200, "POST", "/api/v1/auth/two-factor/setup", map[string]any{"password": password})
-	p.mustDo(200, "POST", "/api/v1/auth/two-factor/enable", map[string]any{"code": totpFor(p.t, s["secret"].(string), 0)})
+	return p.mustDo(200, "POST", "/api/v1/auth/two-factor/enable", map[string]any{"code": totpFor(p.t, s["secret"].(string), 0)})["recoveryCodes"].([]any)
 }
 
 func TestTwoFactorPolicy(t *testing.T) {
 	admin := adminPanel(t)
-	admin.enableTwoFactor("a-long-password")
+	codes := admin.enableTwoFactor("a-long-password")
 	// Everyone must use it now: a new user can only reach their two-step
 	// settings until they turn it on.
 	admin.mustDo(200, "PUT", "/api/v1/security", map[string]any{"requireTwoFactor": "everyone"})
@@ -130,14 +137,18 @@ func TestTwoFactorPolicy(t *testing.T) {
 			}
 		}
 	}
-	friend.mustDo(403, "DELETE", "/api/v1/users/1/two-factor", nil)
-	admin.mustDo(204, "DELETE", "/api/v1/users/"+fmt.Sprint(int(friendID))+"/two-factor", nil)
+	mine := map[string]any{"yourPassword": "a-long-password"}
+	friend.mustDo(403, "DELETE", "/api/v1/users/1/two-factor", mine)
+	reset := "/api/v1/users/" + fmt.Sprint(int(friendID)) + "/two-factor"
+	admin.mustDo(422, "DELETE", reset, map[string]any{})
+	admin.mustDo(401, "DELETE", reset, map[string]any{"yourPassword": "nope"})
+	admin.mustDo(204, "DELETE", reset, mine)
 	friend.mustDo(401, "GET", "/api/v1/auth/session", nil)
 
 	// With the policy off again, turning it off needs the password.
 	admin.mustDo(200, "PUT", "/api/v1/security", map[string]any{"requireTwoFactor": "off"})
 	admin.mustDo(401, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "nope"})
-	admin.mustDo(204, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "a-long-password"})
+	admin.mustDo(204, "POST", "/api/v1/auth/two-factor/disable", map[string]any{"password": "a-long-password", "code": codes[0]})
 	if status, _ := admin.guest().login("admin", "a-long-password", ""); status != 200 {
 		t.Fatal("the password alone should work again")
 	}
@@ -166,5 +177,21 @@ func TestUpdateCheckAPI(t *testing.T) {
 	got := admin.mustDo(200, "GET", "/api/v1/system/update", nil)
 	if got["current"] != "dev" || got["available"] != false {
 		t.Fatalf("update info: %v", got)
+	}
+}
+
+// Whoever sits at an administrator's computer cannot take over the panel.
+func TestTakingOverNeedsYourPassword(t *testing.T) {
+	admin := adminPanel(t)
+	admin.invite(map[string]any{}, "friend")
+	u := "/api/v1/users/2"
+	admin.mustDo(422, "PATCH", u, map[string]any{"isAdmin": true})
+	admin.mustDo(401, "PATCH", u, map[string]any{"isAdmin": true, "yourPassword": "nope"})
+	admin.mustDo(200, "PATCH", u, map[string]any{"isAdmin": true, "yourPassword": "a-long-password"})
+	admin.mustDo(200, "PATCH", u, map[string]any{"isAdmin": false}) // taking away needs no question
+	admin.mustDo(422, "PUT", u+"/password", map[string]any{"password": "a-new-password"})
+	admin.mustDo(204, "PUT", u+"/password", map[string]any{"password": "a-new-password", "yourPassword": "a-long-password"})
+	if status, _ := admin.guest().login("friend", "a-new-password", ""); status != 200 {
+		t.Fatal("the new password does not work")
 	}
 }

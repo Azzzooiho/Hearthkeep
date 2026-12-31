@@ -22,12 +22,14 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/racing"
+	"github.com/azzzooiho/hearthkeep/internal/controller/safety"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
@@ -63,6 +65,9 @@ type Deps struct {
 	JoinLimits *JoinLimits
 	// Discord sends messages about servers to a Discord channel.
 	Discord *discord.Service
+	Gate    *gate.Service
+	// Safety looks whether anything is open that should not be.
+	Safety *safety.Service
 	// Updates may be nil (when only the API document is built).
 	Updates *updates.Installer
 	// UpdateCheck is false when the daily release check is turned off.
@@ -92,6 +97,9 @@ func init() {
 
 // Server holds the API handlers.
 type Server struct {
+	usedMu sync.Mutex
+	used   map[permissionUse]int64 // day of the last use that is stored
+
 	d Deps
 	// policy caches who must use two-step login.
 	policy atomic.Pointer[string]
@@ -172,6 +180,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerActivity(api)
 	s.registerRemote(api)
 	s.registerMachineMemory(api)
+	s.registerGate(api)
+	s.registerSafety(api)
 	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)
@@ -300,7 +310,13 @@ func (s *Server) audit(ctx context.Context, action, target string, details map[s
 	if u, ok := details["username"].(string); ok && e.Username == "" {
 		e.Username = u
 	}
-	if err := s.d.Store.Audit(ctx, e); err != nil {
+	write := s.d.Store.Audit
+	if action == "auth.login_failed" || action == "auth.login_throttled" {
+		write = func(ctx context.Context, e store.AuditEntry) error {
+			return s.d.Store.AuditFold(ctx, e, httpx.Visitor(e.IP))
+		}
+	}
+	if err := write(ctx, e); err != nil {
 		s.d.Log.Error("audit write failed", "action", action, "err", err)
 	}
 }

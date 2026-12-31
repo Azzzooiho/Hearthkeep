@@ -7,6 +7,33 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-31
+
+### Added
+- **Safety check.** One page, for admins, that says in plain words whether anything is open that shouldn't be: who can reach
+  the panel, which ports are open and who opened them, whether players can see your home address, who can join your Minecraft
+  servers, and whether updates wait. "Couldn't check" is grey and never counts as good. Safe fixes have a button, show first
+  what changes, and can be undone.
+- **A fence around game servers.** A bad plugin or mod still has the internet, but can no longer reach the panel, your router
+  or other devices at home. It is up for all servers right after the update, and nothing restarts. If a plugin needs something
+  at home, allow it on that server's page. Bedrock servers can't be fenced.
+- **Lock the front door.** The panel and its file access then only answer your home network and Tailscale, even when a port is
+  open on your router. It locks for one minute first and opens again by itself unless you confirm. New installations
+  lock by themselves once you made your account at home; yours stays as it is until you click. Locked out? Type `sudo hearthkeep open-panel` on the machine.
+- The panel starts to note how much memory each server really uses, for the suggestions that come in a later version. For
+  Minecraft this begins after a server's next restart.
+
+### Changed
+- Making someone an admin, or resetting someone's password or two-step login, now asks for your own password. Turning off your
+  own two-step login asks for a code.
+- Hearthkeep keeps 2 GB of the disk free. Uploads, downloads and unpacking stop before the disk is full.
+- Failed sign-ins from the same place are one line in the activity log, with a count.
+
+### Fixed
+- A special file made by a plugin could hang the file manager.
+- Slow or many connections from one visitor could keep others out of the panel.
+- The brake on password guessing could be dodged with changing IPv6 addresses.
+
 ## [2.7.0] - 2026-12-26
 
 ### Added

@@ -19,6 +19,8 @@ type Run struct {
 	PeakCPU    float64
 	// Problem explains a crash, or is nil.
 	Problem *Problem
+	// Image the server ran on, and its exact copy ("sha256:…"), if known.
+	Image, ImageDigest string
 }
 
 // Problem is a known fault in plain words.
@@ -60,9 +62,15 @@ func (s *Store) SetRunProblem(ctx context.Context, id string, started time.Time,
 	return err
 }
 
+// RunImage records the image a server runs on.
+func (s *Store) RunImage(ctx context.Context, id, image, digest string) error {
+	_, err := s.DB.ExecContext(ctx, `UPDATE instance_runs SET image = ?, image_digest = ? WHERE instance_id = ?`, image, digest, id)
+	return err
+}
+
 // Runs returns the current or last run of every server that ever ran.
 func (s *Store) Runs(ctx context.Context) (map[string]Run, error) {
-	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id, started_at, ended_at, peak_memory, peak_cpu, problem FROM instance_runs`)
+	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id, started_at, ended_at, peak_memory, peak_cpu, problem, image, image_digest FROM instance_runs`)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +88,7 @@ func (s *Store) Runs(ctx context.Context) (map[string]Run, error) {
 
 // LastRun returns a server's current or last run, or ErrNotFound.
 func (s *Store) LastRun(ctx context.Context, id string) (Run, error) {
-	return scanRun(s.DB.QueryRowContext(ctx, `SELECT instance_id, started_at, ended_at, peak_memory, peak_cpu, problem FROM instance_runs WHERE instance_id = ?`, id))
+	return scanRun(s.DB.QueryRowContext(ctx, `SELECT instance_id, started_at, ended_at, peak_memory, peak_cpu, problem, image, image_digest FROM instance_runs WHERE instance_id = ?`, id))
 }
 
 func scanRun(row interface{ Scan(...any) error }) (Run, error) {
@@ -90,7 +98,7 @@ func scanRun(row interface{ Scan(...any) error }) (Run, error) {
 		ended   sql.NullInt64
 		problem string
 	)
-	err := row.Scan(&r.InstanceID, &started, &ended, &r.PeakMemory, &r.PeakCPU, &problem)
+	err := row.Scan(&r.InstanceID, &started, &ended, &r.PeakMemory, &r.PeakCPU, &problem, &r.Image, &r.ImageDigest)
 	if errors.Is(err, sql.ErrNoRows) {
 		return r, ErrNotFound
 	}
@@ -171,4 +179,27 @@ func (s *Store) SetAsleep(ctx context.Context, id string, on bool) error {
 // SetMaintenance changes whether only administrators can start a server.
 func (s *Store) SetMaintenance(ctx context.Context, id string, on bool) error {
 	return s.update(ctx, id, `maintenance = ?`, b2i(on))
+}
+
+// SetHomeAccess changes whether the game may reach the home network.
+func (s *Store) SetHomeAccess(ctx context.Context, id string, on bool) error {
+	return s.update(ctx, id, `home_access = ?`, b2i(on))
+}
+
+// HomeAccess lists the servers that may reach the home network.
+func (s *Store) HomeAccess(ctx context.Context) (map[string]bool, error) {
+	rows, err := s.DB.QueryContext(ctx, `SELECT id FROM instances WHERE home_access = 1`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[string]bool{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		out[id] = true
+	}
+	return out, rows.Err()
 }

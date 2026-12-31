@@ -7,6 +7,7 @@ and can do a little more.
 | | Normal installation | Docker |
 |---|---|---|
 | Games, backups, join page, Discord, **Update now** | Yes | Yes |
+| Safety check, and a fence that keeps game servers away from your home | Yes | Yes |
 | Opens ports in the machine's firewall (ufw) | With a click | The panel shows the command |
 | Installs Tailscale | With a click | The panel shows the commands |
 | Prepares a USB backup disk | With one command | By hand, see below |
@@ -17,6 +18,10 @@ root and machines with SELinux.
 
 > **Good to know:** the panel starts your game servers through Docker, which gives it full control of the machine. That is
 > the same as with the normal installation; a container does not change it. Don't open port 8420 to the internet.
+
+> **Containers that come and go:** for the fence and the safety check, the panel now and then starts a small extra container
+> for about a second. It has no access to Docker or your files. The one for the fence may change the machine's network
+> rules; the others may only look: at open ports, and at which updates wait on Debian or Ubuntu.
 
 ## Install
 
@@ -65,6 +70,8 @@ Run them in the folder with `compose.yaml`.
 | Set a new password | `echo 'a-new-long-password' \| docker compose exec -T hearthkeep hearthkeep reset-password admin` |
 | Turn off two-step login | `docker compose exec hearthkeep hearthkeep reset-2fa admin` |
 
+| Get back in when the panel only answers at home and you are locked out | `docker compose exec hearthkeep hearthkeep open-panel && docker compose restart` |
+
 Stopping the panel does not stop your game servers: each one has a container of its own.
 
 ## Backup disk
@@ -101,7 +108,7 @@ Your servers, accounts and settings stay. Make a backup of your servers first, a
 1. Stop the normal installation and keep it from starting again:
 
    ```bash
-   sudo systemctl disable --now hearthkeep hearthkeep-helper.socket hearthkeep-update
+   sudo systemctl disable --now hearthkeep hearthkeep-helper.socket hearthkeep-update hearthkeep-gate
    ```
 
 2. Get `compose.yaml` as in **Install**, but leave out `&& docker compose up -d`.
@@ -117,7 +124,7 @@ Your servers, accounts and settings stay. Make a backup of your servers first, a
 4. Run `docker compose up -d`.
 
 To go back: `docker compose down`, then
-`sudo systemctl enable --now hearthkeep hearthkeep-helper.socket hearthkeep-update`. The normal installation must then be at
+`sudo systemctl enable --now hearthkeep hearthkeep-helper.socket hearthkeep-update hearthkeep-gate`. The normal installation must then be at
 least as new as the one in Docker was.
 
 ## Remove it
@@ -126,4 +133,4 @@ least as new as the one in Docker was.
 docker compose exec hearthkeep hearthkeep uninstall && docker compose down
 ```
 
-This removes the game servers' containers and the panel. Your worlds and backups stay in the folder until you delete it.
+This removes the game servers' containers, the fence and the panel. Your worlds and backups stay in the folder until you delete it.

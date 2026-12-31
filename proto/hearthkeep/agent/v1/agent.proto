@@ -37,6 +37,14 @@ service AgentService {
   rpc CopyInstanceData(CopyInstanceDataRequest) returns (CopyInstanceDataResponse) {}
   // ListInstances reports the container state of every managed instance.
   rpc ListInstances(ListInstancesRequest) returns (ListInstancesResponse) {}
+  // ListNetworks names the network interface behind each game server.
+  rpc ListNetworks(ListNetworksRequest) returns (ListNetworksResponse) {}
+  // GetInstanceImage tells which exact image an instance runs on.
+  rpc GetInstanceImage(GetInstanceImageRequest) returns (GetInstanceImageResponse) {}
+  // ListOpenPorts lists the machine's open ports and who opened them.
+  rpc ListOpenPorts(ListOpenPortsRequest) returns (ListOpenPortsResponse) {}
+  // CheckMachineUpdates asks which updates of the system wait. It takes some seconds.
+  rpc CheckMachineUpdates(CheckMachineUpdatesRequest) returns (CheckMachineUpdatesResponse) {}
   // WatchInstances streams container state changes (start, exit, OOM kill).
   rpc WatchInstances(WatchInstancesRequest) returns (stream WatchInstancesResponse) {}
   // CheckPorts reports which host ports are already in use on the node.
@@ -344,10 +352,70 @@ message InstanceRuntime {
   string image = 9;
 }
 
+message GetInstanceImageRequest {
+  string instance_id = 1;
+}
+
+message GetInstanceImageResponse {
+  // The name it was fetched by, such as "eclipse-temurin:21-jre".
+  string image = 1;
+  // The exact copy, "sha256:…". Empty for images built on this machine.
+  string digest = 2;
+}
+
 message ListInstancesRequest {}
 
 message ListInstancesResponse {
   repeated InstanceRuntime instances = 1;
+}
+
+message ListOpenPortsRequest {}
+
+message ListOpenPortsResponse {
+  repeated OpenPort ports = 1;
+}
+
+message OpenPort {
+  string protocol = 1; // tcp or udp
+  uint32 port = 2;
+  repeated string addresses = 3; // it listens on
+  bool loopback_only = 4;
+  // The systemd service that opened it, when it is known.
+  string unit = 5;
+  // The container that opened it, and the instance it belongs to.
+  string container = 6;
+  string instance_id = 7;
+  // Docker passes the port on, beside most firewall rules.
+  bool published = 8;
+  uint32 uid = 9;
+}
+
+message CheckMachineUpdatesRequest {}
+
+message CheckMachineUpdatesResponse {
+  repeated MachineUpdate updates = 1;
+  // The agent cannot tell on this machine.
+  bool unsupported = 2;
+}
+
+message MachineUpdate {
+  string package = 1;
+  string from = 2;
+  string to = 3;
+  bool security = 4;
+  bool docker = 5;
+}
+
+message ListNetworksRequest {}
+
+message ListNetworksResponse {
+  repeated GameNetwork networks = 1;
+}
+
+message GameNetwork {
+  string instance_id = 1;
+  // The interface on the machine, e.g. "hkg-abcd2345".
+  string interface = 2;
 }
 
 message WatchInstancesRequest {}
@@ -481,6 +549,28 @@ message InstanceStats {
   uint64 network_rx_bytes = 6;
   uint64 network_tx_bytes = 7;
   uint64 pids = 8;
+  // What the programs themselves use, without the cache of files, which
+  // Linux gives back when it is needed.
+  uint64 own_bytes = 9;
+  uint64 cache_bytes = 10;
+  // Not set when this machine does not tell.
+  optional uint64 swap_bytes = 11;
+  // How long the programs waited for memory since they started.
+  optional uint64 stalled_us = 12;
+  JavaMemory java = 13;
+}
+
+// JavaMemory is what Java said about its clean-ups since the last GetStats.
+message JavaMemory {
+  // The least and most in use after a clean-up, and the most after a
+  // thorough one; 0 for none.
+  uint64 low_bytes = 1;
+  uint64 high_bytes = 2;
+  uint64 need_bytes = 3;
+  uint64 size_bytes = 4;
+  uint32 count = 5;
+  uint32 paused_ms = 6;
+  uint32 longest_ms = 7;
 }
 
 message GetStatsResponse {

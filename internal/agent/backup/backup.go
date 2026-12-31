@@ -186,7 +186,7 @@ func Create(file string, fsys fs.FS, opt Options) (Result, error) {
 		return Result{}, err
 	}
 	h := sha256.New()
-	cw := &countWriter{w: io.MultiWriter(out, h)}
+	cw := &countWriter{w: files.NewRoom(filepath.Dir(file)).Writer(io.MultiWriter(out, h))}
 	res, err := Write(cw, fsys, opt)
 	if err != nil {
 		return fail(err)

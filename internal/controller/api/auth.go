@@ -186,6 +186,9 @@ func (s *Server) completeSetup(ctx context.Context, in *setupInput) (*sessionOut
 		s.d.Log.Warn("could not remove setup token file", "err", err)
 	}
 	s.d.Limiter.Success(limiterKey)
+	if err := s.d.Gate.FirstOwner(ctx, visitorAddr(ctx)); err != nil {
+		s.d.Log.Error("decide who reaches the panel", "err", err)
+	}
 	out, err := s.startSession(ctx, u)
 	if err != nil {
 		return nil, err

@@ -341,6 +341,37 @@ func (s *Store) queryAudit(ctx context.Context, q string, args []any, limit int)
 	return out, rows.Err()
 }
 
+// Guessing passwords can produce thousands of entries. The same visitor's
+// attempts within an hour become one entry with a count, and so do everyone's
+// once there are more than foldAfter in that hour.
+const foldAfter = 50
+
+// AuditFold records an event like Audit, or counts it in the entry that is
+// there already. network is the visitor's home connection.
+func (s *Store) AuditFold(ctx context.Context, e AuditEntry, network string) error {
+	since := s.Now().Add(-time.Hour).Unix()
+	var id sql.NullInt64
+	err := s.DB.QueryRowContext(ctx, `SELECT COALESCE(
+			(SELECT max(id) FROM audit_log WHERE action = ?1 AND ts >= ?2 AND json_extract(details, '$.network') = ?3),
+			(SELECT max(id) FROM audit_log WHERE action = ?1 AND ts >= ?2 GROUP BY action HAVING count(*) >= ?4))`,
+		e.Action, since, network, foldAfter).Scan(&id)
+	if err != nil {
+		return err
+	}
+	if !id.Valid {
+		if e.Details == nil {
+			e.Details = map[string]any{}
+		}
+		e.Details["network"] = network
+		return s.Audit(ctx, e)
+	}
+	_, err = s.DB.ExecContext(ctx, `UPDATE audit_log SET details = json_set(details,
+			'$.count', COALESCE(json_extract(details, '$.count'), 1) + 1,
+			'$.last_username', ?1, '$.last_ip', ?2, '$.last_time', ?3) WHERE id = ?4`,
+		e.Username, e.IP, s.Now().UTC().Format(time.RFC3339), id.Int64)
+	return err
+}
+
 // GetSetting returns a panel setting, or ErrNotFound.
 func (s *Store) GetSetting(ctx context.Context, key string) (string, error) {
 	var v string

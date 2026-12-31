@@ -15,12 +15,15 @@ import (
 
 	"github.com/azzzooiho/hearthkeep/internal/config"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/netinfo"
 )
 
 const usage = `hearthkeep-helper runs as root for the Hearthkeep panel. systemd starts it:
   serve      answer the panel's requests (hearthkeep-helper.socket)
   apply      carry out a prepared update (hearthkeep-update.service)
   firewall   check, open or close a game port (hearthkeep-firewall.service)
+  gate       load Hearthkeep's own firewall rules (hearthkeep-gate.service)
+  open-gate  remove those rules, now and for good
   tailscale  install Tailscale (hearthkeep-tailscale.service)
 `
 
@@ -57,6 +60,10 @@ func run(args []string) error {
 		return h.Apply(context.Background())
 	case "firewall":
 		return h.ApplyFirewall(context.Background())
+	case "gate":
+		return h.ApplyGate(context.Background(), netinfo.ReadNeighbourhood())
+	case "open-gate":
+		return h.OpenGate(context.Background())
 	case "tailscale":
 		// Finish a package installation that has begun.
 		return h.ApplyTailscale(context.Background())

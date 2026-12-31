@@ -16,6 +16,7 @@ license: AGPL-3.0-or-later
 depends:
   - adduser
   - ca-certificates
+  - nftables
 recommends:
   - docker-ce | docker.io
 contents:
@@ -45,6 +46,10 @@ contents:
       mode: 0644
   - src: ./packaging/systemd/hearthkeep-firewall.service
     dst: /usr/lib/systemd/system/hearthkeep-firewall.service
+    file_info:
+      mode: 0644
+  - src: ./packaging/systemd/hearthkeep-gate.service
+    dst: /usr/lib/systemd/system/hearthkeep-gate.service
     file_info:
       mode: 0644
   - src: ./packaging/systemd/hearthkeep-tailscale.service

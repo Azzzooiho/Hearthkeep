@@ -34,6 +34,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/auth"
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
@@ -44,6 +45,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/mods"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
 	"github.com/azzzooiho/hearthkeep/internal/controller/players"
+	"github.com/azzzooiho/hearthkeep/internal/controller/safety"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
@@ -52,6 +54,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
 	"github.com/azzzooiho/hearthkeep/internal/helper"
+	"github.com/azzzooiho/hearthkeep/internal/hostcheck"
 	"github.com/azzzooiho/hearthkeep/internal/release"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
 	"github.com/azzzooiho/hearthkeep/internal/tailscale"
@@ -76,6 +79,8 @@ type App struct {
 	// JoinSite is the public join page.
 	JoinSite *joinsite.Service
 	Discord  *discord.Service
+	Gate     *gate.Service
+	Safety   *safety.Service
 	// Updates finds and installs new releases of the panel.
 	Updates *updates.Installer
 
@@ -122,6 +127,8 @@ type Options struct {
 	JoinSite func(*joinsite.Deps)
 	// Discord changes how messages are sent (tests).
 	Discord func(*discord.Deps)
+	// Gate changes how the firewall and the network are seen.
+	Gate func(*gate.Deps)
 	// Community changes where templates come from (tests).
 	Community func(*community.Service)
 	// Tailscale and TailscaleHelper replace the machine's (tests).
@@ -171,6 +178,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	var updater updates.Helper = helper.NewClient(helper.SocketPath)
 	var hostPath func(context.Context, string) (string, error)
 	var ownDisk func(string) bool
+	var gateHelper gate.Helper = helper.NewClient(helper.SocketPath)
+	var openPorts func(context.Context) ([]hostcheck.Port, error)
+	var machineUpdates func(context.Context) ([]hostcheck.Update, error)
 	inContainer := container.Active() && a.docker != nil
 	if inContainer {
 		self := container.NewSelf(a.docker.API())
@@ -178,7 +188,9 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 			a.Close()
 			return nil, err
 		}
-		hostPath, ownDisk, fw = self.HostPath, self.OwnDisk, helper.NoHost{}
+		jobs := container.NewJobs(self, cfg, agent.AptDir(cfg.DataDir), log.With("component", "helper"))
+		hostPath, ownDisk, fw, gateHelper = self.HostPath, self.OwnDisk, helper.NoHost{}, jobs
+		openPorts, machineUpdates = jobs.Ports, jobs.HostUpdates
 		a.container = container.NewUpdates(self, cfg, log.With("component", "updates"))
 		updater = a.container
 		if opts.TailscaleHelper == nil {
@@ -190,7 +202,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	a.agent = agent.New(agent.Options{
 		NodeID: "local", DataDir: cfg.DataDir, InstancesDir: cfg.InstancesDir(), BackupsDir: cfg.BackupsDir(), Docker: a.docker,
-		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "", HostPath: hostPath, OwnDisk: ownDisk,
+		CopiesDir: copies, CopiesAnyDisk: opts.CopiesDir != "", HostPath: hostPath, OwnDisk: ownDisk, OpenPorts: openPorts, MachineUpdates: machineUpdates,
 		Log: log.With("component", "agent"),
 	})
 	a.Link = agentlink.InProcess(a.agent)
@@ -265,6 +277,18 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		},
 	})
 
+	gd := gate.Deps{
+		Store: a.Store, Helper: gateHelper, Networks: a.gameNetworks, NeedsOpen: cfg.TLS.Mode == config.TLSACME,
+		Log: log.With("component", "gate"),
+	}
+	if opts.Gate != nil {
+		opts.Gate(&gd)
+	}
+	if a.Gate, err = gate.New(ctx, gd); err != nil {
+		a.Close()
+		return nil, err
+	}
+
 	hasher := opts.Hasher
 	if hasher == nil {
 		hasher = auth.NewHasher(auth.DefaultParams, 2)
@@ -319,7 +343,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	apiDeps := api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
 		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
-		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, MemoryHelper: opts.MemoryHelper, Container: inContainer,
+		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Gate: a.Gate, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, MemoryHelper: opts.MemoryHelper, Container: inContainer,
 		JoinLimits: a.joinLimits, Discord: a.Discord, Log: log.With("component", "api"),
 	}
 	jd := joinsite.Deps{
@@ -331,13 +355,25 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	}
 	a.JoinSite = joinsite.New(jd)
 	apiDeps.JoinSite = a.JoinSite
+	sftpPort := 0
+	if cfg.SFTP.Enabled {
+		sftpPort = cfg.SFTPPort()
+	}
+	a.Safety = safety.New(safety.Deps{
+		Store: a.Store, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Gate: a.Gate, JoinSite: a.JoinSite, Updates: a.Updates,
+		Listen: listen, SFTPPort: sftpPort, TLS: cfg.TLS.Mode != config.TLSNone || strings.HasPrefix(cfg.HTTP.PublicURL, "https://"), ACME: cfg.TLS.Mode == config.TLSACME,
+		Log: log.With("component", "safety"),
+	})
+	apiDeps.Safety = a.Safety
 	apiHandler, _ := api.New(apiDeps)
 
 	r := chi.NewRouter()
 	r.Use(
 		httpx.Resolver{Trusted: cfg.HTTP.TrustedProxyPrefixes(), PublicHTTPS: strings.HasPrefix(cfg.HTTP.PublicURL, "https://")}.Middleware,
+		httpx.Door{Refuses: a.Gate.Refuses}.Middleware,
 		httpx.SecurityHeaders,
 		middleware.Recoverer,
+		httpx.PatientBody(bodyWait),
 	)
 	r.Get("/healthz", a.healthz)
 	r.Get("/readyz", a.readyz)
@@ -360,6 +396,27 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		return nil, err
 	}
 	return a, nil
+}
+
+// Limits against someone who holds many slow connections open. A browser
+// uses a handful, a page with live charts and a console a few more.
+const (
+	visitorConns = 100
+	totalConns   = 2000
+	bodyWait     = time.Minute
+)
+
+// gameNetworks asks the agent which interface each game server has.
+func (a *App) gameNetworks(ctx context.Context) ([]gate.Network, error) {
+	res, err := a.Link.Agent.ListNetworks(ctx, connect.NewRequest(&agentv1.ListNetworksRequest{}))
+	if err != nil {
+		return nil, err
+	}
+	var out []gate.Network
+	for _, n := range res.Msg.GetNetworks() {
+		out = append(out, gate.Network{Instance: n.GetInstanceId(), Interface: n.GetInterface()})
+	}
+	return out, nil
 }
 
 // Handler returns the root HTTP handler.
@@ -466,6 +523,9 @@ func (a *App) Serve(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", addr, err)
 	}
+	lis = httpx.Door{
+		Refuses: a.Gate.Refuses, Trusted: a.Cfg.HTTP.TrustedProxyPrefixes(), PerVisitor: visitorConns, Total: totalConns,
+	}.Listen(lis)
 	a.Log.Info("panel listening", "url", displayURL(scheme, addr), "version", version.Version)
 
 	go a.housekeeping(ctx)
@@ -519,8 +579,18 @@ func displayURL(scheme, addr string) string {
 func (a *App) StartBackground(ctx context.Context) {
 	a.bgOnce.Do(func() {
 		go a.agent.Run(ctx)
-		go a.Instances.Run(ctx)
+		go func() {
+			// Servers start inside the fence.
+			select {
+			case <-a.Gate.Settled():
+			case <-time.After(20 * time.Second):
+			case <-ctx.Done():
+			}
+			a.Instances.Run(ctx)
+		}()
 		go a.Scheduler.Run(ctx)
+		go a.Gate.Run(ctx)
+		go a.Safety.Run(ctx)
 		go a.Network.Run(ctx)
 		go a.JoinSite.Run(ctx)
 		go a.Discord.Run(ctx)
@@ -582,6 +652,7 @@ func (a *App) serveSFTP(ctx context.Context) {
 		var lis net.Listener
 		lis, err = (&net.ListenConfig{}).Listen(ctx, "tcp", addr)
 		if err == nil {
+			lis = httpx.Door{Refuses: a.Gate.Refuses, PerVisitor: visitorConns}.Listen(lis)
 			a.Log.Info("SFTP listening", "addr", addr, "host_key", a.sftp.Fingerprint())
 			go func() {
 				if err := a.sftp.Serve(ctx, lis); err != nil {

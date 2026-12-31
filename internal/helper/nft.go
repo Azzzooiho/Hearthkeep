@@ -78,6 +78,9 @@ func (rs nftRuleset) check(r FirewallRequest) FirewallResult {
 		if c.Hook != hook || c.Type != "filter" || (c.Family != "ip" && c.Family != "inet") {
 			continue
 		}
+		if c.Family == "inet" && c.Table == gateTable {
+			continue // Hearthkeep's own rules: they keep no player out of a game
+		}
 		if hook == "forward" && (c.Table == "filter" && c.Family == "ip" || strings.HasPrefix(c.Table, "docker")) {
 			continue // Docker manages these and lets its ports through
 		}

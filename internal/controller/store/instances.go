@@ -51,6 +51,8 @@ type Instance struct {
 	WakeOnJoin    bool
 	// CompressedMemory lets the system compress memory the game does not use.
 	CompressedMemory bool
+	// HomeAccess lets the game reach the home network, past the fence.
+	HomeAccess bool
 	// Maintenance lets only administrators start the server.
 	Maintenance    bool
 	Asleep         bool
@@ -75,7 +77,7 @@ type Port struct {
 const instanceCols = `id, name, template_id, node_id, settings, install, secrets_enc, install_state, install_error,
 	want_running, autostart, eula_accepted_at, eula_accepted_by, installed_at, created_at, updated_at,
 	restart_on_crash, crash_loop_at, backup_keep_last, backup_keep_daily, auto_forward,
-	stop_when_empty, wake_on_join, asleep, maintenance, compressed_memory`
+	stop_when_empty, wake_on_join, asleep, maintenance, compressed_memory, home_access`
 
 func unixPtr(v sql.NullInt64) *time.Time {
 	if !v.Valid {
@@ -97,7 +99,7 @@ func scanInstance(row interface{ Scan(...any) error }) (Instance, error) {
 	err := row.Scan(&in.ID, &in.Name, &in.TemplateID, &in.NodeID, &settings, &install, &in.SecretsEnc,
 		&in.InstallState, &in.InstallError, &want, &auto, &eulaAt, &in.EULAAcceptedBy, &installedAt, &created, &updated,
 		&restart, &crashLoop, &in.BackupKeepLast, &in.BackupKeepDaily, &in.AutoForward,
-		&in.StopWhenEmpty, &in.WakeOnJoin, &in.Asleep, &in.Maintenance, &in.CompressedMemory)
+		&in.StopWhenEmpty, &in.WakeOnJoin, &in.Asleep, &in.Maintenance, &in.CompressedMemory, &in.HomeAccess)
 	if errors.Is(err, sql.ErrNoRows) {
 		return in, ErrNotFound
 	}
@@ -156,12 +158,12 @@ func (s *Store) CreateInstance(ctx context.Context, in Instance) error {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+	_, err = tx.ExecContext(ctx, `INSERT INTO instances (`+instanceCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		in.ID, in.Name, in.TemplateID, in.NodeID, string(settings), string(install), in.SecretsEnc,
 		in.InstallState, in.InstallError, b2i(in.WantRunning), b2i(in.Autostart), timePtr(in.EULAAcceptedAt),
 		in.EULAAcceptedBy, timePtr(in.InstalledAt), now, now, b2i(in.RestartOnCrash), timePtr(in.CrashLoopAt),
 		max(in.BackupKeepLast, 1), max(in.BackupKeepDaily, 0), b2i(in.AutoForward),
-		in.StopWhenEmpty, b2i(in.WakeOnJoin), b2i(in.Asleep), b2i(in.Maintenance), b2i(in.CompressedMemory))
+		in.StopWhenEmpty, b2i(in.WakeOnJoin), b2i(in.Asleep), b2i(in.Maintenance), b2i(in.CompressedMemory), b2i(in.HomeAccess))
 	if err != nil {
 		if isUniqueViolation(err) {
 			return ErrConflict

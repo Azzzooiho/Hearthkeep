@@ -107,7 +107,7 @@ jobs:
       - name: Agent against Docker
         run: make test-integration
       - name: Install and run real Minecraft servers
-        run: make test-e2e FLAVORS="vanilla paper fabric neoforge"
+        run: make test-e2e FLAVORS="vanilla vanilla@1.16.5 paper fabric neoforge"
       - name: Bring a deleted server back from the backup disk
         run: make test-e2e-backupdisk
       # Offline: Xbox sign-in from a data-centre runner is not something
@@ -258,6 +258,13 @@ jobs:
         run: docker exec deb journalctl -u hearthkeep --no-pager -n 100 || true
       - name: Open and close ports in a real firewall
         run: test/firewall/run.sh debian:${{ matrix.debian }} dist/*.deb
+      - name: Real traffic against Hearthkeep's own firewall block
+        run: test/gate/run.sh debian:${{ matrix.debian }} dist/*.deb
+      - name: Update a real 2.7.0 that is in use
+        run: |
+          curl -fsSL --retry 3 -o /tmp/old.deb https://github.com/Azzzooiho/hearthkeep/releases/download/v2.7.0/hearthkeep_2.7.0_amd64.deb
+          echo "65fcefe9a65a36836c69699f2abf715d8c091f46e53d87007fd05bb9ee29db37  /tmp/old.deb" | sha256sum -c
+          test/upgrade/run.sh debian:${{ matrix.debian }} /tmp/old.deb dist/*.deb
       - name: Install the real Tailscale
         run: test/tailscale/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Prepare, unplug and plug in a backup disk

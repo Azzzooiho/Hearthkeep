@@ -74,6 +74,7 @@ export function ConfirmDialog({
   confirmLabel,
   danger,
   pending,
+  disabled,
   error,
 }: {
   open: boolean
@@ -84,6 +85,7 @@ export function ConfirmDialog({
   confirmLabel: string
   danger?: boolean
   pending?: boolean
+  disabled?: boolean
   error?: string
 }) {
   return (
@@ -96,7 +98,7 @@ export function ConfirmDialog({
           <Button variant="secondary" onClick={onClose}>
             {t('dialog:cancel')}
           </Button>
-          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={pending}>
+          <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} loading={pending} disabled={disabled}>
             {confirmLabel}
           </Button>
         </>

@@ -452,6 +452,9 @@ func (s *system) PanelLog(ctx context.Context, since time.Time) string {
 
 var errHost = errors.New("the panel runs in a container and cannot do this on the host")
 
+// RunGate implements helper.System.
+func (*system) RunGate(context.Context) error { return errHost }
+
 // RunFirewall implements helper.System.
 func (*system) RunFirewall(context.Context) error { return errHost }
 

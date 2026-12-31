@@ -72,7 +72,7 @@ func (d *Dir) Extract(archive, dest string, lim Limits) (Stats, error) {
 		return Stats{}, err
 	}
 	lim = lim.withKeep(dst)
-	f, err := d.root.Open(a)
+	f, err := OpenRegular(d.root, a, os.O_RDONLY, 0)
 	if err != nil {
 		return Stats{}, err
 	}
@@ -120,6 +120,7 @@ func entryPath(dest, name, from string) string {
 type counter struct {
 	lim   Limits
 	stats Stats
+	room  *Room
 }
 
 func (c *counter) file() error {
@@ -146,7 +147,7 @@ func (d *Dir) writeEntry(p string, r io.Reader, mode fs.FileMode, c *counter) er
 	if mode&0o111 != 0 {
 		perm = 0o755
 	}
-	out, err := d.root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
+	out, err := OpenRegular(d.root, p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, perm)
 	if err != nil {
 		return err
 	}
@@ -155,13 +156,14 @@ func (d *Dir) writeEntry(p string, r io.Reader, mode fs.FileMode, c *counter) er
 		remaining = c.lim.MaxBytes - c.stats.Bytes
 	}
 	var n int64
+	to := c.room.Writer(out)
 	if remaining >= 0 {
-		n, err = io.Copy(out, io.LimitReader(r, remaining+1))
+		n, err = io.Copy(to, io.LimitReader(r, remaining+1))
 		if err == nil && n > remaining {
 			err = fmt.Errorf("%w: more than %d bytes", ErrArchiveLimit, c.lim.MaxBytes)
 		}
 	} else {
-		n, err = io.Copy(out, r)
+		n, err = io.Copy(to, r)
 	}
 	c.stats.Bytes += n
 	if cerr := out.Close(); err == nil {
@@ -175,7 +177,7 @@ func (d *Dir) extractZip(f io.ReaderAt, size int64, dest string, lim Limits) (St
 	if err != nil {
 		return Stats{}, err
 	}
-	c := &counter{lim: lim}
+	c := &counter{lim: lim, room: d.Room()}
 	for _, zf := range zr.File {
 		p := entryPath(dest, zf.Name, lim.From)
 		if p == "" {
@@ -219,7 +221,7 @@ func (d *Dir) ExtractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
 
 func (d *Dir) extractTar(r io.Reader, dest string, lim Limits) (Stats, error) {
 	tr := tar.NewReader(r)
-	c := &counter{lim: lim}
+	c := &counter{lim: lim, room: d.Room()}
 	for {
 		h, err := tr.Next()
 		if errors.Is(err, io.EOF) {
@@ -271,13 +273,13 @@ func (d *Dir) CreateZip(paths []string, dest string, keepPaths bool) (Stats, err
 		return Stats{}, errors.New("nothing to archive")
 	}
 	part := partName(dst)
-	out, err := d.root.OpenFile(part, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	out, err := OpenRegular(d.root, part, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return Stats{}, err
 	}
 	var st Stats
-	zw := zip.NewWriter(out)
-	fsys := d.root.FS()
+	zw := zip.NewWriter(d.Room().Writer(out))
+	fsys := SafeFS(d.root)
 	for _, src := range srcs {
 		base := path.Dir(src)
 		if keepPaths {
@@ -372,7 +374,7 @@ func (d *Dir) VerifyZip(archive string, paths []string) (Stats, error) {
 		}
 	}
 	var st Stats
-	fsys := d.root.FS()
+	fsys := SafeFS(d.root)
 	for _, p := range paths {
 		src, err := Clean(p)
 		if err != nil {
@@ -441,7 +443,8 @@ func sameContent(fsys fs.FS, p string, z *zip.File) (int64, error) {
 // Symbolic links and special files are skipped.
 func (d *Dir) CopyTo(dst *Dir) (Stats, error) {
 	var st Stats
-	fsys := d.root.FS()
+	fsys := SafeFS(d.root)
+	room := dst.Room()
 	err := fs.WalkDir(fsys, ".", func(p string, e fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -461,11 +464,11 @@ func (d *Dir) CopyTo(dst *Dir) (Stats, error) {
 				return err
 			}
 			defer func() { _ = in.Close() }()
-			out, err := dst.root.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fi.Mode().Perm())
+			out, err := OpenRegular(dst.root, p, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, fi.Mode().Perm())
 			if err != nil {
 				return err
 			}
-			n, err := io.Copy(out, in)
+			n, err := io.Copy(room.Writer(out), in)
 			if cerr := out.Close(); err == nil {
 				err = cerr
 			}

@@ -352,6 +352,11 @@ func (t *Template) Validate() error {
 	if t.Runtime.Memory.TypicalMiB < 0 {
 		bad("runtime.memory.typicalMiB must not be negative")
 	}
+	for _, k := range t.Runtime.Memory.Relearn {
+		if t.SettingByKey(k) == nil {
+			bad("runtime.memory.relearn: no setting %q", k)
+		}
+	}
 	if t.Runtime.Memory.Compress && t.Runtime.Memory.Setting == "" {
 		bad("runtime.memory.compress needs a memory setting")
 	}

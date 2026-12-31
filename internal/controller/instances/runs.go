@@ -152,6 +152,9 @@ func (m *Manager) explainCrash(ctx context.Context, in store.Instance, rt *agent
 		if title, fix, ok = t.Explain(lines); !ok {
 			return
 		}
+		if title == p.Title {
+			m.storeMemory(ctx, in.ID, nil, true) // Java itself ran out
+		}
 	}
 	m.setProblem(ctx, in.ID, rt.GetStartedAtUnix(), store.Problem{Title: title, Fix: fix})
 }
