@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -49,6 +50,11 @@ type Deps struct {
 	Store    *store.Store
 	Helper   Helper
 	Networks func(ctx context.Context) ([]Network, error)
+	// Tunnel lists the game ports a tunnel's program may reach; nil is none.
+	Tunnel func(ctx context.Context) ([]helper.GatePort, error)
+	// Closed reports whether the gates are closed, and whether the panel is
+	// closed to strangers with them.
+	Closed func() (gates, panel bool)
 	// Read reads the machine's networks; tests replace it.
 	Read func() netinfo.Neighbourhood
 	// NeedsOpen is set when the panel gets its certificate over the internet.
@@ -95,6 +101,9 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 	}
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.Closed == nil {
+		d.Closed = func() (bool, bool) { return false, false }
 	}
 	s := &Service{d: d, poke: make(chan struct{}, 1), settled: make(chan struct{}), home: d.Read()}
 	v, err := d.Store.GetSetting(ctx, PanelSetting)
@@ -147,11 +156,19 @@ func atHome(n netinfo.Neighbourhood) bool {
 	return private
 }
 
-// Refuses reports whether the panel must not answer this visitor.
-func (s *Service) Refuses(a netip.Addr) bool {
+// PanelClosed reports whether the panel is closed to strangers for good.
+func (s *Service) PanelClosed() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return (s.closed || s.d.Now().Before(s.trial)) && s.home.Stranger(a)
+	return s.closed
+}
+
+// Refuses reports whether the panel must not answer this visitor.
+func (s *Service) Refuses(a netip.Addr) bool {
+	_, panel := s.d.Closed()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return (s.closed || panel || s.d.Now().Before(s.trial)) && s.home.Stranger(a)
 }
 
 // Stranger reports whether an address belongs to someone on the internet.
@@ -309,6 +326,13 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 	s.mu.RLock()
 	r.PanelLocal = s.closed
 	s.mu.RUnlock()
+	gates, panel := s.d.Closed()
+	r.PanelLocal = r.PanelLocal || panel
+	if r.Closed = gates; gates {
+		if r.Games, err = s.games(ctx); err != nil {
+			return r, err
+		}
+	}
 	home, err := s.d.Store.HomeAccess(ctx)
 	if err != nil {
 		return r, err
@@ -330,9 +354,36 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 	for id := range home { // no network yet
 		r.Exempt = append(r.Exempt, helper.GameBridge+id)
 	}
+	if s.d.Tunnel != nil {
+		if r.Tunnel, err = s.d.Tunnel(ctx); err != nil {
+			return r, err
+		}
+		slices.SortFunc(r.Tunnel, helper.GatePort.Compare)
+		r.Tunnel = slices.Compact(r.Tunnel)
+	}
 	slices.Sort(r.Bridges)
 	slices.Sort(r.Exempt)
 	return r, nil
+}
+
+// games lists the players' ports of all servers. Most are answered in a
+// container, which the firewall knows by its network; the others by a game on
+// the machine's own network, or by the panel while a server sleeps.
+func (s *Service) games(ctx context.Context) ([]helper.GatePort, error) {
+	taken, err := s.d.Store.PublicPorts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []helper.GatePort
+	for k := range taken {
+		port, proto, ok := strings.Cut(k, "/")
+		n, err := strconv.Atoi(port)
+		if ok && err == nil {
+			out = append(out, helper.GatePort{Protocol: proto, Port: n})
+		}
+	}
+	slices.SortFunc(out, helper.GatePort.Compare)
+	return out, nil
 }
 
 func (s *Service) sync(ctx context.Context, force bool) error {
@@ -355,7 +406,7 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	if err != nil {
 		return err
 	}
-	if !force && !moved && sent != nil && equal(*sent, r) {
+	if !force && !moved && sent != nil && sent.Equal(r) {
 		if !look {
 			return nil
 		}
@@ -373,8 +424,28 @@ func (s *Service) sync(ctx context.Context, force bool) error {
 	return nil
 }
 
-func equal(a, b helper.GateRules) bool {
-	return a.Fence == b.Fence && a.PanelLocal == b.PanelLocal && slices.Equal(a.Bridges, b.Bridges) && slices.Equal(a.Exempt, b.Exempt)
+// errTrying means a change has to wait for the end of the minute in which the
+// owner tries a closed panel.
+var errTrying = say.New("the firewall is busy with the 60-second test; this goes on right after it")
+
+// Apply brings the firewall up to date and reports whether it follows.
+func (s *Service) Apply(ctx context.Context) error {
+	if err := s.sync(ctx, false); err != nil {
+		return err
+	}
+	want, err := s.rules(ctx)
+	if err != nil {
+		return err
+	}
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	switch {
+	case s.err != nil:
+		return s.err
+	case s.sent == nil || !s.sent.Equal(want):
+		return errTrying
+	}
+	return nil
 }
 
 // result remembers what the firewall has now and what went wrong.

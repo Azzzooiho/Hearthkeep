@@ -35,6 +35,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
 	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gates"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/assettoserver"
 	"github.com/azzzooiho/hearthkeep/internal/controller/installers/bedrock"
@@ -50,6 +51,8 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/sftpaccess"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
 	"github.com/azzzooiho/hearthkeep/internal/controller/templates"
+	"github.com/azzzooiho/hearthkeep/internal/controller/tunnels"
+	"github.com/azzzooiho/hearthkeep/internal/controller/tunnels/playit"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
 	"github.com/azzzooiho/hearthkeep/internal/db"
 	agentv1 "github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1"
@@ -76,6 +79,10 @@ type App struct {
 	Scheduler *scheduler.Scheduler
 	// Network makes the servers reachable.
 	Network *network.Service
+	// Tunnels lets friends join through playit.gg.
+	Tunnels *tunnels.Service
+	// Gates is the emergency button.
+	Gates *gates.Service
 	// JoinSite is the public join page.
 	JoinSite *joinsite.Service
 	Discord  *discord.Service
@@ -123,6 +130,8 @@ type Options struct {
 	Updates func(*updates.Installer)
 	// Network changes what the network service uses (tests).
 	Network func(*network.Deps)
+	// Tunnels changes how tunnels are made (tests).
+	Tunnels func(*tunnels.Deps)
 	// JoinSite changes how the public join page works (tests).
 	JoinSite func(*joinsite.Deps)
 	// Discord changes how messages are sent (tests).
@@ -250,18 +259,22 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer, Downloads: opts.Downloads,
 		PackDir: filepath.Join(cfg.DataDir, "tmp", "modpacks"), PhotoDir: filepath.Join(cfg.DataDir, "photos"), PackHTTP: opts.PackHTTP,
 		Mods: modSources, CurseForgeKey: cfKey, Accounts: opts.Accounts,
-		PortsChanged: func() { a.Network.Changed() },
+		PortsChanged: func() { a.Network.Changed(); a.Tunnels.Changed(); a.Gate.Changed() },
+		TunnelToken:  func(ctx context.Context, id string) (string, string) { return a.Tunnels.Token(ctx, id) },
+		BeforeStart:  func(ctx context.Context, id string) { a.Tunnels.BeforeStart(ctx, id) },
 		Addresses:    func(ctx context.Context) []string { return a.Network.IPs(ctx) },
 		Log:          log.With("component", "instances"),
 	})
+	audit := func(ctx context.Context, action, target string, details map[string]any) {
+		if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Target: target, Details: details}); err != nil {
+			log.Error("audit write failed", "action", action, "err", err)
+		}
+	}
+	closed := func() bool { return a.Gates.Closed() }
 	nd := network.Deps{
 		Store: a.Store, Box: box, Instances: a.Instances, Firewall: fw, OwnPorts: cfg.OwnPorts(),
-		Log: log.With("component", "network"),
-		Audit: func(ctx context.Context, action, target string, details map[string]any) {
-			if err := a.Store.Audit(ctx, store.AuditEntry{Username: "system", Action: action, Target: target, Details: details}); err != nil {
-				log.Error("audit write failed", "action", action, "err", err)
-			}
-		},
+		Log: log.With("component", "network"), Audit: audit, Closed: closed,
+		Tunnel: api.TunnelState(func() *tunnels.Service { return a.Tunnels }),
 	}
 	nd.Site = func(ctx context.Context) (int, bool) { return a.JoinSite.Port(ctx) }
 	if opts.Network != nil {
@@ -277,14 +290,42 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		},
 	})
 
+	td := tunnels.Deps{
+		Store: a.Store, Box: box, Provider: playit.New(), Agent: a.Link.Agent, Instances: a.Instances, Closed: closed, Audit: audit,
+		Apply: func(ctx context.Context) error { return a.Gate.Apply(ctx) }, Log: log.With("component", "tunnels"),
+	}
+	if opts.Tunnels != nil {
+		opts.Tunnels(&td)
+	}
+	a.Tunnels = tunnels.New(td)
+
 	gd := gate.Deps{
 		Store: a.Store, Helper: gateHelper, Networks: a.gameNetworks, NeedsOpen: cfg.TLS.Mode == config.TLSACME,
+		Tunnel: a.Tunnels.Ports, Closed: func() (bool, bool) { return a.Gates.Closed(), a.Gates.PanelToo() },
 		Log: log.With("component", "gate"),
 	}
 	if opts.Gate != nil {
 		opts.Gate(&gd)
 	}
 	if a.Gate, err = gate.New(ctx, gd); err != nil {
+		a.Close()
+		return nil, err
+	}
+	a.Gates, err = gates.New(ctx, gates.Deps{
+		Store: a.Store, Stranger: a.Gate.Stranger, NeedsOpen: gd.NeedsOpen, PanelClosed: a.Gate.PanelClosed,
+		Firewall: a.Gate.Apply, Router: a.Network.CloseRouter,
+		Tunnels: func(ctx context.Context) (bool, error) {
+			active, err := a.Tunnels.Active(ctx)
+			if err != nil {
+				return false, err
+			}
+			return active, a.Tunnels.CloseNow(ctx)
+		},
+		JoinSite: func(ctx context.Context) (bool, error) { return a.JoinSite.CloseNow(ctx) },
+		Opened:   func() { a.Tunnels.Changed(); a.Network.Changed(); a.JoinSite.Changed(); a.Gate.Changed() },
+		Log:      log.With("component", "gates"),
+	})
+	if err != nil {
 		a.Close()
 		return nil, err
 	}
@@ -342,13 +383,13 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 	a.ui, a.joinLimits = ui, api.NewJoinLimits()
 	apiDeps := api.Deps{
 		Store: a.Store, Sessions: a.sessions, Hasher: hasher, Limiter: a.limiter,
-		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
+		SetupToken: a.setupToken, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Tunnels: a.Tunnels, Gates: a.Gates, Scheduler: a.Scheduler, SFTP: sftpInfo, Box: a.Box, Mods: modSources, Updates: a.Updates, UpdateCheck: cfg.Updates.Check, PublicURL: cfg.HTTP.PublicURL,
 		Listen: listen, ListenTLS: cfg.TLS.Mode != config.TLSNone, Community: com, Gate: a.Gate, Tailscale: opts.Tailscale, TailscaleHelper: opts.TailscaleHelper, MemoryHelper: opts.MemoryHelper, Container: inContainer,
 		JoinLimits: a.joinLimits, Discord: a.Discord, Log: log.With("component", "api"),
 	}
 	jd := joinsite.Deps{
 		Store: a.Store, Names: a.Network, Handler: joinSiteHandler(ui, api.NewJoinSite(apiDeps)), Dir: filepath.Join(cfg.TLSDir(), "join"),
-		OwnPorts: cfg.OwnPorts(), Log: log.With("component", "joinsite"),
+		OwnPorts: cfg.OwnPorts(), Closed: closed, Log: log.With("component", "joinsite"),
 	}
 	if opts.JoinSite != nil {
 		opts.JoinSite(&jd)
@@ -360,7 +401,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		sftpPort = cfg.SFTPPort()
 	}
 	a.Safety = safety.New(safety.Deps{
-		Store: a.Store, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Gate: a.Gate, JoinSite: a.JoinSite, Updates: a.Updates,
+		Store: a.Store, Agent: a.Link.Agent, Instances: a.Instances, Network: a.Network, Gate: a.Gate, Gates: a.Gates, JoinSite: a.JoinSite, Updates: a.Updates,
 		Listen: listen, SFTPPort: sftpPort, TLS: cfg.TLS.Mode != config.TLSNone || strings.HasPrefix(cfg.HTTP.PublicURL, "https://"), ACME: cfg.TLS.Mode == config.TLSACME,
 		Log: log.With("component", "safety"),
 	})
@@ -593,6 +634,10 @@ func (a *App) StartBackground(ctx context.Context) {
 		go a.Safety.Run(ctx)
 		go a.Network.Run(ctx)
 		go a.JoinSite.Run(ctx)
+		go func() {
+			<-a.Gate.Settled() // never before the firewall
+			a.Tunnels.Run(ctx)
+		}()
 		go a.Discord.Run(ctx)
 		if a.Cfg.Updates.Check {
 			go a.Updates.Run(ctx)

@@ -3,6 +3,8 @@
   "forPeopleOnTheSame": "For people on the same network or Wi-Fi as this machine.",
   "overTheInternet": "Over the internet",
   "forEveryoneElseOnceThe": "For everyone else, once the port is open on your router.",
+  "fromAnywhere": "From anywhere",
+  "throughPlayit": "For all your friends. They don't see your home address.",
   "overTailscale": "Over Tailscale",
   "forPeopleYouShareThis": "For people you share this machine with on Tailscale.",
   "thereIsNoAddressFor": "There is no address for players to show.",

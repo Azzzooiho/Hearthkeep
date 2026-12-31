@@ -21,6 +21,8 @@ export const auditGroups = [
   { value: 'security.', label: t('audit:securitySettings') },
   { value: 'safety.', label: t('audit:safetyFixes') },
   { value: 'gate.', label: t('audit:doorAndFence') },
+  { value: 'gates.', label: t('audit:gates') },
+  { value: 'tunnel.', label: t('audit:friendsFromAnywhere') },
   { value: 'system.', label: t('audit:panelUpdatesAndMaintenance') },
 ]
 
@@ -126,6 +128,12 @@ const labels: Record<string, string> = {
   'gate.home_access': t('audit:changedHomeAccess'),
   'safety.fix': t('audit:fixedSomething'),
   'safety.undo': t('audit:undidAFix'),
+  'tunnel.connected': t('audit:connectedPlayit'),
+  'tunnel.disconnected': t('audit:disconnectedPlayit'),
+  'tunnel.port': t('audit:movedPortForTunnel'),
+  'instance.tunnel': t('audit:changedTunnel'),
+  'gates.closed': t('audit:closedTheGates'),
+  'gates.opened': t('audit:openedTheGates'),
 }
 
 /** A short description of an action, falling back to the action itself. */

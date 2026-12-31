@@ -87,6 +87,7 @@ ports:
     protocol: tcp
     default: 9231
     public: true
+    tunnel: {with: [udp], samePort: true, untested: true}
     description: Players connect here. Forward it on your router, together with the UDP port.
   - name: udp
     label: Game (UDP)

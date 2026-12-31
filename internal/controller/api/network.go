@@ -22,7 +22,7 @@ import (
 
 // JoinAddress is an address to give to players.
 type JoinAddress struct {
-	Place   string `json:"place" enum:"home,internet,tailscale" doc:"Who can use it: people at home, anyone (once the port is open on the router), or people on your Tailscale network"`
+	Place   string `json:"place" enum:"home,internet,tunnel,tailscale" doc:"Who can use it: people at home, anyone (once the port is open on the router), anyone through playit.gg, or people on your Tailscale network"`
 	Address string `json:"address" doc:"What players type; the port is left out when the game assumes it"`
 }
 
@@ -188,8 +188,17 @@ func (s *Server) networkView(ctx context.Context, in store.Instance) NetworkView
 	if game.implied && game.Port == game.Standard {
 		port = ""
 	}
-	for _, h := range [][2]string{{"home", a.Home}, {"internet", a.Internet}, {"tailscale", a.Tailscale}} {
-		if h[1] != "" {
+	tunnel, err := s.through(ctx, in)
+	if err != nil {
+		s.d.Log.Warn("tunnel addresses", "instance", in.ID, "err", err)
+	}
+	if in.Tunnel {
+		a.Internet, v.InternetError = "", "" // the point is that nobody sees it
+	}
+	for _, h := range [][2]string{{"home", a.Home}, {"internet", a.Internet}, {"tunnel", tunnel[game.Name].Address}, {"tailscale", a.Tailscale}} {
+		if h[0] == "tunnel" && h[1] != "" {
+			v.Addresses = append(v.Addresses, JoinAddress{Place: h[0], Address: h[1]})
+		} else if h[1] != "" {
 			v.Addresses = append(v.Addresses, JoinAddress{Place: h[0], Address: h[1] + port})
 		}
 	}

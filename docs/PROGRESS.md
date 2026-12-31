@@ -15,8 +15,8 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 
 | # | Content | Version | Status |
 |---|---|---|---|
-| 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Built and tested; waits for the owner's review |
-| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | |
+| 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Published and installed |
+| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | Built and tested; waits for the owner's review |
 | 3 | Smart memory: suggestions and the shelf | 3.2.0 | |
 | 4 | Move house: pack, unpack, settle in. File format first, for approval | 3.3.0 | |
 
@@ -33,8 +33,22 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 
 ### Tests with real machines
 
-`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 2.7.0 in
+`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 3.0.0 in
 use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend these instead of adding new machines.
+
+`test/gate/run.sh` also has a stand-in for playit.gg's program and a sleeping server, and tries the gates with a router that shows
+visitors' addresses and one that hides them. `make test-e2e-playit` (workflow "Real playit.gg tunnel") uses the real playit.gg
+with the secret `PLAYIT_TEST_KEY`. Without the secret it is skipped with a warning.
+
+**The real playit.gg test passed on 2026-12-31** with a free account: joining a Paper server over the internet, ordinary UDP
+(what ARK needs), addresses for Bedrock servers and for Bedrock players on a Java server, real addresses, and removing it all. It found:
+- playit.gg's page refuses link codes of more than 20 characters, so the Connect button had never worked. Fixed.
+- A key from playit.gg's page for Docker may not make tunnels (`NotAllowedWithReadOnly`). The panel asks for the right kind;
+  `test/playit/key.sh` makes one for the test, which lives in the secret `PLAYIT_TEST_KEY`.
+- Ordinary UDP got no answer until the tunnel named the game (`software_description`). The exact reason was not logged.
+- A tunnel with real addresses could not be switched off while the server ran. Fixed.
+
+**Still never tried:** a Bedrock phone or console through playit.gg, ARK itself, the paid plan, a real home router.
 
 ### Findings of the security review of 2.7.0
 

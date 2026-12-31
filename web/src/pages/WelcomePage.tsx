@@ -295,7 +295,16 @@ function Connect({ id, step }: { id: string; step: TourStep }) {
         </>
       ) : (
         <>
-          {net.data && <ConnectionCheck id={id} isAdmin site={net.data.outsideTest} />}
+          {net.data && <ConnectionCheck id={id} isAdmin site={net.data.outsideTest} tunnel={place === 'tunnel'} />}
+          {place !== 'tunnel' && (
+            <Card>
+              <CardTitle>{t('tour:playit')}</CardTitle>
+              <p>{t('tour:playitText')}</p>
+              <Link to="/instances/$id/network" params={{ id }} className={textLink}>
+                {t('tour:setUpPlayit')}
+              </Link>
+            </Card>
+          )}
           <Card>
             <CardTitle>{t('tour:tailscale')}</CardTitle>
             <p>{t('tour:tailscaleText')}</p>

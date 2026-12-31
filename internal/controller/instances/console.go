@@ -94,6 +94,9 @@ func (m *Manager) SendCommand(ctx context.Context, id, line string) error {
 	if t.Console.Input == "none" {
 		return say.Errorf("%w: this game has no console to send commands to", ErrState)
 	}
+	if err := checkAddressBan(in, line); err != nil {
+		return err
+	}
 	m.noteCommand(id, t.Lifecycle.Stop.Command, line)
 	if t.Console.Input == "rcon" {
 		m.consoleLines(ctx, id, agentv1.ConsoleStream_CONSOLE_STREAM_STDIN, line)

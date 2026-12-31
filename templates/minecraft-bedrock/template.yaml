@@ -75,6 +75,7 @@ ports:
     default: 19132
     public: true
     implied: true
+    tunnel: {game: minecraft-bedrock, with: [game_udp], joinPort: 19132, experimental: true, untested: true}
     description: Players' games contact this port first. Forward it on your router to play over the internet.
   - name: game_udp
     label: Game (gameplay)

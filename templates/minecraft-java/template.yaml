@@ -92,6 +92,7 @@ ports:
     public: true
     implied: true
     probe: minecraft-java
+    tunnel: {game: minecraft-java}
     description: Players connect to this port. Forward it on your router to play over the internet.
   - name: rcon
     label: RCON
@@ -115,6 +116,9 @@ ports:
     implied: true
     optional: true
     onDemand: true
+    # playit.gg's own service answers the first contact, so only the game's
+    # port goes through the tunnel.
+    tunnel: {game: geyser, with: [bedrock], joinPort: 19132, experimental: true, untested: true}
     description: The game itself for those players. Forward it on your router too.
 
 secrets:
@@ -354,7 +358,7 @@ start:
     java -Xms{{ .Settings.memory }}M -Xmx{{ .Settings.memory }}M
     -Duser.home=/data {{ if index .Ports "bedrock" }}-DgeyserTransport=nethernet
     -DgeyserUdpPort={{ .Ports.bedrock }} -DgeyserWebrtcPort={{ .Ports.bedrock_udp }}
-    -DgeyserAdvertiseAddresses={{ join "," .Addresses }}{{ end }}
+    {{ if .Tunnel.Geyser }}-DgeyserSignalingMode=nxs -DgeyserStunDiscovery=false{{ else }}-DgeyserAdvertiseAddresses={{ join "," .Addresses }}{{ end }}{{ end }}
     {{ if eq .Install.java "8" }}-verbose:gc{{ else }}-Xlog:gc:stdout:uptime,level,tags{{ end }}
     {{ .Settings.jvm_args }}
     {{ .Install.launch }} nogui
@@ -500,6 +504,28 @@ bridge:
       mods:
         - {source: modrinth, project: wKkoqHrH, name: Geyser}
         - {source: modrinth, project: bWrNNfkb, name: Floodgate}
+
+# Players through a tunnel, checked 2026-12-31:
+#   - connection-throttle makes a player wait 4 seconds after another one from
+#     the same address, and a tunnel brings everyone from one address
+#     (https://bukkit.fandom.com/wiki/Bukkit.yml, -1 turns it off).
+#   - proxy-protocol: https://docs.papermc.io/paper/reference/global-configuration/
+#     The tunnel puts the real address in front of each connection. Paper then
+#     refuses connections without it, so nobody can join directly.
+#   - Geyser: https://github.com/GeyserMC/Geyser, GeyserConfig.java. "nxs" is
+#     an outside service that players contact first; playit.gg runs its own.
+tunnel:
+  shared:
+    - {flavors: [paper, purpur], file: bukkit.yml, key: settings.connection-throttle, "on": "-1", "off": "4000"}
+  real:
+    - {flavors: [paper, purpur], file: config/paper-global.yml, key: proxies.proxy-protocol, "on": "true", "off": "false"}
+  geyser:
+    - {flavors: [paper, purpur], file: plugins/Geyser-Spigot/config.yml, key: bedrock.signaling.nxs.token, "on": "{{ .Tunnel.Token }}"}
+    - {flavors: [paper, purpur], file: plugins/Geyser-Spigot/config.yml, key: bedrock.signaling.nxs.endpoint, "on": "{{ .Tunnel.Endpoint }}"}
+    - {flavors: [fabric], file: config/Geyser-Fabric/config.yml, key: bedrock.signaling.nxs.token, "on": "{{ .Tunnel.Token }}"}
+    - {flavors: [fabric], file: config/Geyser-Fabric/config.yml, key: bedrock.signaling.nxs.endpoint, "on": "{{ .Tunnel.Endpoint }}"}
+    - {flavors: [neoforge], file: config/Geyser-NeoForge/config.yml, key: bedrock.signaling.nxs.token, "on": "{{ .Tunnel.Token }}"}
+    - {flavors: [neoforge], file: config/Geyser-NeoForge/config.yml, key: bedrock.signaling.nxs.endpoint, "on": "{{ .Tunnel.Endpoint }}"}
 
 join:
   guides:

@@ -19,7 +19,17 @@ const marks: Record<CheckStep['status'], { Icon: typeof CircleCheck; cls: string
 }
 
 /** The "Check connection" button and its checklist. */
-export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: boolean; site: string }) {
+export function ConnectionCheck({
+  id,
+  isAdmin,
+  site,
+  tunnel,
+}: {
+  id: string
+  isAdmin: boolean
+  site: string
+  tunnel?: boolean
+}) {
   const { data: inst } = useQuery(instanceQuery(id))
   const check = useNetworkCheck(id)
   // check-host.net publishes every test, so that one has to be chosen.
@@ -32,7 +42,9 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
       <CardTitle>{t('connectionCheck:friendsCantConnect')}</CardTitle>
       <div className="flex flex-col gap-4 text-sm">
         <p>{t('connectionCheck:thePanelChecksEverythingBetween')}</p>
-        {site ? (
+        {tunnel ? (
+          <p className="text-muted">{t('connectionCheck:throughTheTunnel')}</p>
+        ) : site ? (
           <label className="flex min-h-11 items-start gap-3">
             <input
               type="checkbox"
@@ -58,7 +70,7 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
           <p className="text-muted">{t('connectionCheck:noWebsiteCanTestThis')}</p>
         )}
         <div>
-          <Button loading={check.isPending} onClick={() => check.mutate(outside && !!site)}>
+          <Button loading={check.isPending} onClick={() => check.mutate(outside && !!site && !tunnel)}>
             {check.data ? t('connectionCheck:checkAgain') : t('connectionCheck:checkConnection')}
           </Button>
         </div>
@@ -81,11 +93,11 @@ export function ConnectionCheck({ id, isAdmin, site }: { id: string; isAdmin: bo
                   id={id}
                   isAdmin={isAdmin}
                   canStart={can(inst, 'power')}
-                  onFixed={() => check.mutate(outside && !!site)}
+                  onFixed={() => check.mutate(outside && !!site && !tunnel)}
                 />
               )}
             />
-            <Alert tone="info">{t('connectionCheck:testingYourOwnInternetAddress')}</Alert>
+            {!tunnel && <Alert tone="info">{t('connectionCheck:testingYourOwnInternetAddress')}</Alert>}
           </div>
         )}
       </div>

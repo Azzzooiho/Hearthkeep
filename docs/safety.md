@@ -1,6 +1,6 @@
 # The safety check, the fence and the front door
 
-**Safety check** is in the menu, for admins. It answers one question: is anything open that shouldn't be? Every answer is
+**Panel settings → Safety check** is for admins. It answers one question: is anything open that shouldn't be? Every answer is
 green, orange, red or grey. Grey means "couldn't check", with the reason. It never counts as good.
 
 ## The front door: who reaches the panel
@@ -39,6 +39,21 @@ other devices in your home, and not your other game servers. Players join as usu
 - **Bedrock servers can't be fenced.** The game has to be linked straight to the machine's network. Only use add-ons you trust.
 - Looking up names (DNS, port 53) on your home network stays possible, because games need it.
 
+## Close the gates: the emergency button
+
+On **Panel settings → Safety check**, for admins. It shuts off everything from the internet at once, and shows how each step went:
+
+1. This machine refuses everyone who is not at home or on Tailscale. That includes ports you opened on your router by hand.
+2. playit.gg stops.
+3. Your router closes the ports the panel opened.
+4. The public join page goes off.
+5. The panel refuses strangers, unless that would shut you out right now. Then it says so.
+
+Your servers keep running, and people at home or on Tailscale keep playing. The gates stay closed after a restart, until you
+click **Open the gates**. That first lists what comes back, and brings back exactly what was on before.
+
+If a step fails, the page says what that means and offers to try it again.
+
 ## What it can't do
 
 - **Stop a flood.** If someone sends enough traffic at your home address, your internet stops working, whatever is open or
@@ -62,5 +77,5 @@ done by itself. Ports that only a game can answer (UDP) can't be tested this way
   is up. Removing the package removes them.
 - "Home" is 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 100.64.0.0/10 (Tailscale), their IPv6 counterparts, and the networks the
   machine is part of. The router's own address counts as a stranger, because some routers put it on every visitor from
-  outside. At home, open the panel by the machine's own address, not by a DuckDNS name: that can go around through the router.
+  outside. For game ports, closing the gates also looks at the router's hardware address. At home, open the panel by the machine's own address, not by a DuckDNS name: that can go around through the router.
 - The panel checks visitors itself as well, so one lock is left when the other fails.

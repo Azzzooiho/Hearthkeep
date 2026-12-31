@@ -89,6 +89,9 @@ ports:
     protocol: udp
     default: 7777
     public: true
+    # ARK tells players its port, so both sides must use the same number.
+    # UNVERIFIED: that ARK works through a playit.gg tunnel; never tried.
+    tunnel: {samePort: true, untested: true}
     description: Players connect here. Forward it on your router.
   - name: rcon
     label: RCON

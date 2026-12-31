@@ -44,6 +44,8 @@ mod manager and per-server permissions for your friends.
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - A [safety check](docs/safety.md) that says in plain words whether anything is open that shouldn't be, a fence that keeps game servers out of your home network, and a panel that only answers at home and over Tailscale
+- [Friends join from anywhere](docs/tunnels.md) through playit.gg: no open port on your router, and they never see your home address
+- **Close the gates**: one button that shuts off everything from the internet, while everyone at home keeps playing
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
 
 ## Supported games
@@ -132,7 +134,8 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - **[Getting started](docs/getting-started.md): from an empty Proxmox to friends playing, no experience needed**
 - [Hearthkeep in Docker](docs/docker.md)
 - [Configuration](docs/configuration.md)
-- [The safety check, the fence and the front door](docs/safety.md)
+- [Friends from anywhere: playit.gg](docs/tunnels.md)
+- [The safety check, the fence, the front door and the gates](docs/safety.md)
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Backup disk](docs/backup-disk.md)

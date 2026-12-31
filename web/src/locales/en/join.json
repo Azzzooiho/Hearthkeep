@@ -9,6 +9,8 @@
   "theAddressOfThisServer": "The address of this server is not known right now. Ask the owner, or try again later.",
   "friendsOverTheInternet": "Friends over the internet",
   "peopleInMyHome": "People in my home",
+  "friendsAnywhere": "Friends anywhere, through playit.gg",
+  "tunnelNotReady": "playit.gg has not given this server an address yet. The Network tab shows how far it is.",
   "peopleOnMyTailscaleNetwork": "People on my Tailscale network",
   "loadingTheInstructions": "Getting the steps",
   "showTheAddressFor": "Show the address for",

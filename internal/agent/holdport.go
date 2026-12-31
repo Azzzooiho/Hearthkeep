@@ -49,7 +49,7 @@ func (a *Agent) HoldPort(ctx context.Context, stream *connect.BidiStream[agentv1
 	info := func(c *agentv1.HoldPortConfig) sleeper.Info {
 		return sleeper.Info{MOTD: c.GetMotd(), MaxPlayers: int(c.GetMaxPlayers())}
 	}
-	srv := &sleeper.Server{Join: func(ctx context.Context, name string, addr netip.Addr) string {
+	srv := &sleeper.Server{ProxyProtocol: cfg.GetProxyProtocol(), SharedAddress: cfg.GetSharedAddress(), Join: func(ctx context.Context, name string, addr netip.Addr) string {
 		ch := make(chan string, 1)
 		mu.Lock()
 		nextID++

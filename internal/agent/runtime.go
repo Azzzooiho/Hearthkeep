@@ -104,6 +104,9 @@ type Runtime struct {
 	compressedSize func() uint64
 	log            *slog.Logger
 
+	// tunnelMu serialises changes of a tunnel's program.
+	tunnelMu sync.Mutex
+
 	mu       sync.Mutex
 	insts    map[string]*instance
 	watchers map[chan *agentv1.WatchInstancesResponse]struct{}

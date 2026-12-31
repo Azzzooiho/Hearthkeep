@@ -495,6 +495,9 @@ func (m *Manager) startOp(ctx context.Context, id string, force bool) error {
 }
 
 func (m *Manager) startable(ctx context.Context, id string) (store.Instance, *templates.Template, error) {
+	if m.d.BeforeStart != nil && !m.isRunning(id) {
+		m.d.BeforeStart(ctx, id) // may change ports, so before anything is read
+	}
 	in, err := m.Get(ctx, id)
 	if err != nil {
 		return in, nil, err
@@ -579,6 +582,7 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 	if m.d.Addresses != nil {
 		rc.Addresses = m.d.Addresses(ctx)
 	}
+	rc.Tunnel = m.tunnelInfo(ctx, in, t)
 	image, err := renderImage(t, rc)
 	if err != nil {
 		return fmt.Errorf("image: %w", err)
@@ -626,6 +630,9 @@ func (m *Manager) doStart(ctx context.Context, in store.Instance, t *templates.T
 		return err
 	}
 	if err := m.writeConfig(ctx, in, t, vals, sec, false); err != nil {
+		return err
+	}
+	if err := m.writeTunnelConfig(ctx, in, t, rc); err != nil {
 		return err
 	}
 	if err := m.updateCrops(ctx, in); err != nil {
@@ -992,7 +999,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	}
 	in := src
 	in.ID, in.Name, in.Ports = newID(), name, ports
-	in.WantRunning, in.Autostart, in.AutoForward, in.CrashLoopAt, in.Asleep = false, false, false, nil, false
+	in.WantRunning, in.Autostart, in.AutoForward, in.Tunnel, in.TunnelReal, in.TunnelGeyser, in.CrashLoopAt, in.Asleep = false, false, false, false, false, false, nil, false
 	if src.EULAAcceptedAt != nil {
 		now := time.Now()
 		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by

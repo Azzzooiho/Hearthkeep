@@ -21,6 +21,7 @@ import (
 	"connectrpc.com/connect"
 
 	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gates"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
 	"github.com/azzzooiho/hearthkeep/internal/controller/network"
@@ -54,6 +55,7 @@ type Deps struct {
 	Instances *instances.Manager
 	Network   *network.Service
 	Gate      *gate.Service
+	Gates     *gates.Service
 	JoinSite  *joinsite.Service
 	Updates   *updates.Installer
 	// Listen is the address the panel listens on, SFTPPort 0 when SFTP is off.
@@ -280,6 +282,9 @@ func (s *Service) facts(ctx context.Context) (Facts, error) {
 		return f, err
 	}
 	f.PanelLocal, f.Fence, f.Firewall = g.PanelLocal, g.Fence, firewallState(g.Err)
+	if s.d.Gates.Closed() {
+		f.GatesClosed, f.PanelLocal = true, f.PanelLocal || s.d.Gates.PanelToo()
+	}
 	f.OnInternet = netinfo.OnInternet(s.d.Gate.Neighbourhood())
 	if st := s.d.JoinSite.Settings(ctx); st.On {
 		f.JoinPort, f.JoinForward = st.Port, st.Forward
@@ -316,7 +321,7 @@ func (s *Service) facts(ctx context.Context) (Facts, error) {
 }
 
 func server(in store.Instance, t *templates.Template) Server {
-	v := Server{ID: in.ID, Name: in.Name, AutoForward: in.AutoForward, HomeAccess: in.HomeAccess, HostNetwork: t.Runtime.Network == templates.NetworkHost}
+	v := Server{ID: in.ID, Name: in.Name, AutoForward: in.AutoForward, Tunnel: in.Tunnel, HomeAccess: in.HomeAccess, HostNetwork: t.Runtime.Network == templates.NetworkHost}
 	for _, p := range in.Ports {
 		if p.Public {
 			v.Public = append(v.Public, p)

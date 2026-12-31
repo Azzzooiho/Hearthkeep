@@ -62,6 +62,8 @@ type Template struct {
 	EntryList *EntryList `yaml:"entryList" json:"entryList,omitempty"`
 	// Bridge, for Minecraft Java: the add-ons that let Bedrock players in.
 	Bridge *Bridge `yaml:"bridge" json:"-"`
+	// Tunnel: what the game needs when players come through a tunnel.
+	Tunnel *Tunnel `yaml:"tunnel" json:"-"`
 	Look   *Look   `yaml:"look" json:"-"`
 	// ServerList, for games whose own server list shows a picture or text.
 	ServerList *ServerList `yaml:"serverList" json:"-"`
@@ -209,8 +211,60 @@ type Port struct {
 	OnDemand bool `yaml:"onDemand" json:"onDemand,omitempty"`
 	// Follows names another port. The game always uses that number plus
 	// one here, so nobody can choose this one.
-	Follows     string `yaml:"follows" json:"follows,omitempty"`
-	Description string `yaml:"description" json:"description"`
+	Follows string `yaml:"follows" json:"follows,omitempty"`
+	// Tunnel says how a tunnel carries this port. Without it, a public port
+	// gets a tunnel of its own.
+	Tunnel      *PortTunnel `yaml:"tunnel" json:"-"`
+	Description string      `yaml:"description" json:"description"`
+}
+
+// Games that tunnel providers treat in a special way.
+const (
+	TunnelJava    = "minecraft-java"
+	TunnelBedrock = "minecraft-bedrock"
+	// TunnelGeyser carries Bedrock players to a Java server.
+	TunnelGeyser = "geyser"
+)
+
+// PortTunnel is how a tunnel carries a port.
+type PortTunnel struct {
+	// Game is one of the names above, or empty.
+	Game string `yaml:"game"`
+	// With names ports that the same tunnel carries: the other protocol of
+	// the same number, or the number after it.
+	With []string `yaml:"with"`
+	// SamePort means the game tells players its port, so the server must use
+	// the number that the tunnel has on the internet.
+	SamePort bool `yaml:"samePort"`
+	// JoinPort is what players type when the provider finds the server by
+	// its name alone.
+	JoinPort int `yaml:"joinPort"`
+	// Experimental kinds may stop working; Untested ones were never tried
+	// with a real player.
+	Experimental bool `yaml:"experimental"`
+	Untested     bool `yaml:"untested"`
+}
+
+// Tunnel lists settings in the game's own YAML files that depend on the
+// tunnel. Keys are paths, such as "settings.connection-throttle".
+type Tunnel struct {
+	// Shared is for players who all seem to come from one address.
+	Shared []TunnelSetting `yaml:"shared"`
+	// Real is for passing on their real addresses. A server type without an
+	// entry cannot do that.
+	Real []TunnelSetting `yaml:"real"`
+	// Geyser is for Bedrock players of a Java server.
+	Geyser []TunnelSetting `yaml:"geyser"`
+}
+
+// TunnelSetting is a key that is On while it applies. Off is written once
+// afterwards, unless somebody chose another value.
+type TunnelSetting struct {
+	Flavors []string `yaml:"flavors"`
+	File    string   `yaml:"file"`
+	Key     string   `yaml:"key"`
+	On      string   `yaml:"on"`
+	Off     string   `yaml:"off"`
 }
 
 // Secret is a random value generated per instance (e.g. an RCON password),

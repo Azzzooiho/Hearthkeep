@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path"
+	"path/filepath"
 	"regexp"
 	"slices"
 	"sort"
@@ -458,6 +459,36 @@ func (t *Template) Validate() error {
 		}
 		if !secrets[t.RCON.Secret] {
 			bad("rcon.secret %q is not a template secret", t.RCON.Secret)
+		}
+	}
+	carried := map[string]string{}
+	for _, p := range t.Ports {
+		tu := p.Tunnel
+		if tu == nil {
+			continue
+		}
+		if !p.Public {
+			bad("ports[%s].tunnel: only public ports can have one", p.Name)
+		}
+		if !slices.Contains([]string{"", TunnelJava, TunnelBedrock, TunnelGeyser}, tu.Game) {
+			bad("ports[%s].tunnel: unknown game %q", p.Name, tu.Game)
+		}
+		if tu.JoinPort < 0 || tu.JoinPort > 65535 {
+			bad("ports[%s].tunnel: joinPort is not a port", p.Name)
+		}
+		for _, w := range tu.With {
+			o := t.PortByName(w)
+			if o == nil || !o.Public || o.Tunnel != nil || o.Name == p.Name || carried[w] != "" {
+				bad("ports[%s].tunnel.with: %q must be another public port without a tunnel of its own", p.Name, w)
+			}
+			carried[w] = p.Name
+		}
+	}
+	if tu := t.Tunnel; tu != nil {
+		for _, x := range slices.Concat(tu.Shared, tu.Real, tu.Geyser) {
+			if x.Key == "" || x.On == "" || !filepath.IsLocal(x.File) || !strings.HasSuffix(x.File, ".yml") && !strings.HasSuffix(x.File, ".yaml") {
+				bad("tunnel: every setting needs a YAML file, a key and a value for on")
+			}
 		}
 	}
 	if b := t.Bridge; b != nil {

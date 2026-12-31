@@ -6,6 +6,7 @@ import { t } from '../lib/i18n'
 const places: Record<NetworkView['addresses'][number]['place'], { label: string; hint: string }> = {
   home: { label: t('joinAddresses:atHome'), hint: t('joinAddresses:forPeopleOnTheSame') },
   internet: { label: t('joinAddresses:overTheInternet'), hint: t('joinAddresses:forEveryoneElseOnceThe') },
+  tunnel: { label: t('joinAddresses:fromAnywhere'), hint: t('joinAddresses:throughPlayit') },
   tailscale: { label: t('joinAddresses:overTailscale'), hint: t('joinAddresses:forPeopleYouShareThis') },
 }
 

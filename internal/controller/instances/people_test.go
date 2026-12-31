@@ -241,7 +241,7 @@ func TestBridge(t *testing.T) {
 	if tcp.Protocol != "tcp" || udp.Protocol != "udp" || tcp.Port < 19132 {
 		t.Fatalf("ports: %+v", st.Ports)
 	}
-	g, _, err := h.m.JoinGuides(ctx, id, "play.example.org")
+	g, _, err := h.m.JoinGuides(ctx, id, "play.example.org", nil)
 	if err != nil || len(g) != 3 || g[1].Port != tcp.Port || g[1].Host != "play.example.org" {
 		t.Fatalf("guides: %+v %v", g, err)
 	}
@@ -323,7 +323,7 @@ func TestJoinGuides(t *testing.T) {
 		if err := h.store.CreateInstance(ctx, in); err != nil {
 			t.Fatal(tpl.ID, err)
 		}
-		g, pw, err := h.m.JoinGuides(ctx, in.ID, "play.example.org")
+		g, pw, err := h.m.JoinGuides(ctx, in.ID, "play.example.org", nil)
 		if err != nil || len(g) == 0 {
 			t.Fatalf("%s: %+v %v", tpl.ID, g, err)
 		}

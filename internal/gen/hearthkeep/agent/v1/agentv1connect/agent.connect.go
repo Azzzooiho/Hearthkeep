@@ -78,6 +78,16 @@ const (
 	AgentServiceWatchInstancesProcedure = "/hearthkeep.agent.v1.AgentService/WatchInstances"
 	// AgentServiceCheckPortsProcedure is the fully-qualified name of the AgentService's CheckPorts RPC.
 	AgentServiceCheckPortsProcedure = "/hearthkeep.agent.v1.AgentService/CheckPorts"
+	// AgentServicePrepareTunnelProcedure is the fully-qualified name of the AgentService's
+	// PrepareTunnel RPC.
+	AgentServicePrepareTunnelProcedure = "/hearthkeep.agent.v1.AgentService/PrepareTunnel"
+	// AgentServiceStartTunnelProcedure is the fully-qualified name of the AgentService's StartTunnel
+	// RPC.
+	AgentServiceStartTunnelProcedure = "/hearthkeep.agent.v1.AgentService/StartTunnel"
+	// AgentServiceStopTunnelProcedure is the fully-qualified name of the AgentService's StopTunnel RPC.
+	AgentServiceStopTunnelProcedure = "/hearthkeep.agent.v1.AgentService/StopTunnel"
+	// AgentServiceGetTunnelProcedure is the fully-qualified name of the AgentService's GetTunnel RPC.
+	AgentServiceGetTunnelProcedure = "/hearthkeep.agent.v1.AgentService/GetTunnel"
 	// AgentServiceListListenersProcedure is the fully-qualified name of the AgentService's
 	// ListListeners RPC.
 	AgentServiceListListenersProcedure = "/hearthkeep.agent.v1.AgentService/ListListeners"
@@ -201,6 +211,14 @@ type AgentServiceClient interface {
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest]) (*connect.ServerStreamForClient[v1.WatchInstancesResponse], error)
 	// CheckPorts reports which host ports are already in use on the node.
 	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// PrepareTunnel fetches the program and makes its network.
+	PrepareTunnel(context.Context, *connect.Request[v1.PrepareTunnelRequest]) (*connect.Response[v1.PrepareTunnelResponse], error)
+	// StartTunnel starts the program, replacing one that runs.
+	StartTunnel(context.Context, *connect.Request[v1.StartTunnelRequest]) (*connect.Response[v1.StartTunnelResponse], error)
+	// StopTunnel stops the program and removes its container and network.
+	StopTunnel(context.Context, *connect.Request[v1.StopTunnelRequest]) (*connect.Response[v1.StopTunnelResponse], error)
+	// GetTunnel tells whether the program runs and what it said last.
+	GetTunnel(context.Context, *connect.Request[v1.GetTunnelRequest]) (*connect.Response[v1.GetTunnelResponse], error)
 	// ListListeners reports which ports programs inside a running instance
 	// are listening on.
 	ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error)
@@ -384,6 +402,30 @@ func NewAgentServiceClient(httpClient connect.HTTPClient, baseURL string, opts .
 			httpClient,
 			baseURL+AgentServiceCheckPortsProcedure,
 			connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+			connect.WithClientOptions(opts...),
+		),
+		prepareTunnel: connect.NewClient[v1.PrepareTunnelRequest, v1.PrepareTunnelResponse](
+			httpClient,
+			baseURL+AgentServicePrepareTunnelProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("PrepareTunnel")),
+			connect.WithClientOptions(opts...),
+		),
+		startTunnel: connect.NewClient[v1.StartTunnelRequest, v1.StartTunnelResponse](
+			httpClient,
+			baseURL+AgentServiceStartTunnelProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("StartTunnel")),
+			connect.WithClientOptions(opts...),
+		),
+		stopTunnel: connect.NewClient[v1.StopTunnelRequest, v1.StopTunnelResponse](
+			httpClient,
+			baseURL+AgentServiceStopTunnelProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("StopTunnel")),
+			connect.WithClientOptions(opts...),
+		),
+		getTunnel: connect.NewClient[v1.GetTunnelRequest, v1.GetTunnelResponse](
+			httpClient,
+			baseURL+AgentServiceGetTunnelProcedure,
+			connect.WithSchema(agentServiceMethods.ByName("GetTunnel")),
 			connect.WithClientOptions(opts...),
 		),
 		listListeners: connect.NewClient[v1.ListListenersRequest, v1.ListListenersResponse](
@@ -610,6 +652,10 @@ type agentServiceClient struct {
 	checkMachineUpdates *connect.Client[v1.CheckMachineUpdatesRequest, v1.CheckMachineUpdatesResponse]
 	watchInstances      *connect.Client[v1.WatchInstancesRequest, v1.WatchInstancesResponse]
 	checkPorts          *connect.Client[v1.CheckPortsRequest, v1.CheckPortsResponse]
+	prepareTunnel       *connect.Client[v1.PrepareTunnelRequest, v1.PrepareTunnelResponse]
+	startTunnel         *connect.Client[v1.StartTunnelRequest, v1.StartTunnelResponse]
+	stopTunnel          *connect.Client[v1.StopTunnelRequest, v1.StopTunnelResponse]
+	getTunnel           *connect.Client[v1.GetTunnelRequest, v1.GetTunnelResponse]
 	listListeners       *connect.Client[v1.ListListenersRequest, v1.ListListenersResponse]
 	attachConsole       *connect.Client[v1.AttachConsoleRequest, v1.AttachConsoleResponse]
 	sendInput           *connect.Client[v1.SendInputRequest, v1.SendInputResponse]
@@ -719,6 +765,26 @@ func (c *agentServiceClient) WatchInstances(ctx context.Context, req *connect.Re
 // CheckPorts calls hearthkeep.agent.v1.AgentService.CheckPorts.
 func (c *agentServiceClient) CheckPorts(ctx context.Context, req *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
 	return c.checkPorts.CallUnary(ctx, req)
+}
+
+// PrepareTunnel calls hearthkeep.agent.v1.AgentService.PrepareTunnel.
+func (c *agentServiceClient) PrepareTunnel(ctx context.Context, req *connect.Request[v1.PrepareTunnelRequest]) (*connect.Response[v1.PrepareTunnelResponse], error) {
+	return c.prepareTunnel.CallUnary(ctx, req)
+}
+
+// StartTunnel calls hearthkeep.agent.v1.AgentService.StartTunnel.
+func (c *agentServiceClient) StartTunnel(ctx context.Context, req *connect.Request[v1.StartTunnelRequest]) (*connect.Response[v1.StartTunnelResponse], error) {
+	return c.startTunnel.CallUnary(ctx, req)
+}
+
+// StopTunnel calls hearthkeep.agent.v1.AgentService.StopTunnel.
+func (c *agentServiceClient) StopTunnel(ctx context.Context, req *connect.Request[v1.StopTunnelRequest]) (*connect.Response[v1.StopTunnelResponse], error) {
+	return c.stopTunnel.CallUnary(ctx, req)
+}
+
+// GetTunnel calls hearthkeep.agent.v1.AgentService.GetTunnel.
+func (c *agentServiceClient) GetTunnel(ctx context.Context, req *connect.Request[v1.GetTunnelRequest]) (*connect.Response[v1.GetTunnelResponse], error) {
+	return c.getTunnel.CallUnary(ctx, req)
 }
 
 // ListListeners calls hearthkeep.agent.v1.AgentService.ListListeners.
@@ -926,6 +992,14 @@ type AgentServiceHandler interface {
 	WatchInstances(context.Context, *connect.Request[v1.WatchInstancesRequest], *connect.ServerStream[v1.WatchInstancesResponse]) error
 	// CheckPorts reports which host ports are already in use on the node.
 	CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error)
+	// PrepareTunnel fetches the program and makes its network.
+	PrepareTunnel(context.Context, *connect.Request[v1.PrepareTunnelRequest]) (*connect.Response[v1.PrepareTunnelResponse], error)
+	// StartTunnel starts the program, replacing one that runs.
+	StartTunnel(context.Context, *connect.Request[v1.StartTunnelRequest]) (*connect.Response[v1.StartTunnelResponse], error)
+	// StopTunnel stops the program and removes its container and network.
+	StopTunnel(context.Context, *connect.Request[v1.StopTunnelRequest]) (*connect.Response[v1.StopTunnelResponse], error)
+	// GetTunnel tells whether the program runs and what it said last.
+	GetTunnel(context.Context, *connect.Request[v1.GetTunnelRequest]) (*connect.Response[v1.GetTunnelResponse], error)
 	// ListListeners reports which ports programs inside a running instance
 	// are listening on.
 	ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error)
@@ -1105,6 +1179,30 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 		AgentServiceCheckPortsProcedure,
 		svc.CheckPorts,
 		connect.WithSchema(agentServiceMethods.ByName("CheckPorts")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServicePrepareTunnelHandler := connect.NewUnaryHandler(
+		AgentServicePrepareTunnelProcedure,
+		svc.PrepareTunnel,
+		connect.WithSchema(agentServiceMethods.ByName("PrepareTunnel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceStartTunnelHandler := connect.NewUnaryHandler(
+		AgentServiceStartTunnelProcedure,
+		svc.StartTunnel,
+		connect.WithSchema(agentServiceMethods.ByName("StartTunnel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceStopTunnelHandler := connect.NewUnaryHandler(
+		AgentServiceStopTunnelProcedure,
+		svc.StopTunnel,
+		connect.WithSchema(agentServiceMethods.ByName("StopTunnel")),
+		connect.WithHandlerOptions(opts...),
+	)
+	agentServiceGetTunnelHandler := connect.NewUnaryHandler(
+		AgentServiceGetTunnelProcedure,
+		svc.GetTunnel,
+		connect.WithSchema(agentServiceMethods.ByName("GetTunnel")),
 		connect.WithHandlerOptions(opts...),
 	)
 	agentServiceListListenersHandler := connect.NewUnaryHandler(
@@ -1343,6 +1441,14 @@ func NewAgentServiceHandler(svc AgentServiceHandler, opts ...connect.HandlerOpti
 			agentServiceWatchInstancesHandler.ServeHTTP(w, r)
 		case AgentServiceCheckPortsProcedure:
 			agentServiceCheckPortsHandler.ServeHTTP(w, r)
+		case AgentServicePrepareTunnelProcedure:
+			agentServicePrepareTunnelHandler.ServeHTTP(w, r)
+		case AgentServiceStartTunnelProcedure:
+			agentServiceStartTunnelHandler.ServeHTTP(w, r)
+		case AgentServiceStopTunnelProcedure:
+			agentServiceStopTunnelHandler.ServeHTTP(w, r)
+		case AgentServiceGetTunnelProcedure:
+			agentServiceGetTunnelHandler.ServeHTTP(w, r)
 		case AgentServiceListListenersProcedure:
 			agentServiceListListenersHandler.ServeHTTP(w, r)
 		case AgentServiceAttachConsoleProcedure:
@@ -1478,6 +1584,22 @@ func (UnimplementedAgentServiceHandler) WatchInstances(context.Context, *connect
 
 func (UnimplementedAgentServiceHandler) CheckPorts(context.Context, *connect.Request[v1.CheckPortsRequest]) (*connect.Response[v1.CheckPortsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.CheckPorts is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) PrepareTunnel(context.Context, *connect.Request[v1.PrepareTunnelRequest]) (*connect.Response[v1.PrepareTunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.PrepareTunnel is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) StartTunnel(context.Context, *connect.Request[v1.StartTunnelRequest]) (*connect.Response[v1.StartTunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.StartTunnel is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) StopTunnel(context.Context, *connect.Request[v1.StopTunnelRequest]) (*connect.Response[v1.StopTunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.StopTunnel is not implemented"))
+}
+
+func (UnimplementedAgentServiceHandler) GetTunnel(context.Context, *connect.Request[v1.GetTunnelRequest]) (*connect.Response[v1.GetTunnelResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("hearthkeep.agent.v1.AgentService.GetTunnel is not implemented"))
 }
 
 func (UnimplementedAgentServiceHandler) ListListeners(context.Context, *connect.Request[v1.ListListenersRequest]) (*connect.Response[v1.ListListenersResponse], error) {

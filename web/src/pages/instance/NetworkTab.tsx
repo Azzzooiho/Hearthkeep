@@ -5,8 +5,11 @@ import { useState } from 'react'
 import { ApiError } from '../../api/client'
 import { instanceQuery, networkQuery, usePatchInstance, useSetPorts, type Instance } from '../../api/instances'
 import { useForwarding, type NetworkView } from '../../api/network'
+import { serverTunnelQuery } from '../../api/tunnels'
 import { ConnectionCheck } from '../../components/ConnectionCheck'
 import { Toggle } from '../../components/forms'
+import { MoveCard } from '../../components/MoveCard'
+import { TunnelCard } from '../../components/TunnelCard'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../../components/ui'
 import { can } from '../../lib/permissions'
 import { t } from '../../lib/i18n'
@@ -16,14 +19,22 @@ export function NetworkTab() {
   const { session } = useRouteContext({ from: '/app' })
   const net = useQuery(networkQuery(id))
   const { data: inst } = useQuery(instanceQuery(id))
+  const { data: tunnel } = useQuery(serverTunnelQuery(id))
   if (net.isPending || !inst) return <Spinner label={t('network:loadingNetworkDetails')} />
   if (net.error) return <Alert tone="critical">{net.error.message}</Alert>
   const isAdmin = session.user.isAdmin
   const pub = net.data.ports.some((p) => p.public)
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-      <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
-      {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} />}
+      {pub && <TunnelCard inst={inst} isAdmin={isAdmin} />}
+      {tunnel?.on ? (
+        isAdmin && <MoveCard id={id} net={net.data} ready={tunnel.ready} />
+      ) : (
+        <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
+      )}
+      {pub && can(inst, 'settings') && (
+        <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} tunnel={tunnel?.on} />
+      )}
       {isAdmin && <FenceCard inst={inst} />}
       {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} net={net.data} />}
     </div>

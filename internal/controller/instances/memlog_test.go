@@ -15,7 +15,14 @@ func TestMemBucket(t *testing.T) {
 	stalled := func(us uint64) *uint64 { return &us }
 	b := &memBucket{}
 	none, two := 0, 2
+	b.java(nil)
+	if !b.empty() {
+		t.Error("nothing was read, but there is something to store")
+	}
 	b.java(&agentv1.JavaMemory{Count: 1, PausedMs: 5, LongestMs: 5, LowBytes: 300, HighBytes: 300, SizeBytes: 900})
+	if b.empty() {
+		t.Error("what Java said is lost")
+	}
 	b.java(nil)
 	b.java(&agentv1.JavaMemory{Count: 2, PausedMs: 30, LongestMs: 20, LowBytes: 200, HighBytes: 400, NeedBytes: 210, SizeBytes: 900})
 	b.add(&agentv1.InstanceStats{OwnBytes: 1000, CacheBytes: 50, MemoryLimitBytes: 4000, StalledUs: stalled(5_000_000)}, false, nil)

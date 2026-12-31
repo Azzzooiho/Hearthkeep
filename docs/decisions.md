@@ -1134,3 +1134,46 @@ version and leave plugins behind that do not work with it.
 - Ten-minute pieces are kept for a month, days for 400 days. A fingerprint of version, mods, map and view distance marks when
   learning has to start again. Nothing uses the numbers yet; suggestions come in 3.2.
 - **The exact image of every run is recorded** (its digest). Move house needs it to fetch the same one.
+
+## D100. playit.gg as the way in for friends
+- **One interface, one provider.** `tunnels.Provider` is all the panel knows about; playit.gg sits behind it. Another company can
+  be added without touching the pages.
+- **Linking uses playit.gg's own approval page** (the same calls as their program): the panel makes a code, the owner approves it on
+  playit.gg, the panel fetches a key. The code can fetch the key, so it is treated as a secret. No password is ever asked. The
+  shorter link in playit.gg's add-on for another panel belongs to that panel, so it isn't borrowed.
+- **Sources:** playit.gg's API description and program (2.1.1) and their open add-on for AMP, read in December 2026. They describe
+  "create a tunnel" in two ways. The newer goes first; the other only when playit.gg says it could not read the question.
+- **What a tunnel may reach is decided twice:** by the template (`tunnel:` on public ports) and by the machine's firewall, which lets
+  the program reach the switched-on ports only. A tunnel pointed somewhere else on playit.gg's site ends at that firewall, and
+  the panel points it back.
+- **The program** is playit.gg's official image by digest, without rights, read-only, on a network of its own. It runs only while a
+  server uses it. The firewall goes up first; without it, the program does not start.
+- **Tunnels carry a mark in their name** (`hk-<server>-<port>`), so one that was made while the panel was cut off is found again,
+  and other tunnels in the account are never touched.
+- **Link codes have 20 characters** (80 random bits): playit.gg's page refuses longer ones.
+- **Ordinary tunnels name the game,** as playit.gg's own add-on does. Before that, ordinary UDP stayed silent in the real test; the exact reason was not logged.
+- **Switching off never needs a stopped server,** even when the game then has to restart before anyone can join directly.
+- **Limits come from playit.gg's answers,** not from a number in the panel: their pages contradict each other.
+
+## D101. One address for everybody
+- Address bans are refused for a server behind a tunnel, in the panel's console too, unless real addresses are passed on.
+- Paper's and Purpur's `connection-throttle` is off while everybody shares an address.
+- **Real addresses are a switch, off by default** (PROXY protocol, `proxies.proxy-protocol`): Paper then refuses every direct join, also at
+  home. Tested with a real server: banning one real address keeps out only that player.
+- **Bedrock players on a Java server** go through Geyser's own sign-in for this kind of tunnel, which ends direct Bedrock joins.
+  So that is a switch too.
+- **ARK tells players its port,** so the server moves to the port playit.gg gave, at its next start.
+
+## D102. Close the gates
+- **The firewall is the part that counts.** It refuses strangers on all game ports, the join page and the panel, whatever the router does, and cuts off
+  connections that are already open. It is saved first, so a crash or a restart half-way leaves the gates closed.
+- **A stranger is told apart by address and by the router's hardware address.** Some routers put their own address on every
+  visitor. Tested with both kinds.
+- The other steps (playit.gg, the router, the join page) are tried all, each with its own result. One that fails doesn't stop the rest.
+- **What was on is remembered as switches, not copied:** the gates lie on top of them. Opening the gates takes that layer away, so
+  it brings back exactly what was on, and changes made in between count.
+- **The panel is not closed to its only admin.** If the one who clicks comes from outside, that step is skipped and says so.
+
+## D103. "Closed" only when a website could test it
+A port counts as closed when the server is running, a website can test that kind of port, and it did not get in. UDP ports, a
+server that is off and a website that does not answer are all "can't tell".

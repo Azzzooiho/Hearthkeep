@@ -1,0 +1,51 @@
+name: Real playit.gg tunnel
+
+# Uses a playit.gg account that exists only for this test. Pull requests from
+# other people's copies do not get the key; the test is skipped there.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - internal/controller/tunnels/**
+      - internal/agent/tunnel*.go
+      - internal/app/playit_e2e_test.go
+      - .github/workflows/playit.yml
+
+permissions:
+  contents: read
+
+# The free plan has room for one run at a time.
+concurrency:
+  group: playit
+  cancel-in-progress: false
+
+jobs:
+  playit:
+    name: Join through playit.gg
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PLAYIT_TEST_KEY: ${{ secrets.PLAYIT_TEST_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Is there a key?
+        run: |
+          if [ -z "$PLAYIT_TEST_KEY" ]; then
+            echo "::warning::The secret PLAYIT_TEST_KEY is missing, so nothing was tested against the real playit.gg."
+            exit 0
+          fi
+          # The secret may hold a bit more of the command it was copied from.
+          # GitHub only hides the whole secret, so the key is hidden first.
+          key="$(grep -oE '[0-9a-f]{64}' <<<"$PLAYIT_TEST_KEY" | head -1 || true)"
+          if [ -z "$key" ]; then
+            echo "::error::The secret PLAYIT_TEST_KEY has no key in it: 64 characters, 0-9 and a-f."
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          echo "TUNNEL_KEY=$key" >> "$GITHUB_ENV"
+      - name: Create a tunnel, join over the internet, remove it
+        if: env.PLAYIT_TEST_KEY != ''
+        run: PLAYIT_TEST_KEY="$TUNNEL_KEY" make test-e2e-playit

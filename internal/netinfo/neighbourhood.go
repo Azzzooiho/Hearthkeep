@@ -18,6 +18,9 @@ import (
 // has 8.
 const GameBridge = "hkg-"
 
+// TunnelBridge starts the name of the interface of a tunnel's program.
+const TunnelBridge = "hkt-"
+
 // Neighbourhood is what the machine's network settings say about the home.
 type Neighbourhood struct {
 	// Prefixes are the networks this machine is part of.
@@ -25,6 +28,9 @@ type Neighbourhood struct {
 	// Routers are the way out. A router that hides where a visitor comes
 	// from puts its own address there instead.
 	Routers []netip.Addr `json:"routers"`
+	// RouterMACs are the routers' hardware addresses. Everything a router
+	// passes in carries one, whatever address it puts on it.
+	RouterMACs []string `json:"routerMacs,omitempty"`
 }
 
 // Home lists the addresses that never belong to someone on the internet:
@@ -50,9 +56,12 @@ func (n Neighbourhood) Stranger(a netip.Addr) bool {
 // network that is still starting has no router.
 func (n Neighbourhood) Or(before Neighbourhood) Neighbourhood {
 	if len(n.Routers) > 0 {
+		if len(n.RouterMACs) == 0 && slices.Equal(n.Routers, before.Routers) {
+			n.RouterMACs = before.RouterMACs // it was quiet for a while
+		}
 		return n
 	}
-	n.Routers = before.Routers
+	n.Routers, n.RouterMACs = before.Routers, before.RouterMACs
 	if len(n.Prefixes) == 0 {
 		n.Prefixes = before.Prefixes
 	}
@@ -61,7 +70,8 @@ func (n Neighbourhood) Or(before Neighbourhood) Neighbourhood {
 
 // Equal reports whether nothing changed.
 func (n Neighbourhood) Equal(o Neighbourhood) bool {
-	return slices.Equal(n.Prefixes, o.Prefixes) && slices.Equal(n.Routers, o.Routers)
+	return slices.Equal(n.Prefixes, o.Prefixes) && slices.Equal(n.Routers, o.Routers) &&
+		slices.Equal(n.RouterMACs, o.RouterMACs)
 }
 
 // ReadNeighbourhood reads the machine's own networks and its way out. What
@@ -90,6 +100,8 @@ func ReadNeighbourhood() Neighbourhood {
 	v4, _ := os.ReadFile("/proc/net/route")
 	v6, _ := os.ReadFile("/proc/net/ipv6_route")
 	n.Routers = append(routersV4(string(v4)), routersV6(string(v6))...)
+	arp, _ := os.ReadFile("/proc/net/arp")
+	n.RouterMACs = macs(string(arp), n.Routers)
 	slices.SortFunc(n.Prefixes, func(a, b netip.Prefix) int { return strings.Compare(a.String(), b.String()) })
 	n.Prefixes = slices.Compact(n.Prefixes)
 	return n
@@ -98,7 +110,7 @@ func ReadNeighbourhood() Neighbourhood {
 // homeIface leaves out the networks Docker makes: they are private
 // addresses, and the fence is about what is behind them.
 func homeIface(name string) bool {
-	for _, p := range []string{"lo", "docker", "br-", "veth", GameBridge} {
+	for _, p := range []string{"lo", "docker", "br-", "veth", GameBridge, TunnelBridge} {
 		if name == p || p != "lo" && strings.HasPrefix(name, p) {
 			return false
 		}
@@ -144,6 +156,26 @@ func routersV6(s string) []netip.Addr {
 		}
 	}
 	return dedupe(out)
+}
+
+// macs reads the routers' hardware addresses from /proc/net/arp.
+func macs(s string, routers []netip.Addr) []string {
+	var out []string
+	for line := range strings.Lines(s) {
+		f := strings.Fields(line)
+		if len(f) < 6 || !homeIface(f[5]) {
+			continue
+		}
+		a, err := netip.ParseAddr(f[0])
+		if err != nil || !slices.Contains(routers, a) {
+			continue
+		}
+		if m, err := net.ParseMAC(f[3]); err == nil && len(m) == 6 && !slices.Equal(m, make(net.HardwareAddr, 6)) {
+			out = append(out, m.String())
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 func dedupe(a []netip.Addr) []netip.Addr {

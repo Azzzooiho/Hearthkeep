@@ -18,6 +18,8 @@ import (
 var testHome = netinfo.Neighbourhood{
 	Prefixes: []netip.Prefix{netip.MustParsePrefix("192.168.1.20/24"), netip.MustParsePrefix("2001:db8:1::20/64")},
 	Routers:  []netip.Addr{netip.MustParseAddr("192.168.1.1"), netip.MustParseAddr("fe80::1")},
+
+	RouterMACs: []string{"02:00:00:00:00:01"},
 }
 
 // gateSys keeps what would be loaded into the firewall.
@@ -66,6 +68,41 @@ func TestGateRefusesAnythingButGameNetworks(t *testing.T) {
 	}
 	if s.loaded != "" {
 		t.Fatalf("a refused request changed the firewall: %s", s.loaded)
+	}
+}
+
+func TestGateRefusesTunnelsToThePanel(t *testing.T) {
+	h, s := newGate(t)
+	for _, p := range []GatePort{{"tcp", 8420}, {"tcp", 2022}, {"tcp", 0}, {"tcp", 65536}, {"icmp", 1}, {"tcp dport 1 accept; tcp", 5}, {"", 25565}} {
+		if _, err := h.Gate(t.Context(), GateRequest{Action: GateSet, GateRules: GateRules{Tunnel: []GatePort{p}}}); err == nil {
+			t.Errorf("tunnel port %+v accepted", p)
+		}
+	}
+	if s.loaded != "" {
+		t.Fatalf("a refused request changed the firewall: %s", s.loaded)
+	}
+	// The panel's ports are TCP; a game may use the same number over UDP.
+	if _, err := h.Gate(t.Context(), GateRequest{Action: GateSet, GateRules: GateRules{Tunnel: []GatePort{{"udp", 8420}}}}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestGateClosedSurvivesARestart(t *testing.T) {
+	h, s := newGate(t)
+	want := GateRules{Closed: true, Tunnel: []GatePort{{"tcp", 25565}}, Games: []GatePort{{"udp", 19132}}}
+	if _, err := h.Gate(t.Context(), GateRequest{Action: GateSet, GateRules: want}); err != nil {
+		t.Fatal(err)
+	}
+	before := s.loaded
+	s.loaded = ""
+	// The router has not said anything yet when the machine starts.
+	quiet := testHome
+	quiet.RouterMACs = nil
+	if err := h.ApplyGate(t.Context(), quiet); err != nil {
+		t.Fatal(err)
+	}
+	if s.loaded != before || !strings.Contains(s.loaded, "ether saddr 02:00:00:00:00:01 counter drop") {
+		t.Fatalf("after a restart:\n%s\nbefore:\n%s", s.loaded, before)
 	}
 }
 
@@ -144,10 +181,13 @@ func TestGateScriptIsValid(t *testing.T) {
 		trial bool
 		n     netinfo.Neighbourhood
 	}{
-		"nothing":    {},
-		"fence":      {g: GateRules{Fence: true}},
-		"everything": {g: GateRules{Fence: true, PanelLocal: true, Bridges: []string{"br-0123456789ab"}, Exempt: []string{"hkg-abcdefgh"}}, n: testHome},
-		"trial":      {g: GateRules{PanelLocal: true}, trial: true, n: testHome},
+		"nothing":                {},
+		"fence":                  {g: GateRules{Fence: true}},
+		"everything":             {g: GateRules{Fence: true, PanelLocal: true, Bridges: []string{"br-0123456789ab"}, Exempt: []string{"hkg-abcdefgh"}}, n: testHome},
+		"trial":                  {g: GateRules{PanelLocal: true}, trial: true, n: testHome},
+		"tunnel":                 {g: GateRules{Tunnel: []GatePort{{"tcp", 25565}, {"tcp", 25565}, {"udp", 19132}}}, n: testHome},
+		"closed":                 {g: GateRules{Closed: true, Bridges: []string{"br-0123456789ab"}, Games: []GatePort{{"tcp", 19132}, {"udp", 19132}}}, n: testHome},
+		"closed, no network yet": {g: GateRules{Closed: true}},
 	} {
 		f := filepath.Join(t.TempDir(), "gate.nft")
 		if err := os.WriteFile(f, []byte(gateScript(c.g, c.trial, []int{8420, 2022, 2022}, c.n)), 0o600); err != nil {

@@ -101,6 +101,13 @@ if [ -z "${SKIP_GAME:-}" ]; then
   send PUT safety/gate/fence '{"on":true}' >/dev/null
   ! reach "$ip" 8420 || die "the fence did not come back"
   ok "a game server cannot reach the panel on $ip"
+  send POST safety/gates/close > gates.json
+  jq -e '.closed and ([.steps[]|select(.result=="failed")]|length==0) and ([.steps[]|select(.id=="firewall" and .result=="done")]|length==1)' gates.json >/dev/null || die "close the gates: $(cat gates.json)"
+  timeout 4 bash -c '</dev/tcp/127.0.0.1/25565' || die "with the gates closed, this machine itself should still reach the game"
+  curl -fsS "http://$ip:8420/readyz" >/dev/null || die "with the gates closed, the panel is gone"
+  send POST safety/gates/open | jq -e '.closed==false' >/dev/null || die "open the gates: $(get safety/gates)"
+  [ -z "$(docker ps -aq --filter label=io.hearthkeep.job)" ] || die "a helper container stayed after the gates"
+  ok "the gates close and open again"
   send POST safety/check '{"outside":false}' > check.json
   if [ "$(stat -fc %T /sys/fs/cgroup)" = cgroup2fs ]; then # an older machine does not tell who opened a port
     jq -e '[.checks[]|select(.id=="ports").items[]|select(.code=="port_program" or .code=="port_container")]|length>0' check.json >/dev/null || die "no program has a name: $(cat check.json)"

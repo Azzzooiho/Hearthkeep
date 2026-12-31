@@ -5,6 +5,7 @@ import { ArrowLeft, LogOut, Menu, Search, X } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { useLogout } from '../api/hooks'
 import { isSettingsPage, menu } from '../lib/nav'
+import { GatesBanner } from './Gates'
 import { MaintenanceBanner } from './Maintenance'
 import { QuickSearch } from './QuickSearch'
 import { SoundWatcher } from './SoundWatcher'
@@ -184,6 +185,7 @@ export function AppShell() {
           </div>
         </div>
 
+        {session.user.isAdmin && <GatesBanner />}
         <MaintenanceBanner />
         <TourBar />
         <main className="mx-auto w-full max-w-6xl flex-1 px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-8">

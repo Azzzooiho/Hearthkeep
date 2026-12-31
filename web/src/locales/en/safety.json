@@ -127,6 +127,7 @@
   "item_address_site": "The public join page on port {{port}} runs at your home address.",
   "item_address_forward": "{{server}}: your router lets players in on your home address.",
   "item_address_open": "{{server}}: a website could reach it on your home address.",
+  "item_address_tunnel": "{{server}}: friends join through playit.gg and don't see your home address.",
 
   "item_port_server": "Players join {{who}} here.",
   "item_port_panel": "This panel.",
