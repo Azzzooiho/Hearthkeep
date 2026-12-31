@@ -82,7 +82,14 @@ func TestExamples(t *testing.T) {
 	})
 	t.Run("a small one", func(t *testing.T) {
 		inDoc(t, "700 + 512 = 1212", "2048 MB")
-		check(t, Judge(javaIn(4096, javaWeek(4096, 700, 3))), Lower, 2048)
+		week := javaWeek(4096, 700, 3)
+		check(t, Judge(javaIn(4096, week)), Lower, 2048)
+		// Followed: first it has to be seen with 2048.
+		in := javaIn(2048, week)
+		in.Choices = []store.MemoryChoice{{At: now.Add(-day), Kind: store.MemoryApplied, From: 4096, To: 2048, Setup: "a"}}
+		check(t, Judge(in), Fine, 2048)
+		in.Use = append(week, javaWeek(2048, 700, 3)...)
+		check(t, Judge(in), Lower, 1536)
 	})
 	t.Run("not worth a restart", func(t *testing.T) {
 		inDoc(t, "2200 + 1100 = 3300", "3584 MB")

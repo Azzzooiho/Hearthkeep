@@ -535,7 +535,7 @@ func (m *Manager) statsLoop(ctx context.Context) {
 			}
 			at := time.UnixMilli(s.GetTimeUnixMs())
 			l.usage = &Usage{CPUPercent: s.GetCpuPercent(), MemoryBytes: s.GetMemoryBytes(), MemoryLimit: s.GetMemoryLimitBytes(), At: at}
-			slot := memorySlot(at)
+			slot := m.memorySlot(at)
 			if l.memory != nil && l.memory.u.TS != slot {
 				memory[s.GetInstanceId()] = l.memory
 				l.memory = nil

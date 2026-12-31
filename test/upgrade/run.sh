@@ -136,4 +136,10 @@ call owner POST "/instances/$id/command" '{"line":"save-all flush"}' >/dev/null;
 world || die "the world changed"
 grep -q "motd=Still here" <<<"$(in_m sh -c "cat \$(find /var/lib/hearthkeep/instances/$id -name server.properties)")" || die "server.properties"
 ok "restarted with the new version: same world, same settings"
+call owner GET "/instances/$id/memory-advice" | jq -e '.advice|.state=="learning" and .kind=="java" and .fromMiB==.toMiB and .goals.days==7' >/dev/null ||
+  die "memory advice: $(call owner GET "/instances/$id/memory-advice")"
+call owner GET /memory/shelf | jq -e --arg id "$id" '.known and .totalBytes>0 and .roomBytes>0 and .chosen==[$id] and (.servers[]|select(.id==$id)|.running and .sizeBytes>0)' >/dev/null ||
+  die "the shelf: $(call owner GET /memory/shelf)"
+[ "$(call friend GET /memory/shelf | jq -r .status)" = 403 ] || die "the shelf is for admins"
+ok "it is still learning what the server needs, and the shelf has the server on it"
 echo "all good on $base"

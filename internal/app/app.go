@@ -143,6 +143,8 @@ type Options struct {
 	// Tailscale and TailscaleHelper replace the machine's (tests).
 	Tailscale       *tailscale.Client
 	TailscaleHelper api.TailscaleHelper
+	// MemoryStretch makes records of memory use shorter (tests).
+	MemoryStretch time.Duration
 	// MemoryHelper replaces the machine's (tests).
 	MemoryHelper api.MemoryHelper
 }
@@ -255,6 +257,7 @@ func New(ctx context.Context, cfg config.Config, log *slog.Logger, opts Options)
 		mods.GeyserMC:   mods.NewGeyserMC(opts.ModBases[mods.GeyserMC], nil),
 	}
 	a.Instances = instances.New(instances.Deps{
+		MemoryStretch: opts.MemoryStretch,
 		Store: a.Store, Agent: a.Link.Agent, Templates: reg, Box: box, Minecraft: resolver,
 		Bedrock: opts.Bedrock, AssettoServer: opts.AssettoServer, Downloads: opts.Downloads,
 		PackDir: filepath.Join(cfg.DataDir, "tmp", "modpacks"), PhotoDir: filepath.Join(cfg.DataDir, "photos"), PackHTTP: opts.PackHTTP,

@@ -125,7 +125,7 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 		return
 	}
 	if b == nil {
-		b = &memBucket{u: store.MemoryUse{TS: memorySlot(time.Now())}}
+		b = &memBucket{u: store.MemoryUse{TS: m.memorySlot(time.Now())}}
 	}
 	u := b.done()
 	u.Span = store.MemorySpan
@@ -146,3 +146,11 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 }
 
 func memorySlot(t time.Time) int64 { return t.Unix() / store.MemorySpan * store.MemorySpan }
+
+// memorySlot is when the record that t belongs to began.
+func (m *Manager) memorySlot(t time.Time) int64 {
+	if n := int64(m.d.MemoryStretch / time.Second); n > 0 {
+		return t.Unix() / n * n
+	}
+	return memorySlot(t)
+}

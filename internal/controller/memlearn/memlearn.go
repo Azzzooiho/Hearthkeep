@@ -232,6 +232,8 @@ func Judge(in Input) Advice {
 		if n := highest(in.Kind, here, a.Evidence.Usual); n > 0 {
 			a.Need = n
 		}
+	} else if a.Undo != nil {
+		return a // first see how it does with the last suggestion
 	}
 	// Never less than half in one step, however little it seems to need.
 	to := max(JavaFor(a.Need, now, in), up(in.Setting/2, javaStep))

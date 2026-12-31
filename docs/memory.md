@@ -64,6 +64,7 @@ It has 4096 MB and never needed more than 700.
 
 - Half of 700 is 350, less than 512. 700 + 512 = 1212, rounded up 1536 MB.
 - Half of what it has now is 2048 MB, and it never goes lower in one step. **Suggestion: 2048 MB.**
+- After you follow it, the panel first watches the server with 2048 MB, for as long as the first time. Only then it may suggest 1536.
 
 ### Example: about right
 

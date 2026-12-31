@@ -1177,3 +1177,21 @@ version and leave plugins behind that do not work with it.
 ## D103. "Closed" only when a website could test it
 A port counts as closed when the server is running, a website can test that kind of port, and it did not get in. UDP ports, a
 server that is off and a website that does not answer are all "can't tell".
+
+## D104. Memory advice: what counts as need
+- **Java says it itself.** Its lowest use after a clean-up is the need; what a Java server holds on to says nothing. Measured
+  with real Paper servers: that number is about the same with 1, 1.5 or 4 GB, while the memory they hold differs by gigabytes.
+- **Half as much again, at least 512 MB more.** Measured with Temurin 25: with 1.2 times the need Java stood still 16% of
+  the time, with 1.4 times 3%, and more hardly helps. `docs/memory.md` has the formula and examples, and the examples are tests.
+- **Only Java gets "lower it".** Other games take what they need, so their setting is only a ceiling. Lowering it frees nothing
+  and can only cause a crash. ARK gets advice on when to run it.
+- **Too little needs less proof than too much.** Running out of memory counts at once, other signs when they come back. Lowering
+  takes a week, ten hours of play and the usual number of players, and never goes below half in one step.
+- Nothing is changed by itself. Following, undoing and "keep it" are kept in `memory_choices`, so a refused suggestion stays away
+  for a month and one that went wrong leads to "go back". A permission of its own, **Memory advice**, goes to roles that may change settings.
+
+## D105. One answer to "does it fit?"
+The shelf and the check before a start use the same function (`internal/controller/shelf`), with the same numbers. A test compares
+them for every combination. A server counts for what it was seen to need, or for its limit while that is not known. The machine's
+own use is measured, not guessed, plus 512 MB that stays free. What Proxmox and other virtual machines use cannot be seen from
+inside, and the page says so.

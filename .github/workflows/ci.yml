@@ -168,6 +168,19 @@ jobs:
       - name: Find lag, make a world in advance, draw a map
         run: make test-e2e-performance
 
+  memory:
+    name: Memory advice on a real server
+    needs: go
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Too much memory, the suggested memory, too little
+        run: make test-e2e-memory
+
   modpack:
     name: Modpack from Modrinth
     needs: go
@@ -260,9 +273,9 @@ jobs:
         run: test/firewall/run.sh debian:${{ matrix.debian }} dist/*.deb
       - name: Real traffic against Hearthkeep's own firewall block
         run: test/gate/run.sh debian:${{ matrix.debian }} dist/*.deb
-      - name: Update a real 3.0.0 that is in use
+      - name: Update a real 3.1.0 that is in use
         run: |
-          curl -fsSL --retry 3 -o /tmp/old.deb https://github.com/Azzzooiho/hearthkeep/releases/download/v3.0.0/hearthkeep_3.0.0_amd64.deb
+          curl -fsSL --retry 3 -o /tmp/old.deb https://github.com/Azzzooiho/hearthkeep/releases/download/v3.1.0/hearthkeep_3.1.0_amd64.deb
           echo "457e90a99788e16b5436adcc736ec524a438e6e410b6e1ad67ef04bd8dfcae29  /tmp/old.deb" | sha256sum -c
           test/upgrade/run.sh debian:${{ matrix.debian }} /tmp/old.deb dist/*.deb
       - name: Install the real Tailscale
