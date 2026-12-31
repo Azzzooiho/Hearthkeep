@@ -83,6 +83,9 @@ func TestMinecraftWorldImport(t *testing.T) {
 		flavors = []string{"vanilla"}
 	}
 	for _, flavor := range flavors {
+		if strings.Contains(flavor, "@") {
+			continue // one fixed, older version cannot open a world from a newer one
+		}
 		t.Run(flavor, func(t *testing.T) {
 			p.t = t
 			latest, _ := e2eVersions(t, p, flavor, 1)

@@ -234,7 +234,11 @@ func (p *testPanel) dialConsole(ctx context.Context, id string) (*websocket.Conn
 	for _, ck := range p.c.Jar.Cookies(mustURL(p.t, p.srv.URL)) {
 		hdr.Add("Cookie", ck.String())
 	}
-	return websocket.Dial(ctx, u, &websocket.DialOptions{HTTPHeader: hdr})
+	c, res, err := websocket.Dial(ctx, u, &websocket.DialOptions{HTTPHeader: hdr})
+	if err == nil {
+		c.SetReadLimit(-1) // like a browser; the start of a modded server's log is one long message
+	}
+	return c, res, err
 }
 
 func readUntil(ctx context.Context, t *testing.T, c *websocket.Conn, want ...string) string {

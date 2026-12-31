@@ -137,6 +137,9 @@ func consoleText(t *testing.T, p *testPanel, base string) string {
 	for {
 		_, msg, err := c.Read(ctx)
 		if err != nil {
+			if ctx.Err() == nil {
+				t.Logf("console ended early: %v", err)
+			}
 			break
 		}
 		out = append(out, string(msg))
