@@ -131,7 +131,8 @@ test-e2e-ark:
 	HEARTHKEEP_E2E_ARK=1 go test -tags integration -count=1 -timeout 60m -run ARK -v ./internal/app/
 
 ## test-e2e-playit: a real tunnel through playit.gg to a real Paper server.
-## Needs the key of an agent used for nothing else in PLAYIT_TEST_KEY.
+## Needs the key of an agent used for nothing else in PLAYIT_TEST_KEY
+## (test/playit/key.sh makes one).
 test-e2e-playit:
 	go test -tags integration -count=1 -timeout 40m -run TestPlayitForReal -v ./internal/app/
 

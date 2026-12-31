@@ -506,6 +506,8 @@ func refusal(err error) error {
 		return tunnels.ErrGone
 	case "InvalidAgentKey", "NoLongerValid":
 		p = tunnels.ProblemKey
+	case "NotAllowedWithReadOnly": // an "assignable" agent; Poll asks for a self-managed one
+		p = tunnels.ProblemReadOnly
 	case "RequiresPlayitPremium", "RegionRequiresPlayitPremium", "PublicPortRequiresPlayitPremium":
 		p = tunnels.ProblemPaid
 	case "RequiresVerifiedAccount":

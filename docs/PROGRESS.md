@@ -40,9 +40,12 @@ use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend th
 visitors' addresses and one that hides them. `make test-e2e-playit` (workflow "Real playit.gg tunnel") uses the real playit.gg
 with the secret `PLAYIT_TEST_KEY`. Without the secret it is skipped with a warning.
 
-**Still open for milestone 2:** the real playit.gg test waits for the owner's test key. Until it has run, unknown: which of the
-two documented forms of "create a tunnel" the service takes (both are built, the second is tried when the first is refused),
-and whether a machine's key may remove a tunnel. No Bedrock phone, no ARK and no paid plan was ever tried.
+**Still open for milestone 2:** the real playit.gg test. Learned so far (2026-12-31): the account and its limits read fine, but
+a key from playit.gg's page for Docker is of the "assignable" kind and may not make tunnels (`NotAllowedWithReadOnly`). The
+panel's Connect button asks for the "self-managed" kind; the owner makes such a key with `test/playit/key.sh` and puts it in the
+secret. Until that ran, unknown: which of the two documented forms of "create a tunnel" the service takes (both are built, the
+second is tried when the first is refused), and whether a machine's key may remove a tunnel. No Bedrock phone, no ARK and no
+paid plan was ever tried.
 
 ### Findings of the security review of 2.7.0
 

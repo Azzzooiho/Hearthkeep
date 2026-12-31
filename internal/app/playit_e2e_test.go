@@ -69,6 +69,17 @@ func TestPlayitForReal(t *testing.T) {
 	}
 	sweep()
 	t.Cleanup(sweep)
+	probe, err := site.Create(ctx, key, tunnels.Want{
+		Name: "hktest key", Kind: tunnels.Kind{Game: "minecraft-java", Protocol: "tcp", Count: 1}, To: tunnels.Target{Host: "127.0.0.1", Port: 9},
+	})
+	var no *tunnels.Refusal
+	if errors.As(err, &no) && no.Problem == tunnels.ProblemReadOnly {
+		t.Fatal("this key may not make tunnels: it is of the kind that playit.gg's page for Docker gives. Make one with test/playit/key.sh")
+	}
+	t.Logf("creating before the program runs: made %v, %v", probe != "", err)
+	if probe != "" {
+		t.Logf("removed: %v", site.Delete(ctx, key, probe))
+	}
 
 	if err := p.app.Tunnels.SetKey(ctx, key); err != nil {
 		t.Fatal(err)

@@ -220,6 +220,7 @@
   "playitGgCannotBeReachedRightNowHearthkeep": "Playit.gg cannot be reached right now. Hearthkeep keeps trying. Your internet connection may be down, or playit.gg itself.",
   "playitGgDidNotDoIt": "Playit.gg did not do it",
   "playitGgDoesNotKnowThisMachineAny": "Playit.gg does not know this machine any more, probably because it was removed there. Disconnect the account here and connect it again.",
+  "playitGgDoesNotLetThisMachineMake": "Playit.gg does not let this machine make addresses. Disconnect the account here and connect it again.",
   "playitGgHasNotSeenThisMachineYet": "Playit.gg has not seen this machine yet. That usually takes less than a minute.",
   "playitGgOnlyDoesThisWithItsPaid": "Playit.gg only does this with its paid plan (Premium). The free plan does not carry this kind of game.",
   "playitGgRefusedThisAndGaveNoReason": "Playit.gg refused this and gave no reason that Hearthkeep knows.",

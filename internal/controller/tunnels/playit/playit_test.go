@@ -112,7 +112,7 @@ func TestRefusals(t *testing.T) {
 	java := tunnels.Kind{Game: templates.TunnelJava, Protocol: "tcp", Count: 1}
 	for code, want := range map[string]tunnels.Problem{
 		"AccountPortLimitReached": tunnels.ProblemLimit, "RequiresVerifiedAccount": tunnels.ProblemUnverified,
-		"AccountHasFlaggedTunnel": tunnels.ProblemFlagged, "AgentVersionTooOld": tunnels.ProblemNotReady, "NeverSeenBefore": tunnels.ProblemOther,
+		"AccountHasFlaggedTunnel": tunnels.ProblemFlagged, "NotAllowedWithReadOnly": tunnels.ProblemReadOnly, "AgentVersionTooOld": tunnels.ProblemNotReady, "NeverSeenBefore": tunnels.ProblemOther,
 	} {
 		s.Refuse = code
 		if got := problem(create(java)); got != want {

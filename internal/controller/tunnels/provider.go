@@ -128,6 +128,7 @@ const (
 	ProblemLimit      Problem = "limit"      // no free ports left in the account
 	ProblemUnverified Problem = "unverified" // the email address is not confirmed
 	ProblemKey        Problem = "key"        // the computer was removed at the provider
+	ProblemReadOnly   Problem = "read_only"  // this key may carry tunnels, but not make them
 	ProblemDisabled   Problem = "disabled"   // switched off on the provider's site
 	ProblemFlagged    Problem = "flagged"    // the provider blocked something in the account
 	ProblemOffline    Problem = "offline"    // the provider cannot be reached
