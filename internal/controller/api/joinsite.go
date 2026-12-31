@@ -18,7 +18,7 @@ import (
 type JoinSiteView struct {
 	Enabled          bool           `json:"enabled"`
 	Port             int            `json:"port"`
-	State            string         `json:"state" enum:"off,working,on,failed"`
+	State            string         `json:"state" enum:"off,working,on,failed,closed"`
 	Problem          string         `json:"problem,omitempty" doc:"What is wrong, in plain words"`
 	URL              string         `json:"url,omitempty" doc:"What stands in front of /join/ in a link"`
 	CertificateUntil *time.Time     `json:"certificateUntil,omitempty"`

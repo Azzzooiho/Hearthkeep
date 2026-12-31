@@ -58,6 +58,7 @@ function Site({ site: s }: { site: JoinSite }) {
               {s.problem}
             </Alert>
           )}
+          {s.state === 'closed' && <Alert tone="warning">{t('joinSite:gatesClosed')}</Alert>}
           {s.state === 'on' && (
             <div role="status" className="flex flex-col gap-1">
               <p>

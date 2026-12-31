@@ -5,6 +5,7 @@ import { networkSettingsQuery, useNetworkSettings, type NetworkSettings } from '
 import { ConfirmDialog } from '../components/Dialog'
 import { JoinSiteCard } from '../components/JoinSiteCard'
 import { Toggle } from '../components/forms'
+import { TunnelAccountCard } from '../components/TunnelAccount'
 import { Alert, Button, Card, CardTitle, Field, Spinner } from '../components/ui'
 import { Trans } from '../components/Trans'
 import { t } from '../lib/i18n'
@@ -50,6 +51,7 @@ export function NetworkPage() {
               {lookup.error && <Alert tone="critical">{lookup.error.message}</Alert>}
             </div>
           </Card>
+          <TunnelAccountCard />
           <DuckCard duck={data.duckdns} />
           <JoinSiteCard />
         </>

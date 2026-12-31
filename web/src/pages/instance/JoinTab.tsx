@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useInstanceTemplate } from '../../api/games'
 import { instanceQuery, networkQuery } from '../../api/instances'
 import { bridgeQuery, joinQuery, useSetBridge, useSetJoinPage, type JoinView } from '../../api/people'
+import { serverTunnelQuery } from '../../api/tunnels'
 import { CopyLine } from '../../components/CopyLine'
 import { ConfirmDialog } from '../../components/Dialog'
 import { SelectField, Toggle } from '../../components/forms'
@@ -22,6 +23,7 @@ import { t } from '../../lib/i18n'
 
 const places: Record<JoinView['place'], string> = {
   internet: t('join:friendsOverTheInternet'),
+  tunnel: t('join:friendsAnywhere'),
   home: t('join:peopleInMyHome'),
   tailscale: t('join:peopleOnMyTailscaleNetwork'),
 }
@@ -49,7 +51,10 @@ export function JoinTab() {
 
 function GuideCard({ id, join, editable }: { id: string; join: JoinView; editable: boolean }) {
   const net = useQuery(networkQuery(id))
+  const { data: tunnel } = useQuery(serverTunnelQuery(id))
   const save = useSetJoinPage(id)
+  const byTunnel = tunnel?.on || join.place === 'tunnel'
+  const order: JoinView['place'][] = [byTunnel ? 'tunnel' : 'internet', 'home', 'tailscale']
   return (
     <Card>
       <CardTitle>{t('join:howToJoin2')}</CardTitle>
@@ -58,7 +63,7 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
           label={t('join:showTheAddressFor')}
           value={join.place}
           disabled={!editable || save.isPending}
-          options={(Object.keys(places) as JoinView['place'][]).map((p) => ({ value: p, label: places[p] }))}
+          options={order.map((p) => ({ value: p, label: places[p] }))}
           onChange={(e) => save.mutate({ place: e.target.value as JoinView['place'], link: !!join.token })}
         />
         {save.error && <Alert tone="critical">{save.error.message}</Alert>}
@@ -76,7 +81,9 @@ function GuideCard({ id, join, editable }: { id: string; join: JoinView; editabl
               ? t('join:tailscaleIsNotRunningOn')
               : join.place === 'home'
                 ? t('join:thisMachineHasNoAddress')
-                : t('join:thePanelCouldNotFind')}
+                : join.place === 'tunnel'
+                  ? t('join:tunnelNotReady')
+                  : t('join:thePanelCouldNotFind')}
           </Alert>
         )}
         {net.data && (

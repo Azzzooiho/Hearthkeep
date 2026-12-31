@@ -7,6 +7,7 @@ package agent
 import (
 	"context"
 	"encoding/json"
+	"net"
 	"os/exec"
 	"strings"
 	"testing"
@@ -61,8 +62,8 @@ func TestDockerTunnel(t *testing.T) {
 	if g := c[0].NetworkSettings.Networks[tunnelName("playit")].Gateway; g != host {
 		t.Errorf("host address %q, gateway %q", host, g)
 	}
-	if out, err := exec.Command("ip", "-br", "link", "show", "hkt-playit").CombinedOutput(); err != nil {
-		t.Errorf("the firewall's name for it: %s", out)
+	if _, err := net.InterfaceByName("hkt-playit"); err != nil {
+		t.Errorf("the firewall's name for it: %v", err)
 	}
 	deadline := time.Now().Add(40 * time.Second)
 	for {

@@ -21,6 +21,7 @@ import { permissionsQuery } from '../api/users'
 import { CopyLine } from '../components/CopyLine'
 import { ConfirmDialog } from '../components/Dialog'
 import { Toggle } from '../components/forms'
+import { GatesPanel } from '../components/Gates'
 import { FixDialog, LockDialog, TrialNotice } from '../components/SafetyFixes'
 import { SafetyHouse } from '../components/SafetyHouse'
 import { Alert, Button, Spinner } from '../components/ui'
@@ -51,6 +52,7 @@ export function SafetyPage() {
       {data ? (
         <>
           <Result report={data} />
+          <GatesPanel />
           <Look report={data} />
           <p className="-mb-3 text-sm text-muted">{t('safety:seeWhatChanges')}</p>
           <ul className="overflow-hidden rounded-xl border border-border bg-surface">

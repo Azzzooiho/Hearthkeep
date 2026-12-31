@@ -5176,7 +5176,7 @@ export interface components {
             /** @description What is wrong, in plain words */
             problem?: string;
             /** @enum {string} */
-            state: "off" | "working" | "on" | "failed";
+            state: "off" | "working" | "on" | "failed" | "closed";
             /** @description What stands in front of /join/ in a link */
             url?: string;
         };

@@ -7,6 +7,7 @@
   "itNeedsOnePort": "It uses port {{port}} (TCP) and gets a free certificate from Let's Encrypt, so the address starts with https.",
   "gettingASecureAddress": "Getting a secure address. This can take a few minutes",
   "thePageIsNotWorking": "The page is not working yet",
+  "gatesClosed": "The gates are closed, so the page is off for now. It comes back when you open them on the Safety check page.",
   "thePageIsAt": "The page is on. Your links start with <1>{{url}}</1>",
   "goodToKnow": "Good to know",
   "theLinkShowsYourAddress": "The link has your DuckDNS name in it, so whoever gets it can find your home's internet address. That alone lets nobody in, but only share links with people you trust, and keep the whitelist on.",
