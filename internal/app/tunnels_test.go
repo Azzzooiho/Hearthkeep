@@ -117,12 +117,18 @@ type tunnelPanel struct {
 
 func newTunnelPanel(t *testing.T) *tunnelPanel {
 	t.Setenv("PATH", t.TempDir())
+	return tunnelPanelOn(t, func(o func(*Options)) *testPanel { return adminPanel(t, o) })
+}
+
+// tunnelPanelOn puts stand-ins for playit.gg, the router and the firewall
+// around the panel that start makes.
+func tunnelPanelOn(t *testing.T, start func(func(*Options)) *testPanel) *tunnelPanel {
 	web := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { _, _ = fmt.Fprint(w, "8.8.4.4") }))
 	t.Cleanup(web.Close)
 	tp := &tunnelPanel{site: playittest.New(), fw: &fakeGate{}, router: &homeRouter{rules: map[portmap.Port]bool{}}, world: &outsideWorld{}}
 	srv := httptest.NewServer(tp.site)
 	t.Cleanup(srv.Close)
-	tp.testPanel = adminPanel(t, func(o *Options) {
+	tp.testPanel = start(func(o *Options) {
 		o.Tunnels = func(d *tunnels.Deps) {
 			c := playit.New()
 			c.API = srv.URL
@@ -131,7 +137,9 @@ func newTunnelPanel(t *testing.T) *tunnelPanel {
 		}
 		old := o.Network
 		o.Network = func(d *network.Deps) {
-			old(d)
+			if old != nil {
+				old(d)
+			}
 			d.HTTP, d.Lookups, d.Outside = web.Client(), []string{web.URL}, tp.world
 			d.FindRouter = func(context.Context, netinfo.Info) (network.Router, error) { return tp.router, nil }
 			d.Net = func() netinfo.Info { return netinfo.Info{LAN: netip.MustParseAddr("127.0.0.1")} }

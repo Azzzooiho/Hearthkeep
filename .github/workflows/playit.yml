@@ -1,0 +1,41 @@
+name: Real playit.gg tunnel
+
+# Uses a playit.gg account that exists only for this test. Pull requests from
+# other people's copies do not get the key; the test is skipped there.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - internal/controller/tunnels/**
+      - internal/agent/tunnel*.go
+      - internal/app/playit_e2e_test.go
+      - .github/workflows/playit.yml
+
+permissions:
+  contents: read
+
+# The free plan has room for one run at a time.
+concurrency:
+  group: playit
+  cancel-in-progress: false
+
+jobs:
+  playit:
+    name: Join through playit.gg
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      PLAYIT_TEST_KEY: ${{ secrets.PLAYIT_TEST_KEY }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Is there a key?
+        run: |
+          if [ -z "$PLAYIT_TEST_KEY" ]; then
+            echo "::warning::The secret PLAYIT_TEST_KEY is missing, so nothing was tested against the real playit.gg."
+          fi
+      - name: Create a tunnel, join over the internet, remove it
+        if: env.PLAYIT_TEST_KEY != ''
+        run: make test-e2e-playit

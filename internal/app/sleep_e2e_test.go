@@ -7,9 +7,11 @@ package app
 import (
 	"bufio"
 	"encoding/binary"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -100,7 +102,11 @@ func TestMinecraftSleepEndToEnd(t *testing.T) {
 
 // joinMinecraft joins like a Minecraft client and returns the first answer.
 func joinMinecraft(port int, name string) string {
-	c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 2*time.Second)
+	return joinMinecraftAt(fmt.Sprintf("127.0.0.1:%d", port), name)
+}
+
+func joinMinecraftAt(address, name string) string {
+	c, err := net.DialTimeout("tcp", address, 5*time.Second)
 	if err != nil {
 		return ""
 	}
@@ -108,7 +114,9 @@ func joinMinecraft(port int, name string) string {
 	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
 	str := func(b []byte, s string) []byte { return append(binary.AppendUvarint(b, uint64(len(s))), s...) }
 	send := func(b []byte) { _, _ = c.Write(append(binary.AppendUvarint(nil, uint64(len(b))), b...)) }
-	hs := str(binary.AppendUvarint([]byte{0}, 770), "localhost")
+	host, p, _ := net.SplitHostPort(address)
+	port, _ := strconv.Atoi(p)
+	hs := str(binary.AppendUvarint([]byte{0}, playerVersion), host)
 	send(append(binary.BigEndian.AppendUint16(hs, uint16(port)), 2)) //nolint:gosec // a port
 	send(append(str([]byte{0}, name), make([]byte, 16)...))
 	r := bufio.NewReader(c)
@@ -119,4 +127,35 @@ func joinMinecraft(port int, name string) string {
 	b := make([]byte, n)
 	_, _ = io.ReadFull(r, b)
 	return string(b)
+}
+
+// playerVersion is the game version (as a protocol number) the test's
+// players have: Minecraft 1.21.5, unless speakLike changed it.
+var playerVersion uint64 = 770
+
+// speakLike gives the players the server's own version. Without it, the
+// server only says that their game is too old.
+func speakLike(t *testing.T, port int) {
+	t.Helper()
+	c, err := net.DialTimeout("tcp", fmt.Sprintf("127.0.0.1:%d", port), 5*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+	_, _ = c.Write([]byte{7, 0, 0, 1, 'x', 0, 1, 1, 1, 0}) // hello, then "how are you"
+	r := bufio.NewReader(c)
+	var n uint64
+	for range 3 { // length, kind, length of the text
+		if n, err = binary.ReadUvarint(r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var v struct{ Version struct{ Protocol uint64 } }
+	if err := json.NewDecoder(io.LimitReader(r, int64(n))).Decode(&v); err != nil || v.Version.Protocol == 0 { //nolint:gosec // short
+		t.Fatalf("the server's version: %v %v", v, err)
+	}
+	old := playerVersion
+	playerVersion = v.Version.Protocol
+	t.Cleanup(func() { playerVersion = old })
 }

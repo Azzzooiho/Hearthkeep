@@ -113,7 +113,8 @@ door
 # Whether a connection is made; what is said on it does not matter.
 reach() { in_m ip netns exec "$1" timeout "$wait" bash -c "exec 3<>/dev/tcp/$2/$3" 2>/dev/null; } # reach WHO HOST PORT
 game() { in_m docker exec "$1" /bin/busybox nc -w "$wait" "$2" "$3" </dev/null >/dev/null 2>&1; }
-echoes() { in_m ip netns exec "$1" timeout "$wait" bash -c "exec 3<>/dev/udp/$2/$3; echo hi >&3; read -r -t 1 l <&3; [ \"\$l\" = hi ]" 2>/dev/null; } # echoes WHO HOST PORT
+# bash reads a letter at a time, and the rest of that packet is gone.
+echoes() { in_m ip netns exec "$1" timeout "$wait" bash -c "exec 3<>/dev/udp/$2/$3; echo hi >&3; read -r -t 1 l <&3; [ \"\$l\" = h ]" 2>/dev/null; } # echoes WHO HOST PORT
 # Everything here is one machine, so what is let through answers at once.
 yes_() { local t="$1" wait=3; shift; "$@" || die "$t: blocked"; ok "$t"; }
 no_() { local t="$1" wait=1; shift; if "$@"; then die "$t: gets through"; fi; ok "$t"; }
@@ -128,7 +129,7 @@ panel_up() { for _ in $(seq 60); do in_m curl -sf -o /dev/null http://127.0.0.1:
 panel_up
 
 # The panel as its owner uses it, from the device at home.
-at_home() { in_m ip netns exec device curl -sS -m 20 -b /tmp/jar -c /tmp/jar -H 'Content-Type: application/json' "$@"; }
+at_home() { in_m ip netns exec device curl -sS -m 20 -b /root/jar -c /root/jar -H 'Content-Type: application/json' "$@"; }
 csrf=
 api() { # api METHOD PATH [BODY]
   at_home -X "$1" -H "X-CSRF-Token: $csrf" -d "${3:-}" "http://$H.10:8420/api/v1$2"
@@ -264,7 +265,7 @@ no_ "after a restart of the machine: a stranger" reach outside $W.1 25565
 no_ "after a restart of the machine: a stranger on the panel" reach outside $W.1 8420
 yes_ "after a restart of the machine: someone at home" reach device $H.10 8420
 router shows
-click "open the gates" '.closed|not' POST /safety/gates/open
+click "open the gates" '.closed==false' POST /safety/gates/open
 yes_ "a stranger plays again" reach outside $W.1 25565
 yes_ "and the panel is as open as it was" reach outside $W.1 8420
 
