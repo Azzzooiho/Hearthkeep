@@ -110,8 +110,9 @@ func memorySetup(in store.Instance, t *templates.Template) string {
 	return hex.EncodeToString(h[:6])
 }
 
-// memorySetupOf reads it from the database, so not under m.mu.
-func (m *Manager) memorySetupOf(ctx context.Context, id string) string {
+// MemorySetup names what a server's need for memory depends on. It reads the
+// database, so not under m.mu.
+func (m *Manager) MemorySetup(ctx context.Context, id string) string {
 	in, t, err := m.getWithTemplate(ctx, id)
 	if err != nil {
 		return ""
@@ -130,7 +131,7 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 	u.Span = store.MemorySpan
 	u.Setup = b.u.Setup
 	if u.Setup == "" {
-		u.Setup = m.memorySetupOf(ctx, id)
+		u.Setup = m.MemorySetup(ctx, id)
 	}
 	if outOfMemory {
 		u.OutOfMemory = 1

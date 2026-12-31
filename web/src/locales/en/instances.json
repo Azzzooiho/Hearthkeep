@@ -29,5 +29,7 @@
   "maintenanceMode": "Maintenance mode",
   "port": "port {{port}}",
   "wantToJoin_one": "{{count}} person wants to join",
-  "wantToJoin_other": "{{count}} people want to join"
+  "wantToJoin_other": "{{count}} people want to join",
+  "needsLessMemory": "Could do with less memory",
+  "needsMoreMemory": "Runs short of memory"
 }

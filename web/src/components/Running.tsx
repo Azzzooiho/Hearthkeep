@@ -226,7 +226,14 @@ export function MemoryDialog({
             </ul>
           </>
         )}
-        {isAdmin && <p className="text-muted">{t('running:startingAnywayCanSlowEverything')}</p>}
+        {isAdmin && (
+          <>
+            <Link to="/shelf" onClick={onClose} className="inline-flex min-h-11 items-center font-medium text-accent">
+              {t('running:seeWhatFits')}
+            </Link>
+            <p className="text-muted">{t('running:startingAnywayCanSlowEverything')}</p>
+          </>
+        )}
         {error && <Alert tone="critical">{error}</Alert>}
       </div>
     </Dialog>

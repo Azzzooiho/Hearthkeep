@@ -126,5 +126,7 @@
   "movedPortForTunnel": "Moved a server to the port playit.gg gave",
   "changedTunnel": "Changed whether friends can join from anywhere",
   "closedTheGates": "Closed the gates",
-  "openedTheGates": "Opened the gates"
+  "openedTheGates": "Opened the gates",
+  "changedMemory": "Followed or undid a memory suggestion",
+  "keptMemory": "Turned down a memory suggestion"
 }

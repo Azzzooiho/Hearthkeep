@@ -23,7 +23,7 @@ func (h *harness) playedDays(t *testing.T, id string, setting, needMiB int64, pa
 			u := store.MemoryUse{
 				TS: memorySlot(time.Now().Add(-time.Duration(d) * 24 * time.Hour)) + i*store.MemorySpan, Span: store.MemorySpan,
 				Seconds: 600, ReadyS: 600, PlayedS: 600, PlayersMax: &five, Limit: limit, OwnMax: size + 300<<20,
-				HeapSize: &size, HeapLow: &low, HeapHigh: &size, HeapNeed: &low, GCPaused: &paused, Setup: h.m.memorySetupOf(context.Background(), id),
+				HeapSize: &size, HeapLow: &low, HeapHigh: &size, HeapNeed: &low, GCPaused: &paused, Setup: h.m.MemorySetup(context.Background(), id),
 			}
 			if err := h.store.AddMemoryUse(context.Background(), id, u); err != nil {
 				t.Fatal(err)

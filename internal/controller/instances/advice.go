@@ -168,7 +168,7 @@ func (m *Manager) changeMemory(ctx context.Context, id, kind string, from, to in
 
 func (m *Manager) memoryChoice(ctx context.Context, id, kind string, from, to int, by string) error {
 	return m.d.Store.AddMemoryChoice(ctx, store.MemoryChoice{
-		InstanceID: id, At: time.Now(), Kind: kind, From: from, To: to, Setup: m.memorySetupOf(ctx, id), By: by,
+		InstanceID: id, At: time.Now(), Kind: kind, From: from, To: to, Setup: m.MemorySetup(ctx, id), By: by,
 	})
 }
 

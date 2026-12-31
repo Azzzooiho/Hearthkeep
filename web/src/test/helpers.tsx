@@ -59,6 +59,7 @@ export const allPerms = [
   'files.write',
   'friends',
   'tunnels',
+  'memory',
   'gamerules',
   'instance.manage',
   'instance.view',

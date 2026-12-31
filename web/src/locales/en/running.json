@@ -77,5 +77,6 @@
   "compressedAskAdmin": "This machine does not compress memory yet. An administrator can turn it on under Panel settings.",
   "compressedCannot": "This machine does not compress memory yet, and the panel cannot turn it on here.",
   "compressedWhy": "See why",
-  "compressedRestart": "The machine is ready. Restart this server so that it counts."
+  "compressedRestart": "The machine is ready. Restart this server so that it counts.",
+  "seeWhatFits": "See what fits together"
 }

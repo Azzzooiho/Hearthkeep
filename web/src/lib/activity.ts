@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import type { Activity } from '../api/activity'
+import { formatMiB } from './format'
 import { t } from './i18n'
 
 const text = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
@@ -24,6 +25,13 @@ const did: Record<string, Say> = {
   'instance.bridge': (d, s) =>
     t('activity:bedrockPlayersJoin', { value: d.enabled ? t('activity:let') : t('activity:stoppedLetting'), s }),
   'instance.settings': (_, s) => t('activity:changedSettingsOf', { s }),
+  'instance.memory': (d, s) =>
+    t(d.undo ? 'activity:putMemoryBack' : 'activity:changedMemory', {
+      s,
+      from: formatMiB(Number(d.from)),
+      to: formatMiB(Number(d.to)),
+    }),
+  'instance.memory_kept': (_, s) => t('activity:keptMemory', { s }),
   'gamerules.change': (_, s) => t('activity:changedTheGameRulesOf', { s }),
   'crops.change': (d, s) => t('activity:cropCatchUp', { value: d.enabled ? t('activity:on') : t('activity:off'), s }),
   'performance.tool': (d, s) => t('activity:addedToolTo', { name: text(d.name), s }),

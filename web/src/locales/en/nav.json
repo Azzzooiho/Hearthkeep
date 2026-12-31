@@ -59,5 +59,7 @@
   "safety": "Safety",
   "tools": "Tools",
   "compressedMemory": "Compressed memory",
-  "compressedMemoryHint": "Fit more into this machine, for ARK"
+  "compressedMemoryHint": "Fit more into this machine, for ARK",
+  "whatFits": "What fits?",
+  "whatFitsHint": "Which servers can run together"
 }

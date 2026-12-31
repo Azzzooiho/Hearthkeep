@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { useQuery } from '@tanstack/react-query'
 import { Link, useRouteContext } from '@tanstack/react-router'
+import clsx from 'clsx'
 import { Boxes, Cpu, MemoryStick, Plus, Users, Wrench } from 'lucide-react'
 import { instancesQuery, useLiveUsage, type Instance } from '../api/instances'
+import { memoryHintsQuery } from '../api/memory'
 import { StateBadge } from '../components/InstanceBits'
 import { Alert, Card, Spinner } from '../components/ui'
 import { formatLiveBytes } from '../lib/format'
@@ -107,6 +109,7 @@ function InstanceCard({ inst }: { inst: Instance }) {
         {!!inst.joinRequests && (
           <p className="mt-2 font-medium text-accent">{t('instances:wantToJoin', { count: inst.joinRequests })}</p>
         )}
+        <MemoryHint id={inst.id} />
         <div className="mt-auto flex flex-wrap items-center justify-between gap-x-4 gap-y-1 pt-3 text-sm text-muted">
           <p className="break-words">
             {inst.templateName}
@@ -143,5 +146,21 @@ function LiveUse({ inst }: { inst: Instance }) {
         <MemoryStick className="size-3.5" aria-hidden /> {formatLiveBytes(usage.memoryBytes)}
       </span>
     </>
+  )
+}
+
+/** Says that there is something to look at under Memory on the server's page. */
+function MemoryHint({ id }: { id: string }) {
+  const { data } = useQuery(memoryHintsQuery)
+  const hint = data?.find((h) => h.instanceId === id)
+  if (!hint) return null
+  const less = hint.state === 'lower'
+  return (
+    <p
+      className={clsx('mt-2 inline-flex items-center gap-1.5 text-sm font-medium', less ? 'text-accent' : 'text-warn')}
+    >
+      <MemoryStick className="size-4 shrink-0" aria-hidden />
+      {less ? t('instances:needsLessMemory') : t('instances:needsMoreMemory')}
+    </p>
   )
 }
