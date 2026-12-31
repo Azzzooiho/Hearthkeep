@@ -20,7 +20,12 @@ CREATE TABLE tunnels (
     PRIMARY KEY (provider, instance_id, port_name)
 ) STRICT;
 
+UPDATE roles SET permissions = json_insert(permissions, '$[#]', 'tunnels')
+WHERE EXISTS (SELECT 1 FROM json_each(permissions) WHERE value = 'instance.manage')
+  AND EXISTS (SELECT 1 FROM json_each(permissions) WHERE value = 'settings');
+
 -- +goose Down
+UPDATE roles SET permissions = (SELECT json_group_array(value) FROM json_each(permissions) WHERE value <> 'tunnels');
 DROP TABLE tunnels;
 ALTER TABLE instances DROP COLUMN tunnel_geyser;
 ALTER TABLE instances DROP COLUMN tunnel_real;

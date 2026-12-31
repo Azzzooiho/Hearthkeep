@@ -59,7 +59,9 @@ type Deps struct {
 	Dir string
 	// OwnPorts are the panel's TCP ports.
 	OwnPorts []int
-	Log      *slog.Logger
+	// Closed reports whether the gates are closed.
+	Closed func() bool
+	Log    *slog.Logger
 
 	// Replaced by tests: the certificate authority, how it is reached, and
 	// how long and where to look whether the text on the name is visible.
@@ -85,6 +87,7 @@ const (
 	StateWorking = "working" // getting its certificate
 	StateOn      = "on"
 	StateFailed  = "failed"
+	StateClosed  = "closed" // with the gates
 )
 
 // Status is how the page is doing.
@@ -131,6 +134,9 @@ func New(d Deps) *Service {
 			return (&net.ListenConfig{}).Listen(ctx, "tcp", ":"+strconv.Itoa(port))
 		}
 	}
+	if d.Closed == nil {
+		d.Closed = func() bool { return false }
+	}
 	if d.Now == nil {
 		d.Now = time.Now
 	}
@@ -175,6 +181,8 @@ func (s *Service) Status(ctx context.Context) Status {
 	switch {
 	case !out.On:
 		out.State, out.Problem, out.URL = StateOff, "", ""
+	case s.d.Closed():
+		out.State, out.Problem, out.URL = StateClosed, "", ""
 	case out.State == StateOff:
 		out.State = StateWorking
 	}
@@ -218,6 +226,30 @@ func onOff(b bool) string {
 		return "on"
 	}
 	return "off"
+}
+
+// CloseNow waits until the website is closed with the gates. active is false
+// when it was off anyway.
+func (s *Service) CloseNow(ctx context.Context) (active bool, err error) {
+	if !s.Settings(ctx).On {
+		return false, nil
+	}
+	s.Changed()
+	t := time.NewTicker(50 * time.Millisecond)
+	defer t.Stop()
+	for {
+		s.mu.Lock()
+		closed := s.state == StateClosed
+		s.mu.Unlock()
+		if closed {
+			return true, nil
+		}
+		select {
+		case <-ctx.Done():
+			return true, ctx.Err()
+		case <-t.C:
+		}
+	}
 }
 
 // Changed makes the service look at its settings and name again.
@@ -284,6 +316,13 @@ func (s *Service) Run(ctx context.Context) {
 
 func (s *Service) apply(ctx context.Context, now *running) *running {
 	c, name := s.Settings(ctx), s.d.Names.DuckName(ctx)
+	if c.On && s.d.Closed() {
+		if now != nil {
+			now.stop()
+		}
+		s.set(StateClosed, "", "")
+		return nil
+	}
 	if name != "" {
 		name += ".duckdns.org"
 	}

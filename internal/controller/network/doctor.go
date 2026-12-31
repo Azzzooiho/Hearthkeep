@@ -65,6 +65,8 @@ type target struct {
 	lookup bool
 	// public is the home connection's address, once it is known.
 	public netip.Addr
+	// tunnel is nil when players come through the router.
+	tunnel *Tunnel
 }
 
 func (t *target) probe(p store.Port) string {
@@ -113,6 +115,18 @@ func (s *Service) Check(ctx context.Context, id string, outside bool) ([]Step, e
 	}
 	checks := []check{
 		{"server", "The server is running and listening", s.checkServer},
+	}
+	if s.d.Closed() {
+		return []Step{{ID: "gates", Title: "The gates are open", Status: StepFail,
+			Detail: "The gates are closed: everything from the internet is shut off on purpose.", Fixes: []string{"An admin can open them again on the Safety check page."}}}, nil
+	}
+	if s.d.Tunnel != nil {
+		if t.tunnel, err = s.d.Tunnel(ctx, id); err != nil {
+			return nil, err
+		}
+	}
+	if t.tunnel != nil {
+		return s.runChecks(ctx, append(checks, s.tunnelChecks()...), t, true)
 	}
 	return s.runChecks(ctx, append(checks, s.pathChecks()...), t, outside)
 }

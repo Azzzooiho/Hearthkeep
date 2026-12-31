@@ -12,6 +12,7 @@ import (
 	"log/slog"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -51,6 +52,9 @@ type Deps struct {
 	Networks func(ctx context.Context) ([]Network, error)
 	// Tunnel lists the game ports a tunnel's program may reach; nil is none.
 	Tunnel func(ctx context.Context) ([]helper.GatePort, error)
+	// Closed reports whether the gates are closed, and whether the panel is
+	// closed to strangers with them.
+	Closed func() (gates, panel bool)
 	// Read reads the machine's networks; tests replace it.
 	Read func() netinfo.Neighbourhood
 	// NeedsOpen is set when the panel gets its certificate over the internet.
@@ -97,6 +101,9 @@ func New(ctx context.Context, d Deps) (*Service, error) {
 	}
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.Closed == nil {
+		d.Closed = func() (bool, bool) { return false, false }
 	}
 	s := &Service{d: d, poke: make(chan struct{}, 1), settled: make(chan struct{}), home: d.Read()}
 	v, err := d.Store.GetSetting(ctx, PanelSetting)
@@ -149,11 +156,19 @@ func atHome(n netinfo.Neighbourhood) bool {
 	return private
 }
 
-// Refuses reports whether the panel must not answer this visitor.
-func (s *Service) Refuses(a netip.Addr) bool {
+// PanelClosed reports whether the panel is closed to strangers for good.
+func (s *Service) PanelClosed() bool {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return (s.closed || s.d.Now().Before(s.trial)) && s.home.Stranger(a)
+	return s.closed
+}
+
+// Refuses reports whether the panel must not answer this visitor.
+func (s *Service) Refuses(a netip.Addr) bool {
+	_, panel := s.d.Closed()
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	return (s.closed || panel || s.d.Now().Before(s.trial)) && s.home.Stranger(a)
 }
 
 // Stranger reports whether an address belongs to someone on the internet.
@@ -311,6 +326,13 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 	s.mu.RLock()
 	r.PanelLocal = s.closed
 	s.mu.RUnlock()
+	gates, panel := s.d.Closed()
+	r.PanelLocal = r.PanelLocal || panel
+	if r.Closed = gates; gates {
+		if r.Games, err = s.games(ctx); err != nil {
+			return r, err
+		}
+	}
 	home, err := s.d.Store.HomeAccess(ctx)
 	if err != nil {
 		return r, err
@@ -342,6 +364,26 @@ func (s *Service) rules(ctx context.Context) (helper.GateRules, error) {
 	slices.Sort(r.Bridges)
 	slices.Sort(r.Exempt)
 	return r, nil
+}
+
+// games lists the players' ports of all servers. Most are answered in a
+// container, which the firewall knows by its network; the others by a game on
+// the machine's own network, or by the panel while a server sleeps.
+func (s *Service) games(ctx context.Context) ([]helper.GatePort, error) {
+	taken, err := s.d.Store.PublicPorts(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var out []helper.GatePort
+	for k := range taken {
+		port, proto, ok := strings.Cut(k, "/")
+		n, err := strconv.Atoi(port)
+		if ok && err == nil {
+			out = append(out, helper.GatePort{Protocol: proto, Port: n})
+		}
+	}
+	slices.SortFunc(out, helper.GatePort.Compare)
+	return out, nil
 }
 
 func (s *Service) sync(ctx context.Context, force bool) error {

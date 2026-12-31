@@ -95,6 +95,7 @@ type Server struct {
 	Private           []store.Port // such as RCON; never opened
 	AutoForward       bool
 	HomeAccess        bool
+	Tunnel            bool // players come through playit.gg
 	HostNetwork       bool // the fence cannot be put around it
 }
 
@@ -143,6 +144,7 @@ type Facts struct {
 	OnInternet    bool // the machine has a public address itself
 	Fence         bool
 	Firewall      string
+	GatesClosed   bool
 
 	Ports    []Port
 	NoPorts  bool // they could not be listed
@@ -247,7 +249,7 @@ func judgeAddress(f Facts) Check {
 	if f.DuckName != "" {
 		add("address_duck", "", map[string]any{"name": f.DuckName + ".duckdns.org"})
 	}
-	if f.JoinPort != 0 {
+	if f.JoinPort != 0 && !f.GatesClosed {
 		add("address_site", "", map[string]any{"port": f.JoinPort})
 	}
 	tested, public := true, 0
@@ -264,14 +266,16 @@ func judgeAddress(f Facts) Check {
 		}
 		v := map[string]any{"server": s.Name}
 		switch {
-		case s.AutoForward:
+		case s.AutoForward && !f.GatesClosed:
 			add("address_forward", s.ID, v)
 		case open:
 			add("address_open", s.ID, v)
+		case s.Tunnel:
+			c.Items = append(c.Items, Item{Status: OK, Code: "address_tunnel", Instance: s.ID, Values: v})
 		}
 	}
 	switch {
-	case len(c.Items) > 0:
+	case slices.ContainsFunc(c.Items, func(i Item) bool { return i.Status == Warn }):
 		c.Status, c.Code = Warn, "visible"
 	case public == 0:
 		c.Code = "nobody"

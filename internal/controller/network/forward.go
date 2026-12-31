@@ -83,8 +83,9 @@ func (s *Service) Reconcile(ctx context.Context) {
 	}
 	want := map[portmap.Port]string{}
 	var ids []string
+	closed := s.d.Closed()
 	for _, in := range all {
-		if !in.AutoForward {
+		if !in.AutoForward || closed {
 			continue
 		}
 		ids = append(ids, in.ID)
@@ -94,7 +95,7 @@ func (s *Service) Reconcile(ctx context.Context) {
 			}
 		}
 	}
-	if site != 0 && forwardSite && !s.own("tcp", site) {
+	if site != 0 && forwardSite && !closed && !s.own("tcp", site) {
 		ids = append(ids, SiteOwner)
 		want[portmap.Port{Protocol: "tcp", Port: site}] = SiteOwner
 	}
@@ -149,6 +150,21 @@ func (s *Service) Reconcile(ctx context.Context) {
 			s.setForward(id, Forward{State: ForwardOK})
 		}
 	}
+}
+
+// CloseRouter takes the panel's rules off the router now, once the gates are
+// closed. left is how many the router kept.
+func (s *Service) CloseRouter(ctx context.Context) (removed, left int, err error) {
+	before, err := s.d.Store.OpenedPorts(ctx, store.PlaceRouter)
+	if err != nil {
+		return 0, 0, err
+	}
+	s.Reconcile(ctx)
+	after, err := s.d.Store.OpenedPorts(ctx, store.PlaceRouter)
+	if err != nil {
+		return 0, 0, err
+	}
+	return len(before) - len(after), len(after), nil
 }
 
 func forwardProblem(err error) string {

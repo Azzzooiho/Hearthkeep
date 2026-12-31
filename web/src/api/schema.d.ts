@@ -1691,6 +1691,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/network/old-ports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Whether the ports opened for a server on the router are closed again (admins)
+         * @description Sends the home's public address and the ports to a website (mcstatus.io or check-host.net) that tries to connect.
+         */
+        post: operations["checkOldPorts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/packs": {
         parameters: {
             query?: never;
@@ -2401,6 +2421,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether friends can join from anywhere */
+        get: operations["getInstanceTunnel"];
+        /**
+         * Let friends join from anywhere, or stop it
+         * @description Makes a tunnel through playit.gg for the game's ports and nothing else. real and geyser change how the game itself works, so the server must be stopped for them.
+         */
+        put: operations["setInstanceTunnel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/version": {
         parameters: {
             query?: never;
@@ -3017,6 +3058,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/network/tunnel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The connection to playit.gg (admins) */
+        get: operations["getTunnelAccount"];
+        put?: never;
+        post?: never;
+        /** Remove the panel's tunnels and forget the account (admins) */
+        delete: operations["disconnectTunnelAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/network/tunnel/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start connecting a playit.gg account (admins)
+         * @description Answers with a page on playit.gg where the owner approves this machine. The panel never sees their password.
+         */
+        post: operations["connectTunnelAccount"];
+        /** Stop connecting (admins) */
+        delete: operations["cancelTunnelAccount"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/permissions": {
         parameters: {
             query?: never;
@@ -3275,6 +3355,77 @@ export interface paths {
         put?: never;
         /** Let everyone who can reach this machine reach the panel's sign-in */
         post: operations["openPanel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether everything public is shut off, and what is public */
+        get: operations["getGates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gates/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Shut off everything public at once
+         * @description Stops tunnels, takes the panel's rules off the router, closes the public join page and blocks players from the internet, also on ports that were opened on the router by hand. Game servers keep running, and the home network and Tailscale keep working. It stays closed after a restart of the machine.
+         */
+        post: operations["closeGates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gates/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bring back exactly what was on before */
+        post: operations["openGates"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/safety/gates/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try the steps again that failed */
+        post: operations["retryGates"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4413,6 +4564,10 @@ export interface components {
             /** @description Changes since the version before; passwords are hidden */
             lines: components["schemas"]["Line"][];
         };
+        DisconnectOutputBody: {
+            /** @description playit.gg could not be asked, so tunnels may be left there */
+            left: boolean;
+        };
         DiscordView: {
             /** @description Say when a backup or its copy fails */
             backups: boolean;
@@ -4692,6 +4847,18 @@ export interface components {
             /** @description Folder of the world in use */
             world: string;
         };
+        GateStep: {
+            /**
+             * Format: int64
+             * @description Rules on the router: removed, or left when it failed
+             */
+            count?: number;
+            detail?: string;
+            /** @enum {string} */
+            id: "firewall" | "tunnels" | "router" | "join_site" | "panel";
+            /** @enum {string} */
+            result: "done" | "nothing" | "failed" | "skipped";
+        };
         GateView: {
             /** @description Game servers reach the internet but not this machine or the home network */
             fence: boolean;
@@ -4713,6 +4880,23 @@ export interface components {
              * @description The panel is closed to strangers until then, unless it is confirmed
              */
             trialUntil?: string;
+        };
+        GateWay: {
+            /** @enum {string} */
+            kind: "tunnel" | "router" | "game" | "join_site" | "panel";
+            /** @description The server */
+            name?: string;
+            /** Format: int64 */
+            port?: number;
+        };
+        GatesView: {
+            /** Format: date-time */
+            at?: string;
+            by?: string;
+            closed: boolean;
+            steps: components["schemas"]["GateStep"][];
+            /** @description What closing shuts, or opening brings back */
+            ways: components["schemas"]["GateWay"][];
         };
         GrantView: {
             /** Format: int64 */
@@ -4939,10 +5123,10 @@ export interface components {
             /** @description What players type; the port is left out when the game assumes it */
             address: string;
             /**
-             * @description Who can use it: people at home, anyone (once the port is open on the router), or people on your Tailscale network
+             * @description Who can use it: people at home, anyone (once the port is open on the router), anyone through playit.gg, or people on your Tailscale network
              * @enum {string}
              */
-            place: "home" | "internet" | "tailscale";
+            place: "home" | "internet" | "tunnel" | "tailscale";
         };
         JoinGuideView: {
             /** @description What players type; empty when host and port are apart or the server is searched by name */
@@ -5018,7 +5202,7 @@ export interface components {
              * @description Which address the page shows
              * @enum {string}
              */
-            place: "home" | "internet" | "tailscale";
+            place: "home" | "internet" | "tunnel" | "tailscale";
             /** @description The addresses this machine has */
             places: string[];
             /** @description The address of the public join page, in front of /join/; empty while it is off */
@@ -5506,6 +5690,20 @@ export interface components {
              */
             outsideTest: "" | "mcstatus.io" | "check-host.net";
             ports: components["schemas"]["PortView"][];
+        };
+        OldPort: {
+            /** Format: int64 */
+            port: number;
+            /** @enum {string} */
+            protocol: "tcp" | "udp";
+            /**
+             * @description closed is only said when the server answers here and a website that can test the port got no answer
+             * @enum {string}
+             */
+            result: "open" | "closed" | "unknown";
+        };
+        OldPortsOutputBody: {
+            ports: components["schemas"]["OldPort"][];
         };
         Option: {
             description?: string;
@@ -6537,6 +6735,32 @@ export interface components {
             /** @description The game shows a text that can be set */
             message: boolean;
         };
+        ServerTunnelView: {
+            canGeyser: boolean;
+            canReal: boolean;
+            /** @description The gates are closed */
+            closed: boolean;
+            /** @description Whether an account is connected */
+            connected: boolean;
+            detail?: string;
+            /** @description Bedrock players of a Java server come through the tunnel; they cannot join directly */
+            geyser: boolean;
+            /** @description The public join page is on, which still shows the home address */
+            joinSite: boolean;
+            message?: string;
+            on: boolean;
+            ports: components["schemas"]["TunnelPortView"][];
+            /** @description False for games without a port for players */
+            possible: boolean;
+            problem?: string;
+            /** @description Friends can join now */
+            ready: boolean;
+            /** @description The game sees players' real addresses; nobody can join directly */
+            real: boolean;
+            /** @description The running server does not know about the tunnel yet */
+            restart: boolean;
+            running: boolean;
+        };
         SessionBody: {
             /** @description Send this in the X-CSRF-Token header on state-changing requests. */
             csrfToken: string;
@@ -6575,6 +6799,11 @@ export interface components {
         SetFenceRequest: {
             on: boolean;
         };
+        SetInstanceTunnelRequest: {
+            geyser: boolean;
+            on: boolean;
+            real: boolean;
+        };
         SetJoinPageRequest: {
             /**
              * Format: int64
@@ -6582,8 +6811,11 @@ export interface components {
              */
             expiresDays?: number;
             link: boolean;
-            /** @enum {string} */
-            place: "home" | "internet" | "tailscale";
+            /**
+             * @description internet and tunnel are the same choice: while the server uses the tunnel, that is the address for everyone
+             * @enum {string}
+             */
+            place: "home" | "internet" | "tunnel" | "tailscale";
             /** @description Show everyone with the link how to connect */
             showAddress?: boolean;
         };
@@ -6847,6 +7079,66 @@ export interface components {
             /** @description Layout folders; "" for the track's only layout */
             layouts: string[];
             name: string;
+        };
+        TunnelAccountView: {
+            connected: boolean;
+            /** @description The provider's own word for it */
+            detail?: string;
+            /** @description The account has no email address, so it can get lost */
+            guest: boolean;
+            /** @description Whether the account was read since the panel started */
+            known: boolean;
+            linkError?: string;
+            /** @enum {string} */
+            linkState?: "waiting" | "opened" | "approved" | "rejected" | "expired";
+            /** @description The page on playit.gg where the owner approves this machine */
+            linkUrl?: string;
+            /** @description The problem in plain words */
+            message?: string;
+            notices: components["schemas"]["TunnelNotice"][];
+            paid: boolean;
+            problem?: string;
+            running: boolean;
+            /** @description Servers with the switch on */
+            servers: string[];
+            /**
+             * Format: int64
+             * @description Tunnels on this connection, also those made by hand
+             */
+            used: number;
+            /** @description The account's email address is confirmed */
+            verified: boolean;
+        };
+        TunnelNotice: {
+            link?: string;
+            text: string;
+            urgent: boolean;
+        };
+        TunnelPortView: {
+            address?: string;
+            detail?: string;
+            /** @description playit.gg calls this kind of tunnel experimental */
+            experimental: boolean;
+            host?: string;
+            /** Format: int64 */
+            joinPort?: number;
+            label: string;
+            message?: string;
+            name: string;
+            needsPaid: boolean;
+            /**
+             * Format: int64
+             * @description The port the server gets at its next start, because the game needs the same number on both sides
+             */
+            newPort?: number;
+            pending: boolean;
+            /** Format: int64 */
+            port: number;
+            problem?: string;
+            /** @enum {string} */
+            protocol: "tcp" | "udp" | "both";
+            /** @description Hearthkeep's maker never tried this game through a tunnel */
+            untested: boolean;
         };
         UpdateBody: {
             /** @description New releases are installed at 4 AM. */
@@ -15941,6 +16233,83 @@ export interface operations {
             };
         };
     };
+    checkOldPorts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OldPortsOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listPacks: {
         parameters: {
             query?: never;
@@ -19643,6 +20012,163 @@ export interface operations {
             };
         };
     };
+    getInstanceTunnel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerTunnelView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setInstanceTunnel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetInstanceTunnelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServerTunnelView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     changeInstanceVersion: {
         parameters: {
             query?: never;
@@ -22271,6 +22797,302 @@ export interface operations {
             };
         };
     };
+    getTunnelAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TunnelAccountView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    disconnectTunnelAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisconnectOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    connectTunnelAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TunnelAccountView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelTunnelAccount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TunnelAccountView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listPermissions: {
         parameters: {
             query?: never;
@@ -23206,6 +24028,230 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GateView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatesView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    closeGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatesView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    openGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatesView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    retryGates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GatesView"];
                 };
             };
             /** @description Unauthorized */

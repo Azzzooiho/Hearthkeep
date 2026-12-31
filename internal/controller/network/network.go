@@ -70,6 +70,13 @@ type Deps struct {
 	// Site is the port of the public join page, 0 while it is off, and
 	// whether the router should forward it. It may be nil.
 	Site func(ctx context.Context) (port int, forward bool)
+	// Closed reports whether the gates are closed: the router then keeps no
+	// rule of the panel's.
+	Closed func() bool
+	// Tunnel returns how a server's tunnel is, or nil when it uses none.
+	Tunnel func(ctx context.Context, id string) (*Tunnel, error)
+	// Ping asks a Minecraft server for its status; tests replace it.
+	Ping func(ctx context.Context, host string, port int) error
 	// Audit records what the service does by itself.
 	Audit func(ctx context.Context, action, target string, details map[string]any)
 	Log   *slog.Logger
@@ -132,6 +139,12 @@ func New(d Deps) *Service {
 	}
 	if d.Now == nil {
 		d.Now = time.Now
+	}
+	if d.Closed == nil {
+		d.Closed = func() bool { return false }
+	}
+	if d.Ping == nil {
+		d.Ping = PingJava
 	}
 	if d.Site == nil {
 		d.Site = func(context.Context) (int, bool) { return 0, false }

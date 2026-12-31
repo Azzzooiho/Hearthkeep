@@ -46,7 +46,7 @@ type JoinView struct {
 	Game         string          `json:"game"`
 	Guides       []JoinGuideView `json:"guides"`
 	Password     bool            `json:"password" doc:"The server asks for a password; it is never shown"`
-	Place        string          `json:"place" enum:"home,internet,tailscale" doc:"Which address the page shows"`
+	Place        string          `json:"place" enum:"home,internet,tunnel,tailscale" doc:"Which address the page shows"`
 	Places       []string        `json:"places" doc:"The addresses this machine has"`
 	Modpack      *JoinPackView   `json:"modpack,omitempty" doc:"The modpack players need"`
 	Available    bool            `json:"available" doc:"False when the chosen address is not known"`
@@ -225,13 +225,29 @@ func (s *Server) joinView(ctx context.Context, in store.Instance, page store.Joi
 		v.PublicURL = s.d.JoinSite.Status(ctx).URL
 	}
 	a := s.d.Network.Addresses(ctx)
+	places := [][2]string{{"home", a.Home}, {"internet", a.Internet}, {"tailscale", a.Tailscale}}
+	var through map[string]instances.At
+	if in.Tunnel {
+		// The tunnel takes the place of the home's own address, which is
+		// never shown while it is on, also not while the tunnel is down.
+		if through, err = s.through(ctx, in); err != nil {
+			return v, s.instErr(err)
+		}
+		places[1] = [2]string{"tunnel", ""}
+		if len(through) > 0 {
+			places[1][1] = "tunnel"
+		}
+		if v.Place == "internet" {
+			v.Place = "tunnel"
+		}
+	}
 	host := ""
-	for _, h := range [][2]string{{"home", a.Home}, {"internet", a.Internet}, {"tailscale", a.Tailscale}} {
+	for _, h := range places {
 		if h[1] == "" {
 			continue
 		}
 		v.Places = append(v.Places, h[0])
-		if h[0] == page.Place {
+		if h[0] == v.Place {
 			host = h[1]
 		}
 	}
@@ -239,7 +255,10 @@ func (s *Server) joinView(ctx context.Context, in store.Instance, page store.Joi
 		return v, nil
 	}
 	v.Available = true
-	guides, password, err := s.d.Instances.JoinGuides(ctx, in.ID, host, nil)
+	if v.Place != "tunnel" {
+		through = nil
+	}
+	guides, password, err := s.d.Instances.JoinGuides(ctx, in.ID, host, through)
 	if err != nil {
 		return v, s.instErr(err)
 	}
@@ -597,7 +616,7 @@ func (s *Server) registerJoinPage(api huma.API) {
 	}), func(ctx context.Context, in *struct {
 		ID   string `path:"id"`
 		Body struct {
-			Place       string `json:"place" enum:"home,internet,tailscale"`
+			Place       string `json:"place" enum:"home,internet,tunnel,tailscale" doc:"internet and tunnel are the same choice: while the server uses the tunnel, that is the address for everyone"`
 			Link        bool   `json:"link"`
 			ShowAddress *bool  `json:"showAddress,omitempty" doc:"Show everyone with the link how to connect"`
 			ExpiresDays *int   `json:"expiresDays,omitempty" minimum:"0" maximum:"365" doc:"Days from now after which the link stops working; 0 for never"`
@@ -616,7 +635,9 @@ func (s *Server) registerJoinPage(api huma.API) {
 		if page.ExpiresAt != nil && !page.ExpiresAt.After(time.Now()) {
 			page.Token, page.ExpiresAt = "", nil // a link that ran out never comes back
 		}
-		page.Place = in.Body.Place
+		if page.Place = in.Body.Place; page.Place == "tunnel" {
+			page.Place = "internet"
+		}
 		if in.Body.ShowAddress != nil {
 			page.ShowAddress = *in.Body.ShowAddress
 		}

@@ -899,6 +899,13 @@ func (s *Service) Set(ctx context.Context, id string, c instances.TunnelChoice) 
 		} else if k == "" {
 			return ErrNoAccount
 		}
+		v, err := s.Server(ctx, id)
+		if err != nil {
+			return err
+		}
+		if v.Possible && !slices.ContainsFunc(v.Ports, func(p PortView) bool { return !p.NeedsPaid }) {
+			return ErrPaid
+		}
 	}
 	if err := s.d.Instances.SetTunnel(ctx, id, c); err != nil {
 		return err

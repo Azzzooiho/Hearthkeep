@@ -53,3 +53,42 @@ func TestRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestPaths(t *testing.T) {
+	for _, x := range []struct{ name, in, want string }{
+		{"a value in a block", "settings:\n  allow-end: true\n  connection-throttle: 4000 # ms\nother:\n  connection-throttle: 1\n",
+			"settings:\n  allow-end: true\n  connection-throttle: -1\nother:\n  connection-throttle: 1\n"},
+		{"a missing key", "settings:\n  allow-end: true\naliases: now-in-commands.yml\n", "settings:\n  connection-throttle: -1\n  allow-end: true\naliases: now-in-commands.yml\n"},
+		{"four spaces", "settings:\n    allow-end: true\n", "settings:\n    connection-throttle: -1\n    allow-end: true\n"},
+		{"an empty block", "settings: {}\naliases: x\n", "settings:\n  connection-throttle: -1\naliases: x\n"},
+		{"an empty file", "", "settings:\n  connection-throttle: -1\n"},
+	} {
+		f := Parse([]byte(x.in))
+		f.SetPath("-1", "settings", "connection-throttle")
+		if got := string(f.Bytes()); got != x.want {
+			t.Errorf("%s:\n%s", x.name, got)
+		}
+		if v, ok := Parse(f.Bytes()).GetPath("settings", "connection-throttle"); !ok || v != "-1" {
+			t.Errorf("%s: read back %q %v", x.name, v, ok)
+		}
+	}
+	// Paper's file: three levels.
+	f := Parse([]byte("_version: 29\nproxies:\n  bungee-cord:\n    online-mode: true\n  proxy-protocol: false\n  velocity:\n    enabled: false\n"))
+	f.SetPath("true", "proxies", "proxy-protocol")
+	f.SetPath("tok: en", "proxies", "velocity", "secret")
+	if v, _ := f.GetPath("proxies", "proxy-protocol"); v != "true" {
+		t.Errorf("proxy-protocol %q in\n%s", v, f.Bytes())
+	}
+	if v, _ := f.GetPath("proxies", "velocity", "secret"); v != "tok: en" {
+		t.Errorf("secret %q in\n%s", v, f.Bytes())
+	}
+	if _, ok := f.GetPath("proxies", "nothing"); ok {
+		t.Error("found a key that is not there")
+	}
+	// A block is never overwritten by a value.
+	before := string(f.Bytes())
+	f.SetPath("x", "proxies")
+	if string(f.Bytes()) != before {
+		t.Errorf("a block was lost:\n%s", f.Bytes())
+	}
+}

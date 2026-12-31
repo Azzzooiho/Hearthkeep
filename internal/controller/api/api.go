@@ -23,6 +23,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/community"
 	"github.com/azzzooiho/hearthkeep/internal/controller/discord"
 	"github.com/azzzooiho/hearthkeep/internal/controller/gate"
+	"github.com/azzzooiho/hearthkeep/internal/controller/gates"
 	"github.com/azzzooiho/hearthkeep/internal/controller/httpx"
 	"github.com/azzzooiho/hearthkeep/internal/controller/instances"
 	"github.com/azzzooiho/hearthkeep/internal/controller/joinsite"
@@ -32,6 +33,7 @@ import (
 	"github.com/azzzooiho/hearthkeep/internal/controller/safety"
 	"github.com/azzzooiho/hearthkeep/internal/controller/scheduler"
 	"github.com/azzzooiho/hearthkeep/internal/controller/store"
+	"github.com/azzzooiho/hearthkeep/internal/controller/tunnels"
 	"github.com/azzzooiho/hearthkeep/internal/controller/updates"
 	"github.com/azzzooiho/hearthkeep/internal/gen/hearthkeep/agent/v1/agentv1connect"
 	"github.com/azzzooiho/hearthkeep/internal/secrets"
@@ -66,6 +68,10 @@ type Deps struct {
 	// Discord sends messages about servers to a Discord channel.
 	Discord *discord.Service
 	Gate    *gate.Service
+	// Tunnels lets friends join through playit.gg.
+	Tunnels *tunnels.Service
+	// Gates is the emergency button that shuts off everything public.
+	Gates *gates.Service
 	// Safety looks whether anything is open that should not be.
 	Safety *safety.Service
 	// Updates may be nil (when only the API document is built).
@@ -182,6 +188,8 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerMachineMemory(api)
 	s.registerGate(api)
 	s.registerSafety(api)
+	s.registerTunnels(api)
+	s.registerGates(api)
 	s.registerCommunity(api)
 	s.registerMaintenance(api)
 	s.registerSearch(api)

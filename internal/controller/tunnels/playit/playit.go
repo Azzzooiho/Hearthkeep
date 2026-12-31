@@ -45,6 +45,12 @@ const (
 	claimType    = "self-managed"
 )
 
+// Where playit.gg is. Only test builds change it (go build -ldflags -X).
+var (
+	apiURL  = "https://api.playit.gg"
+	siteURL = "https://playit.gg"
+)
+
 // Client talks to playit.gg.
 type Client struct {
 	API  string // https://api.playit.gg
@@ -56,7 +62,7 @@ type Client struct {
 // New returns a client for the real service.
 func New() *Client {
 	return &Client{
-		API: "https://api.playit.gg", Site: "https://playit.gg", NXS: "https://nethernet.playit.gg",
+		API: apiURL, Site: siteURL, NXS: "https://nethernet.playit.gg",
 		HTTP: &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
 			return http.ErrUseLastResponse // the key goes to playit.gg only
 		}},

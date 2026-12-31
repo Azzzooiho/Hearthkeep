@@ -205,3 +205,62 @@ func FuzzHandle(f *testing.F) {
 		_ = z.Close()
 	})
 }
+
+func TestProxyProtocol(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	seen := make(chan netip.Addr, 1)
+	s := &Server{ProxyProtocol: true, Join: func(_ context.Context, _ string, ip netip.Addr) string { seen <- ip; return "Waking up" }}
+	go func() { _ = s.Serve(ctx, l) }()
+	join := func(head []byte) netip.Addr {
+		t.Helper()
+		c := dial(t, l.Addr().String())
+		if _, err := c.Write(head); err != nil {
+			t.Fatal(err)
+		}
+		handshake(t, c, 767, intentLogin)
+		if err := writePacket(c, 0, append(appendStr(nil, "Steve"), make([]byte, 16)...)); err != nil {
+			t.Fatal(err)
+		}
+		_, _ = reply(t, bufio.NewReader(c))
+		select {
+		case ip := <-seen:
+			return ip
+		case <-time.After(3 * time.Second):
+			t.Fatal("nobody joined")
+		}
+		return netip.Addr{}
+	}
+	four := append(append([]byte{}, proxySignature...), 0x21, 0x11, 0, 12, 203, 0, 113, 9, 10, 0, 0, 1, 0x12, 0x34, 0x63, 0xdd)
+	if got := join(four); got != netip.MustParseAddr("203.0.113.9") {
+		t.Errorf("through the tunnel: %s", got)
+	}
+	if got := join(nil); got != netip.MustParseAddr("127.0.0.1") {
+		t.Errorf("directly: %s", got)
+	}
+}
+
+func TestSharedAddress(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s := &Server{SharedAddress: true, Join: func(context.Context, string, netip.Addr) string { return "Waking up" }}
+	go func() { _ = s.Serve(ctx, l) }()
+	for i := range 6 { // a whole group of friends at once
+		c := dial(t, l.Addr().String())
+		handshake(t, c, 767, intentLogin)
+		if err := writePacket(c, 0, append(appendStr(nil, "Friend"+string(rune('a'+i))), make([]byte, 16)...)); err != nil {
+			t.Fatal(err)
+		}
+		if _, b := reply(t, bufio.NewReader(c)); !strings.Contains(string(b), "Waking up") {
+			t.Errorf("friend %d: %s", i, b)
+		}
+	}
+}

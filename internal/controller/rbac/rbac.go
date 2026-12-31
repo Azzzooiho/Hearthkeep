@@ -31,6 +31,7 @@ const (
 	Racing         Perm = "racing"
 	Seasons        Perm = "seasons"
 	Memories       Perm = "memories"
+	Tunnels        Perm = "tunnels"
 	InstanceManage Perm = "instance.manage"
 )
 
@@ -64,6 +65,7 @@ var All = []Info{
 	{Racing, "Racing", "Plan race weekends, correct results and run championships.", false},
 	{Seasons, "Seasons", "End a season and start a fresh world, and download or delete old worlds.", false},
 	{Memories, "Add memories", "Add photos and stories to the timeline, and change their own.", false},
+	{Tunnels, "Friends from anywhere", "Let people join over the internet through playit.gg, or stop it.", false},
 	{InstanceManage, "Manage the server", "Install, update, rename, clone and delete.", false},
 	{CreateInstances, "Create servers", "Create new servers; the creator can manage them.", true},
 }

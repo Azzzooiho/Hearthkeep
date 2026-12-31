@@ -999,7 +999,7 @@ func (m *Manager) Clone(ctx context.Context, id, name, by string) (store.Instanc
 	}
 	in := src
 	in.ID, in.Name, in.Ports = newID(), name, ports
-	in.WantRunning, in.Autostart, in.AutoForward, in.CrashLoopAt, in.Asleep = false, false, false, nil, false
+	in.WantRunning, in.Autostart, in.AutoForward, in.Tunnel, in.TunnelReal, in.TunnelGeyser, in.CrashLoopAt, in.Asleep = false, false, false, false, false, false, nil, false
 	if src.EULAAcceptedAt != nil {
 		now := time.Now()
 		in.EULAAcceptedAt, in.EULAAcceptedBy = &now, by
