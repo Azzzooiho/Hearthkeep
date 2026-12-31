@@ -51,7 +51,7 @@ func TestDockerRuntimeImages(t *testing.T) {
 				}
 				ref = img.Ref
 			}
-			id := tc.name + strings.ToLower(time.Now().Format("150405"))
+			id := tc.name[:2] + time.Now().Format("150405") // at most 11, see netinfo.GameBridge
 			t.Cleanup(func() { _ = rt.Remove(context.Background(), id, true) })
 			var (
 				mu  sync.Mutex

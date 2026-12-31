@@ -13,7 +13,9 @@ import (
 	"strings"
 )
 
-// GameBridge starts the name of every game server's network interface.
+// GameBridge starts the name of every game server's network interface. The
+// server's ID follows. Linux allows 15 characters, so 11 for the ID, which
+// has 8.
 const GameBridge = "hkg-"
 
 // Neighbourhood is what the machine's network settings say about the home.
