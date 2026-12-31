@@ -114,6 +114,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	text := func(k string) (v string) { _ = json.Unmarshal(in[k], &v); return v }
 	switch r.URL.Path {
 	case "/claim/setup":
+		// The real page says this to the owner, once they open the link.
+		if len(text("code")) > 20 {
+			bad(w, "validation", "Claim code must be at most 20 characters.")
+			return
+		}
 		s.Codes = append(s.Codes, text("code"))
 		answer(w, "success", s.Claim)
 		return

@@ -13,7 +13,8 @@ ask() { # path, json
   curl -sS -m 20 -X POST -H 'Content-Type: application/json' -H 'User-Agent: Hearthkeep' -d "$2" "$api$1"
 }
 
-code="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+# At most 20 characters, or playit.gg's page refuses it.
+code="$(od -An -N10 -tx1 /dev/urandom | tr -d ' \n')"
 setup="{\"code\":\"$code\",\"agent_type\":\"self-managed\",\"version\":\"Hearthkeep test\"}"
 
 echo

@@ -27,7 +27,7 @@ func TestLinking(t *testing.T) {
 	s, c := standIn(t)
 	ctx := context.Background()
 	code, err := c.NewCode()
-	if err != nil || len(code) != 32 || c.ApprovalURL(code) != "https://playit.gg/claim/"+code {
+	if err != nil || len(code) != 20 || c.ApprovalURL(code) != "https://playit.gg/claim/"+code {
 		t.Fatalf("code %q %v", code, err)
 	}
 	for state, want := range map[string]tunnels.LinkState{

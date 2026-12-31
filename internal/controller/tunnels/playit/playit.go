@@ -74,9 +74,10 @@ var _ tunnels.Provider = (*Client)(nil)
 // Name implements tunnels.Provider.
 func (*Client) Name() string { return "playit" }
 
-// NewCode implements tunnels.Provider.
+// NewCode implements tunnels.Provider. playit.gg's page refuses codes of more
+// than 20 characters (seen 2026-12-31); its own program uses 10.
 func (*Client) NewCode() (string, error) {
-	b := make([]byte, 16)
+	b := make([]byte, 10)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
