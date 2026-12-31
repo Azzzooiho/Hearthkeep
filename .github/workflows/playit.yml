@@ -35,7 +35,17 @@ jobs:
         run: |
           if [ -z "$PLAYIT_TEST_KEY" ]; then
             echo "::warning::The secret PLAYIT_TEST_KEY is missing, so nothing was tested against the real playit.gg."
+            exit 0
           fi
+          # The secret may hold a bit more of the command it was copied from.
+          # GitHub only hides the whole secret, so the key is hidden first.
+          key="$(grep -oE '[0-9a-f]{64}' <<<"$PLAYIT_TEST_KEY" | head -1 || true)"
+          if [ -z "$key" ]; then
+            echo "::error::The secret PLAYIT_TEST_KEY has no key in it: 64 characters, 0-9 and a-f."
+            exit 1
+          fi
+          echo "::add-mask::$key"
+          echo "TUNNEL_KEY=$key" >> "$GITHUB_ENV"
       - name: Create a tunnel, join over the internet, remove it
         if: env.PLAYIT_TEST_KEY != ''
-        run: make test-e2e-playit
+        run: PLAYIT_TEST_KEY="$TUNNEL_KEY" make test-e2e-playit
