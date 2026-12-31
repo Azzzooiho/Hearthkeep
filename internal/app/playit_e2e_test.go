@@ -6,6 +6,7 @@ package app
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"io"
 	"net"
@@ -47,7 +48,9 @@ func TestPlayitForReal(t *testing.T) {
 	site := playit.New()
 	acc, err := site.Account(ctx, key)
 	if err != nil {
-		t.Fatalf("the account: %v", err)
+		// Says what the secret looks like, never what it is.
+		_, hexErr := hex.DecodeString(key)
+		t.Fatalf("the account: %v (the secret has %d characters; playit.gg's keys have 64, all of 0-9 and a-f: %v)", err, len(key), hexErr == nil)
 	}
 	t.Logf("account: paid %v, verified %v, guest %v, %d tunnels, notices %v", acc.Paid, acc.Verified, acc.Guest, len(acc.Tunnels), acc.Notices)
 	// Only what a test made, also by one that was cut off.
