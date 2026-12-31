@@ -192,6 +192,7 @@ type live struct {
 	usage       *Usage
 	bucket      *minuteBucket
 	memory      *memBucket
+	advice      *cachedAdvice
 	// setup is what the running game's need depends on: see memorySetup.
 	setup  string
 	recent []LivePoint

@@ -101,3 +101,25 @@ ARK needs what it needs, about 11 GB for one Ascended map, whatever you set. The
 
 In the last four weeks the server ran for 92 hours, and someone played for 12 of them, nearly always between 18:00 and 20:00. The
 page says so, and offers to stop the server when nobody plays. That frees all its memory for the other hours.
+
+## What fits?
+
+"What fits?" (Panel settings, This machine) shows the machine's memory as a shelf with every server on it. It asks the same
+calculation as the check before a server starts, so they always agree.
+
+- **Room** = what is free now + what running servers hold - 512 MB that always stay free.
+- **A server's size** = the most it held in four weeks with the memory it has now, plus 5%, never above its limit. That counts
+  once the server ran for ten hours over three days and someone played. Before that: what the game usually needs, or what its last run needed if that is more.
+- **They fit** when all sizes together are no more than the room. With less than a sixteenth of the machine's memory left, it says "tight".
+- **Compressed memory** takes a quarter off servers that use it, at most half of what still fits in it.
+
+### Example: what fits in 16 GB
+
+The machine has 16 GB, 11 are free, and Survival runs and holds 4. Room: 11 + 4 - 0.5 = 14.5 GB. Debian and Hearthkeep use 1 GB.
+
+- Survival (5) + Modded (8) = 13. That leaves 1.5 GB. **They fit.**
+- Survival (5) + ARK (11) = 16. That is 1.5 GB too much. **They don't fit.**
+- The same with compressed memory that can still free 2 GB: 16 - 2 = 14. That leaves 0.5 GB, less than a sixteenth of 16. **Tight.**
+
+The panel only sees the machine it runs on. On Proxmox that is the part of the memory its virtual machine was given. It can't see
+what Proxmox itself or other virtual machines use.

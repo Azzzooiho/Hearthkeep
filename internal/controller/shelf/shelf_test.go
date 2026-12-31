@@ -22,6 +22,7 @@ func home() Shelf {
 	}
 }
 
+// The numbers are the example in docs/memory.md.
 func TestCheck(t *testing.T) {
 	s := home()
 	// 11 free + 4 of Survival, less the half that stays free.

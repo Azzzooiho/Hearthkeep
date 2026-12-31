@@ -138,6 +138,10 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 	if err := m.d.Store.AddMemoryUse(ctx, id, u); err != nil {
 		m.d.Log.Warn("store memory use", "instance", id, "err", err)
 	}
+	l := m.get(id)
+	m.mu.Lock()
+	l.advice = nil // there is something new to go by
+	m.mu.Unlock()
 }
 
 func memorySlot(t time.Time) int64 { return t.Unix() / store.MemorySpan * store.MemorySpan }

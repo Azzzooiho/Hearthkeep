@@ -55,6 +55,8 @@ const (
 	// usual.
 	NeedDays = 7
 	NeedPlay = 10 * time.Hour
+	// NeedRan stands in for play when the panel cannot see who plays.
+	NeedRan = 4 * NeedPlay
 
 	// Java gets half as much again as it needs, and at least this much.
 	// Measured in December 2026 with Temurin 25 (G1): with 1.2 times the
@@ -339,9 +341,7 @@ func missing(e Evidence) []string {
 		out = append(out, MissingDays)
 	}
 	if e.Players == nil {
-		// The panel cannot see who plays. Four times as long running stands
-		// in for it.
-		if e.Ran < 4*NeedPlay {
+		if e.Ran < NeedRan {
 			out = append(out, MissingPlay)
 		}
 		return out

@@ -545,7 +545,7 @@ func TestCompressedMemoryMakesRoom(t *testing.T) {
 		t.Errorf("Minecraft: %v", err)
 	}
 	ark := builtinTemplate(t, "ark-survival-ascended")
-	in := store.Instance{ID: "ark", Settings: map[string]any{"memory": int64(12288)}}
+	in := store.Instance{ID: "ark", TemplateID: ark.ID, Settings: map[string]any{"memory": int64(12288)}}
 	set := func(free, size, stored uint64) {
 		h.agent.mu.Lock()
 		h.agent.memTotal, h.agent.memFree = 13500, free
@@ -565,7 +565,7 @@ func TestCompressedMemoryMakesRoom(t *testing.T) {
 	} {
 		in.CompressedMemory = c.on
 		set(c.free, c.size, c.stored)
-		if err := h.m.checkMemory(ctx, in, ark); (err == nil) != c.fits {
+		if err := h.m.checkMemory(ctx, in); (err == nil) != c.fits {
 			t.Errorf("%+v: %v", c, err)
 		}
 	}

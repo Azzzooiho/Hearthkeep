@@ -47,6 +47,8 @@ var feedActions = map[string]feedAction{
 	"instance.maintenance":       {rbac.View, []string{"on"}},
 	"instance.bridge":            {rbac.View, []string{"enabled"}},
 	"instance.settings":          {rbac.Settings, nil},
+	"instance.memory":            {rbac.View, []string{"from", "to", "undo"}},
+	"instance.memory_kept":       {rbac.Memory, nil},
 	"gamerules.change":           {rbac.View, []string{"rules"}},
 	"crops.change":               {rbac.View, []string{"enabled"}},
 	"performance.tool":           {rbac.Performance, []string{"name"}},
