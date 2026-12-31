@@ -9,6 +9,7 @@
   "thisSendsYourPublicAddress2": "This sends your public address and the server's port to check-host.net, which tries to connect from a few countries. That site keeps each test, with your address, on a page anyone with the link can open.",
   "alsoTestFromTheInternet": "Also test from the internet<1>{{value}}</1>",
   "noWebsiteCanTestThis": "No website can test this game from the internet, so the panel checks everything else. Ask a friend to try.",
+  "throughTheTunnel": "The panel tries the playit.gg address itself, the way a friend would.",
   "checkAgain": "Check again",
   "checkConnection": "Check connection",
   "checkingThisCanTakeUp": "Checking. This can take up to two minutes",

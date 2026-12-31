@@ -32,7 +32,9 @@ export function NetworkTab() {
       ) : (
         <RouterCard net={net.data} id={id} isAdmin={isAdmin} />
       )}
-      {pub && can(inst, 'settings') && <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} />}
+      {pub && can(inst, 'settings') && (
+        <ConnectionCheck id={id} isAdmin={isAdmin} site={net.data.outsideTest} tunnel={tunnel?.on} />
+      )}
       {isAdmin && <FenceCard inst={inst} />}
       {can(inst, 'settings') && <PortsCard key={inst.ports.map((p) => p.port).join(',')} net={net.data} />}
     </div>

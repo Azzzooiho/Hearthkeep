@@ -51,7 +51,7 @@
   "experimental": "playit.gg calls this kind of address experimental, so it may stop working at times. Try it with a phone or console first.",
   "theirWord": "playit.gg's own word for it: {{detail}}",
   "gatesClosed": "Nobody can join from the internet now. The address comes back when an admin opens the gates.",
-  "joinSite": "Your public join page is on too. It still runs at your home address, so everyone with that link can see it. The page also works without that, for people at home or on Tailscale.",
+  "joinSite": "Your public join page is on too. It runs at your home address, so everyone with a join link can see that address. Turn the page off if you want to hide it. Friends then need the address above from you.",
   "joinSiteLink": "Network settings",
   "more": "More choices",
   "stopFirst": "Stop the server to change these.",
