@@ -23,6 +23,9 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 - Banning an address is refused for a server that friends join through playit.gg: they all share one address, so it would ban
   everybody. Ban the player instead, or let Paper see real addresses.
 
+### Fixed
+- A server that stopped right at the start of a ten-minute block left an empty memory record. The coming memory suggestions would have learned from it.
+
 ## [3.0.0] - 2026-12-31
 
 ### Added

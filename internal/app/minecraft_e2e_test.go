@@ -215,14 +215,25 @@ func checkMemoryUse(t *testing.T, p *testPanel, id string) {
 		t.Fatalf("no memory use recorded: %v", err)
 	}
 	const mib = 1 << 20
+	// A new record starts every ten minutes, so a run can have a short one
+	// that Java said nothing in, but never an empty one.
+	whole := 0
 	for _, u := range rows {
-		if u.OwnMax < 200*mib || u.OwnMax > u.Limit || u.Setup == "" || u.Seconds == 0 {
+		if u.OwnMax > u.Limit || u.Setup == "" || u.Seconds == 0 && u.GCCount == nil {
 			t.Errorf("memory use %+v", u)
 		}
-		if u.HeapLow == nil || u.HeapHigh == nil || *u.HeapLow < 5*mib || *u.HeapHigh > u.OwnMax {
+		if u.OwnMax < 200*mib || u.HeapLow == nil || u.HeapHigh == nil {
+			t.Logf("a short record: %+v", u)
+			continue
+		}
+		if *u.HeapLow < 5*mib || *u.HeapHigh > u.OwnMax {
 			t.Fatalf("Java did not say what it needs: %+v", u)
 		}
+		whole++
 		t.Logf("memory: own %d MiB of %d, heap %d to %d MiB after %d clean-ups, longest %d ms", u.OwnMax/mib, u.Limit/mib, *u.HeapLow/mib, *u.HeapHigh/mib, *u.GCCount, *u.GCWorst)
+	}
+	if whole == 0 {
+		t.Fatalf("Java never said what it needs: %+v", rows)
 	}
 	text := consoleText(t, p, "/"+id)
 	if !strings.Contains(text, "Done (") || strings.Contains(text, "[gc") || strings.Contains(text, "[GC (") {

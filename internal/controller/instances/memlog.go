@@ -87,6 +87,10 @@ func (b *memBucket) add(s *agentv1.InstanceStats, ready bool, players *int) {
 	}
 }
 
+// empty means that nothing was learned: the server stopped right after the
+// ten minutes began, before the first reading.
+func (b *memBucket) empty() bool { return b.n == 0 && b.u.GCCount == nil }
+
 func (b *memBucket) done() store.MemoryUse {
 	if b.n > 0 {
 		b.u.OwnAvg, b.u.CacheAvg = int64(b.own/float64(b.n)), int64(b.cache/float64(b.n))
@@ -116,10 +120,10 @@ func (m *Manager) memorySetupOf(ctx context.Context, id string) string {
 }
 
 func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outOfMemory bool) {
+	if !outOfMemory && (b == nil || b.empty()) {
+		return
+	}
 	if b == nil {
-		if !outOfMemory {
-			return
-		}
 		b = &memBucket{u: store.MemoryUse{TS: memorySlot(time.Now())}}
 	}
 	u := b.done()
