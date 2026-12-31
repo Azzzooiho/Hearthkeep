@@ -155,7 +155,7 @@ func (s *Service) OldPorts(ctx context.Context, id string) ([]OldPort, error) {
 	}
 	t := &target{in: in, tpl: tpl, ports: publicPorts(in), net: s.d.Net()}
 	running, ready := s.d.Instances.Running(in)
-	if !(running && ready || in.Asleep) || !t.net.LAN.IsValid() {
+	if (!running || !ready) && !in.Asleep || !t.net.LAN.IsValid() {
 		return nil, fmt.Errorf("%w: %w", ErrInvalid, ErrCannotTell)
 	}
 	ip, err := s.PublicIP(ctx, 30*time.Second)

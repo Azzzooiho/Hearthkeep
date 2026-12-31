@@ -1,6 +1,6 @@
 # The safety check, the fence and the front door
 
-**Safety check** is in the menu, for admins. It answers one question: is anything open that shouldn't be? Every answer is
+**Panel settings → Safety check** is for admins. It answers one question: is anything open that shouldn't be? Every answer is
 green, orange, red or grey. Grey means "couldn't check", with the reason. It never counts as good.
 
 ## The front door: who reaches the panel
@@ -41,7 +41,7 @@ other devices in your home, and not your other game servers. Players join as usu
 
 ## Close the gates: the emergency button
 
-At the bottom of **Safety check**, for admins. It shuts off everything from the internet at once, and shows how each step went:
+On **Panel settings → Safety check**, for admins. It shuts off everything from the internet at once, and shows how each step went:
 
 1. This machine refuses everyone who is not at home or on Tailscale. That includes ports you opened on your router by hand.
 2. playit.gg stops.

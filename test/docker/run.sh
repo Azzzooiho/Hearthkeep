@@ -102,7 +102,7 @@ if [ -z "${SKIP_GAME:-}" ]; then
   ! reach "$ip" 8420 || die "the fence did not come back"
   ok "a game server cannot reach the panel on $ip"
   send POST safety/gates/close > gates.json
-  jq -e '.closed and ([.steps[]|select(.state=="failed")]|length==0) and ([.steps[]|select(.id=="firewall" and .state=="done")]|length==1)' gates.json >/dev/null || die "close the gates: $(cat gates.json)"
+  jq -e '.closed and ([.steps[]|select(.result=="failed")]|length==0) and ([.steps[]|select(.id=="firewall" and .result=="done")]|length==1)' gates.json >/dev/null || die "close the gates: $(cat gates.json)"
   timeout 4 bash -c '</dev/tcp/127.0.0.1/25565' || die "with the gates closed, this machine itself should still reach the game"
   curl -fsS "http://$ip:8420/readyz" >/dev/null || die "with the gates closed, the panel is gone"
   send POST safety/gates/open | jq -e '.closed==false' >/dev/null || die "open the gates: $(get safety/gates)"
