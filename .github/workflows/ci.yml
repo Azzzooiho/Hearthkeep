@@ -276,7 +276,7 @@ jobs:
       - name: Update a real 3.1.0 that is in use
         run: |
           curl -fsSL --retry 3 -o /tmp/old.deb https://github.com/Azzzooiho/hearthkeep/releases/download/v3.1.0/hearthkeep_3.1.0_amd64.deb
-          echo "457e90a99788e16b5436adcc736ec524a438e6e410b6e1ad67ef04bd8dfcae29  /tmp/old.deb" | sha256sum -c
+          echo "12b10c97985d08470b4d5037ba66e8f5fc3b2d95feee23f01a2170ba24e1e35c  /tmp/old.deb" | sha256sum -c
           test/upgrade/run.sh debian:${{ matrix.debian }} /tmp/old.deb dist/*.deb
       - name: Install the real Tailscale
         run: test/tailscale/run.sh debian:${{ matrix.debian }} dist/*.deb
