@@ -1150,6 +1150,9 @@ version and leave plugins behind that do not work with it.
   server uses it. The firewall goes up first; without it, the program does not start.
 - **Tunnels carry a mark in their name** (`hk-<server>-<port>`), so one that was made while the panel was cut off is found again,
   and other tunnels in the account are never touched.
+- **Link codes have 20 characters** (80 random bits): playit.gg's page refuses longer ones.
+- **Ordinary tunnels name the game,** as playit.gg's own add-on does. Before that, ordinary UDP stayed silent in the real test; the exact reason was not logged.
+- **Switching off never needs a stopped server,** even when the game then has to restart before anyone can join directly.
 - **Limits come from playit.gg's answers,** not from a number in the panel: their pages contradict each other.
 
 ## D101. One address for everybody

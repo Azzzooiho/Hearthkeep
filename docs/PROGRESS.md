@@ -40,12 +40,15 @@ use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend th
 visitors' addresses and one that hides them. `make test-e2e-playit` (workflow "Real playit.gg tunnel") uses the real playit.gg
 with the secret `PLAYIT_TEST_KEY`. Without the secret it is skipped with a warning.
 
-**Still open for milestone 2:** the real playit.gg test. Learned so far (2026-12-31): the account and its limits read fine, but
-a key from playit.gg's page for Docker is of the "assignable" kind and may not make tunnels (`NotAllowedWithReadOnly`). The
-panel's Connect button asks for the "self-managed" kind; the owner makes such a key with `test/playit/key.sh` and puts it in the
-secret. playit.gg's page also refuses link codes of more than 20 characters, so the Connect button had never worked; fixed. Until that ran, unknown: which of the two documented forms of "create a tunnel" the service takes (both are built, the
-second is tried when the first is refused), and whether a machine's key may remove a tunnel. No Bedrock phone, no ARK and no
-paid plan was ever tried.
+**The real playit.gg test passed on 2026-12-31** with a free account: joining a Paper server over the internet, ordinary UDP
+(what ARK needs), addresses for Bedrock servers and for Bedrock players on a Java server, real addresses, and removing it all. It found:
+- playit.gg's page refuses link codes of more than 20 characters, so the Connect button had never worked. Fixed.
+- A key from playit.gg's page for Docker may not make tunnels (`NotAllowedWithReadOnly`). The panel asks for the right kind;
+  `test/playit/key.sh` makes one for the test, which lives in the secret `PLAYIT_TEST_KEY`.
+- Ordinary UDP got no answer until the tunnel named the game (`software_description`). The exact reason was not logged.
+- A tunnel with real addresses could not be switched off while the server ran. Fixed.
+
+**Still never tried:** a Bedrock phone or console through playit.gg, ARK itself, the paid plan, a real home router.
 
 ### Findings of the security review of 2.7.0
 

@@ -15,15 +15,15 @@ friend  →  playit.gg  →  your server
 3. Open the server's **Settings → Network** page and turn on **Let friends join from anywhere**.
 4. After a minute the address appears, with a button to copy it.
 
-Turning the switch off, or deleting the server, removes the address. If you turn it on again, the address may be a different one.
+You can turn the switch off at any time, also while people play. That, or deleting the server, removes the address. If you turn it on again, the address may be a different one.
 
 ## Which games work
 
 | Game | Free plan | Remarks |
 |---|---|---|
-| Minecraft: Java Edition | Yes | The easiest. No port to type |
-| Minecraft: Bedrock Edition, and Bedrock players on a Java server | Yes | playit.gg calls this kind experimental. Try it with a phone or console first |
-| ARK: Survival Evolved and Ascended | Should work | Never tried by Hearthkeep. The server moves to the port number playit.gg gives, at its next start |
+| Minecraft: Java Edition | Yes | The easiest. Tested with a real server over the internet |
+| Minecraft: Bedrock Edition, and Bedrock players on a Java server | Yes | playit.gg gives an address, but Hearthkeep was never tried with a real phone or console. playit.gg calls this kind experimental |
+| ARK: Survival Evolved and Ascended | Should work | This kind of connection was tested, ARK itself was not. The server moves to the port number playit.gg gives, at its next start |
 | Assetto Corsa, Assetto Corsa Competizione | **No** | They need playit.gg's paid plan (about $5 a month). Never tried by Hearthkeep. Tailscale or an open port work without it |
 
 The free plan has 4 TCP and 4 UDP ports. A Minecraft Java server takes one TCP port, a tunnel for Bedrock players takes more,
