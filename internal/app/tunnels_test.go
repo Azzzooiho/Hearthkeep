@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"net/netip"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -307,6 +308,54 @@ func TestTunnel(t *testing.T) {
 	})
 	if v := p.mustDo(200, "GET", "/api/v1/network/tunnel", nil); v["connected"] != false || p.agent.up() {
 		t.Errorf("after disconnecting: %v", v)
+	}
+}
+
+// TestTunnelSamePort: ARK tells players its port, so the server moves to the
+// port playit.gg gave.
+func TestTunnelSamePort(t *testing.T) {
+	p := newTunnelPanel(t)
+	p.connect()
+	id := p.mustDo(201, "POST", "/api/v1/instances", map[string]any{
+		"name": "Island", "templateId": "ark-survival-evolved", "acceptEula": true,
+	})["id"].(string)
+	base := "/api/v1/instances/" + id
+	p.mustDo(200, "PUT", base+"/tunnel", map[string]any{"on": true, "real": false, "geyser": false})
+	var given int
+	p.until("the port", func() bool {
+		v := p.tunnel(id)
+		if x := v["ports"].([]any)[0].(map[string]any); x["newPort"] != nil {
+			given = int(x["newPort"].(float64))
+			return v["ready"] == false
+		}
+		return false
+	})
+	if got := fmt.Sprint(p.mustDo(200, "GET", base+"/join", nil)); strings.Contains(got, strconv.Itoa(given)) {
+		t.Errorf("an address that does not work yet is shown: %s", got)
+	}
+	p.app.Tunnels.BeforeStart(t.Context(), id)
+	ports := map[string]int{}
+	for _, x := range p.mustDo(200, "GET", base, nil)["ports"].([]any) {
+		m := x.(map[string]any)
+		ports[m["name"].(string)] = int(m["port"].(float64))
+	}
+	if ports["game"] != given || ports["peer"] != given+1 {
+		t.Errorf("ports %v, playit.gg gave %d", ports, given)
+	}
+	p.until("the address", func() bool {
+		x := p.tunnel(id)["ports"].([]any)[0].(map[string]any)
+		return x["newPort"] == nil && x["address"] != nil
+	})
+	p.until("a tunnel that leads to the new port", func() bool {
+		p.site.Lock()
+		defer p.site.Unlock()
+		return slices.ContainsFunc(p.site.Tunnels, func(x *playittest.Tunnel) bool {
+			return x.Port == given && strings.Contains(x.Name, "-game)")
+		})
+	})
+	p.app.Tunnels.BeforeStart(t.Context(), id) // nothing left to move
+	if got := fmt.Sprint(p.mustDo(200, "GET", "/api/v1/audit", nil)); strings.Count(got, "tunnel.port") != 1 {
+		t.Errorf("the log: %s", got)
 	}
 }
 

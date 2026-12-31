@@ -7,6 +7,22 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-31
+
+### Added
+- **Friends from anywhere.** Connect a free playit.gg account once, then flip a switch on each server. Friends get an address at
+  playit.gg, never see your home's, and nothing has to be open on your router. Free for Minecraft. ARK should work but was never tried;
+  Assetto Corsa and Competizione need playit.gg's paid plan, and the panel says so first.
+- Only game ports can be reached this way, never the panel, file access or the remote control. Your machine's firewall makes sure of it.
+- Addresses, **How to join**, the connection check and the Safety check know about it. A sleeping Minecraft server still wakes up.
+- **Close the old way in.** Five steps for people who opened a port on their router before. The panel only says "closed" when a website could really test it.
+- **Close the gates.** One button on the Safety check page that shuts off everything from the internet at once, also ports you
+  opened by hand. Servers keep running, home and Tailscale keep working, and it survives a restart. **Open the gates** brings back what was on before.
+
+### Changed
+- Banning an address is refused for a server that friends join through playit.gg: they all share one address, so it would ban
+  everybody. Ban the player instead, or let Paper see real addresses.
+
 ## [3.0.0] - 2026-12-31
 
 ### Added

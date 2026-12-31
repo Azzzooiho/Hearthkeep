@@ -15,8 +15,8 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 
 | # | Content | Version | Status |
 |---|---|---|---|
-| 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Built and tested; waits for the owner's review |
-| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | |
+| 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Published and installed |
+| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | Built and tested; waits for the owner's review |
 | 3 | Smart memory: suggestions and the shelf | 3.2.0 | |
 | 4 | Move house: pack, unpack, settle in. File format first, for approval | 3.3.0 | |
 
@@ -33,8 +33,16 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 
 ### Tests with real machines
 
-`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 2.7.0 in
+`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 3.0.0 in
 use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend these instead of adding new machines.
+
+`test/gate/run.sh` also has a stand-in for playit.gg's program and a sleeping server, and tries the gates with a router that shows
+visitors' addresses and one that hides them. `make test-e2e-playit` (workflow "Real playit.gg tunnel") uses the real playit.gg
+with the secret `PLAYIT_TEST_KEY`. Without the secret it is skipped with a warning.
+
+**Still open for milestone 2:** the real playit.gg test waits for the owner's test key. Until it has run, unknown: which of the
+two documented forms of "create a tunnel" the service takes (both are built, the second is tried when the first is refused),
+and whether a machine's key may remove a tunnel. No Bedrock phone, no ARK and no paid plan was ever tried.
 
 ### Findings of the security review of 2.7.0
 

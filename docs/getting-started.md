@@ -76,7 +76,11 @@ That works for people in your house. For friends elsewhere, see the next step.
 
 ## 5. Let friends join from the internet
 
-Your router has to send game traffic to the VM. This is called **port forwarding**.
+**Playing Minecraft? The easiest and safest way is [playit.gg](tunnels.md).** Friends get an address, never see your home's,
+and you change nothing on your router. Connect a free account under **Panel settings → Network**, then turn on **Let friends join
+from anywhere** on the server's **Settings → Network** page. You can skip the rest of this step.
+
+The other way: your router sends game traffic to the VM. This is called **port forwarding**. Everyone who joins can then see your home address.
 
 **Try the easy way first:** open the server's **Settings → Network** page and turn on **Open this port on my
 router automatically**. If your router allows it, you are done: skip to step 4. If not, the page

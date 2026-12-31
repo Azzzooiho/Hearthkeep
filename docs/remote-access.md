@@ -1,9 +1,10 @@
 # Playing and managing from outside your home
 
-There are three ways for friends to reach your servers:
+There are four ways for friends to reach your servers:
 
 | Way | Good for | What friends need |
 |---|---|---|
+| **[playit.gg](tunnels.md)** (the server's **Network** page) | Minecraft with friends, without showing your home address. Not for Assetto Corsa on the free plan | Nothing |
 | Open a port on your router (the server's **Network** page) | Public servers, many players | Nothing |
 | **Tailscale** (the panel's **Remote access** page) | Playing with a few friends, reaching the panel yourself, connections where ports cannot be opened | The Tailscale app and an account |
 | **ZeroTier** with your own controller (below) | People who want to run everything themselves | The ZeroTier app |

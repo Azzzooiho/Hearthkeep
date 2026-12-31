@@ -85,9 +85,11 @@ box="$(in_m docker ps -q --no-trunc --filter label=io.hearthkeep.instance="$id")
 world() { in_m sh -c "find /var/lib/hearthkeep/instances/$id -name 'scoreboard*.dat' -exec cat {} + | zcat | grep -a mark_from_before >/dev/null"; }
 home="$(in_m sh -c "ip -4 -o addr show eth0" | sed -n 's/.*inet \([0-9.]*\).*/\1/p')"
 reach() { in_m docker exec "$box" timeout 4 bash -c "</dev/tcp/$home/8420" 2>/dev/null; }
+door=false
 case "$was" in # 3.0 brought the fence
   *" 2."*) reach || die "with the old version, the game server should reach the panel" ;;
-  *) ! reach || die "the old version should have a fence" ;;
+  *) ! reach || die "the old version should have a fence"
+    door="$(call owner GET /safety/gate | jq .panelLocal)" ;;
 esac
 wait_for 10 "no mark in the world" world
 ok "$was runs with a Minecraft server, a friend, a schedule, a preset and changed settings"
@@ -109,13 +111,13 @@ ok "the friend signs in, sees the server, and not the safety check"
 state running || die "the server is not seen as running"
 [ "$(in_m docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$box")" = "true 0" ] || die "the game was interrupted"
 ok "the Minecraft server never stopped"
-fenced() { call owner GET /safety/gate | jq -e '.fence and .firewall=="ok" and (.panelLocal|not)'; }
+fenced() { call owner GET /safety/gate | jq -e '.fence and .firewall=="ok" and .panelLocal=='"$door"; }
 wait_for 20 "the fence is not up: $(call owner GET /safety/gate)" fenced
 ! reach || die "the game server still reaches the panel"
 in_m docker exec "$box" timeout 4 bash -c "</dev/tcp/127.0.0.1/25565" || die "the game does not answer"
 call owner GET /safety/gates | jq -e '.closed==false' >/dev/null || die "the gates: $(call owner GET /safety/gates)"
 call owner GET "/instances/$id/tunnel" | jq -e '.on==false and .connected==false' >/dev/null || die "the tunnel: $(call owner GET "/instances/$id/tunnel")"
-[ -z "$(in_m docker ps -aq --filter network=hkt-playit)" ] || die "the tunnel's program runs although nobody asked"
+[ -z "$(in_m docker ps -aq --filter label=io.hearthkeep.tunnel)" ] || die "the tunnel's program runs although nobody asked"
 [ "$(call friend GET /safety/gates | jq -r .status)" = 403 ] || die "the gates are for admins"
 ok "the running server is inside the fence, the panel is as open as it was, and nothing new is switched on"
 call owner POST /safety/check '{"outside":false}' > "$work/check"

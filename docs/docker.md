@@ -8,6 +8,7 @@ and can do a little more.
 |---|---|---|
 | Games, backups, join page, Discord, **Update now** | Yes | Yes |
 | Safety check, and a fence that keeps game servers away from your home | Yes | Yes |
+| Friends from anywhere (playit.gg), Close the gates | Yes | Yes |
 | Opens ports in the machine's firewall (ufw) | With a click | The panel shows the command |
 | Installs Tailscale | With a click | The panel shows the commands |
 | Prepares a USB backup disk | With one command | By hand, see below |
@@ -19,8 +20,8 @@ root and machines with SELinux.
 > **Good to know:** the panel starts your game servers through Docker, which gives it full control of the machine. That is
 > the same as with the normal installation; a container does not change it. Don't open port 8420 to the internet.
 
-> **Containers that come and go:** for the fence and the safety check, the panel now and then starts a small extra container
-> for about a second. It has no access to Docker or your files. The one for the fence may change the machine's network
+> **Containers that come and go:** for the fence, the gates and the safety check, the panel now and then starts a small extra container
+> for about a second. It has no access to Docker or your files. The one for the fence and the gates may change the machine's network
 > rules; the others may only look: at open ports, and at which updates wait on Debian or Ubuntu.
 
 ## Install
