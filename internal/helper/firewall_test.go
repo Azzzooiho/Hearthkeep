@@ -35,6 +35,8 @@ func TestNftablesRules(t *testing.T) {
 		{"jump", "tcp", 9600, true, PortBlocked, "nftables"},
 		{"interface", "udp", 19132, true, PortUnknown, "nftables"},
 		{"interface", "udp", 19133, true, PortBlocked, "nftables"},
+		{"hearthkeep", "udp", 19132, true, PortOpen, ""}, // our own rules are not a firewall in the way
+		{"hearthkeep", "tcp", 25565, false, PortOpen, ""},
 		{"iptables", "tcp", 25565, true, PortOpen, ""},
 		{"iptables", "tcp", 25566, true, PortBlocked, "iptables"},
 		{"iptables", "udp", 19132, true, PortUnknown, "iptables"}, // nft does not show "multiport" lists
