@@ -286,7 +286,16 @@ echo "--- a restart of the machine"
 click "try closing it" '.trialUntil and (.panelLocal|not)' POST /safety/gate/close-panel
 click "and confirm" '.panelLocal and (.trialUntil|not)' POST /safety/gate/confirm
 docker restart -t 20 "$m" >/dev/null; booted; cables; router hides; panel_up
-[ "$(in_m systemctl is-active hearthkeep-gate)" = active ] || die "the gate service is not active"
+# The panel has its rules loaded again when it starts, so the service can be
+# "activating" just now. It has no ExecStop: the rules stay meanwhile.
+state=
+for _ in $(seq 40); do
+  in_m nft list table inet hearthkeep >/dev/null || die "the rules were gone after a restart"
+  state="$(in_m systemctl is-active hearthkeep-gate || true)"
+  case "$state" in active|failed) break ;; esac
+  sleep 0.25
+done
+[ "$state" = active ] || die "the gate service is $state, not active"
 grep -q hearthkeep <<<"$(in_m systemctl --no-pager list-units --failed)" && die "a failed service"
 grep -i "ordering cycle" <<<"$(in_m journalctl -b --no-pager)" && die "the services wait for each other"
 no_ "after a restart: a stranger" reach outside $W.1 8420
