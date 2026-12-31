@@ -59,6 +59,7 @@ ports:
     protocol: tcp
     default: 9600
     public: true
+    # UNVERIFIED: the paid playit.gg plan, which this game needs; never tried.
     tunnel: {with: [game_udp], samePort: true, untested: true}
     description: Players connect here. Forward it on your router, together with the UDP port.
   - name: game_udp
