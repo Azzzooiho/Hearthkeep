@@ -59,6 +59,8 @@ const labels: Record<string, string> = {
   'instance.start': t('audit:startedAServer'),
   'instance.empty_stop': t('audit:stoppedBecauseNobodyWasPlaying'),
   'instance.wake': t('audit:wokenUpByAPlayer'),
+  'instance.memory': t('audit:changedMemory'),
+  'instance.memory_kept': t('audit:keptMemory'),
   'instance.countdown': t('audit:startedARestartCountdown'),
   'instance.countdown_cancel': t('audit:cancelledARestartCountdown'),
   'instance.countdown_restart': t('audit:restartedAfterACountdown'),

@@ -14,7 +14,7 @@ endif
 # The deb version must start with a digit.
 DEB_VERSION ?= $(shell v="$(VERSION)"; [[ $$v =~ ^[0-9] ]] && echo $$v || echo 0.0.0~$$v)
 
-.PHONY: all deps tools generate check-generated web plugin build image dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-e2e-ark test-e2e-playit test-images lint lint-go lint-web deb clean
+.PHONY: all deps tools generate check-generated web plugin build image dev test test-go test-web test-integration test-e2e test-e2e-plugins test-e2e-performance test-e2e-memory test-e2e-modpack test-e2e-backupdisk test-e2e-crops test-e2e-bedrock test-e2e-assettoserver test-e2e-steam test-e2e-ark test-e2e-playit test-images lint lint-go lint-web deb clean
 
 all: web plugin build
 
@@ -92,6 +92,11 @@ test-e2e-plugins:
 ## map on real servers (needs Docker, and internet inside containers).
 test-e2e-performance:
 	HEARTHKEEP_E2E_PERFORMANCE=1 go test -tags integration -count=1 -timeout 40m -run TestMinecraftPerformance -v ./internal/app/
+
+## test-e2e-memory: a real Paper server with too much memory, the suggested
+## memory and too little (needs Docker, internet inside containers, 5 GB).
+test-e2e-memory:
+	HEARTHKEEP_E2E_MEMORY=1 go test -tags integration -count=1 -timeout 40m -run TestMemoryAdviceOnRealServer -v ./internal/app/
 
 ## test-e2e-crops: let fields sleep on real Paper servers and compare what
 ## grew with docs/crop-growth.md (needs Docker; run `make plugin` first).

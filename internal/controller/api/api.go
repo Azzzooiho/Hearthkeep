@@ -153,6 +153,7 @@ func New(d Deps) (http.Handler, huma.API) {
 	s.registerTour(api)
 	s.registerInstances(api)
 	s.registerRunning(api)
+	s.registerMemoryAdvice(api)
 	s.registerGamerules(api)
 	s.registerCrops(api)
 	s.registerPerformance(api)

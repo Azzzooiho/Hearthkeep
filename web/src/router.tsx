@@ -46,6 +46,7 @@ import { AboutPage } from './pages/AboutPage'
 import { AccountPage } from './pages/AccountPage'
 import { InvitePage } from './pages/InvitePage'
 import { BackupDiskPage } from './pages/BackupDiskPage'
+import { ShelfPage } from './pages/ShelfPage'
 import { MachineMemoryPage } from './pages/MachineMemoryPage'
 import { MessagesPage } from './pages/MessagesPage'
 import { GamesPage } from './pages/GamesPage'
@@ -220,6 +221,15 @@ const machineMemoryRoute = createRoute({
   component: MachineMemoryPage,
 })
 
+const shelfRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: '/shelf',
+  beforeLoad: ({ context }) => {
+    if (!context.session.user.isAdmin) throw redirect({ to: '/' })
+  },
+  component: ShelfPage,
+})
+
 const messagesRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/messages',
@@ -384,6 +394,7 @@ const routeTree = rootRoute.addChildren([
     backupDiskRoute,
     safetyRoute,
     machineMemoryRoute,
+    shelfRoute,
     messagesRoute,
     gamesRoute,
     securityRoute,

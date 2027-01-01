@@ -16,8 +16,8 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 | # | Content | Version | Status |
 |---|---|---|---|
 | 1 | Fixes from the security review, safety check page, start recording memory and permission use | 3.0.0 | Published and installed |
-| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | Built and tested; waits for the owner's review |
-| 3 | Smart memory: suggestions and the shelf | 3.2.0 | |
+| 2 | playit.gg, moving away from port forwarding, Close the gates | 3.1.0 | Published and installed |
+| 3 | Smart memory: suggestions and the shelf | 3.2.0 | Built and tested; waits for the owner's review |
 | 4 | Move house: pack, unpack, settle in. File format first, for approval | 3.3.0 | |
 
 ### Decisions by the owner
@@ -33,7 +33,7 @@ The brief came as a chat message in December 2026; the approved plan is summaris
 
 ### Tests with real machines
 
-`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 3.0.0 in
+`test/gate/run.sh` (a stranger, a router and a device at home around a Debian machine), `test/upgrade/run.sh` (a real 3.1.0 in
 use, updated) and `test/docker/run.sh` run in CI. From milestone 2 on, extend these instead of adding new machines.
 
 `test/gate/run.sh` also has a stand-in for playit.gg's program and a sleeping server, and tries the gates with a router that shows
@@ -48,7 +48,14 @@ with the secret `PLAYIT_TEST_KEY`. Without the secret it is skipped with a warni
 - Ordinary UDP got no answer until the tunnel named the game (`software_description`). The exact reason was not logged.
 - A tunnel with real addresses could not be switched off while the server ran. Fixed.
 
-**Still never tried:** a Bedrock phone or console through playit.gg, ARK itself, the paid plan, a real home router.
+**Still never tried:** a Bedrock phone or console through playit.gg, ARK itself, the paid plan. A real friend joined the owner's server on
+2026-12-31, and closing the old port and the gates worked with the owner's own router.
+
+`make test-e2e-memory` runs a real Paper server with too much memory, the suggested memory and too little, and checks that every
+suggestion is sensible and that the server is healthy with it. Only time and players are made up: a week cannot be waited for.
+
+**Not tried yet for milestone 3:** suggestions from weeks of real play. The owner's server records since 3.0.0, so the first
+real ones can come about a week after each server's first restart on that version.
 
 ### Findings of the security review of 2.7.0
 

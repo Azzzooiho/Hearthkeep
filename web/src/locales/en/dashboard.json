@@ -14,5 +14,6 @@
   "cpu": "CPU",
   "cores": "{{cpuCount}} cores, {{arch}}",
   "docker": "Docker",
-  "notReachable": "Not reachable"
+  "notReachable": "Not reachable",
+  "whatFits": "What fits together?"
 }

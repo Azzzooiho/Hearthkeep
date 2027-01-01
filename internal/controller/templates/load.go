@@ -353,6 +353,9 @@ func (t *Template) Validate() error {
 	if t.Runtime.Memory.TypicalMiB < 0 {
 		bad("runtime.memory.typicalMiB must not be negative")
 	}
+	if k := t.Runtime.Memory.Kind; k != "" && k != MemoryJava && k != MemoryFixed {
+		bad("runtime.memory.kind %q is not java or fixed", k)
+	}
 	for _, k := range t.Runtime.Memory.Relearn {
 		if t.SettingByKey(k) == nil {
 			bad("runtime.memory.relearn: no setting %q", k)

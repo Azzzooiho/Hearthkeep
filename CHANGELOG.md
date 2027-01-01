@@ -7,6 +7,23 @@ project uses [Semantic Versioning](https://semver.org/). Entries are generated f
 
 ## [Unreleased]
 
+## [3.2.0] - 2027-01-01
+
+### Added
+- **Memory it really needs.** Every server's page now shows how much memory it really used each day, next to what you gave it.
+  After a week and ten hours of play the panel says whether it could do with less, or needs more, and why. You decide:
+  one button follows the suggestion from the next restart, one undoes it, and **Keep** hides it for a month.
+- If a server struggles after you followed a suggestion, the panel offers to go back.
+- After a new version, modpack, map or view distance it starts learning again.
+- ARK never gets a lower limit suggested, because it takes what it needs anyway. The panel says when it is really played instead, and offers to stop it when it's empty.
+- **What fits?** A page for admins, under Panel settings: your machine's memory as a shelf, every server a book as thick as
+  the memory it takes. Tick the ones you want together and see at once whether they fit. It also suggests sets that do.
+- A permission **Memory advice**. Roles that may change settings have it already.
+
+### Changed
+- The check before a start uses the same calculation as the shelf, with what a server was really seen to need. It may now allow
+  a start it refused before, or warn earlier.
+
 ## [3.1.0] - 2026-12-31
 
 ### Added

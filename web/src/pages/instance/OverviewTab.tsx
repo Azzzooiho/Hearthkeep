@@ -9,6 +9,7 @@ import { ActivityFeed } from '../../components/ActivityFeed'
 import { ConfirmDialog, Dialog } from '../../components/Dialog'
 import { Toggle } from '../../components/forms'
 import { MaintenanceToggle } from '../../components/Maintenance'
+import { MemoryAdviceCard } from '../../components/MemoryAdviceCard'
 import { CompressedMemory, ResourcesBody, SleepSettings } from '../../components/Running'
 import { Alert, Button, Card, CardTitle, Field } from '../../components/ui'
 import { LookCard } from '../../look/LookCard'
@@ -83,6 +84,7 @@ export function OverviewTab() {
         <CardTitle>{t('overview:resources')}</CardTitle>
         <ResourcesBody inst={inst} />
       </Card>
+      <MemoryAdviceCard inst={inst} />
 
       <UploadCard />
       <LookCard inst={inst} />

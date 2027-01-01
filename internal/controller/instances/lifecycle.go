@@ -478,7 +478,7 @@ func (m *Manager) startOp(ctx context.Context, id string, force bool) error {
 		return err
 	}
 	if !force {
-		if err := m.checkMemory(ctx, in, t); err != nil {
+		if err := m.checkMemory(ctx, in); err != nil {
 			m.release(l, "")
 			return err
 		}
@@ -817,7 +817,7 @@ func (m *Manager) restart(ctx context.Context, id string, force bool, between fu
 		return err
 	}
 	if !force {
-		if err := m.checkMemory(ctx, in, t); err != nil {
+		if err := m.checkMemory(ctx, in); err != nil {
 			m.release(l, "")
 			return err
 		}

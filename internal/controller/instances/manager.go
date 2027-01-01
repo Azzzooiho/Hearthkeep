@@ -66,12 +66,15 @@ var (
 
 // Deps are the manager's dependencies.
 type Deps struct {
-	Store     *store.Store
-	Agent     agentv1connect.AgentServiceClient
-	Templates *templates.Registry
-	Box       *secrets.Box
-	Minecraft *minecraft.Resolver
-	Bedrock   *bedrock.Resolver
+	// MemoryStretch is how long one record of memory use lasts, when it is
+	// not ten minutes (tests).
+	MemoryStretch time.Duration
+	Store         *store.Store
+	Agent         agentv1connect.AgentServiceClient
+	Templates     *templates.Registry
+	Box           *secrets.Box
+	Minecraft     *minecraft.Resolver
+	Bedrock       *bedrock.Resolver
 	// AssettoServer resolves AssettoServer versions.
 	AssettoServer *assettoserver.Resolver
 	// Downloads finds versions for the installer "download".
@@ -192,6 +195,7 @@ type live struct {
 	usage       *Usage
 	bucket      *minuteBucket
 	memory      *memBucket
+	advice      *cachedAdvice
 	// setup is what the running game's need depends on: see memorySetup.
 	setup  string
 	recent []LivePoint

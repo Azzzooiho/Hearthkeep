@@ -84,5 +84,8 @@
   "renamedSeason": "renamed a season of {{s}} to {{name}}",
   "deletedSeasonWorld": "deleted the packed world of {{name}} on {{s}}",
   "addedMemory": "added the memory “{{title}}” to {{s}}",
-  "broughtBack": "brought {{s}} back from the backup disk"
+  "broughtBack": "brought {{s}} back from the backup disk",
+  "changedMemory": "changed the memory of {{s}} from {{from}} to {{to}}",
+  "putMemoryBack": "put the memory of {{s}} back from {{from}} to {{to}}",
+  "keptMemory": "kept the memory of {{s}} as it is"
 }

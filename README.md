@@ -44,6 +44,7 @@ mod manager and per-server permissions for your friends.
 - Mod/plugin manager (Modrinth, Hangar, CurseForge, Bedrock packs, ASA mod IDs, AC content)
 - Users, roles and per-instance permissions, TOTP 2FA, audit log
 - A [safety check](docs/safety.md) that says in plain words whether anything is open that shouldn't be, a fence that keeps game servers out of your home network, and a panel that only answers at home and over Tailscale
+- [Memory advice](docs/memory.md) from what each server really used, and a shelf that shows which servers fit together
 - [Friends join from anywhere](docs/tunnels.md) through playit.gg: no open port on your router, and they never see your home address
 - **Close the gates**: one button that shuts off everything from the internet, while everyone at home keeps playing
 - LAN, VPN (Tailscale), reverse proxy or built-in Let's Encrypt HTTPS
@@ -139,6 +140,7 @@ This keeps your game data and backups in `/var/lib/hearthkeep`. To delete them a
 - [Playing from outside: Tailscale and ZeroTier](docs/remote-access.md)
 - [LAN, Tailscale, reverse proxy and HTTPS](docs/reverse-proxy.md)
 - [Backup disk](docs/backup-disk.md)
+- [Memory: what a server needs, and what fits](docs/memory.md)
 - [Compressed memory](docs/compressed-memory.md)
 - [Proxmox notes](docs/proxmox.md)
 - [ARK: Survival Ascended (crossplay, mods, clusters)](docs/games/ark-survival-ascended.md)

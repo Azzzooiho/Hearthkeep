@@ -24,6 +24,12 @@ export function formatMiB(mib: number): string {
   return mib < 1024 ? `${mib} MB` : `${Math.round((mib / 1024) * 10) / 10} GB`
 }
 
+/** The same for bytes: 2.5 GB, 700 MB. */
+export function formatMemory(bytes: number): string {
+  const mib = Math.round(bytes / 1024 ** 2)
+  return formatMiB(mib >= 1000 && mib < 1024 ? 1024 : mib)
+}
+
 /** Percentage of used = total - free, 0..100. */
 export function usedPercent(total: number, free: number): number {
   if (total <= 0) return 0

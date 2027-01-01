@@ -70,6 +70,8 @@ runtime:
   cluster: "{{ .Settings.cluster_id }}"
   memory:
     setting: memory
+    # It takes what the map needs, whatever the setting says.
+    kind: fixed
     relearn: [map]
     overheadPercent: 0
     overheadMiB: 0

@@ -54,6 +54,10 @@ runtime:
     setting: memory             #   value + value * overheadPercent / 100 + overheadMiB
     overheadPercent: 25
     overheadMiB: 512
+    typicalMiB: 0               # what the game really uses with a few players; 0 = the setting's value
+    kind: java                  # how the panel learns what it needs: java (keeps all it is given), fixed (needs the
+                                #   same whatever the setting says) or left out for all others; see docs/memory.md
+    relearn: [level_name]       # settings that change how much it needs: after a change, learning starts again
 
 console:
   input: stdin                  # "stdin" or "rcon": where typed commands go

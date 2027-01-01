@@ -1420,6 +1420,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instances/{id}/memory-advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * How much memory a server really needs
+         * @description See docs/memory.md for the formula.
+         */
+        get: operations["getMemoryAdvice"];
+        put?: never;
+        /**
+         * Follow, undo or refuse the suggestion for a server's memory
+         * @description apply gives the server toMiB from its next start. undo goes back to the memory from before. keep silences the suggestion for a month.
+         */
+        post: operations["answerMemoryAdvice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instances/{id}/metrics": {
         parameters: {
             query?: never;
@@ -2818,6 +2842,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/memory-advice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Servers with a suggestion for their memory
+         * @description Only servers whose suggestions the user may follow.
+         */
+        get: operations["listMemoryAdvice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/memory/shelf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Which servers fit into memory together (admins)
+         * @description Uses the same calculation as the check before a server starts. Without servers, the answer is about those running now.
+         */
+        get: operations["getShelf"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/messages/discord": {
         parameters: {
             query?: never;
@@ -4067,6 +4131,15 @@ export interface components {
         AnswerJoinRequestRequest: {
             approve: boolean;
         };
+        AnswerMemoryAdviceRequest: {
+            /** @enum {string} */
+            do: "apply" | "undo" | "keep";
+            /**
+             * Format: int64
+             * @description The suggestion the user saw; needed for apply and keep
+             */
+            toMiB?: number;
+        };
         ApplyWeekendRequest: {
             restart?: boolean;
             weekend: components["schemas"]["WeekendPlan"];
@@ -4921,6 +4994,18 @@ export interface components {
         HidePlayerRequest: {
             hidden: boolean;
         };
+        Hint: {
+            /** Format: int64 */
+            fromMiB: number;
+            instanceId: string;
+            /** @enum {string} */
+            state: "lower" | "raise" | "back" | "full";
+            /** Format: int64 */
+            toMiB: number;
+        };
+        HintsOutputBody: {
+            hints: components["schemas"]["Hint"][];
+        };
         HistoryOutputBody: {
             versions: components["schemas"]["FileVersionView"][];
         };
@@ -5360,6 +5445,51 @@ export interface components {
             /** @description There is something to see */
             ready: boolean;
         };
+        MemoryAdviceOutputBody: {
+            /** @description Missing when the game has no memory setting */
+            advice?: components["schemas"]["MemoryAdviceView"];
+        };
+        MemoryAdviceView: {
+            evidence: components["schemas"]["MemoryEvidenceView"];
+            /**
+             * Format: int64
+             * @description The memory setting now
+             */
+            fromMiB: number;
+            goals: components["schemas"]["MemoryEvidenceGoals"];
+            /** @enum {string} */
+            kind: "java" | "plain" | "fixed";
+            /** @description What has to be seen before the panel suggests less: days, play, players */
+            missing: string[];
+            /**
+             * Format: int64
+             * @description The most it really needed; 0 when unknown
+             */
+            needBytes: number;
+            /** @description One for each day */
+            points: components["schemas"]["MemoryPointView"][];
+            signs: components["schemas"]["MemorySignsView"];
+            /**
+             * @description back: it struggles since a suggestion was followed; full: it needs more than it can get
+             * @enum {string}
+             */
+            state: "learning" | "fine" | "lower" | "raise" | "back" | "full";
+            stopWhenEmpty: boolean;
+            /** @description When it is used, for games that need the same memory whatever the setting */
+            times?: components["schemas"]["MemoryTimesView"];
+            /**
+             * Format: int64
+             * @description The suggested setting; the same as fromMiB when there is no suggestion
+             */
+            toMiB: number;
+            /**
+             * Format: int64
+             * @description The setting before the last followed suggestion
+             */
+            undoMiB?: number;
+            /** @description The memory changed and counts from the next start */
+            waiting: boolean;
+        };
         MemoryDefaults: {
             /**
              * Format: int64
@@ -5407,6 +5537,87 @@ export interface components {
             text?: string;
             /** @description Empty when the panel's own words fit */
             title?: string;
+        };
+        MemoryEvidenceGoals: {
+            /** Format: int64 */
+            days: number;
+            /** Format: int64 */
+            playedHours: number;
+            /**
+             * Format: int64
+             * @description Instead of play, when the panel cannot see the players
+             */
+            ranHours: number;
+        };
+        MemoryEvidenceView: {
+            /** Format: int64 */
+            days: number;
+            /** Format: double */
+            playedHours: number;
+            /**
+             * Format: int64
+             * @description The most at once; missing when the panel cannot see them
+             */
+            players?: number;
+            /** Format: double */
+            ranHours: number;
+            /** Format: date-time */
+            since?: string;
+            /**
+             * Format: int64
+             * @description How many are normally on
+             */
+            usual: number;
+        };
+        MemoryPointView: {
+            /** Format: date-time */
+            day: string;
+            /** Format: int64 */
+            needBytes: number;
+            /** Format: int64 */
+            players?: number;
+        };
+        MemorySignsView: {
+            /**
+             * Format: int64
+             * @description Stretches in which nearly all memory was used
+             */
+            full: number;
+            /**
+             * Format: int64
+             * @description Stretches in which the whole machine was short
+             */
+            machineShort: number;
+            /** Format: int64 */
+            outOfMemory: number;
+            /**
+             * Format: int64
+             * @description The longest freeze
+             */
+            pauseMs: number;
+            /**
+             * Format: double
+             * @description The worst share of time spent cleaning up
+             */
+            tidyPercent: number;
+            /**
+             * Format: int64
+             * @description Stretches of ten minutes in which Java was busy cleaning up
+             */
+            tidying: number;
+        };
+        MemoryTimesView: {
+            /**
+             * Format: int64
+             * @description Nine tenths of the playing is between fromHour and toHour, in the machine's time; both 0 when nobody played
+             */
+            fromHour: number;
+            /** Format: double */
+            playedHours: number;
+            /** Format: double */
+            ranHours: number;
+            /** Format: int64 */
+            toHour: number;
         };
         MetricPointView: {
             /** Format: date-time */
@@ -6912,6 +7123,70 @@ export interface components {
             port: number;
             /** @description Sign in with this and your panel password */
             username: string;
+        };
+        ShelfAnswer: {
+            /** @enum {string} */
+            fit: "fits" | "tight" | "no";
+            /**
+             * Format: int64
+             * @description Negative when it is too much
+             */
+            leftBytes: number;
+            /** Format: int64 */
+            needBytes: number;
+            /**
+             * Format: int64
+             * @description What compressed memory takes off that
+             */
+            squeezedBytes: number;
+        };
+        ShelfServer: {
+            /** @description The system may compress its memory */
+            compress: boolean;
+            id: string;
+            name: string;
+            running: boolean;
+            /**
+             * Format: int64
+             * @description The room it takes
+             */
+            sizeBytes: number;
+            /**
+             * Format: int64
+             * @description The room it would take with the panel's suggestion
+             */
+            smallerBytes?: number;
+            templateId: string;
+        };
+        ShelfView: {
+            answer: components["schemas"]["ShelfAnswer"];
+            /** @description The servers the answer is about */
+            chosen: string[];
+            /** @description Servers that fit together, the most played first */
+            combinations: string[][];
+            /** @description false when the machine's memory could not be read */
+            known: boolean;
+            /**
+             * Format: int64
+             * @description What always stays free
+             */
+            reserveBytes: number;
+            /**
+             * Format: int64
+             * @description What is there for servers
+             */
+            roomBytes: number;
+            servers: components["schemas"]["ShelfServer"][];
+            /**
+             * Format: int64
+             * @description What the system, the panel and everything else use
+             */
+            systemBytes: number;
+            /**
+             * Format: int64
+             * @description What this machine has, which can be a part of a bigger one
+             */
+            totalBytes: number;
         };
         StandingView: {
             /** @description Not for teams */
@@ -14934,6 +15209,163 @@ export interface operations {
             };
         };
     };
+    getMemoryAdvice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Instance ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryAdviceOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    answerMemoryAdvice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerMemoryAdviceRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemoryAdviceOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getInstanceMetrics: {
         parameters: {
             query?: {
@@ -21699,6 +22131,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ListOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMemoryAdvice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HintsOutputBody"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getShelf: {
+        parameters: {
+            query?: {
+                /** @description The servers to run together */
+                servers?: string[];
+                /** @description Set to ask about exactly these servers, also when there are none */
+                choose?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShelfView"];
                 };
             };
             /** @description Unauthorized */

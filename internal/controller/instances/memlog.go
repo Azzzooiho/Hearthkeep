@@ -110,8 +110,9 @@ func memorySetup(in store.Instance, t *templates.Template) string {
 	return hex.EncodeToString(h[:6])
 }
 
-// memorySetupOf reads it from the database, so not under m.mu.
-func (m *Manager) memorySetupOf(ctx context.Context, id string) string {
+// MemorySetup names what a server's need for memory depends on. It reads the
+// database, so not under m.mu.
+func (m *Manager) MemorySetup(ctx context.Context, id string) string {
 	in, t, err := m.getWithTemplate(ctx, id)
 	if err != nil {
 		return ""
@@ -124,13 +125,13 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 		return
 	}
 	if b == nil {
-		b = &memBucket{u: store.MemoryUse{TS: memorySlot(time.Now())}}
+		b = &memBucket{u: store.MemoryUse{TS: m.memorySlot(time.Now())}}
 	}
 	u := b.done()
 	u.Span = store.MemorySpan
 	u.Setup = b.u.Setup
 	if u.Setup == "" {
-		u.Setup = m.memorySetupOf(ctx, id)
+		u.Setup = m.MemorySetup(ctx, id)
 	}
 	if outOfMemory {
 		u.OutOfMemory = 1
@@ -138,6 +139,18 @@ func (m *Manager) storeMemory(ctx context.Context, id string, b *memBucket, outO
 	if err := m.d.Store.AddMemoryUse(ctx, id, u); err != nil {
 		m.d.Log.Warn("store memory use", "instance", id, "err", err)
 	}
+	l := m.get(id)
+	m.mu.Lock()
+	l.advice = nil // there is something new to go by
+	m.mu.Unlock()
 }
 
 func memorySlot(t time.Time) int64 { return t.Unix() / store.MemorySpan * store.MemorySpan }
+
+// memorySlot is when the record that t belongs to began.
+func (m *Manager) memorySlot(t time.Time) int64 {
+	if n := int64(m.d.MemoryStretch / time.Second); n > 0 {
+		return t.Unix() / n * n
+	}
+	return memorySlot(t)
+}

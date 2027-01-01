@@ -98,6 +98,9 @@ function HostSummary() {
               value={usedPercent(host.memoryTotalBytes, host.memoryAvailableBytes)}
               detail={`${formatBytes(memUsed)} / ${formatBytes(host.memoryTotalBytes)}`}
             />
+            <Link to="/shelf" className="-mt-3 inline-flex min-h-11 w-fit items-center text-sm font-medium text-accent">
+              {t('dashboard:whatFits')}
+            </Link>
             <Meter
               label={t('dashboard:dataDisk')}
               value={usedPercent(host.dataDiskTotalBytes, host.dataDiskFreeBytes)}

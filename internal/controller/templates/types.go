@@ -173,10 +173,20 @@ type MemoryRule struct {
 	// that keep much in memory they rarely touch. Java reads all of its
 	// memory again and again, so there it would only cost time.
 	Compress bool `yaml:"compress"`
+	// Kind says how the panel learns what the game needs: "java" for
+	// programs that keep all they are given, "fixed" for games that need the
+	// same whatever the setting says, "" for all others. See docs/memory.md.
+	Kind string `yaml:"kind"`
 	// Relearn lists the settings that change how much the game needs, such
 	// as its map. After a change, what was learned no longer counts.
 	Relearn []string `yaml:"relearn"`
 }
+
+// Kinds of memory use.
+const (
+	MemoryJava  = "java"
+	MemoryFixed = "fixed"
+)
 
 // Console says how commands reach the game.
 type Console struct {

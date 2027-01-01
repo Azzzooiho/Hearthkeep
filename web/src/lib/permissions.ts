@@ -17,6 +17,7 @@ export type Perm =
   | 'performance'
   | 'racing'
   | 'tunnels'
+  | 'memory'
   | 'seasons'
   | 'memories'
   | 'instance.manage'
